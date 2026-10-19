@@ -4542,6 +4542,10 @@ built, measured, on `main`.
     distance of the camera and quieter, one report at a time for a crew
     firing round after round, or taken out; the owner to say which when it
     is played.
+45. PlayMode `The_tower_comes_apart_as_it_comes_down(True)` fails now and
+    then ("only 20 of 31 pieces lie flat", 2026-10-19; it passed alone twice
+    after): its match's seed is the clock's (`LoadAndDeploy`). To give it a
+    seed of its own.
 
 
 
@@ -5736,6 +5740,31 @@ second bridge". Approved as W2, and on 2026-10-19 put before the soldiers' rebui
 - **Left for W7**: the frame time with a third of the paddies' rice more (the rice is planted across their new width),
   and the WebGL size.
 - New in `tools/simcs`: `scenario ... hash ... nosoldiering`.
+
+### 12.66 W3 rebuilt, step T: the thinking view (I) and the mark key (M) (2026-10-19)
+
+The owner, 2026-10-19: "make a plan to completly fix and get rid of the AI soldier dumbness and how they think"; asked,
+he chose to **rebuild the mind** (one place that decides, replacing six stacked rules), with **a thinking view in the
+game and a mark key**, after the third lane (§12.65). The approved plan: T (this), then C (clipping), then M (the mind).
+
+- **I, the thinking view**: every squad of both sides tagged, seen or not, with what it is doing and, under it, why, in
+  a few words (`Sim/Thinking.cs`, new: from its task and how long it has had it, the enemy it knows of and how far, its
+  men down, its cover and that cover's lever, the player's order, the river's bank; it changes nothing in a match), and
+  a faint line from it to where it is going (`UI/SquadTags.cs`). Captured: `captures/think/a.png`
+  ("WAITING AT THE BANK · the crossing is covered, 16 s of 20"; "FIGHTING WHERE IT LIES · 5 to 4 it knows of, 6 s before
+  it may move on").
+- **M, the mark key**: the moment as it is (the operation, its seed, who plays which side at what level and length, the
+  tick, the camera, and every command the match has applied), kept in the browser from match to match (`UI/MarksView.cs`,
+  new; `Sim/Marks.cs`, new: plain text, a block a mark); the **MARKS · n · SAVE** button under the top bar downloads
+  `marks.txt` (`Plugins/WebGL/LovMarks.jslib`, new); Shift and M forget them.
+- **Put back exactly**: `simcs replay marks.txt [n]` (new) plays the match to the marked tick and lists every squad
+  there with its line; `tools/capture.sh replay=marks.txt,mark=n,thinking=1,ui=1` films it (`CaptureSettings`
+  `replay`, `mark`, `thinking`; `GameRoot` builds the marked operation's world and match). Tested:
+  `A_marked_moment_is_put_back_exactly` (a match with a player's orders, written as text, read back, replayed: the same
+  state, hash for hash).
+- **For him**: play, press I to see what they think, press M at anything dumb, SAVE MARKS, and drop `marks.txt` in the
+  project folder or the chat. Each marked moment becomes a check the new mind has to pass.
+- New files: `Sim/Marks.cs`, `Sim/Thinking.cs`, `View/UI/MarksView.cs`, `Plugins/WebGL/LovMarks.jslib`.
 
 ### 12.13 Corrections to earlier sections
 
