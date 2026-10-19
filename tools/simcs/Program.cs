@@ -60,6 +60,7 @@ namespace LanesOfVietnam.SimCs
                     "wander" => Wander(args),
                     "muddle" => Muddle(args),
                     "follow" => Follow(args),
+                    "replay" => ReplayMarks(args),
                     "shape" => Shape(args),
                     "smooth" => Smooth(args),
                     "aware" => Aware(args),
@@ -1732,6 +1733,34 @@ namespace LanesOfVietnam.SimCs
                 {
                 var q = st.Squads[p.Squad];
                 Console.WriteLine($"  t{st.Tick} man {p.Id} {(p.Alive ? "" : "dead ")}({p.X:F2},{p.Z:F2}) {p.Posture,-8} pin {p.Pin:F2} place {p.Place}@{p.PlaceCover} cover {p.Cover} idle {p.Idle} rest {p.Rest} | sq{q.Id} {q.Side} {q.Task} {q.Order} tgt {q.Target} anchor {q.AnchorX:F1} {(q.Halted ? "halt" : "go")} threat {q.Threat} gap {q.ThreatGap:F0}");
+                }
+            }
+            return 0;
+        }
+
+        /// <summary>
+        /// `simcs replay marks.txt [n]`: the moments the owner marked in the game (key M, SAVE MARKS; Sim/Marks.cs), each
+        /// match put back to its tick from its seed and its commands, and every squad there: its side, lane, men, where
+        /// it is, and what it is doing and why (Sim/Thinking.cs), as the thinking view (key I) showed it. Then
+        /// `simcs follow` with the mark's seed and the squad's number, through the moment.
+        /// </summary>
+        private static int ReplayMarks(string[] a)
+        {
+            var marks = Marks.Read(System.IO.File.ReadAllText(a[1]));
+            int only = a.Length > 2 && int.TryParse(a[2], out int n) ? n : -1;
+            for (int i = 0; i < marks.Count; i++)
+            {
+                if (only >= 0 && i != only) continue;
+                var mk = marks[i];
+                var lm = Marks.Replay(mk);
+                var st = lm.State;
+                Console.WriteLine($"  mark {i}: {mk.Scenario} seed {mk.Seed}, {(mk.Player.HasValue ? "playing " + mk.Player : "nobody playing")}, {mk.Level}, {mk.Length}: tick {st.Tick} of {mk.Tick}{(st.Over ? $" (over: {st.Reason})" : "")}, camera at x {mk.CameraX:F1}, {mk.Log.Count} commands");
+                foreach (var sq in st.Squads)
+                {
+                    var live = Squads.Roster(st, sq.Id);
+                    if (live.Count == 0) continue;
+                    double mx = live.Average(x => x.X);
+                    Console.WriteLine($"    sq{sq.Id,-3} {sq.Side,-3} lane {sq.Lane} {sq.Card ?? "",-12} {live.Count} men at x {mx,6:F1}{(Math.Abs(mx - mk.CameraX) < 22 ? " (in view)" : "          ")}  {Thinking.Why(st, sq)}");
                 }
             }
             return 0;

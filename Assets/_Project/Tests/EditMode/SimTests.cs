@@ -3633,6 +3633,44 @@ namespace LanesOfVietnam.Tests
             Assert.AreEqual(3126363294u, fh[fh.Count - 1]);
         }
 
+        // --- the thinking view's marks (W3) ---------------------------------------------------
+
+        /// <summary>
+        /// A moment the owner marks in the game (key M) is put back exactly (Sim/Marks.cs): the operation, its seed, who
+        /// played what, and every command he gave, written as text and read back, replay to the same state, hash for hash;
+        /// and each squad there has its line in words (Sim/Thinking.cs).
+        /// </summary>
+        [Test]
+        public void A_marked_moment_is_put_back_exactly()
+        {
+            var o = Scenarios.RiceFields.Options(4, Side.Us, Difficulty.Veteran);
+            var lm = new LiveMatch(o);
+            var st = lm.State;
+            for (int t = 0; t < 1200; t++)
+            {
+                // A player: a squad raised now and then into the back lane, the first of his ordered to hold, a lever pulled.
+                if (t % 150 == 50) lm.Issue(Command.Buy(Side.Us, "us-rifle", Map.Back, 0));
+                if (t == 700)
+                {
+                    var mine = st.Squads.FirstOrDefault(q => q.Side == Side.Us && Squads.AnyAlive(st, q.Id));
+                    if (mine != null) lm.Issue(Command.OrderSquad(Side.Us, mine.Id, Order.Hold));
+                }
+                if (t == 800) lm.Issue(Command.SetLever(Side.Us, st.Cover.Count - 1, Lever.Hold));
+                lm.Step();
+            }
+            Assert.Greater(lm.Log.Count(a => a.Accepted), 1, "the test's player gave no orders that took");
+            var mark = new Mark { Scenario = "rice-fields", Seed = 4, Player = Side.Us, Level = Difficulty.Veteran, Length = MatchLength.Standard, Tick = st.Tick, CameraX = -4 };
+            mark.Log.AddRange(lm.Log);
+            var back = Marks.Read(Marks.Write(new[] { mark }));
+            Assert.AreEqual(1, back.Count);
+            Assert.AreEqual(mark.Log.Count(a => a.Accepted), back[0].Log.Count, "commands were lost on the way");
+            var again = Marks.Replay(back[0]);
+            Assert.AreEqual(st.Tick, again.State.Tick);
+            Assert.AreEqual(Parity.Hash(st, 0), Parity.Hash(again.State, 0), "the marked moment did not come back as it was");
+            foreach (var sq in again.State.Squads)
+                if (Squads.AnyAlive(again.State, sq.Id)) Assert.IsNotEmpty(Thinking.Why(again.State, sq), $"squad {sq.Id} has nothing to say");
+        }
+
         // --- Soldiering (PLAN §12.64) ------------------------------------------------------
 
         /// <summary>A match of the game in its fight, and a squad of the side's in a firefight, holding, with an enemy squad its business.</summary>
