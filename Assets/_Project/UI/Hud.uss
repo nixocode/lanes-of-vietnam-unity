@@ -236,6 +236,22 @@
     border-left-width: 3px;
     border-radius: 2px;
 }
+/* The thinking view (key I): two lines, what and why. */
+.squad-tag.thinking {
+    height: auto; padding: 3px 8px;
+    font-size: 11px; letter-spacing: 0.5px;
+    -unity-text-align: middle-left;
+}
+/* The marks (key M): under the top bar at the left, once there is one. */
+.marks {
+    position: absolute; left: 46px; top: 74px;
+    height: 22px; padding: 0 10px;
+    -unity-font-definition: url("Fonts/CourierPrime-Bold.ttf");
+    font-size: 11px; letter-spacing: 1.5px;
+    color: rgb(255, 214, 140);
+    background-color: rgba(20, 21, 17, 0.7);
+    border-width: 1px; border-color: rgba(255, 190, 110, 0.6); border-radius: 2px;
+}
 .squad-tag.us { border-left-color: rgb(154, 167, 113); }
 .squad-tag.vc { border-left-color: rgb(197, 95, 73); }
 .squad-tag.contact {

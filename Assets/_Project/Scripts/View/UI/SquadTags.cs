@@ -18,6 +18,9 @@ namespace LanesOfVietnam.View.UI
     /// the mark that a squad has seen the enemy. An enemy squad's tag, on the
     /// pointer only and only while it is in sight, has its name and its number
     /// and nothing of what it means to do.
+    ///
+    /// The thinking view (key I; W3, the owner 2026-10-19: "how they think"): every squad of both sides tagged, seen or
+    /// not, with what it is doing and, under it, why (Sim/Thinking.cs), and a faint line from it to where it is going.
     /// </summary>
     public sealed class SquadTags
     {
@@ -42,6 +45,12 @@ namespace LanesOfVietnam.View.UI
         public bool ShowAll;
         /// <summary>The selected squad, or -1.</summary>
         public System.Func<int> Selected = () => -1;
+        /// <summary>The thinking view: every squad tagged with why it does what it does, and where it is going.</summary>
+        public bool Thinking;
+
+        // The lines from each squad to where it is going, in the thinking view: panel points, drawn by the layer's painter.
+        private readonly VisualElement _lines;
+        private readonly List<(Vector2 from, Vector2 to, bool us)> _segments = new List<(Vector2, Vector2, bool)>();
 
         public SquadTags(GameRoot root, VisualElement parent)
         {
@@ -50,6 +59,30 @@ namespace LanesOfVietnam.View.UI
             _layer.style.position = Position.Absolute;
             _layer.style.left = 0; _layer.style.right = 0; _layer.style.top = 0; _layer.style.bottom = 0;
             parent.Add(_layer);
+            _lines = new VisualElement { name = "think-lines", pickingMode = PickingMode.Ignore };
+            _lines.style.position = Position.Absolute;
+            _lines.style.left = 0; _lines.style.right = 0; _lines.style.top = 0; _lines.style.bottom = 0;
+            _lines.generateVisualContent += DrawLines;
+            _layer.Add(_lines);
+        }
+
+        private void DrawLines(MeshGenerationContext ctx)
+        {
+            if (!Thinking || _segments.Count == 0) return;
+            var p = ctx.painter2D;
+            p.lineWidth = 1.5f;
+            foreach (var (from, to, us) in _segments)
+            {
+                p.strokeColor = us ? new Color(0.72f, 0.80f, 0.52f, 0.7f) : new Color(0.86f, 0.45f, 0.36f, 0.7f);
+                p.BeginPath();
+                p.MoveTo(from);
+                p.LineTo(to);
+                p.Stroke();
+                // (Where it is going: a small ring.)
+                p.BeginPath();
+                p.Arc(to, 4f, 0f, 360f);
+                p.Stroke();
+            }
         }
 
         public Label Of(int squad) => _tags.TryGetValue(squad, out var l) ? l : null;
@@ -116,6 +149,8 @@ namespace LanesOfVietnam.View.UI
             var mouse = Input.mousePosition;
             var pointer = Pointer ?? RuntimePanelUtils.ScreenToPanel(_layer.panel, new Vector2(mouse.x, Screen.height - mouse.y));
             int selected = Selected();
+            _segments.Clear();
+            _lines.style.display = Thinking ? DisplayStyle.Flex : DisplayStyle.None;
 
             // Every squad's living men in one pass. (A roster a squad a frame was a list made and sorted
             // for every squad ever raised, the dead ones too.)
@@ -129,8 +164,8 @@ namespace LanesOfVietnam.View.UI
                 var live = _rosters[id];
                 _tags.TryGetValue(id, out var tag);
                 bool mine = sq.Side == me;
-                bool seen = mine;
-                if (!mine) for (int i = 0; i < live.Count; i++) seen |= live[i].Seen;
+                bool seen = mine || Thinking;
+                if (!seen) for (int i = 0; i < live.Count; i++) seen |= live[i].Seen;
                 if (live.Count == 0 || !seen) { if (tag != null) tag.style.display = DisplayStyle.None; continue; }
 
                 // Over the middle of the squad, above its tallest man; and is the pointer on any of them?
@@ -154,7 +189,7 @@ namespace LanesOfVietnam.View.UI
                 }
                 bool contact = mine && _contactAt.TryGetValue(id, out int ct) && st.Tick - ct <= ContactTicks;
                 bool arrived = mine && _raisedAt.TryGetValue(id, out int rt) && st.Tick - rt <= ArrivedTicks;
-                bool show = any && sx > -40 && sx < w + 40 && (on || contact || arrived || ShowAll || (mine && id == selected));
+                bool show = any && sx > -40 && sx < w + 40 && (on || contact || arrived || ShowAll || Thinking || (mine && id == selected));
                 if (!show) { if (tag != null) tag.style.display = DisplayStyle.None; continue; }
                 if (tag == null)
                 {
@@ -170,20 +205,34 @@ namespace LanesOfVietnam.View.UI
                 }
                 int raised = 0;
                 for (int i = 0; i < st.Men.Count; i++) if (st.Men[i].Squad == id) raised++;
-                string doing = !mine ? "" : contact ? "CONTACT" : Doing(st, sq, live);
+                string doing = Thinking ? Doing(st, sq, live) + "\n" + Sim.Thinking.Why(st, sq) : !mine ? "" : contact ? "CONTACT" : Doing(st, sq, live);
                 if (!_said.TryGetValue(id, out var said) || said.live != live.Count || said.raised != raised || said.doing != doing)
                 {
                     string name = CardText.SquadName(sq);
-                    tag.text = mine ? $"{name} {live.Count}/{raised} · {doing}" : $"{name} · {live.Count}";
+                    tag.text = mine || Thinking ? $"{name} {live.Count}/{raised} · {doing}" : $"{name} · {live.Count}";
                     _said[id] = (live.Count, raised, doing);
+                }
+                tag.EnableInClassList("thinking", Thinking);
+                if (Thinking)
+                {
+                    // From the squad's middle to where it is going: its cover's stopping place, or its anchor.
+                    double mx = 0, mz = 0;
+                    for (int i = 0; i < live.Count; i++) { var (lx, lz) = _root.ArmyView.Where(_root.Driver, live[i].Id); mx += lx / live.Count; mz += lz / live.Count; }
+                    var tc = sq.Target >= 0 && sq.Target < st.Cover.Count ? st.Cover[sq.Target] : null;
+                    double gx = tc != null ? Fieldcraft.StopX(tc, Combat.Advance(st, sq.Side)) : sq.AnchorX, gz = tc != null ? tc.Z : sq.AnchorZ;
+                    var a = cam.WorldToViewportPoint(Coords.World(mx, mz, (float)_root.Ground.HeightAt(mx, mz) + 0.3f));
+                    var b = cam.WorldToViewportPoint(Coords.World(gx, gz, (float)_root.Ground.HeightAt(gx, gz) + 0.3f));
+                    if (a.z > 0.5f && b.z > 0.5f && System.Math.Abs(gx - mx) + System.Math.Abs(gz - mz) > 1.0)
+                        _segments.Add((new Vector2(a.x * w, (1 - a.y) * h), new Vector2(b.x * w, (1 - b.y) * h), sq.Side == Side.Us));
                 }
                 tag.EnableInClassList("contact", contact);
                 tag.style.display = DisplayStyle.Flex;
                 tag.style.opacity = on || id == selected || contact ? 1f : 0.8f;
                 float tw = tag.resolvedStyle.width;
                 if (float.IsNaN(tw) || tw <= 0) tw = 180;
-                tag.style.translate = new Translate(Mathf.Round(Mathf.Clamp(sx - tw * 0.5f, 40, w - tw - 12)), Mathf.Round(Mathf.Max(70, top - 30)));
+                tag.style.translate = new Translate(Mathf.Round(Mathf.Clamp(sx - tw * 0.5f, 40, w - tw - 12)), Mathf.Round(Mathf.Max(70, top - (Thinking ? 44 : 30))));
             }
+            if (Thinking) _lines.MarkDirtyRepaint();
         }
     }
 }

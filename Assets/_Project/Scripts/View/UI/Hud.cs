@@ -35,6 +35,8 @@ namespace LanesOfVietnam.View.UI
         public Label ArmedHint { get; private set; }
         /// <summary>The tags over the squads: what each is, how many are left, what it is doing.</summary>
         public SquadTags Tags { get; private set; }
+        /// <summary>The marked moments (key M) and their SAVE button.</summary>
+        public MarksView Marks { get; private set; }
         /// <summary>The card the pointer is on, or null: the hint line says what it buys.</summary>
         public Card HoveredCard { get; private set; }
         /// <summary>The lane selector's tags, a lane each, and the tag that follows the pointer.</summary>
@@ -142,7 +144,8 @@ namespace LanesOfVietnam.View.UI
 
             // The levers float over the battlefield, under the bars.
             Positions = new PositionPlates(Root, ui);
-            Tags = new SquadTags(Root, ui) { Selected = () => Commander != null ? Commander.Selected : -1, ShowAll = CaptureSettings.Active?.Tags ?? false };
+            Tags = new SquadTags(Root, ui) { Selected = () => Commander != null ? Commander.Selected : -1, ShowAll = CaptureSettings.Active?.Tags ?? false, Thinking = CaptureSettings.Active?.Thinking ?? false };
+            Marks = new MarksView(Root, ui);
             Positions.Pulled += lever => { Orders.Mark(lever == Lever.Go ? "lever:go" : lever == Lever.Hold ? "lever:hold" : "lever:auto"); Tutor.Teach("lever"); };
 
             // --- the command strip ---------------------------------------------
@@ -399,6 +402,13 @@ namespace LanesOfVietnam.View.UI
 
             Positions.Update();
             Tags.Update();
+            // I: the thinking view (what each squad is doing and why). M: mark this moment; Shift and M: forget the marks.
+            if (CaptureSettings.Active == null && Input.GetKeyDown(KeyCode.I)) Tags.Thinking = !Tags.Thinking;
+            if (CaptureSettings.Active == null && Input.GetKeyDown(KeyCode.M))
+            {
+                if (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift)) Marks.Clear();
+                else Marks.Take();
+            }
             // H holds and G sends: the position under the pointer, else the selected squad's.
             if (CaptureSettings.Active == null && (Input.GetKeyDown(KeyCode.H) || Input.GetKeyDown(KeyCode.G)))
             {

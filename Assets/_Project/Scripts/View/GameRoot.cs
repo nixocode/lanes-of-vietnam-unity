@@ -73,12 +73,24 @@ namespace LanesOfVietnam.View
 
             // A capture and the frame-time probe may name the scenario (scenario=the-wire); else the firebase.
             var opening = Scenarios.ById(cap?.Scenario ?? PerfProbe.Param("scenario") ?? "firebase") ?? Scenarios.Firebase;
+            // (A capture of a marked moment, replay=marks.txt,mark=n: its operation, and its match as it was marked.)
+            Mark marked = null;
+            if (cap?.Replay != null)
+            {
+                var marks = Marks.Read(System.IO.File.ReadAllText(cap.Replay));
+                marked = marks[Mathf.Clamp(cap.Mark, 0, marks.Count - 1)];
+                opening = Scenarios.ById(marked.Scenario) ?? opening;
+                cap.Tick = marked.Tick;
+                cap.CameraX = (float)marked.CameraX;
+                Debug.Log($"[LOV] capture: mark {cap.Mark} of {marks.Count}, {marked.Scenario} seed {marked.Seed} tick {marked.Tick}, {marked.Log.Count} commands");
+            }
             BuildWorld(opening.Map);
 
             Settings = GameSettings.Load();
             Settings.ApplyQuality();
 
-            NewMatch(PlayerSide, MatchLength.Standard, cap?.Seed, scenario: opening);
+            if (marked != null) NewMatch(marked.Player ?? Side.Us, marked.Length, marked.Seed, marked.Log, marked.Level, opening, marked);
+            else NewMatch(PlayerSide, MatchLength.Standard, cap?.Seed, scenario: opening);
 
             if (cap != null)
             {
@@ -298,7 +310,7 @@ namespace LanesOfVietnam.View
 
         public void NewMatch(Side player, MatchLength length, int? seed = null,
                              System.Collections.Generic.IReadOnlyList<LiveMatch.Applied> replay = null,
-                             Difficulty level = Difficulty.Veteran, Scenario scenario = null)
+                             Difficulty level = Difficulty.Veteran, Scenario scenario = null, Mark marked = null)
         {
             var cap = CaptureSettings.Active;
             Scenario = scenario ?? Scenarios.Firebase;
@@ -349,6 +361,8 @@ namespace LanesOfVietnam.View
                 Options.Destruction = cap.Destruction ?? true;
                 Options.Shootdown = cap.Shootdown ?? true;
             }
+            // (A marked moment is the match as it was marked: whoever was playing, with nothing a capture changes.)
+            if (marked != null) Options = Marks.Options(marked);
             Driver = new MatchDriver(Options, replay);
             ArmyView.ResetView();
             Debug.Log($"[LOV] match seed {Seed}, {Scenario.Id}, {player} ({Options.Length}){(replay != null ? ", replay" : "")}");
