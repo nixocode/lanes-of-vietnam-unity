@@ -36,10 +36,8 @@ sysinfo.txt
 crashlytics-build.properties
 
 # Captures are outputs of the harness; the measured numbers live in the docs.
-captures/*.png
-captures/*.json
-captures/plants/
-captures/soldiers/
+# Frames rendered to check the work (tools/capture.sh): every one of them, in any folder.
+captures/**
 !captures/.gitkeep
 
 # Headless sim runner build output.
