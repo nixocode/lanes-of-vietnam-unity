@@ -107,6 +107,29 @@ void LOV_Burn(float3 w, out half charred, out half burning)
     }
 }
 
+// --- the bodies lying in the grass (ArmyView.Press: the men flat and the dead) --------------------------------------
+// Each a line on the ground from his head to his feet, x and z in the world: up to 48, the nearest the camera.
+float4 _LOV_Press[48];
+float _LOV_PressCount;
+
+// How flat a low plant is at w (0 standing, 1 lying flat): under a body and a hand's breadth round it, less to half a
+// metre beyond.
+half LOV_Press(float3 w)
+{
+    half press = 0;
+    int n = (int)_LOV_PressCount;
+    [loop] for (int k = 0; k < 48; k++)
+    {
+        if (k >= n) break;
+        float4 s = _LOV_Press[k];
+        float2 along = s.zw - s.xy;
+        float t = saturate(dot(w.xz - s.xy, along) / max(dot(along, along), 1e-4));
+        float d = length(w.xz - (s.xy + along * t));
+        press = max(press, 1 - smoothstep(0.3, 0.75, d));
+    }
+    return press;
+}
+
 
 
 #endif

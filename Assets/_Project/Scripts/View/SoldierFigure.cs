@@ -292,6 +292,27 @@ namespace LanesOfVietnam.View
 
         /// <summary>Fallen, still, and a plain mesh: nothing more is to be done for him.</summary>
         public bool Baked => _baked;
+
+        /// <summary>
+        /// He is down on the ground: lying or crawling (the body layer's Prone, not on his way into it or out of it), or
+        /// dead with his fall played out. (ArmyView lays a man who is down on the ground under him; going down, his hips
+        /// are still over his feet.)
+        /// </summary>
+        public bool Down
+        {
+            get
+            {
+                if (_baked) return true;
+                if (Animator == null) return false;
+                // (Not while a burst still has him in the air: a short fall can be played out before he lands. Nor before his
+                // fall is over: laid on the ground at 85% of it, a man killed on a knee was tilted to lie the rest of the way.)
+                if (_deadFor >= 0)
+                    return _deadFor > 3f || (_deadFor > Mathf.Max(1f, ThrownFor + 0.2f) && !Animator.IsInTransition(0) && Animator.GetCurrentAnimatorStateInfo(0).normalizedTime >= 0.97f);
+                // (And his body down: a man getting up on one knee to throw, his legs still in the prone state, is not lying.)
+                return !Animator.IsInTransition(0) && Animator.GetCurrentAnimatorStateInfo(0).IsName("Prone")
+                       && (Hips == null || transform.InverseTransformPoint(Hips.position).y * transform.lossyScale.y < 0.45f);
+            }
+        }
         /// <summary>The kick of the round he has just fired, 1 as it goes and dying away in a twentieth of a second (for the tests).</summary>
         public float Kick => _recoil;
 
@@ -1128,6 +1149,66 @@ namespace LanesOfVietnam.View
             }
             if (_lunge > 0f && _lean && Chest != null)
                 Chest.rotation = Quaternion.AngleAxis(24f * Mathf.Sin(Mathf.PI * (1f - _lunge)), transform.right) * Chest.rotation;
+            HoldRifle(aimed, wantBore);
+            ClearOfHead();
+        }
+
+        /// <summary>
+        /// Nothing of his rifle, butt to muzzle, nearer his head's middle than HeadClear: moved off it across its own line,
+        /// by what it lacks (W3 C; the owner, 2026-10-19, of clipping "when prone"). Lying down, every hold the clips gave
+        /// it went through his face: the crawl's forearm swung it there, the standing grip held it there, and laid along
+        /// his hands to aim, its butt ran through his cheek.
+        /// </summary>
+        private void ClearOfHead()
+        {
+            if (Rifle == null || Muzzle == null || Head == null || Rifle.transform.parent == transform) return;
+            var r = Rifle.transform;
+            Vector3 tip = Muzzle.position, heel = r.TransformPoint(HeelLocal);
+            Vector3 seg = tip - heel;
+            if (seg.sqrMagnitude < 1e-6f) return;
+            Vector3 h = Head.position;
+            Vector3 near = heel + seg * Mathf.Clamp01(Vector3.Dot(h - heel, seg) / seg.sqrMagnitude);
+            Vector3 away = near - h;
+            float d = away.magnitude, clear = HeadClear * transform.lossyScale.y;
+            if (d >= clear) return;
+            var line = seg.normalized;
+            // (Off to his right, if it runs through the middle of his head.)
+            var push = d > 1e-4f ? away / d : transform.right;
+            push -= line * Vector3.Dot(push, line);
+            if (push.sqrMagnitude < 1e-6f) push = transform.right;
+            r.position += push.normalized * (clear - d);
+        }
+
+        /// <summary>How near his head's middle his rifle may come (metres at the clips' own size: a head's half and a stock's).</summary>
+        public const float HeadClear = 0.16f;
+
+        /// <summary>The rifle's butt in its own space: of its mesh, the point furthest back from its muzzle (worked out for each weapon he is given).</summary>
+        public Vector3 HeelLocal
+        {
+            get
+            {
+                var mesh = Rifle != null ? Rifle.GetComponent<MeshFilter>()?.sharedMesh : null;
+                if (mesh == null || Muzzle == null) return Vector3.zero;
+                if (mesh == _heelOf) return _heel;
+                var b = mesh.bounds;
+                var u = Muzzle.localPosition.sqrMagnitude > 1e-8f ? Muzzle.localPosition.normalized : Vector3.forward;
+                float least = float.MaxValue;
+                for (int c = 0; c < 8; c++)
+                {
+                    var corner = new Vector3((c & 1) == 0 ? b.min.x : b.max.x, (c & 2) == 0 ? b.min.y : b.max.y, (c & 4) == 0 ? b.min.z : b.max.z);
+                    least = Mathf.Min(least, Vector3.Dot(corner, u));
+                }
+                _heelOf = mesh;
+                _heel = u * least;
+                return _heel;
+            }
+        }
+        private Mesh _heelOf;
+        private Vector3 _heel;
+
+        /// <summary>The rifle in his hands as the clip and his aim have them: slung on a ladder, along his forearm crawling, laid along his hands to aim, kicked by each round.</summary>
+        private void HoldRifle(float aimed, Vector3 wantBore)
+        {
             if (Rifle == null || HandR == null || HandL == null || Rifle.transform.parent == transform) return;
             var r = Rifle.transform;
             if (_onLadder && Chest != null && Hips != null)

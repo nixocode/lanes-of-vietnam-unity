@@ -5766,6 +5766,69 @@ game and a mark key**, after the third lane (§12.65). The approved plan: T (thi
   project folder or the chat. Each marked moment becomes a check the new mind has to pass.
 - New files: `Sim/Marks.cs`, `Sim/Thinking.cs`, `View/UI/MarksView.cs`, `Plugins/WebGL/LovMarks.jslib`.
 
+### 12.67 W3 rebuilt, step C: the men drawn clear of the ground, of each other, of the walls and of the grass (2026-10-22)
+
+The owner, 2026-10-19: "various clipping issues soldiers have with other textures, when prone etc"; asked which, all of
+them. This step is the view's part; what only the simulation can fix (where it puts men down) is left for M.
+
+- **The clip audit** (`Tests/PlayMode/ClipAuditTests.cs`, new, category "Clip"): a fight on the firebase and on Rice
+  Fields, three minutes of each after two seconds to settle, every man every frame: his bones against the ground under
+  them (under a bridge's deck, the bank or the bed below it), floating (lying, his trunk 30 cm or more off it; still on
+  his feet or a knee, both feet 15 cm off it), in another man (bodies as capsules), in a wall (`CoverView.Walls` and its
+  boxes) and his rifle through his head. Written to `Logs/clip.txt` by kind and posture, with the men each is, what it is
+  made of, and the three worst cases of each with how he was drawn. It measures; it does not yet gate.
+- **The dead laid on the ground** (`ArmyView.Lie`, `Lay`): of the turns about his hips (to 25 degrees each way along and
+  across, every 5), the one that puts his trunk down with nothing of him in the ground, read on a quarter-metre grid of
+  the ground round him; turned about his body, not his feet's place (a fall throws a man two or three metres from it,
+  and turned about that he was lifted a metre or two into the air); slid half a pace aside or a pace along to lie on one
+  level, off the walls and off the other bodies; eased there, and looked at again until he is still. Falling, he is lifted
+  out of what he would go through (a trench's side, a bank). Only once his fall is played out (it was at 85% of it); and
+  a body frozen as a plain mesh is kept settling until it has (it was skipped from the moment it froze, which left the
+  dead where the fall had them). **Which way he falls** has room: a fall into a wall or a bank goes the other way, if
+  there is more room that way (`ArmyView.Clear`).
+- **The living lying down**: tilted to the ground by the same search, coarser, four times a second, and lifted out of a
+  slope a little (30 cm at most) as they go down onto it; a man in the prone state but up on one knee to throw is not
+  lying (`SoldierFigure.Down`). Crawling, he is put clear of the others too. Out of a wall, a man is put on the side that
+  is not a trench, if one is not.
+- **The grass pressed flat** (`Plants.cs`, `Foliage.shader`, `LOVLit.hlsl`): under a man lying and under the dead (up to
+  48, the nearest the camera, as lines from head to feet, `ArmyView.Press`) the grasses, the rice and the herbs lie down,
+  and do not sway; bushes and trees stand. Captured: `captures/clip/d_rice.png` (men flat in a flooded paddy, the rice
+  clear of them).
+- **Measured** (`tools/unity.sh -runTests -testPlatform PlayMode -testCategory Clip`, seed 3; one minute a map, as the
+  audit was first run that morning, then the same now):
+
+  | share of men in that state | firebase before | after | Rice Fields before | after |
+  |---|---|---|---|---|
+  | dead, floating | 13.0% | 0.1% | 45.7% | 0.0% |
+  | dead, in the ground | 2.8% | 0.2% | 1.0% | 0.1% |
+  | dead, in another man | 0.6% | 0.0% | 10.0% | 10.2% |
+  | flat, in the ground | 5.9% | 4.5% | 13.2% | 11.8% |
+  | flat, floating | 0.8% | 0.9% | 15.8% | 12.1% |
+  | flat, in a wall | 5.7% | 5.3% | 0.3% | 0.3% |
+
+  Three minutes a map now (more deaths: 34 dead on the firebase, 39 on Rice Fields): the dead floating 0.4% and 0.1%, in
+  the ground 0.1% and 0.2%, in another man 0.4% and 1.6%, in a wall 0.1% and 0; flat, in the ground 3.5% and 5.1%,
+  floating 2.1% and 4.1%, in another man 7.8% and 3.8%, in a wall 2.1% and 0.1%; on his feet or a knee, 0.2 to 2.2% of
+  any kind; the rifle through the head, none.
+- **Left for M** (the simulation puts the men there): men lying through each other (the places in cover are 1.3 to 1.7 m
+  apart and a man flat is 1.8 m: room by posture), men lying across a paddy's step or a bridge ramp's edge, a man flat
+  with his feet in the wall behind him (turned to a man in the other lane). Not done: the rifle's grip lying and crawling
+  (the audit finds none through the head), a foot on a slope while standing (2% of men on their feet on Rice Fields,
+  7 cm into it).
+- **Tests**: EditMode 166 passed; PlayMode 57 passed, the motion audit among them (gliding 1.3% of travelling, under its
+  2%), with `Every_man_is_a_3D_figure_standing_where_the_sim_puts_him` now allowing for where the view puts him on
+  purpose (`ArmyView.PutAside`, `Laid`; a living man never more than 1.6 m from the simulation's place).
+- New file: `Tests/PlayMode/ClipAuditTests.cs`.
+
+### 12.68 Planned: a third lane on the firebase (the owner, 2026-10-22)
+
+"also add to the plan to add a third lane to the first map". On W2's footing (§12.65: a map's lanes are its own, the
+banks between them, the HUD, deploy picker and strip for three): a lane behind the far one, as on Rice Fields, unless he
+says otherwise; its cover (the base's side of it and the VC's), the bank between it and the far lane, the dressing kept
+off it, the camera and the HUD measured clear of it (`RiverTests`' lane clearance, for the firebase too). The firebase's
+four operations (the firebase, The Wire, First Light, The Earth Fights) all move: each re-balanced into the band
+(`simcs scenario 192`) and re-pinned. Placed after the mind (W3 M), so the four are balanced once, with the mind on.
+
 ### 12.13 Corrections to earlier sections
 
 Fold each of these in when its section is next touched.
