@@ -126,6 +126,12 @@ and say so:
   7657 `1828494699u`. The mind needs Senses and Fieldcraft both, or it does not come on at all. Note `simcs hash` was
   blind to `mind` until §12.69 fixed it, and that **zsh does not word-split an unquoted `$BASE`** — write `${=BASE}`,
   or every flag goes in as one argument and the run is the baseline with a convincing command line.
+- **To find out why a squad does something, use `simcs follow`, not the `turn=`/`why` sample lines.**
+  `tools/simcs/run.sh follow <seed> <squad> <from> <to> <every> squad think ${=BASE} mind` prints the whole squad
+  tick by tick — anchor, every man's X/Z, his place and cover, and the squad's line as the thinking view shows it.
+  The sample lines tell you that a man reversed; `follow` tells you what his squad was doing for the thirty ticks
+  before it. Two sessions (§12.69, §12.70) were spent reasoning from samples and the diagnosis they produced was
+  wrong. Ten fixes were measured against it before `follow` showed the real cause in one run.
 
 ## Rules this project keeps
 

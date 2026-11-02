@@ -219,6 +219,17 @@ namespace LanesOfVietnam.Sim
                     var c = st.Cover[ci];
                     if (Math.Abs(c.Z - laneZ) > 4.5 || (st.Strike && c.Wrecked) || Fieldcraft.LeverOf(c, sq.Side) == Lever.Go) continue;
                     double d = JsMath.Hypot(Fieldcraft.StopX(c, dir) - sq.AnchorX, c.Z - sq.AnchorZ);
+                    // This reaches backwards, and `Combat.BestCover` (the six rules' own) never does while
+                    // advancing: a squad adopts the cover it has just walked past the front of, and then every man
+                    // of it turns round, because the places left in it all lie behind where he stands. Forbidding
+                    // that — `if (!contact && plan.Advance && forward && (StopX(c, dir) - sq.AnchorX) * dir < -0.6)
+                    // continue;` — is the ONE change measured that moved the cause it aimed at: turning about while
+                    // taking a place in cover 10.1 a minute -> 9.0. It still lost on the total (26.5 -> 27.1),
+                    // because the squads then march on further and turn more getting round each other instead.
+                    // Reverted, not refuted: see PLAN.md §12.70.
+                    //
+                    // Demanding room for the whole squad here and below (Math.Min(live.Count, c.Capacity), which is
+                    // what BestCover demands) instead of half of it: 26.5 -> 27.4, crossing 9.6 -> 10.5.
                     if (d >= nearest || Fieldcraft.FreePlaces(st, c, sq.Side, sq.Id) < Math.Min((live.Count + 1) / 2, c.Capacity) || !Senses.Clear(st, sq, c, dir)) continue;
                     nearest = d; here = c.Id;
                 }
@@ -704,6 +715,11 @@ namespace LanesOfVietnam.Sim
         private static void Places(SimState st, Squad sq, IReadOnlyList<Man> live, Cover tc, double dir, List<Slot> into)
         {
             into.Clear();
+            // `StopX` is the front of the cover whoever holds the front of it. Making the squad's stop the
+            // frontmost place it can actually have (a `StopX(st, c, dir, side, squad)` over `FirstPlace`, used
+            // at all eleven sites in this file) is the most principled of the attempts and measures worse on its
+            // own — turning about 26.5 -> 30.8, crossing 9.6 -> 12.5 — and 27.2 / 10.1 stacked with the rest.
+            // PLAN.md §12.70.
             bool near = tc != null && (Math.Abs(sq.AnchorX - Fieldcraft.StopX(tc, dir)) < tc.Length + 4 || sq.Way == Way.Run || sq.Way == Way.Withdraw);
             bool there = tc != null && Fieldcraft.Arrived(sq, tc, dir);
             if (near)
@@ -712,6 +728,13 @@ namespace LanesOfVietnam.Sim
                 byRank.Clear();
                 for (int i = 0; i < live.Count; i++) if (!Stays(sq, live[i])) byRank.Add(live[i]);
                 // (The man furthest on takes the front place, and so on back: nobody crosses another for his place.)
+                //
+                // Keying this on his rank instead — which is what `Fieldcraft.Slots` does, and it turns about a
+                // seventh as often per cover taken — is a real trade, not an improvement: crossing a squadmate 9.6 a
+                // minute -> 8.2, turning about 26.5 -> 30.0. The rank key keeps the file's order, so nobody crosses
+                // for a place; the X key sends the man furthest on to the frontmost place, so nobody walks as far
+                // back. Dealing on the rank key *and* as soon as there is a cover to go to (hoisting this block out
+                // of `near`, below): 29.9 / 7.8. Neither dominates. PLAN.md §12.70.
                 byRank.Sort((a, b) => a.X * dir != b.X * dir ? (b.X * dir).CompareTo(a.X * dir) : a.Id.CompareTo(b.Id));
                 for (int i = 0; i < byRank.Count; i++)
                 {
@@ -729,6 +752,10 @@ namespace LanesOfVietnam.Sim
                     // man at the back who happens to stand nearer a front place takes it and crosses
                     // everyone. Measured (`simcs muddle 3 2400 12 <flags> mind`): crossing a squadmate
                     // 9.6 a minute became 12.9, and turning about 26.5 became 34.4.
+                    // Letting a man who is *already standing inside* the cover take the nearest free place instead
+                    // (a narrower form of the dead end above, aimed only at the men who overshot) is the worst of the
+                    // lot: turning about 26.5 -> 31.9, crossing 9.6 -> 12.0, and standing on a friend 1.4 -> 3.6
+                    // man-seconds a minute, because two men then want the same place from opposite sides.
                     for (int k = 0; k < tc.Capacity; k++)
                     {
                         if (Fieldcraft.Taken(st, tc, sq.Side, k, m)) continue;
@@ -762,7 +789,10 @@ namespace LanesOfVietnam.Sim
             // instead was tried, on the reasoning that the running count shifts a man a column whenever
             // a place is taken or freed; it is worse, because ranks are closed up when a man dies and
             // that moves every man behind him a column at once. Measured: turning about 26.5 a minute
-            // became 34.4.
+            // became 34.4. Keying them on his *number* in the squad (`m.Id - first`, which is what
+            // `Fieldcraft.Slots` uses and which shifts neither way) is worse again: 31.2, crossing 9.0.
+            // These rows of four abreast are nonetheless where `across the lane` 0.2 -> 3.2 comes from;
+            // Fieldcraft keeps its place-less men in a single file behind the cover. PLAN.md §12.70.
             int waiting = 0, open = 0;
             for (int i = 0; i < live.Count; i++)
             {
@@ -791,6 +821,13 @@ namespace LanesOfVietnam.Sim
                 }
                 if (sq.Way == Way.March)
                 {
+                    // Laying this out from the place each man will hold, carried forward of the cover by the
+                    // anchor's remaining lead — so that his slot only ever moves the way he is already going —
+                    // changes *nothing at all*, byte for byte against dealing the places early alone. §12.69
+                    // blamed this line for the turning about and it is not the code path: by the time a squad is
+                    // near enough to have places dealt it is in `Way.Hold`, not `Way.March`. See PLAN.md §12.70
+                    // for what `simcs follow` shows instead, and do not spend another session here.
+                    //
                     // On the march, his file.
                     into.Add(new Slot { X = sq.AnchorX - dir * m.Rank * Cohesion.Gap(st, sq), Z = sq.AnchorZ + FileZ(sq) + Fieldcraft.SideOf(m.Rank) });
                     continue;

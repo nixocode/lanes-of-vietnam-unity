@@ -5963,3 +5963,94 @@ replaced. Both halves are below, with the command that gave each.
   through each other, across a paddy's step, feet in the wall behind) are `Mind.Move`'s to fix and wait on the
   turning above.
 - New file: `Sim/Mind.cs` (its `.meta` made by Unity on the Mac).
+
+### 12.70 W3 M, the turning about: ten fixes measured, the cause found, none of them a win (2026-11-02)
+
+§12.69 left one thing: the mind's men turn about 26.5 times a minute where the six rules it replaces turn 11.1.
+The owner, asked whether to take a browser toggle for it instead, said *"no keep working on the mind thats the
+real test clipping is minor"*. This section is that work. **It did not fix the number.** What it did is replace
+a wrong diagnosis with a measured one, and close off ten routes so the eleventh does not repeat them.
+
+Every number below is `tools/simcs/run.sh muddle 3 2400 12 ${=B} mind [why]`, firebase, twelve seeds, 24 minutes
+of fighting, against the §12.69 baseline of **26.5** turned about and **9.6** crossed a squadmate — both of which
+were re-measured first and reproduced exactly, so the comparisons are honest.
+
+- **§12.69's diagnosis was wrong, and `follow` is what showed it.** §12.69 said the march file is laid out at a
+  uniform gap off the anchor while the real places are further back, so the squad walks backwards into its own
+  cover. The first half is true and the conclusion is not. `simcs follow 3 5 140 200 10 squad think ${=B} mind`
+  prints the whole squad tick by tick, and the case §12.69 quotes runs like this:
+
+  | tick | anchor | the five men, X | places | what it is doing |
+  |---|---|---|---|---|
+  | t140–t160 | 12.9 → 12.0 | 13.8 … 19.8, closing up | none | `MARCHING · UP THE LANE` |
+  | **t170** | 12.0 | 12.33 … 18.64 | **1@11, 2@11, 3@11** | `MARCHING · WHERE IT IS`, goal cover 11 |
+  | t180 | 12.5 | unmoved, `idle FileWait` | and **0@13, 1@13** | the last two spill to the next cover back |
+  | t190–t200 | 12.5 | 12.59 → 13.04 … | | `HOLDING`, every man reversing |
+
+  The squad is in `Way.Hold`, not `Way.March`, by the time any of this happens, so the march file was never the
+  code path. What actually happens is that at t170 the squad **adopts the cover it has just walked past the front
+  of**. Cover 11's places lie at 13, 15, 17, 19 (VC advance toward −X, so higher X is further back); place 0 at 13
+  is another squad's; the squad's own lead man is already at 12.33, *past the whole block*. So all five men are
+  dealt places behind them and all five turn round. Two of them are dealt places in cover 13, eight to ten metres
+  further back again, which is also most of the crossing.
+- **It is not an artefact of the mind settling more.** The obvious excuse — the mind halts in cover far more often
+  (§12.69: bunched 33% → 10%, changes of cover 4.7 → 2.9), and every halt into cover costs one small reversal per
+  man — is false. Normalised per cover actually taken, from `muddle … why` on both sides:
+
+  | | taking a place in cover, a minute | changes of cover, a minute | **reversals per cover taken** |
+  |---|---|---|---|
+  | the six rules | 2.3 | 4.7 | **0.49** |
+  | the mind | 10.1 | 2.9 | **3.5** |
+
+  Seven times as turny per piece of cover occupied. The regression is real, and the mind is worse on four of the
+  five causes: taking a place 2.3 → 10.1, getting round a friend 1.4 → 5.8, along the lane 1.4 → 5.8, across the
+  lane 0.2 → 3.2. It is better on exactly one — falling back, 5.6 → 1.7.
+- **What the six rules do differently**, read rather than guessed (`Fieldcraft.Slots`, `Combat.BestCover`). The
+  layout code is nearly the same — same `near` band, same lowest-free-place deal, same uniform file. Three things
+  are not:
+  1. `BestCover` takes `forwardOnly` and skips anything with `ahead <= 0.5`: **while advancing, the six rules
+     never choose cover behind the squad at all.** The mind's "where it is" snaps to the nearest cover within
+     `MindSnap` = 3 m *in either direction*, which is the t170 case exactly.
+  2. `BestCover` demands `room >= Math.Min(need, c.Capacity)` for the whole squad; the mind accepts cover half of
+     it fits in (`Math.Min((live.Count + 1) / 2, c.Capacity)`) and spills the other half into cover behind.
+  3. Fieldcraft keeps the place-less men in a **single file** behind the cover; the mind puts them in rows of four
+     abreast, keyed on a running count, which is where `across the lane` 0.2 → 3.2 comes from.
+- **The ten attempts, each measured, each reverted** (turned about / crossed a squadmate; baseline 26.5 / 9.6):
+
+  | | what was tried | turned | crossed |
+  |---|---|---|---|
+  | 1 | the free place nearest him, for every man (§12.69) | 34.4 | 12.9 |
+  | 2 | the waiting and open formations keyed on rank (§12.69) | 34.4 | — |
+  | 3 | dealing the places early, X-sorted (§12.69) | 28.8 | — |
+  | 4 | the deal on a stable key (rank, as Fieldcraft does) | 30.0 | **8.2** |
+  | 5 | 4 + dealing as soon as there is a cover to go to | 29.9 | **7.8** |
+  | 6 | 5 + the march file laid out from the dealt places | 29.8 | **7.8** |
+  | 7 | the squad's stop = the frontmost place it can actually have | 30.8 | 12.5 |
+  | 8 | 6 + 7 together | 27.2 | 10.1 |
+  | 9 | the whole squad must fit the cover, not half of it | 27.4 | 10.5 |
+  | 10 | a man already inside the cover takes the nearest free place | 31.9 | 12.0 |
+  | 11 | no snapping back to cover already walked past | **27.1** | 10.7 |
+  | 12 | the abreast columns keyed on the man's number in the squad | 31.2 | 9.0 |
+  | 13 | `Mind.Decide` with `Fieldcraft.Move` (the halves swapped) | 37.5 | **1.9** |
+
+  (1–3 are §12.69's, repeated here so the list is one list.) Two results are worth keeping in mind. **Attempt 11
+  is the only one that moved the cause it aimed at**: forbidding the "where it is" snap from reaching backwards
+  while out of contact and taking ground — Fieldcraft's own rule — took *taking a place in cover* from 10.1 to
+  **9.0**. It still lost on the total, because squads then march on further and the other four causes grow
+  (along the lane 5.8 → 6.1, across the lane 3.2 → 4.0). And **attempt 6 is a real 19% win on crossing**, 9.6 →
+  7.8, at 12% worse turning: the rank key keeps the file's order and so nobody crosses for a place, while the
+  X key sends the man furthest on to the frontmost place and so nobody walks as far back. They trade off; neither
+  dominates.
+- **What this says about the eleventh fix.** The turning is not one bug with a local fix. It is spread across five
+  causes, the mind is worse on four of them, and nine of ten single-cause fixes moved the total the wrong way
+  because the causes feed each other: stop a squad reversing into cover and it marches on into a friend instead.
+  The shape that is left, and that none of the thirteen tried, is to make the mind's movement **agree with itself**
+  rather than patch a cause at a time — one layout that the goal, the anchor's stop, the file on the way and the
+  places in the cover are all derived from, instead of four layouts that each know where the squad is going. That
+  is a rewrite of `Mind.Move`, not an edit to it, and it should be costed before it is started.
+- **Nothing is committed from the thirteen.** The tree is back at §12.69's `f4464cd`; the mind stays **off** in the
+  game; EditMode is unchanged at 138/138 and the pins are untouched. The dead ends are written into `Mind.cs`'s
+  own comments beside the code each one touched, with its numbers, so the eleventh attempt does not repeat them.
+- **A harness note.** `simcs follow <seed> <squad> <from> <to> <every> squad think` is what broke this open, after
+  two sessions of reasoning from the `turn=` sample lines. The sample tells you a man reversed; `follow` tells you
+  what his squad was doing for the thirty ticks before it. Reach for it first.
