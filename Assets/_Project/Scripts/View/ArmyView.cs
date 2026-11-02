@@ -315,6 +315,96 @@ namespace LanesOfVietnam.View
         /// <summary>How long a man who has fired stays in his aim, in ticks: 3 s.</summary>
         public const int AimTicks = 60;
 
+        // --- how worn each man's kit is -------------------------------------------------------------
+        //
+        // Three bodies a side is three faces for twenty-seven men, and the eye picks that up at once: a
+        // platoon of triplets. Each man's cloth is therefore multiplied by one of eight wears, so a side
+        // has twenty-four looks rather than three, and no two men beside each other are the same.
+        //
+        // These are MULTIPLIERS on his albedo, so (1,1,1) is the texture as the artist left it, and the
+        // range is deliberately narrow: this is one platoon in one country on one afternoon, not a parade
+        // of different armies. It falls on his face as well as his cloth, which is wanted — at this range
+        // a man a shade darker or dustier than the next man reads as a different man.
+        //
+        // Done by swapping his material and NOT with a MaterialPropertyBlock, which is how the charred and
+        // bloodied bodies do it. A property block takes a renderer out of the SRP Batcher, and these are
+        // skinned bodies on a WebGL build: fifty-four of them out of the batch is not worth a tint. Separate
+        // materials over the same shader batch together, and the textures are shared, so the whole set costs
+        // forty-eight tiny material headers and no memory worth counting.
+
+        /// <summary>US olive drab: as issued, worn in, bleached by the sun, dusted, sweated through.</summary>
+        private static readonly Color[] UsWear =
+        {
+            new Color(1.00f, 1.00f, 1.00f),   // as issued
+            new Color(0.88f, 0.90f, 0.86f),   // worn in
+            new Color(1.11f, 1.09f, 1.00f),   // bleached
+            new Color(0.99f, 0.93f, 0.80f),   // dusted
+            new Color(0.84f, 0.89f, 0.89f),   // sweated through, darker and cooler
+            new Color(1.05f, 1.00f, 0.88f),   // dry season
+            new Color(0.93f, 0.97f, 0.94f),   // damp
+            new Color(1.13f, 1.08f, 0.97f),   // longest in the sun
+        };
+
+        /// <summary>VC black and khaki: a wider spread, because theirs is not one issue but whatever they have.</summary>
+        private static readonly Color[] VcWear =
+        {
+            new Color(1.00f, 1.00f, 1.00f),
+            new Color(0.80f, 0.82f, 0.86f),   // black cloth, deeper
+            new Color(1.16f, 1.12f, 1.02f),   // khaki, gone pale
+            new Color(0.97f, 0.91f, 0.79f),   // mud of the paddy
+            new Color(1.07f, 1.04f, 1.00f),
+            new Color(0.86f, 0.89f, 0.93f),
+            new Color(1.02f, 0.95f, 0.84f),
+            new Color(0.91f, 0.95f, 0.97f),
+        };
+
+        // One material per (his body's material, his wear), made once and kept: two men of the same body and
+        // the same wear share it.
+        private readonly System.Collections.Generic.Dictionary<(Material, int), Material> _worn
+            = new System.Collections.Generic.Dictionary<(Material, int), Material>();
+
+        /// <summary>
+        /// Off, every man of a body wears the one material the artist made. Only a capture turns it off
+        /// (<c>wear=0</c>), to shoot the same frame with and without and have the difference be the wear and
+        /// nothing else: without that the change cannot be told from a rebuild of the scene.
+        /// </summary>
+        public static bool WearKit = true;
+
+        /// <summary>His kit, as worn as his id says: the same man is the same every match from the same seed.</summary>
+        private void WearIn(SoldierFigure f, Man m)
+        {
+            if (!WearKit || f.Body == null) return;
+            var wears = m.Side == Side.Us ? UsWear : VcWear;
+            int k = (int)(Hash(m.Id, 41) * wears.Length) % wears.Length;
+            if (k == 0) return;                                  // as issued: his body's own material, untouched
+            var mats = f.Body.sharedMaterials;
+            if (mats == null || mats.Length == 0) return;
+            bool any = false;
+            for (int i = 0; i < mats.Length; i++)
+            {
+                var src = mats[i];
+                if (src == null || !src.HasProperty(BaseColor)) continue;
+                if (!_worn.TryGetValue((src, k), out var worn))
+                {
+                    worn = new Material(src) { name = $"{src.name} worn {k}" };
+                    // Multiplied into whatever the material already carries, not set over it: a body whose own
+                    // base colour is not white keeps its own colour, shaded.
+                    worn.SetColor(BaseColor, src.GetColor(BaseColor) * wears[k]);
+                    _worn[(src, k)] = worn;
+                }
+                if (mats[i] != worn) { mats[i] = worn; any = true; }
+            }
+            if (any) f.Body.sharedMaterials = mats;
+        }
+
+        private static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
+
+        private void OnDestroy()
+        {
+            foreach (var m in _worn.Values) if (m != null) Destroy(m);
+            _worn.Clear();
+        }
+
         private static float Hash(int id, int salt)
         {
             float h = Mathf.Sin(id * 12.9898f + salt * 78.233f) * 43758.5453f;
@@ -802,6 +892,8 @@ namespace LanesOfVietnam.View
                     f.name = $"man {i}";
                     f.Carry(AudioView.Model(m));
                     if (RadioMan(st, m)) f.WearRadio();
+                    // His cloth as worn as his id says: three bodies a side is not three men a side.
+                    WearIn(f, m);
                     // His own height (and with it his stride), his own carriage on the march.
                     f.transform.localScale = Vector3.one * FigureSize * (0.95f + 0.09f * Hash(m.Id, 2));
                     f.Carriage = new Vector2(-2f + 8f * Hash(m.Id, 11), -3f + 6f * Hash(m.Id, 12));

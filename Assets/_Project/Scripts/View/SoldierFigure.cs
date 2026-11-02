@@ -855,6 +855,9 @@ namespace LanesOfVietnam.View
         /// <summary>How he carries himself on the march, his own: degrees his chest leans forward, and rolls to one side.</summary>
         public Vector2 Carriage;
 
+        /// <summary>How much of his carriage he keeps standing still, where a walking man has all of it.</summary>
+        public const float AtRestCarriage = 0.5f;
+
         /// <summary>Settle the Animator at once (a new man, or a capture's first frame); a dead man all the way down.</summary>
         public void Settle(float speed, int posture, bool aiming, bool dead, int deathIndex, Fall how = Fall.Shot, float push = 0f)
         {
@@ -1099,10 +1102,14 @@ namespace LanesOfVietnam.View
             float kick = (k == 2 ? 1.6f : 3.4f) * _recoil + (k == 2 ? 1.2f : 3.2f) * _climb;
             if (kick > 0.01f && Chest != null)
                 Chest.rotation = Quaternion.AngleAxis(-kick, transform.right) * Chest.rotation;
-            // On his feet and walking, rifle down: each man carries himself his own way, a little.
-            if (_posture == 0 && _speed > 0.05f && _aim < 0.5f && Chest != null && Carriage != default)
+            // On his feet, rifle down: each man carries himself his own way, a little. Standing still as well as
+            // walking, and at AtRest of it — five men of a squad standing in a row in the same stance is the thing
+            // that reads as "they are all the same man", more than their cloth being the same colour does, and a
+            // man standing has nothing else of his own about him. Never while he is aiming: his chest carries his
+            // arms and his arms carry the rifle, so leaning him while he aims points the rifle off his man.
+            if (_posture == 0 && _aim < 0.5f && Chest != null && Carriage != default)
             {
-                float much = Mathf.Clamp01(_speed / 0.6f) * (1f - 2f * _aim);
+                float much = Mathf.Max(AtRestCarriage, Mathf.Clamp01(_speed / 0.6f)) * (1f - 2f * _aim);
                 Chest.rotation = Quaternion.AngleAxis(Carriage.x * much, transform.right) * Quaternion.AngleAxis(Carriage.y * much, transform.forward) * Chest.rotation;
             }
             // His barrel onto his man, as far as his chest will bring it (the rifle goes with his arms).

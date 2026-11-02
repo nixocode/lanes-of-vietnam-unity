@@ -134,6 +134,8 @@ namespace LanesOfVietnam.View
         /// <summary>A card held in the hand for the picture (its id), the lane it is on and where along it.</summary>
         /// <summary>Tag every squad in sight, for a picture of the squad tags.</summary>
         public bool Tags;
+        /// <summary>Each man's own wear on his kit (ArmyView.WearKit). On by default; <c>wear=0</c> shoots the frame without it.</summary>
+        public bool Wear = true;
         public string Arm;
         public int ArmLane;
         public double ArmX;
@@ -254,6 +256,7 @@ namespace LanesOfVietnam.View
                         // (x "auto": GRENADES played at an enemy in cover one of the side's men can reach, as simcs plays it.)
                         c.Calls.Add((cl[0], int.Parse(cl[1], inv), cl[2] == "auto" ? double.NaN : double.Parse(cl[2], inv), int.Parse(cl[3], inv)));
                         break;
+                    case "wear": c.Wear = v == "1" || v == "true"; break;
                     case "taa":
                         var ta = v.Split(':');
                         c.Taa = System.Array.ConvertAll(ta, t => float.Parse(t, inv));
