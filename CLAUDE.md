@@ -120,6 +120,12 @@ and say so:
   unmoved): `scenario hash 1` rice-fields 5035 `3595252491u` (without Soldiering, `scenario rice-fields hash 1
   nosoldiering`, 2566 `11572162u`); `hash 1 ... shootdown water heights map=ricefields` 4146 `4094085984u`; with `strike
   soldiering` as well 2724 `4191710836u`. `simcs mirror 12 rice-fields`: a mirror throughout 12/12.
+- On `mind` (W3 M, PLAN §12.69: one place decides where a squad means to be and how it goes, `MatchOptions.Mind`,
+  **off in the game** until the turning about is down; every line above with it off is unmoved, which is the point of
+  the flag): `hash 1 ... shootdown mind` 5101 `2468324696u` ("us morale broke" — the mind turns seed 1 round), seed 7
+  7657 `1828494699u`. The mind needs Senses and Fieldcraft both, or it does not come on at all. Note `simcs hash` was
+  blind to `mind` until §12.69 fixed it, and that **zsh does not word-split an unquoted `$BASE`** — write `${=BASE}`,
+  or every flag goes in as one argument and the run is the baseline with a convincing command line.
 
 ## Rules this project keeps
 

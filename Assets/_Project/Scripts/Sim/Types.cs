@@ -334,6 +334,26 @@ namespace LanesOfVietnam.Sim
         public int Post = -1;
         /// <summary>Told to come down from its post, and doing so (MatchOptions.Vantage).</summary>
         public bool Leaving;
+
+        // --- MatchOptions.Mind -----------------------------------------------------------
+        /// <summary>Where it means to be: a piece of cover (or -1) and its point; since which tick, and what that was worth.</summary>
+        public int GoalCover = -1;
+        /// <summary>What kind of place in the open it is, when not cover (Mind.Open...): the same goal moved on is not a new one.</summary>
+        public int GoalKind = -1;
+        public double GoalX, GoalZ;
+        public int GoalSince = Senses.Never;
+        public double GoalWorth;
+        /// <summary>How it goes there.</summary>
+        public Way Way;
+        /// <summary>Moving by halves: the half on the move (0 its lead element, 1 the rest), where it is going, and since which tick.</summary>
+        public int Mover;
+        public double BoundX, BoundZ;
+        public int BoundCover = -1;
+        public int BoundSince;
+        /// <summary>The men it had when it last chose where to be (it has lost men since: it thinks again); and has this tick.</summary>
+        public int HadMen, Men;
+        /// <summary>Why, in a line, for the thinking view (Thinking.Why).</summary>
+        public string Thought = "";
     }
 
     /// <summary>
@@ -614,6 +634,8 @@ namespace LanesOfVietnam.Sim
         public bool Strike;
         /// <summary>Part 2: men take cover near them, advance in rushes and spread their fire (MatchOptions.Soldiering).</summary>
         public bool Soldiering;
+        /// <summary>Part 2: one mind decides, for a squad and its men, where to be and how to get there (MatchOptions.Mind).</summary>
+        public bool Mind;
         /// <summary>MatchOptions.Strike: the map's forests, and what of them has burned (the napalm on the forest).</summary>
         public List<Forest> Forests = new List<Forest>();
         public List<Burn> Burnt = new List<Burn>();

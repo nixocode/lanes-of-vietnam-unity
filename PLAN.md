@@ -5871,3 +5871,77 @@ Fold each of these in when its section is next touched.
 8. **The Unity LTS editor:** install it alongside the current one (several GB,
    through the Hub) for §12.9.
 9. **Real-device numbers:** §11 Q4, still open.
+
+### 12.69 W3 rebuilt, step M: the mind wired, measured, and half of it working (2026-11-02)
+
+The last of the three steps the owner approved on 2026-10-19 (T, then C, then M). The mind — one place that
+decides where a squad means to be and how it gets there, in place of six rules stacked on each other — was written
+and wired in the working tree before this session; what it had never been is **measured**. It is now, and it is
+half right: it fixes the thrash the owner complained about and it costs movement that is worse than what it
+replaced. Both halves are below, with the command that gave each.
+
+- **Two instruments were lying, and one of them was mine.**
+  - `simcs hash` could not see the mind at all. `HashRun` builds its `MatchOptions` from an explicit list and
+    `Mind` was not in it, so `hash ... mind` silently measured the match without it — the mind could not be pinned.
+    Fixed (`tools/simcs/Program.cs`): `mind` parsed, stripped from the seed arguments, set on the options, and
+    named in the printed line, because a pin recorded from a line that does not say whether the mind was on is a
+    pin nobody can reproduce.
+  - The first comparisons this session showed the mind changing *nothing*, byte for byte, on `brain` and on `hash`.
+    That was **zsh**: an unquoted `$BASE` is one word in zsh, not nineteen, so every flag went in as a single
+    argument and `a.Contains("frag")` was false. Both sides of the comparison were the every-flag-off baseline.
+    `${=BASE}` splits it. Written down because it is the third time in this project's life that a harness, not the
+    thing under test, produced the finding — and the first two cost a week between them.
+- **The guard holds.** `simcs hash 1 frag smoke drill fieldcraft arms senses gunnery ammo tactics fortune
+  firecontrol ballistics vantage commander cohesion bearing inbound map emplace satchel destruction shootdown`:
+  5581 ticks, final `3526591710u` — unmoved. With `mind` added the match is its own: seed 1 runs 5101 ticks and
+  ends **the other way round** ("us morale broke" against "vc morale broke"), final `2468324696u`; seed 7 runs 7657
+  ticks, final `1828494699u`. Pinned as `With_the_mind_a_match_is_pinned`, with the destruction pin left where it
+  was. The test also asserts the mind is off unless asked for and that it needs both its parents (Senses for
+  anything to decide from, Fieldcraft for anywhere to put the men).
+- **What the mind fixes** (`simcs muddle 3 2400 12 <flags> [mind]`, firebase, a squad or a man a minute):
+
+  | | the six rules | the mind |
+  |---|---|---|
+  | order changes a squad | 7.2 | **2.8** |
+  | changes of cover | 4.7 | **2.9** |
+  | bunched (in the open, a squadmate inside 1.5 m) | 33% | **10%** |
+  | point blank (under 3 m) | 1.1 man-s | **0.3** |
+  | sets off | 3.3 | **2.7** |
+
+  The owner's complaint was that a squad changed its mind seven times a minute. It now changes it 2.8 times, and
+  the squads no longer stand on top of each other.
+- **What it costs, and this is the part that is not finished:**
+
+  | | the six rules | the mind |
+  |---|---|---|
+  | turned about | 11.1 | **26.5** |
+  | crossed a squadmate | 4.8 | **9.6** |
+  | round and back (36 seeds, `brain`) | 2.1 | **5.0** |
+  | strung out | 1% | **4%** |
+  | not fighting, with a target and able to | 16% | **22%** |
+  | out of place, man-seconds (36 seeds) | 271.3 | **308.7** |
+  | men killed a match (36 seeds) | 14.3 | **8.0** |
+
+  The squad decides well and its men move badly. `simcs muddle 3 2400 12 <flags> mind why` attributes the turning:
+  **taking a place in cover 10.1** a minute of 26.5, getting round a friend 5.8, along the lane 5.8, across the
+  lane 3.2, falling back 1.7. The goal-change reasons are all 0.08 a minute or less, so `Mind.Decide` is steady —
+  it is `Mind.Move`'s places that churn.
+- **Two fixes tried and measured worse, left in the comments so they are not tried again:**
+  - *The free place nearest him* instead of the lowest free index. The reasoning was that `PlaceOf` deals places
+    front first, so a man with no place is sent to the front across everybody. Measured: crossing a squadmate 9.6 →
+    **12.9**, turning about 26.5 → **34.4**. Lowest-free-index is right *because* of the front-to-back sort above
+    it — each man takes the frontmost place left, which is behind the man in front of him. Nearest-place lets a man
+    at the back take a front place and cross the squad to reach it.
+  - *The waiting and open formations keyed on his rank* instead of a running count of the place-less. Measured:
+    turning about 26.5 → **34.4**. Ranks are closed up when a man dies, which moves every man behind him a column
+    at once.
+- **Left for the next session**, in order: the 10.1-a-minute turning about "taking a place in cover" is the whole
+  of the gap and the instrument for it is `simcs muddle ... turn=taking`, which classifies the cases but does not
+  print them under the current gating — make it print, read a dozen, and fix what they show. Then `strung out` and
+  `not fighting`, which are likely the bound halves rather than the places. The mind stays **off in the game** until
+  those are down; it is behind `MatchOptions.Mind` and nothing turns it on.
+- Not done, and deferred on purpose: the four firebase operations are **not** re-balanced for the mind — §12.68
+  balances them once, with the mind on, after the third lane, rather than twice. §12.67's leftovers (men lying
+  through each other, across a paddy's step, feet in the wall behind) are `Mind.Move`'s to fix and wait on the
+  turning above.
+- New file: `Sim/Mind.cs` (its `.meta` made by Unity on the Mac).

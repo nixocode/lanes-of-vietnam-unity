@@ -67,3 +67,6 @@ Assets/_Licensed/**
 
 # Python's bytecode cache (tools import each other's modules).
 __pycache__/
+
+# Test runner output, written per run.
+TestResults-*.xml

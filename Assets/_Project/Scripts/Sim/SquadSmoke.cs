@@ -22,13 +22,16 @@ namespace LanesOfVietnam.Sim
                 // A bound that has stalled: the one move smoke exists for.
                 // (Senses: a squad moving up under fire, or caught in the open with no cover to go to.)
                 if (st.Senses
-                    ? !(sq.Task == SquadTask.Close || sq.Task == SquadTask.Assault || (sq.Task == SquadTask.Firefight && sq.Target < 0))
+                    ? !(sq.Task == SquadTask.Close || sq.Task == SquadTask.Assault || (sq.Task == SquadTask.Firefight && sq.Target < 0)
+                        || (st.Mind && sq.Task == SquadTask.Withdraw))
                     : sq.Order != Order.Bound) continue;
                 var live = Squads.Roster(st, sq.Id);
                 if (live.Count == 0) continue;
                 double pin = 0;
                 for (int i = 0; i < live.Count; i++) pin += live[i].Pin;
-                if (pin / live.Count < Tune.SquadSmokePin) continue;
+                // (Mind: a squad moving by halves, or back, under fire throws it sooner: the smoke is for the move.)
+                bool moving = st.Mind && (sq.Way == Way.Bound || sq.Way == Way.Withdraw || sq.Way == Way.Run);
+                if (pin / live.Count < (moving ? Tune.SquadSmokePin * 0.5 : Tune.SquadSmokePin)) continue;
 
                 // The nearest enemy anyone in the squad can see, within rifle range of the anchor.
                 Man foe = null;

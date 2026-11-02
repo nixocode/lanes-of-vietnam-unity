@@ -514,7 +514,7 @@ namespace LanesOfVietnam.Sim
         }
 
         /// <summary>No enemy it knows of within <see cref="Tune.GroundClear"/> of where it would stop in this cover, and none in it.</summary>
-        private static bool Clear(SimState st, Squad sq, Cover c, double dir)
+        internal static bool Clear(SimState st, Squad sq, Cover c, double dir)
         {
             double sx = Fieldcraft.StopX(c, dir);
             for (int i = 0; i < st.Men.Count; i++)

@@ -205,7 +205,11 @@ namespace LanesOfVietnam.View.UI
                 }
                 int raised = 0;
                 for (int i = 0; i < st.Men.Count; i++) if (st.Men[i].Squad == id) raised++;
-                string doing = Thinking ? Doing(st, sq, live) + "\n" + Sim.Thinking.Why(st, sq) : !mine ? "" : contact ? "CONTACT" : Doing(st, sq, live);
+                // (The mind's line carries what it weighed after a bar: shown for the squad under the pointer.)
+                string why = Thinking ? Sim.Thinking.Why(st, sq) : "";
+                int bar = why.IndexOf(" | ", System.StringComparison.Ordinal);
+                if (bar >= 0) why = on || id == selected ? why.Substring(0, bar) + "\n" + why.Substring(bar + 3) : why.Substring(0, bar);
+                string doing = Thinking ? Doing(st, sq, live) + "\n" + why : !mine ? "" : contact ? "CONTACT" : Doing(st, sq, live);
                 if (!_said.TryGetValue(id, out var said) || said.live != live.Count || said.raised != raised || said.doing != doing)
                 {
                     string name = CardText.SquadName(sq);
@@ -218,8 +222,11 @@ namespace LanesOfVietnam.View.UI
                     // From the squad's middle to where it is going: its cover's stopping place, or its anchor.
                     double mx = 0, mz = 0;
                     for (int i = 0; i < live.Count; i++) { var (lx, lz) = _root.ArmyView.Where(_root.Driver, live[i].Id); mx += lx / live.Count; mz += lz / live.Count; }
-                    var tc = sq.Target >= 0 && sq.Target < st.Cover.Count ? st.Cover[sq.Target] : null;
-                    double gx = tc != null ? Fieldcraft.StopX(tc, Combat.Advance(st, sq.Side)) : sq.AnchorX, gz = tc != null ? tc.Z : sq.AnchorZ;
+                    // (Mind: where it means to be, not its next bound.)
+                    int goal = st.Mind ? sq.GoalCover : sq.Target;
+                    var tc = goal >= 0 && goal < st.Cover.Count ? st.Cover[goal] : null;
+                    double gx = tc != null ? Fieldcraft.StopX(tc, Combat.Advance(st, sq.Side)) : st.Mind && sq.GoalSince != Senses.Never ? sq.GoalX : sq.AnchorX,
+                           gz = tc != null ? tc.Z : st.Mind && sq.GoalSince != Senses.Never ? sq.GoalZ : sq.AnchorZ;
                     var a = cam.WorldToViewportPoint(Coords.World(mx, mz, (float)_root.Ground.HeightAt(mx, mz) + 0.3f));
                     var b = cam.WorldToViewportPoint(Coords.World(gx, gz, (float)_root.Ground.HeightAt(gx, gz) + 0.3f));
                     if (a.z > 0.5f && b.z > 0.5f && System.Math.Abs(gx - mx) + System.Math.Abs(gz - mz) > 1.0)

@@ -2786,6 +2786,38 @@ namespace LanesOfVietnam.Tests
         }
 
         /// <summary>
+        /// Recorded by `simcs hash N frag smoke drill fieldcraft arms senses gunnery ammo tactics fortune firecontrol
+        /// ballistics vantage commander cohesion bearing inbound map emplace satchel destruction shootdown mind`
+        /// (PLAN §12.69). The mind moves the match a long way — seed 1 ends the other way round from the line above —
+        /// so this is its own pin and the one above must stay where it is.
+        /// </summary>
+        [TestCase(1, 5101, 2241539604u, 2767903011u, 2468324696u, "us morale broke")]
+        [TestCase(7, 7657, 741013136u, 2962566957u, 1828494699u, "vc morale broke")]
+        public void With_the_mind_a_match_is_pinned(int seed, int ticks, uint at100, uint at1000, uint final, string reason)
+        {
+            var o = new MatchOptions
+            {
+                Seed = seed, Us = Plan.Ceiling, Vc = Plan.Ceiling, Cover = Map.Cover(), Frag = true, SquadSmoke = true, Drill = true, Fieldcraft = true,
+                Arms = true, Senses = true, Gunnery = true, Ammo = true, Tactics = true, Fortune = true, FireControl = true, Ballistics = true,
+                Vantage = true, Commander = true, Cohesion = true, Bearing = true, Inbound = true, Emplace = true, Satchel = true, Destruction = true,
+                Shootdown = true, Mind = true,
+            };
+            Assert.IsFalse(Match.Create(new MatchOptions { Seed = 1 }).Mind, "the mind must be off unless asked for");
+            // It needs both its parents: one place decides where a squad goes, and it has nothing to decide from
+            // without sight, and nowhere to put the men without cover (Match.cs, `Mind = opts.Mind && Senses && Fieldcraft`).
+            Assert.IsFalse(Match.Create(new MatchOptions { Seed = 1, Mind = true, Senses = true }).Mind, "the mind needs Fieldcraft");
+            Assert.IsFalse(Match.Create(new MatchOptions { Seed = 1, Mind = true, Fieldcraft = true }).Mind, "the mind needs Senses");
+            var m = new LiveMatch(o);
+            var h = new List<uint> { Parity.Hash(m.State, 0) };
+            while (!m.State.Over && m.State.Tick < m.Cap) { m.Step(); h.Add(Parity.Hash(m.State, 0)); }
+            Assert.AreEqual(ticks, m.State.Tick);
+            Assert.AreEqual(reason, m.State.Reason);
+            Assert.AreEqual(at100, h[100]);
+            Assert.AreEqual(at1000, h[Math.Min(1000, h.Count - 1)]);
+            Assert.AreEqual(final, h[h.Count - 1]);
+        }
+
+        /// <summary>
         /// The tower comes down (MatchOptions.Destruction; the owner, 2026-10-12: "the watch tower must be collapsable and
         /// fall, to rpgs and heavy mortars ... don't always have it fall the same way"). Rockets fired at the men up on
         /// it take from it, a hand grenade does not; two bring it down, away from the last of them and turned by the

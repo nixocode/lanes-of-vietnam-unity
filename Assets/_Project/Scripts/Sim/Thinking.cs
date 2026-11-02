@@ -29,6 +29,8 @@ namespace LanesOfVietnam.Sim
             if (sq.PlayerOrder.HasValue) return $"YOUR ORDER · {sq.PlayerOrder.Value.ToString().ToUpperInvariant()} · {odds}";
             if (st.Vantage && sq.Post >= 0) return $"ON THE POST · {odds}";
             if (st.Soldiering && sq.Bank > 0) return $"WAITING AT THE BANK · the crossing is covered, {sq.Bank / Tune.TickHz} s of {Tune.BankWait / Tune.TickHz}";
+            // (Mind: its own word, with what it weighed.)
+            if (st.Mind) return $"{Mind.Word(sq.Way)} · {sq.Thought}";
             if (!st.Senses) return $"{sq.Order.ToString().ToUpperInvariant()} · {odds}";
             bool lever = tc != null && Fieldcraft.LeverOf(tc, sq.Side) == Lever.Hold;
             switch (sq.Task)
