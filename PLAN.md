@@ -5926,7 +5926,7 @@ replaced. Both halves are below, with the command that gave each.
   **taking a place in cover 10.1** a minute of 26.5, getting round a friend 5.8, along the lane 5.8, across the
   lane 3.2, falling back 1.7. The goal-change reasons are all 0.08 a minute or less, so `Mind.Decide` is steady —
   it is `Mind.Move`'s places that churn.
-- **Two fixes tried and measured worse, left in the comments so they are not tried again:**
+- **Three fixes tried and measured worse, left in the comments so they are not tried again:**
   - *The free place nearest him* instead of the lowest free index. The reasoning was that `PlaceOf` deals places
     front first, so a man with no place is sent to the front across everybody. Measured: crossing a squadmate 9.6 →
     **12.9**, turning about 26.5 → **34.4**. Lowest-free-index is right *because* of the front-to-back sort above
@@ -5935,11 +5935,29 @@ replaced. Both halves are below, with the command that gave each.
   - *The waiting and open formations keyed on his rank* instead of a running count of the place-less. Measured:
     turning about 26.5 → **34.4**. Ranks are closed up when a man dies, which moves every man behind him a column
     at once.
-- **Left for the next session**, in order: the 10.1-a-minute turning about "taking a place in cover" is the whole
-  of the gap and the instrument for it is `simcs muddle ... turn=taking`, which classifies the cases but does not
-  print them under the current gating — make it print, read a dozen, and fix what they show. Then `strung out` and
-  `not fighting`, which are likely the bound halves rather than the places. The mind stays **off in the game** until
-  those are down; it is behind `MatchOptions.Mind` and nothing turns it on.
+  - *The places dealt as soon as the squad has a cover* (rather than once it is near enough to lie down in it), so
+    that a man walks to the place he will actually hold instead of to a file slot he must back out of. Measured:
+    turning about 26.5 → **28.8**, crossing unchanged. The likely reason it did not help is that the deal is sorted
+    by the men's current X, so dealing it early lets the assignment churn for the whole approach instead of settling
+    once; a stable key would have to come with it, and keying on rank is the attempt above.
+- **The diagnosis, which is solid even though the three fixes were not.** `simcs muddle 3 2400 2 <flags> mind
+  turn=taking` prints the cases (it does print them — an earlier reading of "no output" here was a bad `grep`: the
+  line reports the man's state and never contains the word "taking"). Seed 3, t184-200, squad 5 of the VC, halted
+  at its anchor 12.5 with cover 11 as its goal: its men stood at X 12.35, 13.65, 15.26, 16.97 and 18.67 and their
+  places were at 15.0, 17.0, 19.0, 23.1 and 25.4 — **every man's place behind him**, every man reversing from
+  -0.06 to +0.01 in the same few ticks.
+
+  The file marches at a fixed gap off the anchor, the anchor stops at the *front* of the cover, and so the file is
+  laid out as though the squad will get places 0..n-1. The covers are shared, so one of the early places is usually
+  held by another squad: this squad got 1, 2 and 3 of cover 11 and spilled two men into cover 13. Every man's real
+  place is then one or more further back than the slot he has just marched to, and the squad walks backwards into
+  its own cover. That is the 10.1 a minute, and it is a mismatch between two layouts rather than a bad choice.
+- **Left for the next session**, in order: reconcile the march file with the places, which is the 10.1 a minute and
+  is now understood (above). The shape of a fix that has not been tried: deal the places on a *stable* key so the
+  deal settles once, and lay the file out from the dealt places rather than from a uniform gap — the two attempts
+  above each did one half of that and neither half works alone. Then `strung out` and `not fighting`, which look
+  like the bound halves rather than the places. The mind stays **off in the game** until those are down; it is
+  behind `MatchOptions.Mind` and nothing turns it on.
 - Not done, and deferred on purpose: the four firebase operations are **not** re-balanced for the mind — §12.68
   balances them once, with the mind on, after the third lane, rather than twice. §12.67's leftovers (men lying
   through each other, across a paddy's step, feet in the wall behind) are `Mind.Move`'s to fix and wait on the
