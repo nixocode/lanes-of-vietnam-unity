@@ -813,6 +813,11 @@ namespace LanesOfVietnam.Sim
             // `Fieldcraft.Slots` uses and which shifts neither way) is worse again: 31.2, crossing 9.0.
             // These rows of four abreast are nonetheless where `across the lane` 0.2 -> 3.2 comes from;
             // Fieldcraft keeps its place-less men in a single file behind the cover. PLAN.md §12.70.
+            // The file is numbered in `live` order, which is rank order. Numbering it by where each man actually is
+            // instead — front first, so that it agrees with the places, which ARE dealt front-to-back by his X — was
+            // the obvious next thing and is worse: 36 seeds, turning about 24.8 a minute -> 28.2, crossing 4.8 -> 5.4,
+            // bunched 20% -> 25%. It does fix the two small ones (point blank 0.4 -> 0.2 man-seconds, standing on a
+            // friend 2.3 -> 1.0), so it is a trade and not a dead end, but not one worth the headline. PLAN §12.71b.
             int waiting = 0, open = 0;
             for (int i = 0; i < live.Count; i++)
             {

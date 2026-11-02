@@ -6140,3 +6140,89 @@ two places into a cover too short for one man. Measured:
   firebase's 24.8, which is now worth looking at in that light rather than assuming the two maps fail alike.
 
 Nothing is changed by this; it is the instrument the fix needs, and it is cheap to re-run after any map edit.
+
+**§12.71b, a twelfth attempt, reverted.** The file is numbered in `live` order, which is rank order, while the
+places in cover are dealt front-to-back by the man's X — so the two disagree, and a man can be given a file slot
+in front of a squadmate who is already in front of him and cross him to reach it. Numbering the file by X so the
+two agree is the obvious next move and it measures worse: 36 seeds, turning about 24.8 → **28.2**, crossing 4.8 →
+**5.4**, bunched 20% → **25%**. It is a genuine trade rather than a dead end — point blank 0.4 → **0.2**
+man-seconds and standing on a friend 2.3 → **1.0**, which is the §12.71 cost halved — so it is written into
+`Mind.cs` as a trade, in case the clipping is ever worth more than the turning. It is not today.
+
+**§12.71c, a thirteenth attempt, neutral.** §12.70's two "be more like `Combat.BestCover`" changes, tried together
+on top of §12.71's file rather than one at a time: no snapping back to cover already walked past, *and* room
+demanded for the whole squad instead of half of it. On 36 seeds it is neutral — turning about 24.8 → **24.7**,
+crossing 4.8 → **4.7**, bunched 20% → 19%, standing on a friend 2.3 → 2.2 — but it does cure the one real cost of
+taking the first change alone, which doubled point blank (0.4 → 1.0 man-seconds; together it stays at **0.4**).
+Reverted, because the project's rule is that a number which does not move is left alone, and this is complexity for
+noise. Worth knowing that the pair is safe, if a later change makes the backward snap matter again.
+
+### 12.72 Each man his own: the kit worn his way, and his own stance (2026-11-02)
+
+The owner, 2026-11-02: *"adding texture to differenciate soldiers and make all of them look random"*. The
+complaint is exact, and a capture shows it better than any argument: five VC of one squad standing in a row, all
+**the same colour** and all in **the same stance**. There are three bodies a side, so twenty-seven men wear three
+faces; and every man of one body wears the one material the artist made.
+
+Two changes, both in the view, neither touching the simulation.
+
+- **His cloth, worn his own way** (`ArmyView.WearIn`). Each man's body material is multiplied by one of eight
+  wears chosen by his id — as issued, worn in, bleached, dusted, sweated through, and so on — so a side has
+  twenty-four looks rather than three and no two men standing together are the same. They are multipliers on his
+  albedo, so the artist's texture is still what is being lit, and the range is deliberately one platoon's worth of
+  variation rather than a parade of armies. It falls on his face as well as his cloth, which is wanted.
+
+  Done by **swapping his material, not by a MaterialPropertyBlock** — which is how the charred and bloodied
+  bodies do it, and would be the obvious thing here. A property block takes a renderer out of the SRP Batcher,
+  and these are fifty-four skinned bodies on a WebGL build. Separate materials over one shader batch together,
+  the textures are shared, and the whole set costs forty-eight small material headers.
+- **His stance** (`SoldierFigure`, `AtRestCarriage`). Each man already had a carriage of his own — degrees his
+  chest leans forward and rolls — but it was applied only while he was *walking*, so a squad standing still stood
+  in one stance. He now keeps half of it standing. **Never while he is aiming:** his chest carries his arms and
+  his arms carry the rifle, so leaning an aiming man points his rifle off his target; the existing `_aim` gate is
+  what keeps that true and it is untouched.
+
+**Measured, not asserted.** The first attempt at this could not be measured at all: the frame had no men in it,
+and the before/after diff was a flat zero that said nothing. `captures/aim_close.png`, the obvious baseline, is
+from an older build and differs from a fresh shot of the same spec in **99.91%** of its pixels, so it is no
+baseline either. The honest instrument is a `wear=0` switch on the capture (`CaptureSettings.Wear`,
+`ArmyView.WearKit`), which shoots the same frame on the same build with the wear off:
+
+```
+tools/capture.sh "seed=3,tick=772,x=15,dolly=1,w=1843,h=1000,warmup=48,time=10,out=captures/wear_on.png"
+tools/capture.sh "seed=3,tick=772,x=15,...,wear=0,out=captures/wear_off.png"
+```
+
+Against that zero the wear changes **2.65% of the frame's pixels, by at most 31 of 255**, and the changed region
+is the band the men stand in and nothing else. Finding the men was its own small job: `simcs follow <seed> <squad>
+<tick> <tick> 1 squad` prints where every man is, and at tick 772 of seed 3 they are at x −10…0 and x 11…24 — two
+cameras before that were pointed at empty sandbags.
+
+The stance change is measured the same way, against the wear-on frame taken a moment before it: it moves **0.84%
+of the frame's pixels, by up to 156 of 255**, all of it the men's upper bodies — the middle man leans into his
+weapon, the man on the right stands off his hip, where before the five stood alike. Captures are gitignored, so
+the pair lives in `captures/wear_on.png` and `captures/wear_off.png` and is reproducible from the two commands
+above.
+
+Not done, and worth saying: three bodies a side is still three **faces** a side, and no tint changes a face. The
+next real step for variety is kit that changes a man's outline — a boonie hat against a helmet, sleeves rolled,
+webbing worn differently — and that is new geometry, so it needs the owner's yes on sourcing before anything is
+downloaded.
+
+**§12.72a, the cover pitch: do not fix it by taking places away.** §12.71a's `simcs covers` found 1 of 17 firebase
+covers and 6 of 26 Rice Fields covers packing their places closer than a man is long, which is §12.67's "men lie
+through each other" in its plainest form. The obvious fix is to stop `Maps.cs` rounding capacity **up** —
+`Capacity = Math.Max(2, Round(length / metresPerMan))` gives a 12 m trench 7 places at a 1.71 m pitch. Measured,
+36 seeds, the mind on:
+
+| capacity | firebase turned about | Rice Fields turned about | covers under a man's length |
+|---|---|---|---|
+| `Max(2, Round(...))` — as it is | **24.8** | **55.0** | 1 of 17, 6 of 26 |
+| `Max(2, Floor(...))` | 31.0 | 51.0 | 1 of 17, 6 of 26 |
+| `Max(1, Floor(...))` | 38.9 | 61.8 | **0 of 26** |
+
+Rounding down helps Rice Fields by 7% and costs the firebase 25%. Letting a short cover hold one man clears the
+pitch everywhere and is a disaster on both maps — a one-place cover is a squad spilling and re-dealing every few
+seconds. **Reverted, and not worth a flag.** The overlap is real but it is not worth paying for in movement: a
+man lying through another man is cheaper than five men turning round. If it is fixed, it has to be fixed by where
+the places *are* — spacing them by the posture each man will hold, as §12.67 said — and not by having fewer.
