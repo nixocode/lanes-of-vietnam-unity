@@ -60,6 +60,7 @@ namespace LanesOfVietnam.SimCs
                     "wander" => Wander(args),
                     "muddle" => Muddle(args),
                     "follow" => Follow(args),
+                    "covers" => Covers(args),
                     "replay" => ReplayMarks(args),
                     "shape" => Shape(args),
                     "smooth" => Smooth(args),
@@ -1729,6 +1730,31 @@ namespace LanesOfVietnam.SimCs
         /// stands, his place, his cover, his pin, why he is not moving, and his squad's task, order, cover and anchor. For
         /// reading what one of the measures above counted.
         /// </summary>
+        /// <summary>
+        /// `simcs covers [map=ricefields] [short]`: every piece of cover on the map — its kind, where it is, how long it is,
+        /// how many places it holds, and the pitch between them. The pitch is what matters and nothing printed it
+        /// before: a man is about 1.8 m long lying down, so a cover whose pitch is under that puts its men through
+        /// each other (PLAN §12.67, §12.71). Flagged `short` to list only those.
+        /// </summary>
+        private static int Covers(string[] a)
+        {
+            var st = new LiveMatch(Game(1, a)).State;
+            bool onlyShort = a.Contains("short");
+            Console.WriteLine($"  {st.Cover.Count} pieces of cover, lanes {string.Join(", ", st.Lanes.Select(z => z.ToString("F1")))}");
+            Console.WriteLine($"  {"id",3} {"kind",-8} {"x",7} {"z",6} {"len",5} {"cap",4} {"pitch",6}  room for a man lying down");
+            int tight = 0;
+            foreach (var c in st.Cover.OrderBy(c => c.X))
+            {
+                double pitch = c.Length / c.Capacity;
+                bool bad = pitch < 1.8;
+                if (bad) tight++;
+                if (onlyShort && !bad) continue;
+                Console.WriteLine($"  {c.Id,3} {c.Kind,-8} {c.X,7:F1} {c.Z,6:F1} {c.Length,5:F1} {c.Capacity,4} {pitch,6:F2}  {(pitch < 0.9 ? "NO - men in the same spot" : bad ? "no - they overlap" : "yes")}");
+            }
+            Console.WriteLine($"  {tight} of {st.Cover.Count} have a pitch under 1.8 m, a man's length lying down.");
+            return 0;
+        }
+
         private static int Follow(string[] a)
         {
             var nums = a.Skip(1).Where(x => int.TryParse(x, out _)).Select(int.Parse).ToArray();

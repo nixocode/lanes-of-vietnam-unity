@@ -6127,3 +6127,16 @@ closes up as men take places) and both keep the lane clamp.
   final `1732886886u` (both "us morale broke" — the mind in file turns seed 7 round as well). `determinism: ok`.
 - The mind stays **off in the game**: turning about is down 18% and still more than twice the six rules'. It goes
   on when it is at or near 11.1, or when the owner decides the decision half is worth the movement half.
+
+**§12.71a, an instrument: `simcs covers`.** §12.67 left "places in cover are 1.3–1.7 m apart and a man lying flat
+is 1.8 m long, so men lie through each other" as a thing to fix, and nothing in the harness printed the number it
+turns on. `tools/simcs/run.sh covers [map=ricefields] [short]` now lists every piece of cover with its kind, where
+it is, its length, its places and **the pitch between them**, and says for each whether a man can lie in it clear
+of the next man. Capacity is `Math.Max(2, round(length / metresPerMan))` (`CoverSpec`), so the floor of 2 can pack
+two places into a cover too short for one man. Measured:
+
+- **the firebase: 1 of 17** — cover 4, a 12 m trench with 7 places at a 1.71 m pitch.
+- **Rice Fields: 6 of 26** — and Rice Fields is the map where the mind turns about 55 times a minute against the
+  firebase's 24.8, which is now worth looking at in that light rather than assuming the two maps fail alike.
+
+Nothing is changed by this; it is the instrument the fix needs, and it is cheap to re-run after any map edit.
