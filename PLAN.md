@@ -6054,3 +6054,76 @@ were re-measured first and reproduced exactly, so the comparisons are honest.
 - **A harness note.** `simcs follow <seed> <squad> <from> <to> <every> squad think` is what broke this open, after
   two sessions of reasoning from the `turn=` sample lines. The sample tells you a man reversed; `follow` tells you
   what his squad was doing for the thirty ticks before it. Reach for it first.
+
+### 12.71 W3 M, the turning about: the mind's men put back in file (2026-11-02)
+
+§12.70 closed off ten fixes and named the two formations nobody had tried to change: the mind puts its place-less
+men in **rows of four abreast**, where `Fieldcraft.Slots` — which turns about a seventh as often per cover taken —
+keeps them in a **single file**. That is the fix. It is the first change in thirteen attempts that moves the
+owner's number, and it moves two of them a long way.
+
+The change is five lines of `Mind.Places`: the men with no place in the cover their squad is taking wait behind it
+in file rather than in rows of four, and the men in the open at the fight stand in file rather than in a line
+abreast. Both keep the mind's own running count (the place-less are numbered as the loop meets them, so the file
+closes up as men take places) and both keep the lane clamp.
+
+- **Measured, 36 seeds, both maps, `tools/simcs/run.sh muddle 3 2400 36 ${=B} mind [map=ricefields]`** — the
+  baseline column is §12.69's committed mind, re-run on the same 36 seeds so the comparison is like for like,
+  not against §12.69's 12-seed figures:
+
+  | firebase, a minute | the mind, §12.69 | the mind in file | |
+  |---|---|---|---|
+  | turned about | 30.3 | **24.8** | −18% |
+  | crossed a squadmate | 10.3 | **4.8** | −53% |
+  | point blank (under 3 m) | 1.0 man-s | **0.4** | −60% |
+  | stood on a friend | 1.0 man-s | 2.3 | worse |
+  | bunched | 11% | 20% | worse |
+
+  | Rice Fields, a minute | the mind, §12.69 | the mind in file | |
+  |---|---|---|---|
+  | turned about | 54.8 | 55.0 | flat |
+  | crossed a squadmate | 14.9 | **8.2** | −45% |
+  | bunched | 11% | 18% | worse |
+
+  And `brain 3 2400 36 ${=B} mind`, where it beats the six rules outright for the first time:
+
+  | 36 seeds | the six rules | the mind, §12.69 | the mind in file |
+  |---|---|---|---|
+  | round and back | 2.1 | 5.0 | **4.5** |
+  | out of place, man-seconds | 271.3 | 308.7 | **259.1** |
+  | men killed a match | 14.3 | 8.0 | **7.7** |
+
+  Crossing a squadmate is now **below the six rules' 4.8** on the firebase, and out of place is below their 271.3.
+  The turn breakdown (`muddle … why`, 12 seeds) says where the 26.5 → 23.9 came from: *across the lane* 3.2 →
+  **1.2** and *getting round a friend* 5.8 → **3.8**, which is exactly what abreast rows cost and a file does not.
+  *Taking a place in cover* is unmoved at 10.1 — §12.70's cause is still there and still unfixed.
+- **Neither half of the change works alone**, which is why §12.70's ten single-cause fixes all failed:
+
+  | | turned | crossed |
+  |---|---|---|
+  | file behind cover, abreast in the open | 31.8 | 8.7 |
+  | abreast behind cover, file in the open | 29.6 | 6.5 |
+  | **both in file** | **23.9** | **4.2** |
+
+  (12 seeds, against 26.5 / 9.6.) Each half alone is worse than doing nothing. The two formations hand men to each
+  other — a man leaving the open line is a man joining the waiting rows — so a man who changes formation changes
+  geometry twice, and once is bad enough.
+- **Do not widen the file.** Its interval is `Cohesion.Gap`, 1.3 m halted and 1.7 m marching, and 1.3 m is *inside*
+  the 1.5 m at which a squadmate counts as bunched — so the bunching above is partly the interval, and widening it
+  looked free. It is not: at `MindFile` = 2.0 m bunching falls 20% → 15% and standing on a friend 2.3 → 1.3, but
+  turning about goes **24.8 → 34.3**; at `MindRow` = 3.0 m it goes to 43.5 with *along the lane* alone at 23.2.
+  The reason is the running count: when a man ahead of him in the file takes a place, everyone behind shifts one
+  interval, and the damage is the interval. At 1.3–1.7 m the shift is small enough not to reverse a man; at 2 m it
+  reverses him. **The churn has to go before the interval can grow**, and that is where the next session starts:
+  number the file on something that does not shift, without reverting to his rank (31.3) or to his number in the
+  squad (§12.70's 31.2) — both measured worse, because both leave holes the file never closes.
+- **What it costs, said plainly.** Bunching 11% → 20% and standing on a friend 1.0 → 2.3 man-seconds a minute. For
+  scale, the six rules bunch at 33%, so the mind in file is still well clear of what the owner complained about;
+  and the standing-on is `in cover, two squads` almost entirely — two squads' places in one piece of cover, which
+  is §12.67's room-by-posture leftover rather than anything the file does. Both are now the open items.
+- **Pins re-taken.** Flag-off is **unmoved**: `hash 1 frag smoke drill … shootdown` 5581 ticks, final
+  `3526591710u`. With the mind the match is its own and has moved, so `With_the_mind_a_match_is_pinned` is
+  re-recorded from `hash N … shootdown mind`: seed 1 now 3471 ticks, final `4086808841u`; seed 7 now 8045 ticks,
+  final `1732886886u` (both "us morale broke" — the mind in file turns seed 7 round as well). `determinism: ok`.
+- The mind stays **off in the game**: turning about is down 18% and still more than twice the six rules'. It goes
+  on when it is at or near 11.1, or when the owner decides the decision half is worth the movement half.

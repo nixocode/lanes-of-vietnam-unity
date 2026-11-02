@@ -122,8 +122,9 @@ and say so:
   soldiering` as well 2724 `4191710836u`. `simcs mirror 12 rice-fields`: a mirror throughout 12/12.
 - On `mind` (W3 M, PLAN §12.69: one place decides where a squad means to be and how it goes, `MatchOptions.Mind`,
   **off in the game** until the turning about is down; every line above with it off is unmoved, which is the point of
-  the flag): `hash 1 ... shootdown mind` 5101 `2468324696u` ("us morale broke" — the mind turns seed 1 round), seed 7
-  7657 `1828494699u`. The mind needs Senses and Fieldcraft both, or it does not come on at all. Note `simcs hash` was
+  the flag): `hash 1 ... shootdown mind` seed 1
+  3471 `4086808841u`, seed 7 8045 `1732886886u` (re-taken in §12.71 when the mind's men went back into file).
+  The mind needs Senses and Fieldcraft both, or it does not come on at all. Note `simcs hash` was
   blind to `mind` until §12.69 fixed it, and that **zsh does not word-split an unquoted `$BASE`** — write `${=BASE}`,
   or every flag goes in as one argument and the run is the baseline with a convincing command line.
 - **To find out why a squad does something, use `simcs follow`, not the `turn=`/`why` sample lines.**

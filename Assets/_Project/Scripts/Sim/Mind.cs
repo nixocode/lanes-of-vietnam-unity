@@ -785,7 +785,27 @@ namespace LanesOfVietnam.Sim
                 }
             }
             double laneZ = st.Lanes[sq.Lane];
-            // The two formations below number the men as the loop meets them. Keying them on his rank
+            // The two formations below are files, one behind the cover and one in the open, and they were rows of
+            // four abreast until §12.71. That one change is worth more than the ten fixes of §12.70 put together:
+            // on 36 seeds of the firebase, turning about 30.3 a minute -> 24.8, crossing a squadmate 10.3 -> 4.8
+            // (below the six rules' own 4.8), point blank 1.0 man-seconds -> 0.4; on Rice Fields crossing 14.9 ->
+            // 8.2. `Fieldcraft.Slots` has always kept its place-less men in file and turns about a seventh as often
+            // per cover taken, which is what pointed here. The cost is bunching 11% -> 20% (the six rules: 33%).
+            //
+            // BOTH have to be files. Measured, 12 seeds, against 26.5 turned about / 9.6 crossed: file behind cover
+            // and abreast in the open 31.8 / 8.7; abreast behind cover and file in the open 29.6 / 6.5; both in file
+            // 23.9 / 4.2. Each half alone is worse than doing nothing, because the two formations hand men to each
+            // other and a man who changes formation changes geometry twice.
+            //
+            // AND DO NOT WIDEN THE INTERVAL. `Cohesion.Gap` is 1.3 m halted, which is inside the 1.5 m a squadmate
+            // counts as bunched at, so widening it looks free. At 2.0 m bunching falls 20% -> 15% and standing on a
+            // friend 2.3 -> 1.3 man-seconds, but turning about goes 24.8 -> 34.3; at `MindRow` 3.0 m it goes to 43.5
+            // with `along the lane` alone at 23.2. It is the running count: when a man ahead of him takes a place,
+            // everyone behind shifts one interval, and the damage is the size of the interval. The churn has to go
+            // before the interval can grow — and not by numbering the file on his rank (31.3) or his number in the
+            // squad (31.2), both measured worse, because both leave holes the file never closes.
+            //
+            // The two formations number the men as the loop meets them. Keying them on his rank
             // instead was tried, on the reasoning that the running count shifts a man a column whenever
             // a place is taken or freed; it is worse, because ranks are closed up when a man dies and
             // that moves every man behind him a column at once. Measured: turning about 26.5 a minute
@@ -809,12 +829,11 @@ namespace LanesOfVietnam.Sim
                 }
                 if (near)
                 {
-                    // No place left for him: he lies behind it, abreast of the others waiting.
-                    int row = waiting / 4, col = waiting % 4;
+                    // No place left for him: he waits behind it, in his file (Fieldcraft.Slots does the same).
                     into.Add(new Slot
                     {
-                        X = tc.X - dir * (tc.Length * 0.5 + 1.8 + row * Tune.MindRow),
-                        Z = Clamp(tc.Z + (col - 1.5) * Tune.MindAbreast, laneZ),
+                        X = tc.X - dir * (tc.Length * 0.5 + 1.8 + waiting * Cohesion.Gap(st, sq)),
+                        Z = Clamp(tc.Z + FileZ(sq) + Fieldcraft.SideOf(m.Rank), laneZ),
                     });
                     waiting++;
                     continue;
@@ -835,11 +854,10 @@ namespace LanesOfVietnam.Sim
                 // In the open: a line abreast across the lane, rows of four, the lead men in front.
                 {
                     int k = open++;
-                    int row = k / 4, col = k % 4;
                     into.Add(new Slot
                     {
-                        X = sq.AnchorX - dir * row * Tune.MindRow,
-                        Z = Clamp(sq.AnchorZ + (col - 1.5) * Tune.MindAbreast, laneZ),
+                        X = sq.AnchorX - dir * k * Cohesion.Gap(st, sq),
+                        Z = Clamp(sq.AnchorZ + FileZ(sq) + Fieldcraft.SideOf(m.Rank), laneZ),
                     });
                 }
             }

@@ -2788,11 +2788,11 @@ namespace LanesOfVietnam.Tests
         /// <summary>
         /// Recorded by `simcs hash N frag smoke drill fieldcraft arms senses gunnery ammo tactics fortune firecontrol
         /// ballistics vantage commander cohesion bearing inbound map emplace satchel destruction shootdown mind`
-        /// (PLAN §12.69). The mind moves the match a long way — seed 1 ends the other way round from the line above —
-        /// so this is its own pin and the one above must stay where it is.
+        /// (PLAN §12.69, re-taken for §12.71's file). The mind moves the match a long way — both seeds end the other
+        /// way round from the line above — so this is its own pin and the one above must stay where it is.
         /// </summary>
-        [TestCase(1, 5101, 2241539604u, 2767903011u, 2468324696u, "us morale broke")]
-        [TestCase(7, 7657, 741013136u, 2962566957u, 1828494699u, "vc morale broke")]
+        [TestCase(1, 3471, 2241539604u, 1362262095u, 4086808841u, "us morale broke")]
+        [TestCase(7, 8045, 2204907967u, 2338061318u, 1732886886u, "us morale broke")]
         public void With_the_mind_a_match_is_pinned(int seed, int ticks, uint at100, uint at1000, uint final, string reason)
         {
             var o = new MatchOptions
