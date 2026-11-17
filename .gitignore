@@ -15,6 +15,7 @@ WebGLBuild/
 *.csproj
 # (Unity's own, which it generates. The headless sim runner's is ours, and the tool does not build without it.)
 !tools/simcs/SimCs.csproj
+!tools/editrun/EditRun.csproj
 *.unityproj
 *.sln
 *.suo
@@ -43,6 +44,8 @@ captures/**
 # Headless sim runner build output.
 tools/simcs/bin/
 tools/simcs/obj/
+tools/editrun/bin/
+tools/editrun/obj/
 
 # Burst output the WebGL build writes into the project root.
 /Data/

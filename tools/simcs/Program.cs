@@ -59,6 +59,7 @@ namespace LanesOfVietnam.SimCs
                     "hash" => HashRun(args),
                     "wander" => Wander(args),
                     "muddle" => Muddle(args),
+                    "backturns" => BackTurns(args),
                     "follow" => Follow(args),
                     "covers" => Covers(args),
                     "replay" => ReplayMarks(args),
@@ -1830,6 +1831,13 @@ namespace LanesOfVietnam.SimCs
             double postures = 0, starts = 0, hops = 0, orders = 0, targets = 0, goals = 0, manSeconds = 0, squadSeconds = 0, closingBack = 0, bunched = 0, openSeconds = 0;
             var stillFor = new Dictionary<(int, int), int>(); var movedFor = new Dictionary<(int, int), int>(); var hops0 = new Dictionary<(int, int), int>();
             var turned = new Dictionary<string, double>();
+            // `how`: at each turn, what changed since his last step — his place, where he was making for, his squad's way.
+            bool how = a.Any(x => x == "how" || x.StartsWith("how="));
+            var hows = new Dictionary<string, double>();
+            var lastGo = new Dictionary<(int, int), (double gx, double gz, int place, int pc, Way way, int target, int mover, bool stays, int tick)>();
+            var lastKind = new Dictionary<(int, int), byte>();
+            var flows = new Dictionary<string, double>();
+            var backs = new Dictionary<string, double>();
             int shown = 0;
             for (int seed = seed0; seed < seed0 + seeds; seed++)
             {
@@ -1917,6 +1925,29 @@ namespace LanesOfVietnam.SimCs
                                     : p.Place >= 0 ? "taking a place in cover"
                                     : Math.Abs(vx) < Math.Abs(vz) ? "across the lane" : "along the lane";
                                 turned[why] = turned.GetValueOrDefault(why) + 1;
+                                if (how && lastGo.TryGetValue((seed, p.Id), out var lg))
+                                {
+                                    string cause = How(st, p, psq, lg, p0, h, Tune.Dt);
+                                    double adv = Combat.Advance(st, p.Side);
+                                    string Dir(double x, double z) => Math.Abs(x) < Math.Abs(z) ? "across" : x * adv > 0 ? "fwd" : "back";
+                                    string flow = $"{KindName(lastKind.GetValueOrDefault((seed, p.Id)))} {Dir(h.x, h.z)} -> {KindName(p.GoKind)} {Dir(vx, vz)}{(psq.Order == Order.Fallback ? " (fallback)" : "")}";
+                                    flows[flow] = flows.GetValueOrDefault(flow) + 1;
+                                    if (Dir(vx, vz) == "back" && psq.Order != Order.Fallback)
+                                    {
+                                        double back = (p.X - p.GoX) * adv;
+                                        string bin = back < 1 ? "under 1 m" : back < 2 ? "1-2 m" : back < 3 ? "2-3 m" : back < 5 ? "3-5 m" : back < 8 ? "5-8 m" : "8 m or more";
+                                        string bk = $"{KindName(p.GoKind)}, {bin}";
+                                        backs[bk] = backs.GetValueOrDefault(bk) + 1;
+                                        string wantBack = a.FirstOrDefault(x => x.StartsWith("back="))?.Substring(5);
+                                        if (wantBack != null && bk.StartsWith(wantBack) && shown++ < 16)
+                                            Console.WriteLine($"    seed {seed} t{st.Tick} man {p.Id} sq{p.Squad} r{p.Rank} {psq.Way} {psq.Order} goal {psq.GoalCover} kind {psq.GoalKind} tgt {psq.Target} bound {psq.BoundCover} anchor {psq.AnchorX:F1} | {bk} | place {p.Place}@{p.PlaceCover} at ({p.X:F2},{p.Z:F2}) going ({p.GoX:F2},{p.GoZ:F2}) | {psq.Thought}");
+                                    }
+                                    string k = $"{why} | {cause}";
+                                    hows[k] = hows.GetValueOrDefault(k) + 1;
+                                    string shownKind = a.FirstOrDefault(x => x.StartsWith("how="))?.Substring(4);
+                                    if (shownKind != null && cause.StartsWith(shownKind) && shown++ < 16)
+                                        Console.WriteLine($"    seed {seed} t{st.Tick} man {p.Id} sq{p.Squad} r{p.Rank} {psq.Way} mover {psq.Mover} goal {psq.GoalCover} tgt {psq.Target} anchor {psq.AnchorX:F1} | place {lg.place}@{lg.pc} -> {p.Place}@{p.PlaceCover} | going ({lg.gx:F2},{lg.gz:F2}) -> ({p.GoX:F2},{p.GoZ:F2}) | at ({p0.x:F2},{p0.z:F2})->({p.X:F2},{p.Z:F2}) | {cause}");
+                                }
                                 // `turn=taking` prints the first of a kind ("taking a place in cover", "along the lane", ...).
                                 string asked = a.FirstOrDefault(x => x.StartsWith("turn="))?.Substring(5);
                                 if (asked != null && why.StartsWith(asked) && shown++ < 14)
@@ -1929,6 +1960,12 @@ namespace LanesOfVietnam.SimCs
                                 }
                             }
                             head[p.Id] = (vx, vz);
+                            if (how)
+                            {
+                                var hs = st.Squads[p.Squad];
+                                lastGo[(seed, p.Id)] = (p.GoX, p.GoZ, p.Place, p.PlaceCover, hs.Way, hs.Target, hs.Mover, st.Mind && Mind.Stays(hs, p), st.Tick);
+                                lastKind[(seed, p.Id)] = p.GoKind;
+                            }
                         }
                         for (int j = i + 1; j < live.Count; j++)
                         {
@@ -1992,7 +2029,93 @@ namespace LanesOfVietnam.SimCs
             Console.WriteLine("  posture changes a man, a minute, by kind:");
             foreach (var kv in kinds.OrderByDescending(k => k.Value).Take(8)) Console.WriteLine($"      {kv.Key,-36} {kv.Value / manSeconds * 60:F2}");
             foreach (var kv in turned.OrderByDescending(k => k.Value)) Console.WriteLine($"      {kv.Key,-24} {kv.Value / minutes:F1}");
+            if (how)
+            {
+                Console.WriteLine("  turned about, by what changed since his last step (a minute):");
+                foreach (var kv in hows.OrderByDescending(k => k.Value).Take(40)) Console.WriteLine($"      {kv.Key,-86} {kv.Value / minutes:F2}");
+                Console.WriteLine("  turned about, by where he was put and which way he went, before -> after (a minute):");
+                foreach (var kv in flows.OrderByDescending(k => k.Value).Take(30)) Console.WriteLine($"      {kv.Key,-60} {kv.Value / minutes:F2}");
+                Console.WriteLine("  turned to go back (not falling back), by where to and how far behind him it was (a minute):");
+                foreach (var kv in backs.OrderBy(k => k.Key)) Console.WriteLine($"      {kv.Key,-40} {kv.Value / minutes:F2}");
+            }
             return 0;
+        }
+
+        /// <summary>
+        /// `backturns [seed] [ticks] [seeds] [scenario=<id>] [mind]`: men who turn about to walk back to a place while their
+        /// squad is not falling back, a minute — what `SimTests.With_the_mind_a_squad_coming_on_does_not_go_back_for_cover`
+        /// counts, counted the same way, so that its bound can be measured rather than guessed (PLAN §12.73).
+        /// </summary>
+        private static int BackTurns(string[] a)
+        {
+            var nums = a.Skip(1).Where(x => int.TryParse(x, out _)).Select(int.Parse).ToArray();
+            int seed0 = nums.Length > 0 ? nums[0] : 1, ticks = nums.Length > 1 ? nums[1] : 2400, seeds = nums.Length > 2 ? nums[2] : 6;
+            if (!a.Any(x => x.StartsWith("scenario="))) a = a.Append("scenario=firebase").ToArray();
+            double turns = 0, minutes = 0;
+            for (int seed = seed0; seed < seed0 + seeds; seed++)
+            {
+                var m = new LiveMatch(Game(seed, a));
+                var st = m.State;
+                var head = new Dictionary<int, (double x, double z)>();
+                var before = new Dictionary<int, (double x, double z)>();
+                while (!st.Over && st.Tick < ticks)
+                {
+                    before.Clear();
+                    foreach (var man in st.Men) if (man.Alive) before[man.Id] = (man.X, man.Z);
+                    m.Step();
+                    foreach (var p in st.Men)
+                    {
+                        if (!p.Alive || !before.TryGetValue(p.Id, out var p0)) continue;
+                        double vx = p.X - p0.x, vz = p.Z - p0.z;
+                        if (vx * vx + vz * vz <= 0.02 * 0.02) continue;
+                        if (head.TryGetValue(p.Id, out var h) && h.x * vx + h.z * vz < -0.5 * Math.Sqrt((h.x * h.x + h.z * h.z) * (vx * vx + vz * vz))
+                            && p.Place >= 0 && Math.Abs(vx) >= Math.Abs(vz) && vx * Combat.Advance(st, p.Side) < 0 && st.Squads[p.Squad].Order != Order.Fallback)
+                            turns++;
+                        head[p.Id] = (vx, vz);
+                    }
+                }
+                minutes += st.Tick * Tune.Dt / 60;
+            }
+            Console.WriteLine($"  seeds {seed0}..{seed0 + seeds - 1}, {minutes:F1} minutes: turned about to go back to a place, not falling back, {turns / minutes:F2} a minute");
+            return 0;
+        }
+
+        /// <summary>
+        /// Why a man turned about, from what changed between his last step and this one: his place dealt again, where
+        /// he was making for moved with it unchanged (and with what of his squad's), or neither — he overshot, or was
+        /// put off his line by a friend and came back to it.
+        /// </summary>
+        private static string KindName(byte k) => k switch { 1 => "his half stays", 2 => "a place", 3 => "a place beside", 4 => "waiting file", 5 => "march file", 6 => "open file", _ => "-" };
+
+        private static string How(SimState st, Man p, Squad sq, (double gx, double gz, int place, int pc, Way way, int target, int mover, bool stays, int tick) lg,
+                                  (double x, double z) p0, (double x, double z) h, double dt)
+        {
+            string gap = st.Tick - lg.tick <= 2 ? "at once" : st.Tick - lg.tick <= 20 ? "within a second" : "after a rest";
+            string Kind(int place, int pc) => place < 0 || pc < 0 ? "none" : "a place";
+            if (lg.place != p.Place || lg.pc != p.PlaceCover)
+            {
+                string from = Kind(lg.place, lg.pc), to = Kind(p.Place, p.PlaceCover);
+                string what = from == "a place" && to == "a place" ? (lg.pc == p.PlaceCover ? "another place, same cover" : "a place in other cover") : $"{from} -> {to}";
+                return $"place dealt again: {what} ({gap})";
+            }
+            double moved = JsMath.Hypot(p.GoX - lg.gx, p.GoZ - lg.gz);
+            bool stays = st.Mind && Mind.Stays(sq, p);
+            if (moved > 0.5)
+            {
+                string what = lg.stays != stays ? "his half's turn changed"
+                    : lg.way != sq.Way ? $"way {lg.way} -> {sq.Way}"
+                    : lg.target != sq.Target ? "the squad's cover changed"
+                    : lg.mover != sq.Mover ? "the mover changed"
+                    : "nothing of the squad's";
+                return $"making for a new spot, same place: {what} ({gap})";
+            }
+            // Where he was making for stands: did he go past it, or was he put off his line?
+            double tx = p.GoX - p0.x, tz = p.GoZ - p0.z, vx = p.X - p0.x, vz = p.Z - p0.z;
+            double to0 = JsMath.Hypot(tx, tz);
+            if (to0 < 0.15) return $"same spot: at it, jostled ({gap})";
+            if (vx * tx + vz * tz < 0) return $"same spot: pushed away from it ({gap})";
+            // Moving toward it now; so before, he was going away from it — put off his line, or past it.
+            return $"same spot: back toward it after going away ({gap})";
         }
 
         /// <summary>
@@ -2206,8 +2329,8 @@ namespace LanesOfVietnam.SimCs
                                     string where = Math.Abs(p.X - by.X) <= by.Length * 0.5 ? "alongside it" : ahead > 0 ? "in front of it" : "behind it";
                                     string k = $"{sq.Side} {sq.Task,-9} {(sq.Halted ? "halted" : "going ")} {p.Posture,-8} {where,-14} {(sq.Target == by.Id ? "its squad's cover" : sq.Target >= 0 ? "squad has other cover" : "squad has no cover")}{(target != null ? ", enemy in range" : "")}";
                                     besideBy[k] = besideBy.GetValueOrDefault(k) + Tune.Dt;
-                                    if (a.Contains("why5") && sq.Task != SquadTask.March && st.Tick % 20 == 0 && shown++ < 20)
-                                        Console.WriteLine($"    seed {seed} t{st.Tick} man {p.Id} sq{si} {sq.Side} L{sq.Lane} {sq.Task} {sq.Order} {(sq.Halted ? "halted" : "going")} tgt {sq.Target} anchor {sq.AnchorX:F1},{sq.AnchorZ:F1} | at {p.X:F1},{p.Z:F1} {p.Posture} rank {p.Rank} place {p.Place}@{p.PlaceCover} | cover {by.Id} {by.Kind} x {by.X:F1} z {by.Z:F1} len {by.Length:F0} cap {by.Capacity} in it {st.Men.Count(o => o.Alive && o.Cover == by.Id)} | squad at " + string.Join(" ", rosters[si].Select(o => $"{o.X:F0},{o.Z:F0}{(o.Cover >= 0 ? "c" : "")}")));
+                                    if ((a.Contains("why5") && sq.Task != SquadTask.March || a.Contains("why5m") && sq.Task == SquadTask.March) && st.Tick % 20 == 0 && shown++ < 20)
+                                        Console.WriteLine($"    seed {seed} t{st.Tick} man {p.Id} sq{si} {sq.Side} L{sq.Lane} {sq.Task} {sq.Order} {(sq.Halted ? "halted" : "going")} tgt {sq.Target} anchor {sq.AnchorX:F1},{sq.AnchorZ:F1} | at {p.X:F1},{p.Z:F1} {p.Posture} rank {p.Rank} place {p.Place}@{p.PlaceCover} | cover {by.Id} {by.Kind} x {by.X:F1} z {by.Z:F1} len {by.Length:F0} cap {by.Capacity} in it {st.Men.Count(o => o.Alive && o.Cover == by.Id)} | squad at " + string.Join(" ", rosters[si].Select(o => $"{o.X:F0},{o.Z:F0}{(o.Cover >= 0 ? "c" : "")}")) + (st.Mind ? $" | {sq.Way} goal {sq.GoalCover} | {sq.Thought}" : ""));
                                 }
                             }
                         }

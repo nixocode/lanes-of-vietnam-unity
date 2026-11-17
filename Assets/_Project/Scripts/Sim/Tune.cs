@@ -597,6 +597,11 @@ namespace LanesOfVietnam.Sim
         public const double MindSafe = 2;
         /// <summary>Mind: cover is worth MindCover times what it turns whether anyone is firing or not; a squad within MindSnap of cover is at it.</summary>
         public const double MindCover = 2.5, MindSnap = 3;
+        /// <summary>
+        /// Mind: a squad that is not pinned and has not lost half its men does not take cover that would send any man of
+        /// it more than MindBackMost back for his place (half a pace: a man a step past his place is not past it).
+        /// </summary>
+        public const double MindBackMost = 0.5;
         /// <summary>Mind: the cover it is going to, with the enemy now at it, costs MindEnemyAt.</summary>
         public const double MindEnemyAt = 3;
         /// <summary>

@@ -591,6 +591,8 @@ namespace LanesOfVietnam.Sim
                 if (why != Idle.No) { tx = m.X; tz = m.Z; m.Idle = why; }
                 else if (Bearing.Balked(st, sq, m, tx, tz)) { tx = m.X; tz = m.Z; m.Idle = Idle.Blocked; }
             }
+            // (For the measures: where he is making for, every rule having had its say.)
+            m.GoX = tx; m.GoZ = tz;
 
             var want = Posture.Standing;
             // Mind: how he carries himself is the mind's.

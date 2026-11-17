@@ -209,6 +209,7 @@ namespace LanesOfVietnam.Sim
             if (take > 0 && Outweighed(st, sq, live.Count)) take *= Tune.MindAlone;
             double slow = 1 + pin;
 
+            var furthest = FurthestOn(live, dir);
             // Where it is: its cover, or cover it is at (a pace or two off it is not in the open).
             var here = sq.GoalCover >= 0 && sq.GoalCover < st.Cover.Count && Fieldcraft.Arrived(sq, st.Cover[sq.GoalCover], dir) ? sq.GoalCover : -1;
             if (here < 0)
@@ -219,18 +220,16 @@ namespace LanesOfVietnam.Sim
                     var c = st.Cover[ci];
                     if (Math.Abs(c.Z - laneZ) > 4.5 || (st.Strike && c.Wrecked) || Fieldcraft.LeverOf(c, sq.Side) == Lever.Go) continue;
                     double d = JsMath.Hypot(Fieldcraft.StopX(c, dir) - sq.AnchorX, c.Z - sq.AnchorZ);
-                    // This reaches backwards, and `Combat.BestCover` (the six rules' own) never does while
-                    // advancing: a squad adopts the cover it has just walked past the front of, and then every man
-                    // of it turns round, because the places left in it all lie behind where he stands. Forbidding
-                    // that — `if (!contact && plan.Advance && forward && (StopX(c, dir) - sq.AnchorX) * dir < -0.6)
-                    // continue;` — is the ONE change measured that moved the cause it aimed at: turning about while
-                    // taking a place in cover 10.1 a minute -> 9.0. It still lost on the total (26.5 -> 27.1),
-                    // because the squads then march on further and turn more getting round each other instead.
-                    // Reverted, not refuted: see PLAN.md §12.70.
+                    // This reached backwards, and `Combat.BestCover` (the six rules' own) never does while advancing:
+                    // a squad adopted the cover it had just walked past the front of, and every man of it turned round,
+                    // because the places left in it all lay behind where he stood. Forbidding it by where the cover's
+                    // FRONT is (`(StopX(c, dir) - sq.AnchorX) * dir < -0.6`, PLAN §12.70) moved the cause and lost on the
+                    // total; what works is asking how far back its MEN would go (`BackTo`, below the options).
                     //
                     // Demanding room for the whole squad here and below (Math.Min(live.Count, c.Capacity), which is
                     // what BestCover demands) instead of half of it: 26.5 -> 27.4, crossing 9.6 -> 10.5.
                     if (d >= nearest || Fieldcraft.FreePlaces(st, c, sq.Side, sq.Id) < Math.Min((live.Count + 1) / 2, c.Capacity) || !Senses.Clear(st, sq, c, dir)) continue;
+                    if (pin < Tune.PinStop && lost < 0.5 && BackTo(st, sq, furthest, c, dir) > Tune.MindBackMost) continue;
                     nearest = d; here = c.Id;
                 }
             }
@@ -260,6 +259,9 @@ namespace LanesOfVietnam.Sim
                 // (Back further than a dash only pinned, or half gone: under fire a squad goes to ground in the nearest
                 // cover either way, it does not go back and come on again.)
                 if (ahead < -Tune.MindDash && pin < Tune.PinStop && lost < 0.5) continue;
+                // (Nor back a step for its places, unpinned and whole: it goes to ground where it is, or on. A squad that
+                // went back to the trench behind it came out of it again when the fire eased, and every man turned twice.)
+                if (pin < Tune.PinStop && lost < 0.5 && BackTo(st, sq, furthest, c, dir) > Tune.MindBackMost) continue;
                 // (Its side's lever on Go: passed through, not stopped in.)
                 if (Fieldcraft.LeverOf(c, sq.Side) == Lever.Go) continue;
                 if (Fieldcraft.FreePlaces(st, c, sq.Side, sq.Id) < Math.Min((live.Count + 1) / 2, c.Capacity)) continue;
@@ -434,6 +436,49 @@ namespace LanesOfVietnam.Sim
             // A team that fights from far off wants its distance, and nobody inside it.
             if (Tactics.FarTeam(st, sq) && nearest < sq.Reach - Tune.KeepOff) use -= 2 * (sq.Reach - Tune.KeepOff - nearest) / sq.Reach;
             return use;
+        }
+
+        [ThreadStatic] private static List<Man> _front;
+
+        /// <summary>Its men, the furthest on first (as <see cref="Places"/> deals them), for <see cref="BackTo"/>.</summary>
+        private static List<Man> FurthestOn(IReadOnlyList<Man> live, double dir)
+        {
+            var men = _front ??= new List<Man>(Tune.SquadMax);
+            men.Clear();
+            for (int i = 0; i < live.Count; i++) men.Add(live[i]);
+            men.Sort((a, b) => a.X * dir != b.X * dir ? (b.X * dir).CompareTo(a.X * dir) : a.Id.CompareTo(b.Id));
+            return men;
+        }
+
+        /// <summary>
+        /// How far back the man who goes furthest back would go, if the squad took places in that cover: each man, the
+        /// furthest on first (<paramref name="men"/>, from <see cref="FurthestOn"/>), to the frontmost place left, as
+        /// <see cref="Places"/> deals them. Measured from the men and not from the anchor, because a long trench's front can
+        /// be a pace behind a squad while its places run ten metres back.
+        ///
+        /// What it is for (PLAN §12.73). Measured by what changed between a man's last step and the step that turned him
+        /// round (`simcs muddle ... how`), nearly every turn the mind made was a place dealt again, and most of those a
+        /// place BEHIND him: the squad chose cover it had walked past, or the trench behind it under fire, and then came
+        /// out of it again when the fire eased. The sixteen attempts before this one were nearly all on how the places are
+        /// laid out; this changes what the squad is allowed to choose.
+        /// </summary>
+        private static double BackTo(SimState st, Squad sq, List<Man> men, Cover c, double dir)
+        {
+            double deepest = 0;
+            int next = 0;
+            for (int k = 0; k < c.Capacity && next < men.Count; k++)
+            {
+                bool other = false;
+                for (int i = 0; i < st.Men.Count && !other; i++)
+                {
+                    var o = st.Men[i];
+                    other = o.Alive && o.Side == sq.Side && o.Squad != sq.Id && o.PlaceCover == c.Id && o.Place == k;
+                }
+                if (other) continue;
+                deepest = Math.Max(deepest, (men[next].X - Fieldcraft.PlaceOf(c, k, dir).X) * dir);
+                next++;
+            }
+            return deepest;
         }
 
         private static void SetGoal(SimState st, Squad sq, IReadOnlyList<Man> live, int cover, double x, double z, double worth, int kind)
@@ -823,18 +868,20 @@ namespace LanesOfVietnam.Sim
             {
                 var m = live[i];
                 // His half stays: where he is, down, firing.
-                if (Stays(sq, m)) { into.Add(new Slot { X = m.X, Z = m.Z, InCover = m.Cover >= 0 }); continue; }
+                if (Stays(sq, m)) { m.GoKind = 1; into.Add(new Slot { X = m.X, Z = m.Z, InCover = m.Cover >= 0 }); continue; }
                 if (near && m.PlaceCover >= 0 && m.Place >= 0 && (m.PlaceCover == tc.Id || (there && Beside(st, tc, st.Cover[m.PlaceCover], dir))))
                 {
                     // (Every other place a little to the side: two men lying down lie side by side, not head to feet.)
                     var at = Fieldcraft.PlaceOf(st.Cover[m.PlaceCover], m.Place, dir, (m.Place % 2 == 0 ? -1 : 1) * Tune.MindSide);
                     at.InCover = true;
+                    m.GoKind = (byte)(m.PlaceCover == tc.Id ? 2 : 3);
                     into.Add(at);
                     continue;
                 }
                 if (near)
                 {
                     // No place left for him: he waits behind it, in his file (Fieldcraft.Slots does the same).
+                    m.GoKind = 4;
                     into.Add(new Slot
                     {
                         X = tc.X - dir * (tc.Length * 0.5 + 1.8 + waiting * Cohesion.Gap(st, sq)),
@@ -853,12 +900,14 @@ namespace LanesOfVietnam.Sim
                     // for what `simcs follow` shows instead, and do not spend another session here.
                     //
                     // On the march, his file.
+                    m.GoKind = 5;
                     into.Add(new Slot { X = sq.AnchorX - dir * m.Rank * Cohesion.Gap(st, sq), Z = sq.AnchorZ + FileZ(sq) + Fieldcraft.SideOf(m.Rank) });
                     continue;
                 }
                 // In the open: a line abreast across the lane, rows of four, the lead men in front.
                 {
                     int k = open++;
+                    m.GoKind = 6;
                     into.Add(new Slot
                     {
                         X = sq.AnchorX - dir * k * Cohesion.Gap(st, sq),

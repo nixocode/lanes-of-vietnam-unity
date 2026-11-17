@@ -207,6 +207,15 @@ namespace LanesOfVietnam.Sim
         public Idle Idle;
 
         /// <summary>
+        /// Where he was making for this tick, once every rule had had its say (`simcs muddle ... how`): for the
+        /// measures, which could tell that a man turned about but not whether it was his place that moved or him. No
+        /// rule reads it and it is not hashed.
+        /// </summary>
+        public double GoX, GoZ;
+        /// <summary>Which of the mind's formations put him there (`Mind.Places`; 0 when the mind is off): for the measures, not hashed.</summary>
+        public byte GoKind;
+
+        /// <summary>
         /// What he is like, against the ordinary man's 1 (MatchOptions.Fortune): how well he shoots, how
         /// much fire it takes to put his head down, and how quick he is to fire again.
         /// </summary>

@@ -2788,11 +2788,11 @@ namespace LanesOfVietnam.Tests
         /// <summary>
         /// Recorded by `simcs hash N frag smoke drill fieldcraft arms senses gunnery ammo tactics fortune firecontrol
         /// ballistics vantage commander cohesion bearing inbound map emplace satchel destruction shootdown mind`
-        /// (PLAN §12.69, re-taken for §12.71's file). The mind moves the match a long way — both seeds end the other
-        /// way round from the line above — so this is its own pin and the one above must stay where it is.
+        /// (PLAN §12.69, re-taken for §12.71's file and for §12.73's squads that do not go back for cover). The mind
+        /// moves the match a long way, so this is its own pin and the one above must stay where it is.
         /// </summary>
-        [TestCase(1, 3471, 2241539604u, 1362262095u, 4086808841u, "us morale broke")]
-        [TestCase(7, 8045, 2204907967u, 2338061318u, 1732886886u, "us morale broke")]
+        [TestCase(1, 5224, 2724150747u, 1035054253u, 1455144813u, "us morale broke")]
+        [TestCase(7, 6623, 2204907967u, 109985472u, 2517397720u, "vc morale broke")]
         public void With_the_mind_a_match_is_pinned(int seed, int ticks, uint at100, uint at1000, uint final, string reason)
         {
             var o = new MatchOptions
@@ -2815,6 +2815,49 @@ namespace LanesOfVietnam.Tests
             Assert.AreEqual(at100, h[100]);
             Assert.AreEqual(at1000, h[Math.Min(1000, h.Count - 1)]);
             Assert.AreEqual(final, h[h.Count - 1]);
+        }
+
+        /// <summary>
+        /// With the mind, a squad coming on is not sent back for cover (PLAN §12.73): not pinned and not half gone, it does
+        /// not take cover that would put any man of it more than <see cref="Tune.MindBackMost"/> behind where he stands — it
+        /// goes to ground where it is, or on. Counted as `simcs backturns 1 2400 6 mind` counts it, the firebase as the game
+        /// plays it: men turning about to walk back to a place while their squad is not falling back, 2.83 a minute; 6.83
+        /// before the rule, and 5.50 with the mind off (other seed blocks: 2.4 to 3.2 against 6.1 to 8.8).
+        /// </summary>
+        [Test]
+        public void With_the_mind_a_squad_coming_on_does_not_go_back_for_cover()
+        {
+            double turns = 0, minutes = 0;
+            for (int seed = 1; seed <= 6; seed++)
+            {
+                var o = Scenarios.ById("firebase").Options(seed, null, Difficulty.Veteran);
+                o.Mind = true;
+                var m = new LiveMatch(o);
+                var st = m.State;
+                Assert.IsTrue(st.Mind, "the firebase as the game plays it has the mind's parents on");
+                var head = new Dictionary<int, (double x, double z)>();
+                var before = new Dictionary<int, (double x, double z)>();
+                while (!st.Over && st.Tick < 2400)
+                {
+                    before.Clear();
+                    foreach (var man in st.Men) if (man.Alive) before[man.Id] = (man.X, man.Z);
+                    m.Step();
+                    foreach (var p in st.Men)
+                    {
+                        if (!p.Alive || !before.TryGetValue(p.Id, out var p0)) continue;
+                        double vx = p.X - p0.x, vz = p.Z - p0.z;
+                        if (vx * vx + vz * vz <= 0.02 * 0.02) continue;
+                        // Turned about (his way now more than 120 degrees off his last step's), along the lane and back the
+                        // way his side came, to a place, with his squad not falling back.
+                        if (head.TryGetValue(p.Id, out var h) && h.x * vx + h.z * vz < -0.5 * Math.Sqrt((h.x * h.x + h.z * h.z) * (vx * vx + vz * vz))
+                            && p.Place >= 0 && Math.Abs(vx) >= Math.Abs(vz) && vx * Combat.Advance(st, p.Side) < 0 && st.Squads[p.Squad].Order != Order.Fallback)
+                            turns++;
+                        head[p.Id] = (vx, vz);
+                    }
+                }
+                minutes += st.Tick * Tune.Dt / 60;
+            }
+            Assert.Less(turns / minutes, 4.5, "men turned about to go back to a place, a minute (2.83 with the rule, 6.83 without it)");
         }
 
         /// <summary>
