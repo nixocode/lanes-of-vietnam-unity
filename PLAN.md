@@ -6356,3 +6356,80 @@ editor that will not start, see the suite before it commits.
 **§12.73b, the mind's targets in one line a map** (`tools/simcs/mind.sh`): `muddle` and `brain` on both maps at once,
 in either form (the flags, or `GAME=1` for the operations as the game plays them), and `DLL=` to set one build of
 `simcs` against another. Every table above was taken with it.
+
+### 12.74 W3 M: what the mind's men do instead of fighting, and the operations played with it (2026-11-17)
+
+After §12.73 the mind's one measured fault left was "not fighting": men with a target and able to fire who had not
+fired for four seconds, 26% of the time on the firebase against today's 16%. Looked into, it is not what it seemed, and
+it led to a bigger one: **with the mind on, a side that has to attack does not**.
+
+- **Instruments** (`simcs brain ... nofire`, for the measures only): every man-second of the fight by what he could
+  do (a target and able to fire, pinned, reloading, no target with his squad in contact, no target out of contact);
+  the out-of-contact time by what his squad was doing; and the silent men by the formation that put him where he was
+  going, how far off it was and how he carried himself (`nofire=all` for every line). `brain ... why4 halted [many]`
+  samples men moving while their squad is halted; `brain ... why7` samples squads holding out of contact, with every
+  place they weighed and its parts (guns, use, ground, the way).
+- **The silence is men moving, not men lying idle.** As the game plays it (`brain 3 4800 72 scenario=firebase [mind]
+  nofire nofire=all`), a minute: the six rules 114.1 man-seconds silent of 710 (16%), 55.4 of them at rest and 58.7
+  moving (0.8 of it crawling); the mind 146.8 of 557 (26%), 52.5 at rest and **92.5 moving, 19.9 of it crawling**.
+  The mind's moving silence: running to a place in a rush 16.0, going in 13.6 on their feet and 6.4 crawling,
+  moving while the squad holds 21.4. A man who is down crawls to any place within `MindCrawl` (5 m) whether he is
+  pinned or not, at 0.45 m/s.
+- **The bigger difference is the time with a target at all** (`brain 3 4800 36 scenario=firebase [mind] nofire`,
+  man-seconds a minute):
+
+  | every man-second of the fight | the six rules | the mind |
+  |---|---|---|
+  | a target, able to fire | 699.8 | 570.1 |
+  | no target, his squad in contact | 330.0 | 325.0 |
+  | **no target, out of contact** | **275.7** | **533.7** |
+  | a target, pinned | 107.9 | 64.9 |
+
+  Of the out-of-contact time, the six rules spend 260 advancing up the lane and 4 holding; the mind 267 marching up the
+  lane and **244 holding "where it is"**. So the mind's men fire 27% fewer rounds (`gunplay 3 4800 36
+  scenario=firebase [mind]`: 216 a minute → 158, rifles 176 → 123) and kill fewer (9.9 → 9.3 in four minutes).
+- **Why** (`why7`): a squad 28 to 45 m from an enemy it knows of is out of contact (a rifle squad's contact begins at
+  28 m), and on the march it weighs two places, where it is and "up the lane" 20 m on, which is well inside the
+  enemy's guns. Up the lane loses by 5 to 30. Seed 3, squad 0: *where it is -9.1 (guns 2.0) · up the lane -29.8 (guns
+  9.0, use 2.0, ground 6.0)*. The enemy's rifles and guns reach further than the squad's own fight, it will not walk
+  into them in the open, and on the march it does not weigh cover. So it waits where it is — out of its own reach, and
+  sometimes inside the enemy's — until something changes.
+- **The operations played with the mind** (`simcs scenario 48 level=veteran [mind]`; wins of 48, mean length):
+
+  | | the six rules (the game) | the mind, §12.73 | the mind, §12.72 |
+  |---|---|---|---|
+  | the firebase, as the US | 30 (325 s) | 21 (529 s) | 12 (558 s) |
+  | the firebase, as the VC | 27 | 7 | 3 |
+  | The Wire, as the US (holding) | 31 | 46 | 48 |
+  | First Light, as the US (taking the line) | 36 | **2** | 1 |
+  | The Earth Fights, as the VC | 36 | 6 | 5 |
+  | Rice Fields, as the US | 29 (371 s) | 16 (693 s, 32 to the clock) | 14 (682 s) |
+  | Rice Fields, as the VC | 35 | 2 | 1 |
+
+  First Light's line is not taken, The Wire is not broken, Rice Fields runs to the clock with nobody over the river.
+  This is the mind as it has been since §12.69; §12.73 did not cause it (the column before it is worse). Nothing
+  measured it before because every operation is played with the mind off. (`level=` takes the level in lower case:
+  `level=Veteran` matches nothing and prints an empty table.)
+- **Tried, as switches in `simcs`, and taken out again** (72 seeds, `GAME=1 TICKS=4800 tools/simcs/mind.sh 72 mind`):
+  - Crawl only when pinned, never in a rush or going in: not fighting 26% → 25% (firebase), 21% → 19% (Rice Fields).
+  - A squad holding in the open goes down where it is, within 3 m of its place in the file: 26 → 25 / 21 → 19;
+    turning about 16.7 → 15.1, crossing 6.4 → 5.1, bunched 26% → 28%.
+  - Contact counted from the enemy's guns reaching where the squad is: little change.
+  - Contact counted from an enemy known within 45 m (`MindAhead`): holding out of contact 244 → 20, but the time
+    moves to "no target, in contact" (325 → 618). The squads still do not close.
+  - The enemy's guns weighed at 0.6 and 0.35 of today's, and at 0.5 with the 45 m contact: the firebase and The
+    Earth Fights come into the band (32, 29 and 30 of 48). The Wire stays at 44, First Light at 10, and Rice Fields
+    goes to 9 and 4. Not the answer on its own: the operations that need going in (First Light, The Wire) or crossing
+    (Rice Fields) still fail.
+- **What is next: the mind's attack.** Fire and movement needs a base of fire, and the mind never sets one up. A squad
+  out of its own reach values nowhere more than where it is, so its side's fire never pins the enemy, and pinning is
+  what lets it move (`theirsDown` in `take`, the enemy's pin in `Guns`). To try next, in order:
+  1. An advancing squad weighs a place within its reach by what its fire there would do: it lowers the enemy's guns
+     on everyone in the lane, not only on itself. Then it goes to the nearest place it can fire from, fires, and
+     bounds on with the enemy's heads down.
+  2. The commander, as §12.69's plan has it: smoke or the guns before a crossing or a going-in, and squads sent in
+     together. This is for the river and for the line.
+  3. `CanGoIn`, for First Light and The Wire.
+
+  Each step is measured with `scenario 48 level=veteran mind` and the movement targets (`tools/simcs/mind.sh`).
+  The mind stays off. Nothing in `Sim/` changed in this section, and every pin is unmoved.

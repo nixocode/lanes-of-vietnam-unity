@@ -45,6 +45,8 @@ namespace LanesOfVietnam.SimCs
         public static int Main(string[] args)
         {
             string cmd = args.Length > 0 ? args[0] : "run";
+            // (`brain ... why7` prints each option weighed with its parts.)
+            if (args.Contains("why7")) Mind.Detail = true;
             try
             {
                 return cmd switch
@@ -2142,7 +2144,7 @@ namespace LanesOfVietnam.SimCs
             double minutes = 0, manSeconds = 0, squadSeconds = 0;
             double loops = 0, turns = 0, fro = 0, silent = 0, armed = 0, laneQuiet = 0, laneFight = 0, beside = 0, besideFight = 0, besideCovering = 0, strung = 0;
             var loopBy = new Dictionary<string, double>(); var turnBy = new Dictionary<string, double>(); var froBy = new Dictionary<string, double>();
-            var silentBy = new Dictionary<string, double>(); var quietBy = new Dictionary<string, double>(); var besideBy = new Dictionary<string, double>(); var strungBy = new Dictionary<string, double>();
+            var silentBy = new Dictionary<string, double>(); var noFire = new Dictionary<string, double>(); var able = new Dictionary<string, double>(); var outOf = new Dictionary<string, double>(); var quietBy = new Dictionary<string, double>(); var besideBy = new Dictionary<string, double>(); var strungBy = new Dictionary<string, double>();
             // Grenades, and who kills whom with what (the owner: "too many grenades"; snipers "safe but prone to suppression").
             double thrown = 0, launched = 0, shots = 0, longShots = 0, kills = 0, longKills = 0;
             double sniperSeconds = 0, sniperPinned = 0, sniperDeaths = 0, sniperClose = 0, sniperKills = 0;
@@ -2293,6 +2295,21 @@ namespace LanesOfVietnam.SimCs
                             // (On the march, a man far enough off for a long shot only is not a fight he is walking past.)
                             if (target != null && sq.Task == SquadTask.March && Combat.Dist(p, target) > Arms.Of(st, p).Range) target = null;
                             bool can = target != null && p.Vault == 0 && p.Pin < Tune.PinStop && p.Reloading == 0;
+                            // `nofire`: every man-second of the fight, by what he was able to do.
+                            if (a.Contains("nofire"))
+                            {
+                                string state = !bullets ? "a launcher or a mortar" : target == null ? (Senses.InContact(sq) || sq.Task != SquadTask.March ? "no target, squad in contact" : "no target, out of contact")
+                                    : p.Pin >= Tune.PinStop ? "a target, pinned" : p.Reloading > 0 ? "a target, reloading" : p.Vault > 0 ? "a target, climbing" : "a target, able to fire";
+                                able[state] = able.GetValueOrDefault(state) + Tune.Dt;
+                                if (state == "no target, out of contact")
+                                {
+                                    string w = st.Mind ? $"{sq.Way,-8} {(sq.Halted ? "halted" : "going ")} {(sq.Thought ?? "").Split('·')[0].Trim(),-28}" : $"{sq.Order,-8} {(sq.Halted ? "halted" : "going ")} {sq.Side}";
+                                    string where = sq.GoalCover >= 0 || sq.Target >= 0 ? "to cover" : "open";
+                                    outOf[$"{sq.Side} {w} {where}"] = outOf.GetValueOrDefault($"{sq.Side} {w} {where}") + Tune.Dt;
+                                    if (a.Contains("why7") && st.Mind && sq.Way == Way.Hold && p.Rank == 0 && st.Tick % 100 == 0 && shown++ < 40)
+                                        Console.WriteLine($"    seed {seed} t{st.Tick} sq{si} {sq.Side} L{sq.Lane} anchor {sq.AnchorX:F1} order {sq.PlayerOrder?.ToString() ?? "-"} task {sq.Task} gap {sq.Gap:F0} reach {sq.Reach:F0} | {sq.Thought}");
+                                }
+                            }
                             if (can)
                             {
                                 armed += Tune.Dt;
@@ -2303,7 +2320,15 @@ namespace LanesOfVietnam.SimCs
                                     string doing = p.Rest == 0 ? "moving" : p.Posture == Posture.Standing ? "on his feet, at rest" : "down, at rest";
                                     string k = $"{doing,-21} {sq.Side} {sq.Task,-9} {(sq.Halted ? "halted" : "going ")} {(p.Cover >= 0 ? "in cover" : "open")}";
                                     silentBy[k] = silentBy.GetValueOrDefault(k) + Tune.Dt;
-                                    if (a.Contains("why4") && doing.StartsWith(a.Contains("down") ? "down" : "moving") && st.Tick % 20 == 0 && shown++ < 20)
+                                    // `nofire`: the man not firing, by what put him where he is going and how far off it is.
+                                    if (a.Contains("nofire"))
+                                    {
+                                        double off = JsMath.Hypot(p.GoX - p.X, p.GoZ - p.Z);
+                                        string bin = off < 0.3 ? "at it" : off < 2 ? "under 2 m" : off < 5 ? "2-5 m" : off < 10 ? "5-10 m" : "10 m or more";
+                                        string why = $"{doing,-21} {(st.Mind ? KindName(p.GoKind) : "-"),-15} {sq.Way,-8} {bin,-12} {p.Posture}";
+                                        noFire[why] = noFire.GetValueOrDefault(why) + Tune.Dt;
+                                    }
+                                    if (a.Contains("why4") && doing.StartsWith(a.Contains("down") ? "down" : "moving") && (!a.Contains("halted") || sq.Halted) && st.Tick % 20 == 0 && shown++ < (a.Contains("many") ? 60 : 20))
                                         Console.WriteLine($"    seed {seed} t{st.Tick} man {p.Id} sq{si} {sq.Side} L{sq.Lane} {sq.Task} {sq.Order} {(sq.Halted ? "halted" : "going")} tgt {sq.Target} anchor {sq.AnchorX:F1} | at {p.X:F1},{p.Z:F1} {p.Posture} rest {p.Rest} pin {p.Pin:F2} cd {p.Cooldown} place {p.Place}@{p.PlaceCover} cover {p.Cover} | target man {target.Id} at {target.X:F1},{target.Z:F1} {Combat.Dist(p, target):F1} m, last fired {(st.Tick - p.FiredAt) * Tune.Dt:F0} s ago");
                                 }
                             }
@@ -2372,6 +2397,9 @@ namespace LanesOfVietnam.SimCs
             Top(froBy, 5);
             Console.WriteLine($"  not fighting              {silent / minutes:F1} man-seconds of {armed / minutes:F0} with a target and able to fire ({100 * silent / Math.Max(1e-9, armed):F0}%): no shot for 4 s");
             Top(silentBy, 10);
+            if (outOf.Count > 0) { Console.WriteLine("    out of contact, with no target, by what his squad was doing (`nofire`):"); Top(outOf, 16); }
+            if (able.Count > 0) { Console.WriteLine("    every man-second of the fight, by what he was able to do (`nofire`):"); Top(able, 10); }
+            if (noFire.Count > 0) { Console.WriteLine("    not fighting, by what put him where he is going and how far off it is (`nofire`):"); Top(noFire, a.Contains("nofire=all") ? 1000 : 16); }
             Console.WriteLine($"  lanes quiet               {laneQuiet / minutes:F1} squad-seconds of two enemy squads within 30 m in one lane with no fire between them for 4 s (8 s beyond 20 m); {laneFight / minutes:F1} fighting");
             Top(quietBy, 10);
             Console.WriteLine($"  out of place              {beside / minutes:F1} man-seconds at rest in the open within 4 m of cover with a place free ({100 * beside / Math.Max(1e-9, manSeconds):F0}% of all), {besideFight / minutes:F1} of them with a target, {besideCovering / minutes:F1} covering the other half's bound");
