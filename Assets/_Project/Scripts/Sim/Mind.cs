@@ -206,7 +206,8 @@ namespace LanesOfVietnam.Sim
             double take = (plan.Advance && order != Order.Hold ? 1 : 0) * (1 - lost) * (1 - Math.Min(1, pin))
                         * (contact ? Tune.MindTakeUnder + (1 - Tune.MindTakeUnder) * 2 * theirsDown : 1) * (order == Order.Advance ? 2 : 1);
             // (Not alone into a lane the enemy holds in strength: it waits for the next squad.)
-            if (take > 0 && Outweighed(st, sq, live.Count)) take *= Tune.MindAlone;
+            bool outweighed = take > 0 && Outweighed(st, sq, live.Count);
+            if (outweighed) take *= Tune.MindAlone;
             double slow = 1 + pin;
 
             var furthest = FurthestOn(live, dir);
@@ -235,10 +236,20 @@ namespace LanesOfVietnam.Sim
             }
             Add(st, sq, live, options, here, OpenHere, here >= 0 ? Fieldcraft.StopX(st.Cover[here], dir) : sq.AnchorX, here >= 0 ? st.Cover[here].Z : sq.AnchorZ,
                 "where it is", dir, safe, take, slow, contact);
+            // (A squad taking ground that can do nothing from where it is does not stay there: out of its own reach, it goes
+            // on to where it can fire. Weighing where it was against up the lane — inside the enemy's guns, which reach
+            // further than its own fight — a squad 28 to 45 m from the enemy stayed, 244 man-seconds a minute of its men out
+            // of the fight against the six rules' 4, and its side's attacks failed: First Light 2 wins of 48. Not pinned,
+            // not half gone, not alone against twice its number, and not on its lever: those may wait. PLAN §12.75.)
+            bool idle = take > 0 && !outweighed && !lever && pin < Tune.PinDrop && lost < 0.5 && Use(st, sq, live, options[0].X, options[0].Z) <= 0;
+            if (idle) Idle(options, 0);
             // Every piece of cover in its lane within reach, with room for it and no enemy at it. (Not on the march: out of
             // contact a squad taking ground marches up the lane; cover is for when it meets the enemy. Going from one piece
             // to the next, it changed its mind on the way to each.)
-            bool marching = !contact && plan.Advance && forward && !lever && order != Order.Hold;
+            // (With the enemy known within MindAhead it is not marching any more: it weighs the cover on its way in, and goes
+            // from one piece to the next. Without it, the firebase played as the VC 31 wins of 48 -> 18, The Earth Fights
+            // 33 -> 22, First Light 14 -> 6. PLAN §12.75.)
+            bool marching = !contact && plan.Advance && forward && !lever && order != Order.Hold && !(sq.Threat >= 0 && sq.ThreatGap <= Tune.MindAhead);
             for (int ci = 0; ci < st.Cover.Count && !marching; ci++)
             {
                 var c = st.Cover[ci];
@@ -284,7 +295,10 @@ namespace LanesOfVietnam.Sim
             bool weighed = false;
             for (int i = 0; i < options.Count && !weighed; i++) weighed = options[i].Cover == sq.GoalCover && (sq.GoalCover >= 0 || options[i].Kind == sq.GoalKind);
             if (!weighed && sq.GoalCover < 0 && sq.GoalKind >= 0 && sq.GoalKind != OpenOn && sq.GoalSince != Senses.Never && !marching)
+            {
                 Add(st, sq, live, options, -1, sq.GoalKind, sq.GoalX, sq.GoalZ, sq.GoalKind == OpenHere ? "where it is" : "in the open", dir, safe, take, slow, contact);
+                if (idle && sq.GoalKind == OpenHere) Idle(options, options.Count - 1);
+            }
             // The best, by a margin over where it is going; and where it is going is kept a while.
             int best = 0;
             for (int i = 1; i < options.Count; i++) if (options[i].Worth > options[best].Worth) best = i;
@@ -386,7 +400,12 @@ namespace LanesOfVietnam.Sim
                 if (free < live.Count) room -= Tune.MindCrowd * (live.Count - free) / live.Count;
             }
             // (And cover is worth having before the first round comes.)
-            double worth = -Tune.MindSafe * safe * guns * (1 - shelter) + Tune.MindCover * (c != null ? shelter : 0) + use + take * ground - slow * travel + room;
+            // (A squad taking ground counts its own fire. Where it can fire back, the enemy's guns on it count for less, by as
+            // much as its fire would keep their heads down: fire, then movement. Weighing their guns and not its own, a squad
+            // never went where it could fire from, so its side's fire never pinned the enemy and it never moved on. Only a
+            // squad taking ground: counted for a squad holding too, the side holding The Wire won 43 of 48. PLAN §12.75.)
+            double gunsOn = take > 0 && guns > 0 ? guns * (1 - Tune.MindReturn * Math.Min(1, use / guns)) : guns;
+            double worth = -Tune.MindSafe * safe * gunsOn * (1 - shelter) + Tune.MindCover * (c != null ? shelter : 0) + use + take * ground - slow * travel + room;
             into.Add(new Option { Cover = cover, Kind = cover >= 0 ? -1 : kind, X = x, Z = z, What = what, Worth = worth, Guns = guns, Use = use, Ground = ground, Travel = travel });
         }
 
@@ -479,6 +498,14 @@ namespace LanesOfVietnam.Sim
                 next++;
             }
             return deepest;
+        }
+
+        /// <summary>Where it is, for a squad taking ground that can do nothing from there: taken only if there is nowhere else.</summary>
+        private static void Idle(List<Option> options, int i)
+        {
+            var o = options[i];
+            o.Worth -= Tune.MindIdle;
+            options[i] = o;
         }
 
         private static void SetGoal(SimState st, Squad sq, IReadOnlyList<Man> live, int cover, double x, double z, double worth, int kind)
@@ -908,11 +935,15 @@ namespace LanesOfVietnam.Sim
                 {
                     int k = open++;
                     m.GoKind = 6;
-                    into.Add(new Slot
+                    var at = new Slot
                     {
                         X = sq.AnchorX - dir * k * Cohesion.Gap(st, sq),
                         Z = Clamp(sq.AnchorZ + FileZ(sq) + Fieldcraft.SideOf(m.Rank), laneZ),
-                    });
+                    };
+                    // (Holding in the open, a man near his place in the file goes down where he is. Walking and crawling to it
+                    // under fire, the mind's men did not fire: 25.6 man-seconds a minute of them moving while their squad held.)
+                    if (sq.Way == Way.Hold && tc == null && JsMath.Hypot(at.X - m.X, at.Z - m.Z) <= Tune.MindHere) { at = new Slot { X = m.X, Z = m.Z }; m.GoKind = 7; }
+                    into.Add(at);
                 }
             }
         }
@@ -952,7 +983,11 @@ namespace LanesOfVietnam.Sim
 
         /// <summary>Down, in a fight, and his place a few paces off: he crawls to it (flat, at a crawl), rather than get up for it.</summary>
         public static bool Crawls(SimState st, Man m, Squad sq, double away)
-            => m.Posture == Posture.Prone && away > Tune.SetOff && away <= Tune.MindCrawl && sq.Way != Way.March && sq.Way != Way.Run && sq.Order != Order.Fallback;
+            => m.Posture == Posture.Prone && away > Tune.SetOff && away <= Tune.MindCrawl && sq.Way != Way.March && sq.Way != Way.Run && sq.Order != Order.Fallback
+               // (Pinned, or with his squad crawling. Not pinned, he gets up for a place more than a pace or two off, as he does
+               // with the mind off (Gunnery): crawling to any place within MindCrawl, the mind's men spent 19.9 man-seconds a
+               // minute crawling with a target in front of them, against 0.8, a third of it going in. PLAN §12.75.)
+               && (m.Pin >= Tune.PinDrop || sq.Way == Way.Crawl);
 
         /// <summary>
         /// How he carries himself (in place of MoveMan's posture rules): moving, on his feet (a crawl, flat; a sapper

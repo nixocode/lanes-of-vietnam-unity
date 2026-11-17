@@ -6433,3 +6433,92 @@ it led to a bigger one: **with the mind on, a side that has to attack does not**
 
   Each step is measured with `scenario 48 level=veteran mind` and the movement targets (`tools/simcs/mind.sh`).
   The mind stays off. Nothing in `Sim/` changed in this section, and every pin is unmoved.
+
+### 12.75 W3 M: the mind's squads go where they can fire, and its attacks are fought (2026-11-17)
+
+This is the next step §12.74 named: a side that has to attack does not, because its squads wait out of their own reach.
+Five rules, each measured on its own and then together, all inside the mind (`Mind.cs`; constants in `Tune.cs`):
+
+1. **A squad taking ground that can do nothing from where it is does not stay there.** It counts as doing nothing when
+   none of its men would have a known enemy within his weapon's distance from there. Its "where it is" is then worth
+   `MindIdle` less, so it is taken only when there is nowhere else. Squads that are pinned, half gone, alone against
+   twice their number, or on their lever may still wait.
+2. **With the enemy known within `MindAhead` (45 m), it is not marching any more.** It weighs the cover on its way in
+   and goes from one piece to the next.
+3. **A squad taking ground counts its own fire.** Where it can fire back, the enemy's guns on it count for less, by as
+   much as its fire there would match them: `MindReturn` 0.7 of them at most. This is fire, then movement: weighing
+   the enemy's guns and not its own, it never went where it could fire from. So its side never pinned the enemy, and
+   it never moved on.
+4. **A man crawls to his place only when he is pinned or his squad is crawling.** Otherwise he gets up for a place more
+   than a pace or two off, as he does with the mind off. Before, he crawled to any place within 5 m: 19.9 man-seconds a
+   minute crawling with a target in front of him, against 0.8, a third of it while going in.
+5. **Holding in the open, a man within `MindHere` (3 m) of his place in the file goes down where he is.** Before, he
+   walked or crawled to his place under fire.
+
+- **The operations** (`simcs scenario 48 level=veteran mind`; wins of 48, mean length; 48 seeds, so a diagnosis and not
+  yet the balance, which takes 192):
+
+  | | the six rules (the game) | the mind, §12.73 | **the mind, §12.75** |
+  |---|---|---|---|
+  | the firebase, as the US | 30 (325 s) | 21 (529 s) | **32 (328 s)** |
+  | the firebase, as the VC | 27 | 7 | **31** |
+  | The Wire, as the US (holding) | 31 | 46 | 41 |
+  | First Light, as the US (taking the line) | 36 | 2 | 14 |
+  | The Earth Fights, as the VC | 36 | 6 | **33** |
+  | Rice Fields, as the US | 29 (371 s) | 16 (693 s) | 23 (640 s, 30 to the clock) |
+  | Rice Fields, as the VC | 35 | 2 | 26 |
+
+  The firebase's matches are back to their length (328 s against 325). The firebase, both ways, and The Earth Fights
+  are in the band (28 to 40). The Wire and Rice Fields as the VC are a few wins outside it. First Light, and Rice
+  Fields played as the US, are not fixed.
+- **How each rule counted** (the same table, with one rule or a variant changed):
+  - The first rule alone (with the mind of §12.73): the firebase 27 and 9, The Wire 44, First Light 5, The Earth
+    Fights 8, Rice Fields 29 and 10.
+  - With the second as well: 28, 17, 43, 7, 25, 21 and 23.
+  - The third, counted for every squad, makes the holding side too strong: The Wire 43. Counted only for a squad
+    taking ground: 35. That is the one kept.
+  - Without the second (cover on the way in) after all the others: the firebase as the VC 31 → 18, The Earth Fights
+    33 → 22, First Light 14 → 6. So it stays.
+  - Tried and not kept: a short move under fire by halves instead of all together. It changed nothing measurable (not
+    fighting 26% → 27%).
+- **How the men move** (`GAME=1 TICKS=4800 tools/simcs/mind.sh 72 [mind]`, the firebase / Rice Fields, a minute):
+
+  | | the six rules | the mind, §12.73 | **the mind, §12.75** |
+  |---|---|---|---|
+  | turned about | 19.3 / 54.4 | 16.7 / 17.3 | **17.8 / 16.3** |
+  | crossed a squadmate | 5.0 / 6.0 | 6.4 / 5.9 | 6.7 / 6.2 |
+  | bunched | 25% / 31% | 26% / 24% | 27% / 29% |
+  | order changes a squad | 6.5 / 7.4 | 3.3 / 2.5 | 3.5 / 3.0 |
+  | round and back | 2.0 / 3.3 | 2.5 / 1.9 | 3.4 / 2.9 |
+  | full turn | 4.3 / 6.5 | 4.3 / 3.0 | 5.5 / 3.7 |
+  | squads to and fro | 1.8 / 2.1 | 2.0 / 1.3 | 3.0 / 2.5 |
+  | not fighting | 16% / 17% | 26% / 21% | 26% / 22% |
+  | out of place | 9% / 9% | 9% / 12% | 8% / 10% |
+  | men killed in four minutes | 10.0 / 11.9 | 9.1 / 8.9 | 10.5 / 11.1 |
+
+  Turning about stays at or below today's game on both maps. Its squads now fight: as many men are killed as in today's
+  game, against 9 before. The cost is squads going round and back, and to and fro, more often on the firebase (3.4 and
+  3.0 against 2.0 and 1.8): squads that go forward under fire also come back from it. The first three rules alone left
+  not fighting at 31% / 27%; the fourth and fifth brought it to 26% / 22%.
+- **Waiting out of the fight** (`simcs waits 1 2400 6 mind`: men whose squad holds out of contact with nothing to fire
+  at, man-seconds a minute, the firebase as the game plays it): **7.1, against 98.7 before** (other blocks of six seeds:
+  4.0 to 10.3 against 59.1 to 92.4).
+- **Pins.** Every flag-off pin is unmoved: `hash 1` 4390 `2256114725u`; `… shootdown` 5581 `3526591710u`; `… strike
+  soldiering` 3726 `699726964u`; and `scenario hash 1`, all five. The mind's own pin is re-taken
+  (`With_the_mind_a_match_is_pinned`, `simcs hash N <flags to shootdown> mind`): seed 1 **2864** ticks, "us morale
+  broke", final **`669838008u`**; seed 7 **3661** ticks, "vc morale broke", final **`4212840284u`**. `determinism` ok.
+- **Tests.**
+  - New: `With_the_mind_a_squad_taking_ground_does_not_wait_out_of_reach`, under 25 man-seconds a minute (7.05 with
+    the rules).
+  - `With_the_mind_a_squad_coming_on_does_not_go_back_for_cover`, re-measured. More squads now come under fire, and
+    a squad pinned or half gone may still go back. So it counts 4.50 a minute with §12.73's rule and 6.00 without it
+    (5.50 with the mind off; other blocks 2.5 to 4.2 against 5.8 to 7.6). The bound is now 5.25, from 4.5.
+  - The EditMode suite outside Unity (`tools/editrun/run.sh`): **140 passed, 0 failed**.
+- **What is left before the mind can go on:**
+  - **First Light** (14 of 48): the line is still not taken.
+  - **Rice Fields played as the US**: 30 of 48 run to the clock, with nobody over the river.
+  - **The Wire and Rice Fields as the VC**: a few wins outside the band.
+  - Then the balance on 192 seeds.
+  - Not fighting is still 26% / 22% against 16% / 17%. Round and back and to and fro are up on the firebase.
+
+  The mind stays off in the game. Nothing in `View/` changed. The new files: none.

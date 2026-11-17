@@ -602,6 +602,13 @@ namespace LanesOfVietnam.Sim
         /// it more than MindBackMost back for his place (half a pace: a man a step past his place is not past it).
         /// </summary>
         public const double MindBackMost = 0.5;
+        /// <summary>
+        /// Mind (PLAN §12.75): where it is, for a squad taking ground that cannot fire from there, is worth MindIdle less
+        /// (taken only when there is nowhere else); a squad taking ground counts the enemy's guns on a place it can fire
+        /// from at 1 - MindReturn of them, as many as its own fire there would match; and holding in the open, a man within
+        /// MindHere of his place in the file goes down where he is.
+        /// </summary>
+        public const double MindIdle = 100, MindReturn = 0.7, MindHere = 3;
         /// <summary>Mind: the cover it is going to, with the enemy now at it, costs MindEnemyAt.</summary>
         public const double MindEnemyAt = 3;
         /// <summary>

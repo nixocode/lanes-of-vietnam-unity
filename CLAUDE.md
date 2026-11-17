@@ -122,9 +122,9 @@ and say so:
   nosoldiering`, 2566 `11572162u`); `hash 1 ... shootdown water heights map=ricefields` 4146 `4094085984u`; with `strike
   soldiering` as well 2724 `4191710836u`. `simcs mirror 12 rice-fields`: a mirror throughout 12/12.
 - On `mind` (W3 M, PLAN §12.69: one place decides where a squad means to be and how it goes, `MatchOptions.Mind`,
-  **off in the game**: its turning about is down to today's game's since §12.73, its fighting is not, and the operations
-  are not yet balanced with it; every line above with it off is unmoved, which is the point of the flag): `hash 1 ... shootdown mind` seed 1
-  5224 `1455144813u`, seed 7 6623 `2517397720u` (re-taken in §12.73, when a squad stopped going back for cover).
+  **off in the game**: its turning about is down to today's game's since §12.73, its attacks are fought since §12.75,
+  and First Light and Rice Fields (the river) are not yet balanced with it; every line above with it off is unmoved, which is the point of the flag): `hash 1 ... shootdown mind` seed 1
+  2864 `669838008u`, seed 7 3661 `4212840284u` (re-taken in §12.75, when its squads began to go where they can fire).
   The mind needs Senses and Fieldcraft both, or it does not come on at all. Note `simcs hash` was
   blind to `mind` until §12.69 fixed it, and that **zsh does not word-split an unquoted `$BASE`** — write `${=BASE}`,
   or every flag goes in as one argument and the run is the baseline with a convincing command line.

@@ -2788,11 +2788,12 @@ namespace LanesOfVietnam.Tests
         /// <summary>
         /// Recorded by `simcs hash N frag smoke drill fieldcraft arms senses gunnery ammo tactics fortune firecontrol
         /// ballistics vantage commander cohesion bearing inbound map emplace satchel destruction shootdown mind`
-        /// (PLAN §12.69, re-taken for §12.71's file and for §12.73's squads that do not go back for cover). The mind
-        /// moves the match a long way, so this is its own pin and the one above must stay where it is.
+        /// (PLAN §12.69, re-taken for §12.71's file, for §12.73's squads that do not go back for cover, and for §12.75's
+        /// squads that go where they can fire). The mind moves the match a long way, so this is its own pin and the one
+        /// above must stay where it is.
         /// </summary>
-        [TestCase(1, 5224, 2724150747u, 1035054253u, 1455144813u, "us morale broke")]
-        [TestCase(7, 6623, 2204907967u, 109985472u, 2517397720u, "vc morale broke")]
+        [TestCase(1, 2864, 189425465u, 2643029723u, 669838008u, "us morale broke")]
+        [TestCase(7, 3661, 3866900023u, 1980332196u, 4212840284u, "vc morale broke")]
         public void With_the_mind_a_match_is_pinned(int seed, int ticks, uint at100, uint at1000, uint final, string reason)
         {
             var o = new MatchOptions
@@ -2821,8 +2822,10 @@ namespace LanesOfVietnam.Tests
         /// With the mind, a squad coming on is not sent back for cover (PLAN §12.73): not pinned and not half gone, it does
         /// not take cover that would put any man of it more than <see cref="Tune.MindBackMost"/> behind where he stands — it
         /// goes to ground where it is, or on. Counted as `simcs backturns 1 2400 6 mind` counts it, the firebase as the game
-        /// plays it: men turning about to walk back to a place while their squad is not falling back, 2.83 a minute; 6.83
-        /// before the rule, and 5.50 with the mind off (other seed blocks: 2.4 to 3.2 against 6.1 to 8.8).
+        /// plays it: men turning about to walk back to a place while their squad is not falling back. Re-measured in §12.75,
+        /// when squads taking ground began to go where they can fire and more of them came under fire (a squad pinned or
+        /// half gone may still go back): 4.50 a minute with the rule, 6.00 without it, 5.50 with the mind off (other seed
+        /// blocks: 2.5 to 4.2 against 5.8 to 7.6). In §12.73, before that: 2.83 against 6.83.
         /// </summary>
         [Test]
         public void With_the_mind_a_squad_coming_on_does_not_go_back_for_cover()
@@ -2857,7 +2860,42 @@ namespace LanesOfVietnam.Tests
                 }
                 minutes += st.Tick * Tune.Dt / 60;
             }
-            Assert.Less(turns / minutes, 4.5, "men turned about to go back to a place, a minute (2.83 with the rule, 6.83 without it)");
+            Assert.Less(turns / minutes, 5.25, "men turned about to go back to a place, a minute (4.50 with the rule, 6.00 without it)");
+        }
+
+        /// <summary>
+        /// With the mind, a squad taking ground does not wait out of the fight (PLAN §12.75). Out of its own reach and not
+        /// pinned, half gone or alone against twice its number, it does not stay where it is: it goes on to where it can
+        /// fire, weighing the cover on its way in. Counted as `simcs waits 1 2400 6 mind` counts it, the firebase as the game
+        /// plays it: men whose squad holds out of contact with nothing to fire at, 7.1 man-seconds a minute; 98.7 before
+        /// the rule (other seed blocks: 4.0 to 10.3 against 59.1 to 92.4).
+        /// </summary>
+        [Test]
+        public void With_the_mind_a_squad_taking_ground_does_not_wait_out_of_reach()
+        {
+            double waiting = 0, minutes = 0;
+            for (int seed = 1; seed <= 6; seed++)
+            {
+                var o = Scenarios.ById("firebase").Options(seed, null, Difficulty.Veteran);
+                o.Mind = true;
+                var m = new LiveMatch(o);
+                var st = m.State;
+                Assert.IsTrue(st.Mind, "the firebase as the game plays it has the mind's parents on");
+                while (!st.Over && st.Tick < 2400)
+                {
+                    m.Step();
+                    foreach (var p in st.Men)
+                    {
+                        if (!p.Alive) continue;
+                        var sq = st.Squads[p.Squad];
+                        // His squad holding, out of contact, and nobody in front of him he could fire at.
+                        if (sq.Way == Way.Hold && sq.Task == SquadTask.March && !Senses.InContact(sq) && Senses.PickTarget(st, p) == null)
+                            waiting += Tune.Dt;
+                    }
+                }
+                minutes += st.Tick * Tune.Dt / 60;
+            }
+            Assert.Less(waiting / minutes, 25, "man-seconds a minute of men whose squad holds out of contact with nothing to fire at (7.1 with the rule, 98.7 without it)");
         }
 
         /// <summary>

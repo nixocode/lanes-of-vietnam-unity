@@ -62,6 +62,7 @@ namespace LanesOfVietnam.SimCs
                     "wander" => Wander(args),
                     "muddle" => Muddle(args),
                     "backturns" => BackTurns(args),
+                    "waits" => Waits(args),
                     "follow" => Follow(args),
                     "covers" => Covers(args),
                     "replay" => ReplayMarks(args),
@@ -2083,11 +2084,43 @@ namespace LanesOfVietnam.SimCs
         }
 
         /// <summary>
+        /// `waits [seed] [ticks] [seeds] [scenario=<id>] [mind]`: men whose squad holds out of contact with nothing in front
+        /// of them to fire at, man-seconds a minute — what `SimTests.With_the_mind_a_squad_taking_ground_does_not_wait_out_of_reach`
+        /// counts, counted the same way (PLAN §12.75).
+        /// </summary>
+        private static int Waits(string[] a)
+        {
+            var nums = a.Skip(1).Where(x => int.TryParse(x, out _)).Select(int.Parse).ToArray();
+            int seed0 = nums.Length > 0 ? nums[0] : 1, ticks = nums.Length > 1 ? nums[1] : 2400, seeds = nums.Length > 2 ? nums[2] : 6;
+            if (!a.Any(x => x.StartsWith("scenario="))) a = a.Append("scenario=firebase").ToArray();
+            double waiting = 0, minutes = 0;
+            for (int seed = seed0; seed < seed0 + seeds; seed++)
+            {
+                var m = new LiveMatch(Game(seed, a));
+                var st = m.State;
+                while (!st.Over && st.Tick < ticks)
+                {
+                    m.Step();
+                    foreach (var p in st.Men)
+                    {
+                        if (!p.Alive) continue;
+                        var sq = st.Squads[p.Squad];
+                        if (sq.Way == Way.Hold && sq.Task == SquadTask.March && !Senses.InContact(sq) && Senses.PickTarget(st, p) == null)
+                            waiting += Tune.Dt;
+                    }
+                }
+                minutes += st.Tick * Tune.Dt / 60;
+            }
+            Console.WriteLine($"  seeds {seed0}..{seed0 + seeds - 1}, {minutes:F1} minutes: men whose squad holds out of contact with nothing to fire at, {waiting / minutes:F1} man-seconds a minute");
+            return 0;
+        }
+
+        /// <summary>
         /// Why a man turned about, from what changed between his last step and this one: his place dealt again, where
         /// he was making for moved with it unchanged (and with what of his squad's), or neither — he overshot, or was
         /// put off his line by a friend and came back to it.
         /// </summary>
-        private static string KindName(byte k) => k switch { 1 => "his half stays", 2 => "a place", 3 => "a place beside", 4 => "waiting file", 5 => "march file", 6 => "open file", _ => "-" };
+        private static string KindName(byte k) => k switch { 1 => "his half stays", 2 => "a place", 3 => "a place beside", 4 => "waiting file", 5 => "march file", 6 => "open file", 7 => "down where he is", _ => "-" };
 
         private static string How(SimState st, Man p, Squad sq, (double gx, double gz, int place, int pc, Way way, int target, int mover, bool stays, int tick) lg,
                                   (double x, double z) p0, (double x, double z) h, double dt)
