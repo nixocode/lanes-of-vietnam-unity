@@ -6,7 +6,8 @@
 #   tools/deploy.sh prod       the public one
 #
 # Build first (tools/unity.sh -nographics -executeMethod LanesOfVietnam.Tools.Build.WebGL).
-# The Vercel CLI has to be signed in once, by a person: `vercel login`.
+# The Vercel CLI has to be signed in once, by a person: `vercel login`; the script stops if it is not, and
+# after a production deploy it checks the site serves the staged files, byte for byte.
 #
 # Only the build goes up, never the project folder: the repository's licensed
 # sources (Mixamo's FBX files, Sonniss's WAVs) are not in Builds/web and must
@@ -109,7 +110,27 @@ case "${1:-}" in
   preview|prod)
     command -v vercel >/dev/null || { echo "deploy.sh: no vercel CLI (npm i -g vercel)" >&2; exit 1; }
     cd "$stage"
-    [[ -f .vercel/project.json ]] || vercel link --yes --project "$PROJECT"
-    if [[ "$1" == prod ]]; then vercel deploy --prod --yes; else vercel deploy --yes; fi ;;
+    # Signed in? A signed-out CLI does not fail: it waits at a login prompt, and its notice of an update can hide
+    # the prompt, so a deploy seemed to run and nothing went up (2026-11-18). Asked without prompts, and given
+    # 30 s at most (perl's alarm: the Mac has no timeout command).
+    who=$(perl -e 'alarm 30; exec @ARGV' vercel whoami --non-interactive </dev/null 2>/dev/null | tail -1 || true)
+    if [[ -z "$who" || "$who" == *" "* ]]; then
+      echo "deploy.sh: the Vercel CLI is not signed in; nothing was deployed. Sign in with: vercel login" >&2; exit 1
+    fi
+    echo "deploy.sh: signed in to Vercel as $who"
+    [[ -f .vercel/project.json ]] || vercel link --yes --non-interactive --project "$PROJECT"
+    if [[ "$1" == prod ]]; then
+      vercel deploy --prod --yes --non-interactive </dev/null || { echo "deploy.sh: the deploy failed" >&2; exit 1; }
+      # What is live is what was staged, byte for byte: the host serves the build's files as they are.
+      site="https://$PROJECT.vercel.app"; mismatch=0
+      for f in index.html Build/web.loader.js Build/web.framework.js.br Build/web.wasm.br Build/web.data.br; do
+        live=$(curl -fsS "$site/$f" | shasum -a 256 | cut -d' ' -f1); here=$(shasum -a 256 "$f" | cut -d' ' -f1)
+        if [[ "$live" == "$here" ]]; then echo "deploy.sh: live $f matches"; else echo "deploy.sh: live $f DIFFERS from the staged one" >&2; mismatch=1; fi
+      done
+      (( mismatch == 0 )) || { echo "deploy.sh: $site is not serving this build" >&2; exit 1; }
+      echo "deploy.sh: $site serves this build"
+    else
+      vercel deploy --yes --non-interactive </dev/null || { echo "deploy.sh: the deploy failed" >&2; exit 1; }
+    fi ;;
   *) echo "usage: tools/deploy.sh [preview|prod]" >&2; exit 2 ;;
 esac

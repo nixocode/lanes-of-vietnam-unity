@@ -69,3 +69,8 @@ Assets/_Licensed/**
 
 # Python's bytecode cache (tools import each other's modules).
 __pycache__/
+
+# Build output of the headless EditMode runner (tools/editrun), and the test results Unity writes beside the
+# project when a run is given no path: they name the Mac's own folders.
+tools/editrun/bin/
+TestResults-*.xml
