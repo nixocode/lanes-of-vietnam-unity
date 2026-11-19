@@ -565,6 +565,64 @@ namespace LanesOfVietnam.Sim
         /// </summary>
         public const double BankBack = 1.5;
         public const int BankWait = TickHz * 20;
+
+        // --- MatchOptions.Mind ------------------------------------------------------------------
+        /// <summary>
+        /// Mind: a squad weighs where it could be every MindEvery ticks (each squad in its own tick of them), and keeps
+        /// where it is going MindKeep ticks unless it loses men; another place wins only by MindMargin over it.
+        /// </summary>
+        public const int MindEvery = TickHz / 2, MindKeep = TickHz * 4;
+        public const double MindMargin = 1, MindMarginGoing = 4;
+        /// <summary>
+        /// Mind: come to its cover in a fight a squad holds it MindSteady ticks before it may go on; and in a fight ground
+        /// is worth MindTakeUnder of itself with the enemy's heads up, the whole with half of them down.
+        /// </summary>
+        public const int MindSteady = TickHz * 6;
+        public const double MindTakeUnder = 0.35;
+        /// <summary>
+        /// Mind: what it weighs. Cover from MindBack metres behind it to MindAhead ahead; on the march a point MindMarch on.
+        /// Flat in the open a man is worth MindOpen of cover. A way there costs its length over MindMetres, more under the
+        /// enemy's guns, MindWater more over a river. Another squad's anchor within MindRoom takes the room. A squad alone in
+        /// a lane where the enemy is more than MindOdds its side's strength values ground at MindAlone of what it would.
+        /// </summary>
+        public const double MindBack = 30, MindAhead = 45, MindMarch = 20, MindOpen = 0.15, MindMetres = 12, MindWater = 3,
+                            MindRoom = 5, MindAlone = 0.3, MindOdds = 2;
+        /// <summary>
+        /// Mind: what it can do from a place is worth MindUse when every man of it has an enemy within his weapon's
+        /// distance; ten metres taken MindTake to a side taking ground; a place with room for only part of it costs
+        /// MindCrowd for the part left out (those men take places in cover within MindSpill of it).
+        /// </summary>
+        public const double MindUse = 1, MindTake = 3, MindCrowd = 1.2, MindSpill = 8;
+        /// <summary>Mind: each gun of the enemy's that reaches a place, less what its cover turns, costs MindSafe (more to a squad that has lost men or is pinned).</summary>
+        public const double MindSafe = 2;
+        /// <summary>Mind: cover is worth MindCover times what it turns whether anyone is firing or not; a squad within MindSnap of cover is at it.</summary>
+        public const double MindCover = 2.5, MindSnap = 3;
+        /// <summary>
+        /// Mind: a squad that is not pinned and has not lost half its men does not take cover that would send any man of
+        /// it more than MindBackMost back for his place (half a pace: a man a step past his place is not past it).
+        /// </summary>
+        public const double MindBackMost = 0.5;
+        /// <summary>
+        /// Mind (PLAN §12.75): where it is, for a squad taking ground that cannot fire from there, is worth MindIdle less
+        /// (taken only when there is nowhere else); a squad taking ground counts the enemy's guns on a place it can fire
+        /// from at 1 - MindReturn of them, as many as its own fire there would match; and holding in the open, a man within
+        /// MindHere of his place in the file goes down where he is.
+        /// </summary>
+        public const double MindIdle = 100, MindReturn = 0.7, MindHere = 3;
+        /// <summary>Mind: the cover it is going to, with the enemy now at it, costs MindEnemyAt.</summary>
+        public const double MindEnemyAt = 3;
+        /// <summary>
+        /// Mind: how it goes. A dash all together within MindDash metres, or with the enemy it is dealing with MindDown
+        /// beaten down; crawling, pinned, within MindCrawl. By halves, bounds of MindBound metres, a half there when every
+        /// man of it is within MindThere of his place, and the other half goes after MindBoundMost ticks in any case.
+        /// </summary>
+        public const double MindDash = 8, MindDown = 0.6, MindCrawl = 5, MindBound = 14, MindThere = 1.0;
+        public const int MindBoundMost = TickHz * 7;
+        /// <summary>
+        /// Mind: its men. In cover every other place MindSide to the side (men lying side by side); in the open a line
+        /// abreast MindAbreast apart, rows of four MindRow behind each other, no further than MindWide from the lane's middle.
+        /// </summary>
+        public const double MindSide = 0.6, MindAbreast = 2.4, MindRow = 3, MindWide = 3.8;
         public const int MarkTicks = 100;
         /// <summary>How much likelier a man is to stay on his own man than to change; and a machine gun, which traverses, to move on from him.</summary>
         public const double HoldMark = 1.3, Traverse = 0.6;

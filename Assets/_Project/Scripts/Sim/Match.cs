@@ -180,6 +180,12 @@ namespace LanesOfVietnam.Sim
         /// <summary>Each side's veterans waiting (<see cref="Sim.Campaign"/>): the first squad raised with a veteran's card is that squad. None is the match as it was.</summary>
         public List<Veteran> UsVeterans, VcVeterans;
         /// <summary>
+        /// Part 2: one mind decides, for a squad and its men, where to be and how to get there, in place of the rules
+        /// stacked on each other since playtest 5 (<see cref="Sim.Mind"/>; with Senses and Fieldcraft). Off is the match as
+        /// it was.
+        /// </summary>
+        public bool Mind;
+        /// <summary>
         /// With Vantage: the computer's side mans its own posts too (its machine gun or its sniper). Off in the
         /// game: measured, it takes a Vietnamese player who buys line squads from 17 wins in 24 to 5 (PLAN §12.35).
         /// </summary>
@@ -369,6 +375,7 @@ namespace LanesOfVietnam.Sim
                 Veterans = (opts.UsVeterans?.Count ?? 0) + (opts.VcVeterans?.Count ?? 0) == 0 ? null
                     : new[] { new List<Veteran>(opts.UsVeterans ?? new List<Veteran>()), new List<Veteran>(opts.VcVeterans ?? new List<Veteran>()) },
                 Airframe = opts.Airframe && opts.Shootdown && opts.Inbound,
+                Mind = opts.Mind && opts.Senses && opts.Fieldcraft,
                 ComputerPosts = opts.Vantage && opts.ComputerPosts,
                 CpRate = opts.CpRate, MusterCost = opts.MusterCost, Player = opts.Player,
                 Mode = opts.Mode, Attacker = opts.Attacker,
@@ -565,7 +572,7 @@ namespace LanesOfVietnam.Sim
             // Always the slot. Cover is reached by moving the anchor.
             double tx = slot.X, tz = slot.Z;
             // (Senses: a squad falling back to a strongpoint runs to its places in it, not twelve metres.)
-            if (sq.Order == Order.Fallback && !(st.Senses && st.Fieldcraft && sq.Target >= 0)) tx = m.X - dir * 12;
+            if (sq.Order == Order.Fallback && !st.Mind && !(st.Senses && st.Fieldcraft && sq.Target >= 0)) tx = m.X - dir * 12;
             if (quarry != null)
             {
                 // To within a rifle's length of him, and no further.
@@ -574,16 +581,19 @@ namespace LanesOfVietnam.Sim
                 tx = qd > 0 ? m.X + qx / qd * reach : m.X;
                 tz = qd > 0 ? m.Z + qz / qd * reach : m.Z;
             }
-            else if (st.Fieldcraft && sq.Order != Order.Fallback)
+            else if (st.Fieldcraft && sq.Order != Order.Fallback && (!st.Mind || sq.Way == Way.March))
             {
-                // His place is a few paces behind him: the file comes up to him.
+                // His place is a few paces behind him: the file comes up to him. (Mind: on the march; a place in cover
+                // behind him he goes back to.)
                 double behind = (m.X - tx) * dir;
                 // (Tactics: and waiting, he stands where he is. Following his file's line across the lane while
                 // it came up to him, he shuffled a pace to one side and back.)
                 if (behind > 0 && behind < Tune.FileWait) { tx = m.X; if (st.Tactics) tz = m.Z; m.Idle = Idle.FileWait; }
             }
             // Tactics: in contact a squad moves by halves. It is the other half's turn: he stays where he is, down, and fires.
-            if (st.Tactics && quarry == null && !swim && !flee && Tactics.Waits(st, sq, m, tx, tz, slot.InCover)) { tx = m.X; tz = m.Z; m.Idle = Idle.OtherHalf; }
+            if (st.Tactics && !st.Mind && quarry == null && !swim && !flee && Tactics.Waits(st, sq, m, tx, tz, slot.InCover)) { tx = m.X; tz = m.Z; m.Idle = Idle.OtherHalf; }
+            // Mind: his half stays, down, and fires (its slot is where he is).
+            if (st.Mind && quarry == null && Mind.Stays(sq, m)) m.Idle = Idle.OtherHalf;
             // Water: in the river, his place is out of it: he does not stop in it.
             if (swim && quarry == null) tx = Water.Out(st, sq, tx, dir);
             // (Soldiering: and a place a few centimetres up the bank is a pace up it: he stood at the water's edge, in it.)
@@ -591,19 +601,25 @@ namespace LanesOfVietnam.Sim
             // Strike: nobody goes into the fire, and a man in it gets out of it.
             if (st.Strike) tx = Sim.Strike.Short(st, m, tx, dir);
             // Soldiering: in contact he takes the cover by him; and with his squad holding, he does not wade the river to his place.
-            bool covering = st.Soldiering && quarry == null && !swim && !flee && Sim.Soldiering.Cover(st, m, sq, ref tx, ref tz);
+            bool covering = st.Soldiering && !st.Mind && quarry == null && !swim && !flee && Sim.Soldiering.Cover(st, m, sq, ref tx, ref tz);
             if (st.Soldiering && quarry == null && !swim && !flee && !covering) tx = Sim.Soldiering.Shore(st, m, sq, tx, dir);
             // Bearing: down, he gets up only for a move he can make now; on his feet with his way barred, he does not stand there.
             bool sapper = st.Arms && sq.Reach <= Tune.Stalks && !m.Seen;
             if (st.Bearing && quarry == null && !sapper && !swim && !flee && !covering)
             {
-                var why = Bearing.WhyDown(st, sq, m, tx, tz, slot.InCover);
+                var why = st.Mind ? Idle.No : Bearing.WhyDown(st, sq, m, tx, tz, slot.InCover);
                 if (why != Idle.No) { tx = m.X; tz = m.Z; m.Idle = why; }
                 else if (Bearing.Balked(st, sq, m, tx, tz)) { tx = m.X; tz = m.Z; m.Idle = Idle.Blocked; }
             }
+            // (For the measures: where he is making for, every rule having had its say.)
+            m.GoX = tx; m.GoZ = tz;
 
             var want = Posture.Standing;
-            if (m.Pin >= Tune.PinStop) want = Posture.Prone;
+            // Mind: how he carries himself is the mind's.
+            if (st.Mind)
+                want = Mind.Carry(st, m, sq, JsMath.Hypot(tx - m.X, tz - m.Z), quarry != null,
+                                  st.Arms && sq.Reach <= Tune.Stalks && !m.Seen && quarry == null && m.Pin < Tune.PinDrop);
+            else if (m.Pin >= Tune.PinStop) want = Posture.Prone;
             else if (m.Pin >= Tune.PinDrop) want = Posture.Crouched;
             else if (sq.Order == Order.Hold && Combat.CoverOf(st, m) != null) want = Posture.Crouched;
             // Arms: sappers come up bent double while they are unseen, which is how they get inside a
@@ -639,7 +655,8 @@ namespace LanesOfVietnam.Sim
             // Gunnery: up to move, down when he has stopped; and nobody travels on a knee or flat
             // except a sapper coming up unseen.
             bool stalking = st.Arms && sq.Reach <= Tune.Stalks && !m.Seen && quarry == null && sq.Order != Order.Fallback && m.Pin < Tune.PinDrop;
-            if (st.Gunnery) want = Gunnery.Carry(st, m, sq, want, quarry != null, stalking, JsMath.Hypot(tx - m.X, tz - m.Z));
+            // (Mind: nor a man crawling to his place a few paces off.)
+            if (st.Gunnery) want = Gunnery.Carry(st, m, sq, want, quarry != null, stalking || (st.Mind && quarry == null && Mind.Crawls(st, m, sq, JsMath.Hypot(tx - m.X, tz - m.Z))), JsMath.Hypot(tx - m.X, tz - m.Z));
             // Bearing: and a man who is flat is not got onto a knee and put flat again.
             if (st.Bearing) want = Bearing.Keep(st, m, sq, want, quarry == null && sq.Order != Order.Fallback && !stalking);
             // Water: a man in the river is upright in it, and at once.
@@ -668,7 +685,9 @@ namespace LanesOfVietnam.Sim
             double wasX = m.X, wasZ = m.Z;
             bool stepped = false, waited = false;
             // Gunnery: getting to his feet takes its time, and a man who is down stays where he is.
-            bool held = st.Gunnery && !swim && !flee && !(covering && m.Posture != Posture.Standing) && (m.Posture == Posture.Standing ? m.Dwell < Gunnery.RiseTicks(m.Before) : !stalking);
+            // (Mind: and a man down a few paces from his place crawls to it.)
+            bool crawls = st.Mind && quarry == null && !swim && !flee && Mind.Crawls(st, m, sq, JsMath.Hypot(tx - m.X, tz - m.Z));
+            bool held = st.Gunnery && !swim && !flee && !(covering && m.Posture != Posture.Standing) && !crawls && (m.Posture == Posture.Standing ? m.Dwell < Gunnery.RiseTicks(m.Before) : !stalking);
             if (!pinnedDown && !climbing && !held)
             {
                 double speed = Tune.Speed(m.Posture);
@@ -854,7 +873,9 @@ namespace LanesOfVietnam.Sim
                     // shot twelve metres ahead of the rest broke, chose the cover "behind it" from
                     // where he had been, and ran forward to it, toward the enemy (review, PLAN §12.23).
                     Squads.Reanchor(st, sq, live);
-                    sq.Order = Senses.Decide(st, sq, live, plan, original.TryGetValue(sq.Id, out int was0) ? was0 : live.Count, prev);
+                    // Part 2 (MatchOptions.Mind): one mind decides where it means to be and how it goes, in place of the tasks.
+                    sq.Order = st.Mind ? Mind.Decide(st, sq, live, plan, original.TryGetValue(sq.Id, out int was1) ? was1 : live.Count, prev)
+                                       : Senses.Decide(st, sq, live, plan, original.TryGetValue(sq.Id, out int was0) ? was0 : live.Count, prev);
                 }
                 // Part 2 (MatchOptions.Drill): the policy's order, steadied.
                 else if (st.Drill && sq.PlayerOrder == null && !opening)
@@ -871,8 +892,9 @@ namespace LanesOfVietnam.Sim
 
                 if (st.Fieldcraft)
                 {
-                    // Part 2 (MatchOptions.Fieldcraft): the squad's cover, anchor and places, its own way.
-                    Fieldcraft.Move(st, sq, live, plan, prev, slots);
+                    // Part 2 (MatchOptions.Fieldcraft): the squad's cover, anchor and places, its own way. (Mind: the mind's.)
+                    if (st.Mind && !opening) Mind.Move(st, sq, live, plan, slots);
+                    else Fieldcraft.Move(st, sq, live, plan, prev, slots);
                     for (int i = 0; i < live.Count; i++) MoveMan(st, live[i], sq, slots[i], plan);
                     continue;
                 }

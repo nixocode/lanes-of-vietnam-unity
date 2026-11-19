@@ -21,10 +21,14 @@
 // goes through it, and is left charred: what was leaf is gone (its green clipped away, the bark and the
 // branches left), what is left black, for the rest of the match.
 //
+// Pressed (W3 C): the grasses, the rice and the herbs under a man lying in them, and under the dead, lie flat
+// (_LOV_Press, set by ArmyView.Press), rather than stand up through his body.
+//
 // Vertex data (Plants.cs): uv0 the atlas texel; uv1.x height above the root
 // as a fraction of the plant (for sway), uv1.y +1 or -1 (mirrored: the image
-// is flipped, so the normal's x is too); colour rgb a per-plant tint, a its
-// sway phase.
+// is flipped, so the normal's x is too); uv2.x where across its card, uv2.y
+// its height in metres if a body presses it flat (0 if not); colour rgb a
+// per-plant tint, a its sway phase.
 Shader "LOV/Foliage"
 {
     Properties
@@ -130,13 +134,17 @@ Shader "LOV/Foliage"
             float3 p = TransformObjectToWorld(i.positionOS.xyz);
             // Sway: the top moves, the root does not; two slow waves out of phase.
             float h = saturate(i.plant.x);
+            // Pressed flat: a low plant (uv2.y its height, 0 for one that stands) under a man lying in it or a dead man
+            // brought down to its root, so that it does not stand up through him (ArmyView.Press).
+            half pressed = 0;
+            if (i.across.y > 0) { pressed = LOV_Press(p); p.y -= pressed * 0.85 * h * i.across.y; }
             float phase = i.color.a * 6.2832;
             float t = _LovTime;
             // And the wind comes in gusts that cross the valley: every plant's sway swells and dies as one
             // passes it. (_Wind is by species: a culm of bamboo eight metres tall moves a hand's breadth
             // at 6 cm and half a metre in a breeze; the owner, playtest 6: "some trees could have some sway".)
             float gust = 0.55 + 0.45 * sin(t * 0.37 + p.x * 0.045 + p.z * 0.03);
-            float sway = (sin(t * 1.1 + phase + p.x * 0.21) * 0.7 + sin(t * 2.6 + phase * 1.7) * 0.3) * _Wind * gust * h * h;
+            float sway = (sin(t * 1.1 + phase + p.x * 0.21) * 0.7 + sin(t * 2.6 + phase * 1.7) * 0.3) * _Wind * gust * h * h * (1 - pressed);
             p.x += sway;
             o.positionWS = p;
             o.positionCS = TransformWorldToHClip(p);

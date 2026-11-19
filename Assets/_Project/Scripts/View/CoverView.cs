@@ -27,11 +27,17 @@ namespace LanesOfVietnam.View
         public StructureSet Structures;
 
         public readonly List<Renderer> Built = new List<Renderer>();
+        /// <summary>
+        /// The walls standing on the ground (sandbags, a bunker's, a trench's parapet), where a man is not to be drawn
+        /// (W3 C; ArmyView keeps the men out of them): from x0 to x1 along a line at z, half as deep as they are.
+        /// </summary>
+        public readonly List<(double x0, double x1, double z, double half)> Walls = new List<(double, double, double, double)>();
 
         public void Build(IReadOnlyList<Cover> cover, Ground g)
         {
             foreach (Transform c in transform) Destroy(c.gameObject);
             Built.Clear();
+            Walls.Clear();
             _pieces.Clear();
             _wrecked.Clear();
             foreach (var c in cover)
@@ -55,9 +61,10 @@ namespace LanesOfVietnam.View
                     double wall = System.Math.Min(c.Z - 1.3, LaneOf(c) - WallBehind);
                     switch (c.Kind)
                     {
-                        case CoverKind.Sandbag: Bags.Wall(transform, Built, g, w, wall, e, wall, 0.95f, false, c.Id); break;
+                        case CoverKind.Sandbag: Bags.Wall(transform, Built, g, w, wall, e, wall, 0.95f, false, c.Id); Walls.Add((w, e, wall, TallHalf)); break;
                         case CoverKind.Bunker:
                             Bags.Wall(transform, Built, g, w, wall, e, wall, 1.45f, false, c.Id);
+                            Walls.Add((w, e, wall, TallHalf));
                             // Timbers across on posts, and bags on top of them: overhead cover a man can stand under.
                             if (Structures.Ready) { Roof(g, c, w, e, wall); break; }
                             float depth = (float)(c.Z + 0.9 - wall) + 0.4f;
@@ -67,7 +74,7 @@ namespace LanesOfVietnam.View
                                 Box(g, px, c.Z + 0.9, 0.18f, 2.05f, 0.18f, TimberMaterial, $"bunker post {c.Id}", lift: 0.1f);
                             Bags.Wall(transform, Built, g, w - 0.2, c.Z + 0.6, e + 0.2, c.Z + 0.6, 0.45f, true, c.Id + 7, lift: 2.23f);
                             break;
-                        case CoverKind.Trench: Bags.Wall(transform, Built, g, w, c.Z - 1.05, e, c.Z - 1.05, 0.45f, true, c.Id); break;
+                        case CoverKind.Trench: Bags.Wall(transform, Built, g, w, c.Z - 1.05, e, c.Z - 1.05, 0.45f, true, c.Id); Walls.Add((w, e, c.Z - 1.05, LowHalf)); break;
                     }
                     return;
                 }
@@ -77,15 +84,18 @@ namespace LanesOfVietnam.View
                         // The wall on the far side of the position: men crouch in
                         // front of it, where the camera can see them.
                         Box(g, c.X, c.Z - 1.3, (float)c.Length, 0.95f, 0.75f, SandbagMaterial, $"sandbags {c.Id}");
+                        Walls.Add((c.X - c.Length * 0.5, c.X + c.Length * 0.5, c.Z - 1.3, 0.375));
                         Box(g, c.X - c.Length * 0.5, c.Z - 0.4, 0.7f, 0.8f, 1.8f, SandbagMaterial, $"sandbag return {c.Id}");
                         Box(g, c.X + c.Length * 0.5, c.Z - 0.4, 0.7f, 0.8f, 1.8f, SandbagMaterial, $"sandbag return {c.Id}");
                         break;
                     case CoverKind.Bunker:
                         Box(g, c.X, c.Z - 1.2, (float)c.Length, 1.25f, 1.1f, SandbagMaterial, $"bunker wall {c.Id}");
+                        Walls.Add((c.X - c.Length * 0.5, c.X + c.Length * 0.5, c.Z - 1.2, 0.55));
                         Box(g, c.X, c.Z - 0.4, (float)c.Length + 0.6f, 0.35f, 2.6f, TimberMaterial, $"bunker roof {c.Id}", lift: 1.45f);
                         break;
                     case CoverKind.Trench:
                         Box(g, c.X, c.Z - 1.05, (float)c.Length, 0.45f, 0.6f, SandbagMaterial, $"trench parapet {c.Id}");
+                        Walls.Add((c.X - c.Length * 0.5, c.X + c.Length * 0.5, c.Z - 1.05, 0.3));
                         break;
                 }
             }
@@ -173,6 +183,15 @@ namespace LanesOfVietnam.View
 
         /// <summary>How far behind a lane's middle its walls are drawn: clear of the files, which reach 1.9 m from it.</summary>
         public const double WallBehind = 2.75;
+        /// <summary>Half the depth of a wall of bags, tall and low (BagSet's courses: a bag and a half deep).</summary>
+        public const double TallHalf = 0.36, LowHalf = 0.3;
+
+        /// <summary>What is drawn of a piece of cover (its walls, parapets, roof), by its id: for the clip audit.</summary>
+        public IEnumerable<Renderer> Of(int cover)
+        {
+            if (!_pieces.TryGetValue(cover, out var range)) yield break;
+            for (int i = range.Item1; i < range.Item2 && i < Built.Count; i++) if (Built[i] != null) yield return Built[i];
+        }
 
         /// <summary>The middle of the lane a piece of cover is in.</summary>
         private static double LaneOf(Cover c)

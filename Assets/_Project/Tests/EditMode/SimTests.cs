@@ -2786,6 +2786,120 @@ namespace LanesOfVietnam.Tests
         }
 
         /// <summary>
+        /// Recorded by `simcs hash N frag smoke drill fieldcraft arms senses gunnery ammo tactics fortune firecontrol
+        /// ballistics vantage commander cohesion bearing inbound map emplace satchel destruction shootdown mind`
+        /// (PLAN §12.69, re-taken for §12.71's file, for §12.73's squads that do not go back for cover, and for §12.75's
+        /// squads that go where they can fire). The mind moves the match a long way, so this is its own pin and the one
+        /// above must stay where it is.
+        /// </summary>
+        [TestCase(1, 2864, 189425465u, 2643029723u, 669838008u, "us morale broke")]
+        [TestCase(7, 3661, 3866900023u, 1980332196u, 4212840284u, "vc morale broke")]
+        public void With_the_mind_a_match_is_pinned(int seed, int ticks, uint at100, uint at1000, uint final, string reason)
+        {
+            var o = new MatchOptions
+            {
+                Seed = seed, Us = Plan.Ceiling, Vc = Plan.Ceiling, Cover = Map.Cover(), Frag = true, SquadSmoke = true, Drill = true, Fieldcraft = true,
+                Arms = true, Senses = true, Gunnery = true, Ammo = true, Tactics = true, Fortune = true, FireControl = true, Ballistics = true,
+                Vantage = true, Commander = true, Cohesion = true, Bearing = true, Inbound = true, Emplace = true, Satchel = true, Destruction = true,
+                Shootdown = true, Mind = true,
+            };
+            Assert.IsFalse(Match.Create(new MatchOptions { Seed = 1 }).Mind, "the mind must be off unless asked for");
+            // It needs both its parents: one place decides where a squad goes, and it has nothing to decide from
+            // without sight, and nowhere to put the men without cover (Match.cs, `Mind = opts.Mind && Senses && Fieldcraft`).
+            Assert.IsFalse(Match.Create(new MatchOptions { Seed = 1, Mind = true, Senses = true }).Mind, "the mind needs Fieldcraft");
+            Assert.IsFalse(Match.Create(new MatchOptions { Seed = 1, Mind = true, Fieldcraft = true }).Mind, "the mind needs Senses");
+            var m = new LiveMatch(o);
+            var h = new List<uint> { Parity.Hash(m.State, 0) };
+            while (!m.State.Over && m.State.Tick < m.Cap) { m.Step(); h.Add(Parity.Hash(m.State, 0)); }
+            Assert.AreEqual(ticks, m.State.Tick);
+            Assert.AreEqual(reason, m.State.Reason);
+            Assert.AreEqual(at100, h[100]);
+            Assert.AreEqual(at1000, h[Math.Min(1000, h.Count - 1)]);
+            Assert.AreEqual(final, h[h.Count - 1]);
+        }
+
+        /// <summary>
+        /// With the mind, a squad coming on is not sent back for cover (PLAN §12.73): not pinned and not half gone, it does
+        /// not take cover that would put any man of it more than <see cref="Tune.MindBackMost"/> behind where he stands — it
+        /// goes to ground where it is, or on. Counted as `simcs backturns 1 2400 24 mind` counts it, the firebase as the game
+        /// plays it: men turning about to walk back to a place while their squad is not falling back. Twenty-four seeds since
+        /// the mind met Warfare's rules (PLAN §12.77): with Flank and Shock in the game, seeds 1 to 6 gave 5.75 a minute with
+        /// the mind and 5.00 with it off, six seeds being too few to tell (seeds 1 to 48: 3.64 against 6.02). Seeds 1 to 24:
+        /// 4.07 with the mind, 6.21 with it off. In §12.75, on six seeds and before Warfare's rules: 4.50 with the rule, 6.00
+        /// without it, 5.50 with the mind off (a squad pinned or half gone may still go back); in §12.73, 2.83 against 6.83.
+        /// </summary>
+        [Test]
+        public void With_the_mind_a_squad_coming_on_does_not_go_back_for_cover()
+        {
+            double turns = 0, minutes = 0;
+            for (int seed = 1; seed <= 24; seed++)
+            {
+                var o = Scenarios.ById("firebase").Options(seed, null, Difficulty.Veteran);
+                o.Mind = true;
+                var m = new LiveMatch(o);
+                var st = m.State;
+                Assert.IsTrue(st.Mind, "the firebase as the game plays it has the mind's parents on");
+                var head = new Dictionary<int, (double x, double z)>();
+                var before = new Dictionary<int, (double x, double z)>();
+                while (!st.Over && st.Tick < 2400)
+                {
+                    before.Clear();
+                    foreach (var man in st.Men) if (man.Alive) before[man.Id] = (man.X, man.Z);
+                    m.Step();
+                    foreach (var p in st.Men)
+                    {
+                        if (!p.Alive || !before.TryGetValue(p.Id, out var p0)) continue;
+                        double vx = p.X - p0.x, vz = p.Z - p0.z;
+                        if (vx * vx + vz * vz <= 0.02 * 0.02) continue;
+                        // Turned about (his way now more than 120 degrees off his last step's), along the lane and back the
+                        // way his side came, to a place, with his squad not falling back.
+                        if (head.TryGetValue(p.Id, out var h) && h.x * vx + h.z * vz < -0.5 * Math.Sqrt((h.x * h.x + h.z * h.z) * (vx * vx + vz * vz))
+                            && p.Place >= 0 && Math.Abs(vx) >= Math.Abs(vz) && vx * Combat.Advance(st, p.Side) < 0 && st.Squads[p.Squad].Order != Order.Fallback)
+                            turns++;
+                        head[p.Id] = (vx, vz);
+                    }
+                }
+                minutes += st.Tick * Tune.Dt / 60;
+            }
+            Assert.Less(turns / minutes, 5.15, "men turned about to go back to a place, a minute (4.07 with the mind, 6.21 with it off)");
+        }
+
+        /// <summary>
+        /// With the mind, a squad taking ground does not wait out of the fight (PLAN §12.75). Out of its own reach and not
+        /// pinned, half gone or alone against twice its number, it does not stay where it is: it goes on to where it can
+        /// fire, weighing the cover on its way in. Counted as `simcs waits 1 2400 6 mind` counts it, the firebase as the game
+        /// plays it: men whose squad holds out of contact with nothing to fire at, 7.1 man-seconds a minute; 98.7 before
+        /// the rule (other seed blocks: 4.0 to 10.3 against 59.1 to 92.4).
+        /// </summary>
+        [Test]
+        public void With_the_mind_a_squad_taking_ground_does_not_wait_out_of_reach()
+        {
+            double waiting = 0, minutes = 0;
+            for (int seed = 1; seed <= 6; seed++)
+            {
+                var o = Scenarios.ById("firebase").Options(seed, null, Difficulty.Veteran);
+                o.Mind = true;
+                var m = new LiveMatch(o);
+                var st = m.State;
+                Assert.IsTrue(st.Mind, "the firebase as the game plays it has the mind's parents on");
+                while (!st.Over && st.Tick < 2400)
+                {
+                    m.Step();
+                    foreach (var p in st.Men)
+                    {
+                        if (!p.Alive) continue;
+                        var sq = st.Squads[p.Squad];
+                        // His squad holding, out of contact, and nobody in front of him he could fire at.
+                        if (sq.Way == Way.Hold && sq.Task == SquadTask.March && !Senses.InContact(sq) && Senses.PickTarget(st, p) == null)
+                            waiting += Tune.Dt;
+                    }
+                }
+                minutes += st.Tick * Tune.Dt / 60;
+            }
+            Assert.Less(waiting / minutes, 25, "man-seconds a minute of men whose squad holds out of contact with nothing to fire at (7.1 with the rule, 98.7 without it)");
+        }
+
+        /// <summary>
         /// The tower comes down (MatchOptions.Destruction; the owner, 2026-10-12: "the watch tower must be collapsable and
         /// fall, to rpgs and heavy mortars ... don't always have it fall the same way"). Rockets fired at the men up on
         /// it take from it, a hand grenade does not; two bring it down, away from the last of them and turned by the
@@ -3635,6 +3749,44 @@ namespace LanesOfVietnam.Tests
             var (fh, fm) = Played(flags);
             Assert.AreEqual(5581, fm.State.Tick);
             Assert.AreEqual(3126363294u, fh[fh.Count - 1]);
+        }
+
+        // --- the thinking view's marks (W3) ---------------------------------------------------
+
+        /// <summary>
+        /// A moment the owner marks in the game (key M) is put back exactly (Sim/Marks.cs): the operation, its seed, who
+        /// played what, and every command he gave, written as text and read back, replay to the same state, hash for hash;
+        /// and each squad there has its line in words (Sim/Thinking.cs).
+        /// </summary>
+        [Test]
+        public void A_marked_moment_is_put_back_exactly()
+        {
+            var o = Scenarios.RiceFields.Options(4, Side.Us, Difficulty.Veteran);
+            var lm = new LiveMatch(o);
+            var st = lm.State;
+            for (int t = 0; t < 1200; t++)
+            {
+                // A player: a squad raised now and then into the back lane, the first of his ordered to hold, a lever pulled.
+                if (t % 150 == 50) lm.Issue(Command.Buy(Side.Us, "us-rifle", Map.Back, 0));
+                if (t == 700)
+                {
+                    var mine = st.Squads.FirstOrDefault(q => q.Side == Side.Us && Squads.AnyAlive(st, q.Id));
+                    if (mine != null) lm.Issue(Command.OrderSquad(Side.Us, mine.Id, Order.Hold));
+                }
+                if (t == 800) lm.Issue(Command.SetLever(Side.Us, st.Cover.Count - 1, Lever.Hold));
+                lm.Step();
+            }
+            Assert.Greater(lm.Log.Count(a => a.Accepted), 1, "the test's player gave no orders that took");
+            var mark = new Mark { Scenario = "rice-fields", Seed = 4, Player = Side.Us, Level = Difficulty.Veteran, Length = MatchLength.Standard, Tick = st.Tick, CameraX = -4 };
+            mark.Log.AddRange(lm.Log);
+            var back = Marks.Read(Marks.Write(new[] { mark }));
+            Assert.AreEqual(1, back.Count);
+            Assert.AreEqual(mark.Log.Count(a => a.Accepted), back[0].Log.Count, "commands were lost on the way");
+            var again = Marks.Replay(back[0]);
+            Assert.AreEqual(st.Tick, again.State.Tick);
+            Assert.AreEqual(Parity.Hash(st, 0), Parity.Hash(again.State, 0), "the marked moment did not come back as it was");
+            foreach (var sq in again.State.Squads)
+                if (Squads.AnyAlive(again.State, sq.Id)) Assert.IsNotEmpty(Thinking.Why(again.State, sq), $"squad {sq.Id} has nothing to say");
         }
 
         // --- Soldiering (PLAN §12.64) ------------------------------------------------------

@@ -15,6 +15,7 @@ WebGLBuild/
 *.csproj
 # (Unity's own, which it generates. The headless sim runner's is ours, and the tool does not build without it.)
 !tools/simcs/SimCs.csproj
+!tools/editrun/EditRun.csproj
 *.unityproj
 *.sln
 *.suo
@@ -36,15 +37,15 @@ sysinfo.txt
 crashlytics-build.properties
 
 # Captures are outputs of the harness; the measured numbers live in the docs.
-captures/*.png
-captures/*.json
-captures/plants/
-captures/soldiers/
+# Frames rendered to check the work (tools/capture.sh): every one of them, in any folder.
+captures/**
 !captures/.gitkeep
 
 # Headless sim runner build output.
 tools/simcs/bin/
 tools/simcs/obj/
+tools/editrun/bin/
+tools/editrun/obj/
 
 # Burst output the WebGL build writes into the project root.
 /Data/
@@ -70,7 +71,5 @@ Assets/_Licensed/**
 # Python's bytecode cache (tools import each other's modules).
 __pycache__/
 
-# Build output of the headless EditMode runner (tools/editrun), and the test results Unity writes beside the
-# project when a run is given no path: they name the Mac's own folders.
-tools/editrun/bin/
+# The test results Unity writes beside the project when a run is given no path: they name the Mac's own folders.
 TestResults-*.xml

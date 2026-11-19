@@ -4542,6 +4542,10 @@ built, measured, on `main`.
     distance of the camera and quieter, one report at a time for a crew
     firing round after round, or taken out; the owner to say which when it
     is played.
+45. PlayMode `The_tower_comes_apart_as_it_comes_down(True)` fails now and
+    then ("only 20 of 31 pieces lie flat", 2026-10-19; it passed alone twice
+    after): its match's seed is the clock's (`LoadAndDeploy`). To give it a
+    seed of its own.
 
 
 
@@ -5737,6 +5741,94 @@ second bridge". Approved as W2, and on 2026-10-19 put before the soldiers' rebui
   and the WebGL size.
 - New in `tools/simcs`: `scenario ... hash ... nosoldiering`.
 
+### 12.66 W3 rebuilt, step T: the thinking view (I) and the mark key (M) (2026-10-19)
+
+The owner, 2026-10-19: "make a plan to completly fix and get rid of the AI soldier dumbness and how they think"; asked,
+he chose to **rebuild the mind** (one place that decides, replacing six stacked rules), with **a thinking view in the
+game and a mark key**, after the third lane (§12.65). The approved plan: T (this), then C (clipping), then M (the mind).
+
+- **I, the thinking view**: every squad of both sides tagged, seen or not, with what it is doing and, under it, why, in
+  a few words (`Sim/Thinking.cs`, new: from its task and how long it has had it, the enemy it knows of and how far, its
+  men down, its cover and that cover's lever, the player's order, the river's bank; it changes nothing in a match), and
+  a faint line from it to where it is going (`UI/SquadTags.cs`). Captured: `captures/think/a.png`
+  ("WAITING AT THE BANK · the crossing is covered, 16 s of 20"; "FIGHTING WHERE IT LIES · 5 to 4 it knows of, 6 s before
+  it may move on").
+- **M, the mark key**: the moment as it is (the operation, its seed, who plays which side at what level and length, the
+  tick, the camera, and every command the match has applied), kept in the browser from match to match (`UI/MarksView.cs`,
+  new; `Sim/Marks.cs`, new: plain text, a block a mark); the **MARKS · n · SAVE** button under the top bar downloads
+  `marks.txt` (`Plugins/WebGL/LovMarks.jslib`, new); Shift and M forget them.
+- **Put back exactly**: `simcs replay marks.txt [n]` (new) plays the match to the marked tick and lists every squad
+  there with its line; `tools/capture.sh replay=marks.txt,mark=n,thinking=1,ui=1` films it (`CaptureSettings`
+  `replay`, `mark`, `thinking`; `GameRoot` builds the marked operation's world and match). Tested:
+  `A_marked_moment_is_put_back_exactly` (a match with a player's orders, written as text, read back, replayed: the same
+  state, hash for hash).
+- **For him**: play, press I to see what they think, press M at anything dumb, SAVE MARKS, and drop `marks.txt` in the
+  project folder or the chat. Each marked moment becomes a check the new mind has to pass.
+- New files: `Sim/Marks.cs`, `Sim/Thinking.cs`, `View/UI/MarksView.cs`, `Plugins/WebGL/LovMarks.jslib`.
+
+### 12.67 W3 rebuilt, step C: the men drawn clear of the ground, of each other, of the walls and of the grass (2026-10-22)
+
+The owner, 2026-10-19: "various clipping issues soldiers have with other textures, when prone etc"; asked which, all of
+them. This step is the view's part; what only the simulation can fix (where it puts men down) is left for M.
+
+- **The clip audit** (`Tests/PlayMode/ClipAuditTests.cs`, new, category "Clip"): a fight on the firebase and on Rice
+  Fields, three minutes of each after two seconds to settle, every man every frame: his bones against the ground under
+  them (under a bridge's deck, the bank or the bed below it), floating (lying, his trunk 30 cm or more off it; still on
+  his feet or a knee, both feet 15 cm off it), in another man (bodies as capsules), in a wall (`CoverView.Walls` and its
+  boxes) and his rifle through his head. Written to `Logs/clip.txt` by kind and posture, with the men each is, what it is
+  made of, and the three worst cases of each with how he was drawn. It measures; it does not yet gate.
+- **The dead laid on the ground** (`ArmyView.Lie`, `Lay`): of the turns about his hips (to 25 degrees each way along and
+  across, every 5), the one that puts his trunk down with nothing of him in the ground, read on a quarter-metre grid of
+  the ground round him; turned about his body, not his feet's place (a fall throws a man two or three metres from it,
+  and turned about that he was lifted a metre or two into the air); slid half a pace aside or a pace along to lie on one
+  level, off the walls and off the other bodies; eased there, and looked at again until he is still. Falling, he is lifted
+  out of what he would go through (a trench's side, a bank). Only once his fall is played out (it was at 85% of it); and
+  a body frozen as a plain mesh is kept settling until it has (it was skipped from the moment it froze, which left the
+  dead where the fall had them). **Which way he falls** has room: a fall into a wall or a bank goes the other way, if
+  there is more room that way (`ArmyView.Clear`).
+- **The living lying down**: tilted to the ground by the same search, coarser, four times a second, and lifted out of a
+  slope a little (30 cm at most) as they go down onto it; a man in the prone state but up on one knee to throw is not
+  lying (`SoldierFigure.Down`). Crawling, he is put clear of the others too. Out of a wall, a man is put on the side that
+  is not a trench, if one is not.
+- **The grass pressed flat** (`Plants.cs`, `Foliage.shader`, `LOVLit.hlsl`): under a man lying and under the dead (up to
+  48, the nearest the camera, as lines from head to feet, `ArmyView.Press`) the grasses, the rice and the herbs lie down,
+  and do not sway; bushes and trees stand. Captured: `captures/clip/d_rice.png` (men flat in a flooded paddy, the rice
+  clear of them).
+- **Measured** (`tools/unity.sh -runTests -testPlatform PlayMode -testCategory Clip`, seed 3; one minute a map, as the
+  audit was first run that morning, then the same now):
+
+  | share of men in that state | firebase before | after | Rice Fields before | after |
+  |---|---|---|---|---|
+  | dead, floating | 13.0% | 0.1% | 45.7% | 0.0% |
+  | dead, in the ground | 2.8% | 0.2% | 1.0% | 0.1% |
+  | dead, in another man | 0.6% | 0.0% | 10.0% | 10.2% |
+  | flat, in the ground | 5.9% | 4.5% | 13.2% | 11.8% |
+  | flat, floating | 0.8% | 0.9% | 15.8% | 12.1% |
+  | flat, in a wall | 5.7% | 5.3% | 0.3% | 0.3% |
+
+  Three minutes a map now (more deaths: 34 dead on the firebase, 39 on Rice Fields): the dead floating 0.4% and 0.1%, in
+  the ground 0.1% and 0.2%, in another man 0.4% and 1.6%, in a wall 0.1% and 0; flat, in the ground 3.5% and 5.1%,
+  floating 2.1% and 4.1%, in another man 7.8% and 3.8%, in a wall 2.1% and 0.1%; on his feet or a knee, 0.2 to 2.2% of
+  any kind; the rifle through the head, none.
+- **Left for M** (the simulation puts the men there): men lying through each other (the places in cover are 1.3 to 1.7 m
+  apart and a man flat is 1.8 m: room by posture), men lying across a paddy's step or a bridge ramp's edge, a man flat
+  with his feet in the wall behind him (turned to a man in the other lane). Not done: the rifle's grip lying and crawling
+  (the audit finds none through the head), a foot on a slope while standing (2% of men on their feet on Rice Fields,
+  7 cm into it).
+- **Tests**: EditMode 166 passed; PlayMode 57 passed, the motion audit among them (gliding 1.3% of travelling, under its
+  2%), with `Every_man_is_a_3D_figure_standing_where_the_sim_puts_him` now allowing for where the view puts him on
+  purpose (`ArmyView.PutAside`, `Laid`; a living man never more than 1.6 m from the simulation's place).
+- New file: `Tests/PlayMode/ClipAuditTests.cs`.
+
+### 12.68 Planned: a third lane on the firebase (the owner, 2026-10-22)
+
+"also add to the plan to add a third lane to the first map". On W2's footing (§12.65: a map's lanes are its own, the
+banks between them, the HUD, deploy picker and strip for three): a lane behind the far one, as on Rice Fields, unless he
+says otherwise; its cover (the base's side of it and the VC's), the bank between it and the far lane, the dressing kept
+off it, the camera and the HUD measured clear of it (`RiverTests`' lane clearance, for the firebase too). The firebase's
+four operations (the firebase, The Wire, First Light, The Earth Fights) all move: each re-balanced into the band
+(`simcs scenario 192`) and re-pinned. Placed after the mind (W3 M), so the four are balanced once, with the mind on.
+
 ### 12.13 Corrections to earlier sections
 
 Fold each of these in when its section is next touched.
@@ -5779,3 +5871,654 @@ Fold each of these in when its section is next touched.
 8. **The Unity LTS editor:** install it alongside the current one (several GB,
    through the Hub) for §12.9.
 9. **Real-device numbers:** §11 Q4, still open.
+
+### 12.69 W3 rebuilt, step M: the mind wired, measured, and half of it working (2026-11-02)
+
+The last of the three steps the owner approved on 2026-10-19 (T, then C, then M). The mind — one place that
+decides where a squad means to be and how it gets there, in place of six rules stacked on each other — was written
+and wired in the working tree before this session; what it had never been is **measured**. It is now, and it is
+half right: it fixes the thrash the owner complained about and it costs movement that is worse than what it
+replaced. Both halves are below, with the command that gave each.
+
+- **Two instruments were lying, and one of them was mine.**
+  - `simcs hash` could not see the mind at all. `HashRun` builds its `MatchOptions` from an explicit list and
+    `Mind` was not in it, so `hash ... mind` silently measured the match without it — the mind could not be pinned.
+    Fixed (`tools/simcs/Program.cs`): `mind` parsed, stripped from the seed arguments, set on the options, and
+    named in the printed line, because a pin recorded from a line that does not say whether the mind was on is a
+    pin nobody can reproduce.
+  - The first comparisons this session showed the mind changing *nothing*, byte for byte, on `brain` and on `hash`.
+    That was **zsh**: an unquoted `$BASE` is one word in zsh, not nineteen, so every flag went in as a single
+    argument and `a.Contains("frag")` was false. Both sides of the comparison were the every-flag-off baseline.
+    `${=BASE}` splits it. Written down because it is the third time in this project's life that a harness, not the
+    thing under test, produced the finding — and the first two cost a week between them.
+- **The guard holds.** `simcs hash 1 frag smoke drill fieldcraft arms senses gunnery ammo tactics fortune
+  firecontrol ballistics vantage commander cohesion bearing inbound map emplace satchel destruction shootdown`:
+  5581 ticks, final `3526591710u` — unmoved. With `mind` added the match is its own: seed 1 runs 5101 ticks and
+  ends **the other way round** ("us morale broke" against "vc morale broke"), final `2468324696u`; seed 7 runs 7657
+  ticks, final `1828494699u`. Pinned as `With_the_mind_a_match_is_pinned`, with the destruction pin left where it
+  was. The test also asserts the mind is off unless asked for and that it needs both its parents (Senses for
+  anything to decide from, Fieldcraft for anywhere to put the men).
+- **What the mind fixes** (`simcs muddle 3 2400 12 <flags> [mind]`, firebase, a squad or a man a minute):
+
+  | | the six rules | the mind |
+  |---|---|---|
+  | order changes a squad | 7.2 | **2.8** |
+  | changes of cover | 4.7 | **2.9** |
+  | bunched (in the open, a squadmate inside 1.5 m) | 33% | **10%** |
+  | point blank (under 3 m) | 1.1 man-s | **0.3** |
+  | sets off | 3.3 | **2.7** |
+
+  The owner's complaint was that a squad changed its mind seven times a minute. It now changes it 2.8 times, and
+  the squads no longer stand on top of each other.
+- **What it costs, and this is the part that is not finished:**
+
+  | | the six rules | the mind |
+  |---|---|---|
+  | turned about | 11.1 | **26.5** |
+  | crossed a squadmate | 4.8 | **9.6** |
+  | round and back (36 seeds, `brain`) | 2.1 | **5.0** |
+  | strung out | 1% | **4%** |
+  | not fighting, with a target and able to | 16% | **22%** |
+  | out of place, man-seconds (36 seeds) | 271.3 | **308.7** |
+  | men killed a match (36 seeds) | 14.3 | **8.0** |
+
+  The squad decides well and its men move badly. `simcs muddle 3 2400 12 <flags> mind why` attributes the turning:
+  **taking a place in cover 10.1** a minute of 26.5, getting round a friend 5.8, along the lane 5.8, across the
+  lane 3.2, falling back 1.7. The goal-change reasons are all 0.08 a minute or less, so `Mind.Decide` is steady —
+  it is `Mind.Move`'s places that churn.
+- **Three fixes tried and measured worse, left in the comments so they are not tried again:**
+  - *The free place nearest him* instead of the lowest free index. The reasoning was that `PlaceOf` deals places
+    front first, so a man with no place is sent to the front across everybody. Measured: crossing a squadmate 9.6 →
+    **12.9**, turning about 26.5 → **34.4**. Lowest-free-index is right *because* of the front-to-back sort above
+    it — each man takes the frontmost place left, which is behind the man in front of him. Nearest-place lets a man
+    at the back take a front place and cross the squad to reach it.
+  - *The waiting and open formations keyed on his rank* instead of a running count of the place-less. Measured:
+    turning about 26.5 → **34.4**. Ranks are closed up when a man dies, which moves every man behind him a column
+    at once.
+  - *The places dealt as soon as the squad has a cover* (rather than once it is near enough to lie down in it), so
+    that a man walks to the place he will actually hold instead of to a file slot he must back out of. Measured:
+    turning about 26.5 → **28.8**, crossing unchanged. The likely reason it did not help is that the deal is sorted
+    by the men's current X, so dealing it early lets the assignment churn for the whole approach instead of settling
+    once; a stable key would have to come with it, and keying on rank is the attempt above.
+- **The diagnosis, which is solid even though the three fixes were not.** `simcs muddle 3 2400 2 <flags> mind
+  turn=taking` prints the cases (it does print them — an earlier reading of "no output" here was a bad `grep`: the
+  line reports the man's state and never contains the word "taking"). Seed 3, t184-200, squad 5 of the VC, halted
+  at its anchor 12.5 with cover 11 as its goal: its men stood at X 12.35, 13.65, 15.26, 16.97 and 18.67 and their
+  places were at 15.0, 17.0, 19.0, 23.1 and 25.4 — **every man's place behind him**, every man reversing from
+  -0.06 to +0.01 in the same few ticks.
+
+  The file marches at a fixed gap off the anchor, the anchor stops at the *front* of the cover, and so the file is
+  laid out as though the squad will get places 0..n-1. The covers are shared, so one of the early places is usually
+  held by another squad: this squad got 1, 2 and 3 of cover 11 and spilled two men into cover 13. Every man's real
+  place is then one or more further back than the slot he has just marched to, and the squad walks backwards into
+  its own cover. That is the 10.1 a minute, and it is a mismatch between two layouts rather than a bad choice.
+- **Left for the next session**, in order: reconcile the march file with the places, which is the 10.1 a minute and
+  is now understood (above). The shape of a fix that has not been tried: deal the places on a *stable* key so the
+  deal settles once, and lay the file out from the dealt places rather than from a uniform gap — the two attempts
+  above each did one half of that and neither half works alone. Then `strung out` and `not fighting`, which look
+  like the bound halves rather than the places. The mind stays **off in the game** until those are down; it is
+  behind `MatchOptions.Mind` and nothing turns it on.
+- Not done, and deferred on purpose: the four firebase operations are **not** re-balanced for the mind — §12.68
+  balances them once, with the mind on, after the third lane, rather than twice. §12.67's leftovers (men lying
+  through each other, across a paddy's step, feet in the wall behind) are `Mind.Move`'s to fix and wait on the
+  turning above.
+- New file: `Sim/Mind.cs` (its `.meta` made by Unity on the Mac).
+
+### 12.70 W3 M, the turning about: ten fixes measured, the cause found, none of them a win (2026-11-02)
+
+§12.69 left one thing: the mind's men turn about 26.5 times a minute where the six rules it replaces turn 11.1.
+The owner, asked whether to take a browser toggle for it instead, said *"no keep working on the mind thats the
+real test clipping is minor"*. This section is that work. **It did not fix the number.** What it did is replace
+a wrong diagnosis with a measured one, and close off ten routes so the eleventh does not repeat them.
+
+Every number below is `tools/simcs/run.sh muddle 3 2400 12 ${=B} mind [why]`, firebase, twelve seeds, 24 minutes
+of fighting, against the §12.69 baseline of **26.5** turned about and **9.6** crossed a squadmate — both of which
+were re-measured first and reproduced exactly, so the comparisons are honest.
+
+- **§12.69's diagnosis was wrong, and `follow` is what showed it.** §12.69 said the march file is laid out at a
+  uniform gap off the anchor while the real places are further back, so the squad walks backwards into its own
+  cover. The first half is true and the conclusion is not. `simcs follow 3 5 140 200 10 squad think ${=B} mind`
+  prints the whole squad tick by tick, and the case §12.69 quotes runs like this:
+
+  | tick | anchor | the five men, X | places | what it is doing |
+  |---|---|---|---|---|
+  | t140–t160 | 12.9 → 12.0 | 13.8 … 19.8, closing up | none | `MARCHING · UP THE LANE` |
+  | **t170** | 12.0 | 12.33 … 18.64 | **1@11, 2@11, 3@11** | `MARCHING · WHERE IT IS`, goal cover 11 |
+  | t180 | 12.5 | unmoved, `idle FileWait` | and **0@13, 1@13** | the last two spill to the next cover back |
+  | t190–t200 | 12.5 | 12.59 → 13.04 … | | `HOLDING`, every man reversing |
+
+  The squad is in `Way.Hold`, not `Way.March`, by the time any of this happens, so the march file was never the
+  code path. What actually happens is that at t170 the squad **adopts the cover it has just walked past the front
+  of**. Cover 11's places lie at 13, 15, 17, 19 (VC advance toward −X, so higher X is further back); place 0 at 13
+  is another squad's; the squad's own lead man is already at 12.33, *past the whole block*. So all five men are
+  dealt places behind them and all five turn round. Two of them are dealt places in cover 13, eight to ten metres
+  further back again, which is also most of the crossing.
+- **It is not an artefact of the mind settling more.** The obvious excuse — the mind halts in cover far more often
+  (§12.69: bunched 33% → 10%, changes of cover 4.7 → 2.9), and every halt into cover costs one small reversal per
+  man — is false. Normalised per cover actually taken, from `muddle … why` on both sides:
+
+  | | taking a place in cover, a minute | changes of cover, a minute | **reversals per cover taken** |
+  |---|---|---|---|
+  | the six rules | 2.3 | 4.7 | **0.49** |
+  | the mind | 10.1 | 2.9 | **3.5** |
+
+  Seven times as turny per piece of cover occupied. The regression is real, and the mind is worse on four of the
+  five causes: taking a place 2.3 → 10.1, getting round a friend 1.4 → 5.8, along the lane 1.4 → 5.8, across the
+  lane 0.2 → 3.2. It is better on exactly one — falling back, 5.6 → 1.7.
+- **What the six rules do differently**, read rather than guessed (`Fieldcraft.Slots`, `Combat.BestCover`). The
+  layout code is nearly the same — same `near` band, same lowest-free-place deal, same uniform file. Three things
+  are not:
+  1. `BestCover` takes `forwardOnly` and skips anything with `ahead <= 0.5`: **while advancing, the six rules
+     never choose cover behind the squad at all.** The mind's "where it is" snaps to the nearest cover within
+     `MindSnap` = 3 m *in either direction*, which is the t170 case exactly.
+  2. `BestCover` demands `room >= Math.Min(need, c.Capacity)` for the whole squad; the mind accepts cover half of
+     it fits in (`Math.Min((live.Count + 1) / 2, c.Capacity)`) and spills the other half into cover behind.
+  3. Fieldcraft keeps the place-less men in a **single file** behind the cover; the mind puts them in rows of four
+     abreast, keyed on a running count, which is where `across the lane` 0.2 → 3.2 comes from.
+- **The ten attempts, each measured, each reverted** (turned about / crossed a squadmate; baseline 26.5 / 9.6):
+
+  | | what was tried | turned | crossed |
+  |---|---|---|---|
+  | 1 | the free place nearest him, for every man (§12.69) | 34.4 | 12.9 |
+  | 2 | the waiting and open formations keyed on rank (§12.69) | 34.4 | — |
+  | 3 | dealing the places early, X-sorted (§12.69) | 28.8 | — |
+  | 4 | the deal on a stable key (rank, as Fieldcraft does) | 30.0 | **8.2** |
+  | 5 | 4 + dealing as soon as there is a cover to go to | 29.9 | **7.8** |
+  | 6 | 5 + the march file laid out from the dealt places | 29.8 | **7.8** |
+  | 7 | the squad's stop = the frontmost place it can actually have | 30.8 | 12.5 |
+  | 8 | 6 + 7 together | 27.2 | 10.1 |
+  | 9 | the whole squad must fit the cover, not half of it | 27.4 | 10.5 |
+  | 10 | a man already inside the cover takes the nearest free place | 31.9 | 12.0 |
+  | 11 | no snapping back to cover already walked past | **27.1** | 10.7 |
+  | 12 | the abreast columns keyed on the man's number in the squad | 31.2 | 9.0 |
+  | 13 | `Mind.Decide` with `Fieldcraft.Move` (the halves swapped) | 37.5 | **1.9** |
+
+  (1–3 are §12.69's, repeated here so the list is one list.) Two results are worth keeping in mind. **Attempt 11
+  is the only one that moved the cause it aimed at**: forbidding the "where it is" snap from reaching backwards
+  while out of contact and taking ground — Fieldcraft's own rule — took *taking a place in cover* from 10.1 to
+  **9.0**. It still lost on the total, because squads then march on further and the other four causes grow
+  (along the lane 5.8 → 6.1, across the lane 3.2 → 4.0). And **attempt 6 is a real 19% win on crossing**, 9.6 →
+  7.8, at 12% worse turning: the rank key keeps the file's order and so nobody crosses for a place, while the
+  X key sends the man furthest on to the frontmost place and so nobody walks as far back. They trade off; neither
+  dominates.
+- **What this says about the eleventh fix.** The turning is not one bug with a local fix. It is spread across five
+  causes, the mind is worse on four of them, and nine of ten single-cause fixes moved the total the wrong way
+  because the causes feed each other: stop a squad reversing into cover and it marches on into a friend instead.
+  The shape that is left, and that none of the thirteen tried, is to make the mind's movement **agree with itself**
+  rather than patch a cause at a time — one layout that the goal, the anchor's stop, the file on the way and the
+  places in the cover are all derived from, instead of four layouts that each know where the squad is going. That
+  is a rewrite of `Mind.Move`, not an edit to it, and it should be costed before it is started.
+- **Nothing is committed from the thirteen.** The tree is back at §12.69's `f4464cd`; the mind stays **off** in the
+  game; EditMode is unchanged at 138/138 and the pins are untouched. The dead ends are written into `Mind.cs`'s
+  own comments beside the code each one touched, with its numbers, so the eleventh attempt does not repeat them.
+- **A harness note.** `simcs follow <seed> <squad> <from> <to> <every> squad think` is what broke this open, after
+  two sessions of reasoning from the `turn=` sample lines. The sample tells you a man reversed; `follow` tells you
+  what his squad was doing for the thirty ticks before it. Reach for it first.
+
+### 12.71 W3 M, the turning about: the mind's men put back in file (2026-11-02)
+
+§12.70 closed off ten fixes and named the two formations nobody had tried to change: the mind puts its place-less
+men in **rows of four abreast**, where `Fieldcraft.Slots` — which turns about a seventh as often per cover taken —
+keeps them in a **single file**. That is the fix. It is the first change in thirteen attempts that moves the
+owner's number, and it moves two of them a long way.
+
+The change is five lines of `Mind.Places`: the men with no place in the cover their squad is taking wait behind it
+in file rather than in rows of four, and the men in the open at the fight stand in file rather than in a line
+abreast. Both keep the mind's own running count (the place-less are numbered as the loop meets them, so the file
+closes up as men take places) and both keep the lane clamp.
+
+- **Measured, 36 seeds, both maps, `tools/simcs/run.sh muddle 3 2400 36 ${=B} mind [map=ricefields]`** — the
+  baseline column is §12.69's committed mind, re-run on the same 36 seeds so the comparison is like for like,
+  not against §12.69's 12-seed figures:
+
+  | firebase, a minute | the mind, §12.69 | the mind in file | |
+  |---|---|---|---|
+  | turned about | 30.3 | **24.8** | −18% |
+  | crossed a squadmate | 10.3 | **4.8** | −53% |
+  | point blank (under 3 m) | 1.0 man-s | **0.4** | −60% |
+  | stood on a friend | 1.0 man-s | 2.3 | worse |
+  | bunched | 11% | 20% | worse |
+
+  | Rice Fields, a minute | the mind, §12.69 | the mind in file | |
+  |---|---|---|---|
+  | turned about | 54.8 | 55.0 | flat |
+  | crossed a squadmate | 14.9 | **8.2** | −45% |
+  | bunched | 11% | 18% | worse |
+
+  And `brain 3 2400 36 ${=B} mind`, where it beats the six rules outright for the first time:
+
+  | 36 seeds | the six rules | the mind, §12.69 | the mind in file |
+  |---|---|---|---|
+  | round and back | 2.1 | 5.0 | **4.5** |
+  | out of place, man-seconds | 271.3 | 308.7 | **259.1** |
+  | men killed a match | 14.3 | 8.0 | **7.7** |
+
+  Crossing a squadmate is now **below the six rules' 4.8** on the firebase, and out of place is below their 271.3.
+  The turn breakdown (`muddle … why`, 12 seeds) says where the 26.5 → 23.9 came from: *across the lane* 3.2 →
+  **1.2** and *getting round a friend* 5.8 → **3.8**, which is exactly what abreast rows cost and a file does not.
+  *Taking a place in cover* is unmoved at 10.1 — §12.70's cause is still there and still unfixed.
+- **Neither half of the change works alone**, which is why §12.70's ten single-cause fixes all failed:
+
+  | | turned | crossed |
+  |---|---|---|
+  | file behind cover, abreast in the open | 31.8 | 8.7 |
+  | abreast behind cover, file in the open | 29.6 | 6.5 |
+  | **both in file** | **23.9** | **4.2** |
+
+  (12 seeds, against 26.5 / 9.6.) Each half alone is worse than doing nothing. The two formations hand men to each
+  other — a man leaving the open line is a man joining the waiting rows — so a man who changes formation changes
+  geometry twice, and once is bad enough.
+- **Do not widen the file.** Its interval is `Cohesion.Gap`, 1.3 m halted and 1.7 m marching, and 1.3 m is *inside*
+  the 1.5 m at which a squadmate counts as bunched — so the bunching above is partly the interval, and widening it
+  looked free. It is not: at `MindFile` = 2.0 m bunching falls 20% → 15% and standing on a friend 2.3 → 1.3, but
+  turning about goes **24.8 → 34.3**; at `MindRow` = 3.0 m it goes to 43.5 with *along the lane* alone at 23.2.
+  The reason is the running count: when a man ahead of him in the file takes a place, everyone behind shifts one
+  interval, and the damage is the interval. At 1.3–1.7 m the shift is small enough not to reverse a man; at 2 m it
+  reverses him. **The churn has to go before the interval can grow**, and that is where the next session starts:
+  number the file on something that does not shift, without reverting to his rank (31.3) or to his number in the
+  squad (§12.70's 31.2) — both measured worse, because both leave holes the file never closes.
+- **What it costs, said plainly.** Bunching 11% → 20% and standing on a friend 1.0 → 2.3 man-seconds a minute. For
+  scale, the six rules bunch at 33%, so the mind in file is still well clear of what the owner complained about;
+  and the standing-on is `in cover, two squads` almost entirely — two squads' places in one piece of cover, which
+  is §12.67's room-by-posture leftover rather than anything the file does. Both are now the open items.
+- **Pins re-taken.** Flag-off is **unmoved**: `hash 1 frag smoke drill … shootdown` 5581 ticks, final
+  `3526591710u`. With the mind the match is its own and has moved, so `With_the_mind_a_match_is_pinned` is
+  re-recorded from `hash N … shootdown mind`: seed 1 now 3471 ticks, final `4086808841u`; seed 7 now 8045 ticks,
+  final `1732886886u` (both "us morale broke" — the mind in file turns seed 7 round as well). `determinism: ok`.
+- The mind stays **off in the game**: turning about is down 18% and still more than twice the six rules'. It goes
+  on when it is at or near 11.1, or when the owner decides the decision half is worth the movement half.
+
+**§12.71a, an instrument: `simcs covers`.** §12.67 left "places in cover are 1.3–1.7 m apart and a man lying flat
+is 1.8 m long, so men lie through each other" as a thing to fix, and nothing in the harness printed the number it
+turns on. `tools/simcs/run.sh covers [map=ricefields] [short]` now lists every piece of cover with its kind, where
+it is, its length, its places and **the pitch between them**, and says for each whether a man can lie in it clear
+of the next man. Capacity is `Math.Max(2, round(length / metresPerMan))` (`CoverSpec`), so the floor of 2 can pack
+two places into a cover too short for one man. Measured:
+
+- **the firebase: 1 of 17** — cover 4, a 12 m trench with 7 places at a 1.71 m pitch.
+- **Rice Fields: 6 of 26** — and Rice Fields is the map where the mind turns about 55 times a minute against the
+  firebase's 24.8, which is now worth looking at in that light rather than assuming the two maps fail alike.
+
+Nothing is changed by this; it is the instrument the fix needs, and it is cheap to re-run after any map edit.
+
+**§12.71b, a twelfth attempt, reverted.** The file is numbered in `live` order, which is rank order, while the
+places in cover are dealt front-to-back by the man's X — so the two disagree, and a man can be given a file slot
+in front of a squadmate who is already in front of him and cross him to reach it. Numbering the file by X so the
+two agree is the obvious next move and it measures worse: 36 seeds, turning about 24.8 → **28.2**, crossing 4.8 →
+**5.4**, bunched 20% → **25%**. It is a genuine trade rather than a dead end — point blank 0.4 → **0.2**
+man-seconds and standing on a friend 2.3 → **1.0**, which is the §12.71 cost halved — so it is written into
+`Mind.cs` as a trade, in case the clipping is ever worth more than the turning. It is not today.
+
+**§12.71c, a thirteenth attempt, neutral.** §12.70's two "be more like `Combat.BestCover`" changes, tried together
+on top of §12.71's file rather than one at a time: no snapping back to cover already walked past, *and* room
+demanded for the whole squad instead of half of it. On 36 seeds it is neutral — turning about 24.8 → **24.7**,
+crossing 4.8 → **4.7**, bunched 20% → 19%, standing on a friend 2.3 → 2.2 — but it does cure the one real cost of
+taking the first change alone, which doubled point blank (0.4 → 1.0 man-seconds; together it stays at **0.4**).
+Reverted, because the project's rule is that a number which does not move is left alone, and this is complexity for
+noise. Worth knowing that the pair is safe, if a later change makes the backward snap matter again.
+
+### 12.72 Each man his own: the kit worn his way, and his own stance (2026-11-02)
+
+The owner, 2026-11-02: *"adding texture to differenciate soldiers and make all of them look random"*. The
+complaint is exact, and a capture shows it better than any argument: five VC of one squad standing in a row, all
+**the same colour** and all in **the same stance**. There are three bodies a side, so twenty-seven men wear three
+faces; and every man of one body wears the one material the artist made.
+
+Two changes, both in the view, neither touching the simulation.
+
+- **His cloth, worn his own way** (`ArmyView.WearIn`). Each man's body material is multiplied by one of eight
+  wears chosen by his id — as issued, worn in, bleached, dusted, sweated through, and so on — so a side has
+  twenty-four looks rather than three and no two men standing together are the same. They are multipliers on his
+  albedo, so the artist's texture is still what is being lit, and the range is deliberately one platoon's worth of
+  variation rather than a parade of armies. It falls on his face as well as his cloth, which is wanted.
+
+  Done by **swapping his material, not by a MaterialPropertyBlock** — which is how the charred and bloodied
+  bodies do it, and would be the obvious thing here. A property block takes a renderer out of the SRP Batcher,
+  and these are fifty-four skinned bodies on a WebGL build. Separate materials over one shader batch together,
+  the textures are shared, and the whole set costs forty-eight small material headers.
+- **His stance** (`SoldierFigure`, `AtRestCarriage`). Each man already had a carriage of his own — degrees his
+  chest leans forward and rolls — but it was applied only while he was *walking*, so a squad standing still stood
+  in one stance. He now keeps half of it standing. **Never while he is aiming:** his chest carries his arms and
+  his arms carry the rifle, so leaning an aiming man points his rifle off his target; the existing `_aim` gate is
+  what keeps that true and it is untouched.
+
+**Measured, not asserted.** The first attempt at this could not be measured at all: the frame had no men in it,
+and the before/after diff was a flat zero that said nothing. `captures/aim_close.png`, the obvious baseline, is
+from an older build and differs from a fresh shot of the same spec in **99.91%** of its pixels, so it is no
+baseline either. The honest instrument is a `wear=0` switch on the capture (`CaptureSettings.Wear`,
+`ArmyView.WearKit`), which shoots the same frame on the same build with the wear off:
+
+```
+tools/capture.sh "seed=3,tick=772,x=15,dolly=1,w=1843,h=1000,warmup=48,time=10,out=captures/wear_on.png"
+tools/capture.sh "seed=3,tick=772,x=15,...,wear=0,out=captures/wear_off.png"
+```
+
+Against that zero the wear changes **2.65% of the frame's pixels, by at most 31 of 255**, and the changed region
+is the band the men stand in and nothing else. Finding the men was its own small job: `simcs follow <seed> <squad>
+<tick> <tick> 1 squad` prints where every man is, and at tick 772 of seed 3 they are at x −10…0 and x 11…24 — two
+cameras before that were pointed at empty sandbags.
+
+The stance change is measured the same way, against the wear-on frame taken a moment before it: it moves **0.84%
+of the frame's pixels, by up to 156 of 255**, all of it the men's upper bodies — the middle man leans into his
+weapon, the man on the right stands off his hip, where before the five stood alike. Captures are gitignored, so
+the pair lives in `captures/wear_on.png` and `captures/wear_off.png` and is reproducible from the two commands
+above.
+
+Not done, and worth saying: three bodies a side is still three **faces** a side, and no tint changes a face. The
+next real step for variety is kit that changes a man's outline — a boonie hat against a helmet, sleeves rolled,
+webbing worn differently — and that is new geometry, so it needs the owner's yes on sourcing before anything is
+downloaded.
+
+**§12.72a, the cover pitch: do not fix it by taking places away.** §12.71a's `simcs covers` found 1 of 17 firebase
+covers and 6 of 26 Rice Fields covers packing their places closer than a man is long, which is §12.67's "men lie
+through each other" in its plainest form. The obvious fix is to stop `Maps.cs` rounding capacity **up** —
+`Capacity = Math.Max(2, Round(length / metresPerMan))` gives a 12 m trench 7 places at a 1.71 m pitch. Measured,
+36 seeds, the mind on:
+
+| capacity | firebase turned about | Rice Fields turned about | covers under a man's length |
+|---|---|---|---|
+| `Max(2, Round(...))` — as it is | **24.8** | **55.0** | 1 of 17, 6 of 26 |
+| `Max(2, Floor(...))` | 31.0 | 51.0 | 1 of 17, 6 of 26 |
+| `Max(1, Floor(...))` | 38.9 | 61.8 | **0 of 26** |
+
+Rounding down helps Rice Fields by 7% and costs the firebase 25%. Letting a short cover hold one man clears the
+pitch everywhere and is a disaster on both maps — a one-place cover is a squad spilling and re-dealing every few
+seconds. **Reverted, and not worth a flag.** The overlap is real but it is not worth paying for in movement: a
+man lying through another man is cheaper than five men turning round. If it is fixed, it has to be fixed by where
+the places *are* — spacing them by the posture each man will hold, as §12.67 said — and not by having fewer.
+
+### 12.73 W3 M, the turning about: the squad no longer goes back for cover (2026-11-17)
+
+The owner, after §12.72: *"Get to work on testing (mute eveything since im playing media), Read off the context or
+notes or plans there may be and keep developing the game"*, then *"keep working"*. The open item was §12.71's: the
+mind's men turned about 24.8 times a minute on the firebase where the six rules turn 12.9 on the same 36 seeds, and
+nothing tried in §12.69–§12.72 (sixteen attempts, nearly all of them on how the places are laid out) had brought it
+down far enough. This section
+brings it down to the six rules' own number, by changing what the squad may choose rather than how its men stand.
+
+**Testing, and in silence.** The game's sound is the browser's Web Audio and nothing else (`LovAudio.jslib`;
+`WebSoundOut` is empty outside a WebGL build, and there is no `AudioSource` in any scene or prefab), so a Unity test
+or capture makes no sound by construction; a WebGL run in Chrome is to be started with `--mute-audio`. Unity itself
+would not start: its licence check failed (`Access token is unavailable; failed to update`, `Found 0 entitlement
+groups`, exit 198), which is the Hub signed out and the owner's to fix. So the EditMode suite was run **outside Unity**:
+`SimTests.cs` tests only the simulation, so it compiles under .NET 8 against `Sim/` with the editor's own
+`nunit.framework.dll`, and a small runner calls each `[Test]` and `[TestCase]` by reflection (`tools/editrun`, §12.73a
+below). **139 passed, 0 failed** — the 138 there were and the one below. PlayMode was not run (it needs the editor).
+`simcs determinism` ok; every `hash` and `scenario hash` line of CLAUDE.md for this branch reproduced exactly before
+any change.
+
+- **An instrument first: what changed between a man's last step and the step that turned him round** (`simcs muddle
+  3 2400 12 <flags> mind how`). Two fields were added to `Man` for it, for the measures only, read by no rule and not
+  hashed: where he was making for once every rule had had its say (`GoX`, `GoZ`, set in `MoveMan`), and which of the
+  mind's formations put him there (`GoKind`, set in `Mind.Places`). Then each turn is put down to his place dealt
+  again, a new spot with the same place (and what of his squad's changed), or neither. The answer was not close:
+
+  | firebase, 12 seeds, a minute | the mind (§12.71) | the six rules |
+  |---|---|---|
+  | turned about | 23.9 | 11.1 |
+  | given a place he had not had (none → a place), not falling back | 8.9 | 2.0 |
+  | his place taken from him (a place → none), not falling back | 7.0 | 0.8 |
+  | anything with the same place and the same spot (jostled, pushed, overshot) | under 0.1 | 0.4 |
+
+  There is no jitter at all. Nearly every turn is a place dealt again, and `... how` with the formations
+  (`before -> after`) says which way: *open file fwd → a place back* 2.2, *march file fwd → a place back* 2.0,
+  *march file fwd → a place beside back* 1.4, *a place back → open file fwd* 1.2 ... — men walking on who are given a
+  place **behind** them, and men walking back to a place who are then sent on again. How far behind: of the 11.9 turns
+  a minute back toward a spot while not falling back, 6.8 were for a spot three metres or more behind the man, and
+  2.75 for a place in cover five metres or more behind him.
+- **Why, read off `muddle ... back=` and `follow`**: the squad *chose* that cover. Squad 4 of seed 5, rushing,
+  `THE TRENCH · 1 guns reach it, cover`: its anchor at 20.2, the trench's front a dash behind it and so allowed, and
+  the trench's places running back from 26 to 32 — eight to twelve metres behind its men. Squad 5 of seed 3, out of
+  contact, `THE BERM`: men at 13.6 sent to 23.1. Squad 6 of seed 3 holding at a cover with room for two, its other
+  three walking back ten metres to the cover behind, then the squad rushing on and all three turning again. The
+  mind measured "behind" from the cover's **front** (`StopX`), which for a long trench is a pace from the squad while
+  its places run ten metres back; it never asked how far its **men** would go.
+- **The rule** (`Mind.BackTo`, `Tune.MindBackMost` = 0.5 m). Each man, the furthest on first, to the frontmost place
+  left, as `Mind.Places` deals them; the furthest any of them would go back is what the cover costs. A squad that is
+  not pinned (`PinStop`) and has not lost half its men does not take cover that would send any man of it back more
+  than half a pace — not as an option, and not as the "where it is" it snaps to within `MindSnap`. It goes to ground
+  where it is, or on. Pinned or half gone, it may go back as before: that is the squad that ought to.
+- **How far back to allow was measured, not chosen** (`tools/simcs/mind.sh 36 strike soldiering mind`, both maps,
+  so with the game's last two rules, and on Rice Fields `water heights` too; the variants were a setting `simcs` read for
+  the run, taken out again):
+
+  | a man may be sent back | firebase turned | Rice Fields turned | out of place, firebase / Rice Fields |
+  |---|---|---|---|
+  | anything within a dash (as before) | 25.9 | 53.1 | 12% / 10% |
+  | 0 m | 13.4 | 15.7 | 14% / 16% |
+  | **half a pace, 0.5 m (the rule)** | **13.4** | **17.2** | 14% / 16% |
+  | 1 m | 14.5 | 19.1 | 14% / 14% |
+  | 2 m | 16.3 | 23.1 | 14% / 12% |
+  | 0 out of contact, 3 m under fire | 15.5 | 20.9 | 14% / 15% |
+  | 0 out of contact, 6 m under fire | 19.8 | 30.0 | 14% / 14% |
+
+  An allowance under fire (a squad diving into the trench it is standing beside) was tried because it is the one
+  case where going back is plainly right; it costs turning and does not buy back any out-of-place time, so it is
+  not in. Half a pace measures the same as nothing (16.7 / 17.1 against 16.2 / 16.8 on 144 seeds, below) and does not
+  rule a cover out for a man a centimetre past his place.
+- **As the game plays it** — `scenario=firebase` and `scenario=rice-fields`, every flag the game has, a Veteran
+  against nobody, 144 seeds of four minutes (`GAME=1 TICKS=4800 tools/simcs/mind.sh 144 [mind]`), against the game as it is today:
+
+  | a minute | today's game (the six rules) | the mind, §12.71 | **the mind, §12.73** |
+  |---|---|---|---|
+  | turned about, firebase / Rice Fields | 19.6 / 55.6 | 28.3 / 45.5 | **16.7 / 17.1** |
+  | crossed a squadmate | 5.1 / 6.1 | 6.2 / 6.6 | 6.2 / 5.9 |
+  | order changes a squad | 6.6 / 7.4 | 3.3 / 3.1 | **3.2 / 2.6** |
+  | bunched | 25% / 31% | 25% / 23% | 26% / 24% |
+  | round and back (`brain`) | 2.0 / 3.2 | 4.2 / 4.0 | **2.4 / 1.8** |
+  | full turn | 4.3 / 6.5 | 4.9 / 5.5 | **4.1 / 3.1** |
+  | squads to and fro | 1.7 / 2.0 | 2.8 / 2.4 | 1.9 / 1.3 |
+  | not fighting, with a target | **16% / 17%** | 26% / 23% | 26% / 22% |
+  | out of place | 9% / 9% | 9% / 9% | 10% / 12% |
+  | men killed in four minutes | 10.0 / 11.6 | 8.7 / 8.5 | 9.0 / 9.0 |
+
+  The mind now turns about **less than the game does today on both maps**, and on Rice Fields less than a third as
+  much; it changes its order half as often; round and back, full turns and to-and-fro are at or below today's. And in
+  the form §12.71 measured it (`muddle 3 2400 36 <flags to shootdown> mind [map=ricefields]`): firebase turned about
+  24.8 → **13.4** (the six rules on the same seeds: 12.9), Rice Fields 55.0 → **18.2**; crossing 4.8 → 4.2; `brain`
+  round and back 4.5 → **1.8**, out of place 12% → 14%, men killed unchanged (7.7 → 7.6).
+- A thing this turned up about the game as it is: **with Soldiering (W3 part one, §12.64) the six rules turn about
+  nearly three times as often** in the flag form (12.9 → 35.9 on the firebase with `strike soldiering`). The 11.1 the
+  mind was being held to was the game *before* part one. Played as the game plays it the six rules are at 19.6.
+- **What it costs, said plainly.** Out of place, 12% → 14% (flag form), 9% → 10–12% (as played): a squad that will not
+  go back stays in the open a pace or two in front of cover more often. And it does nothing for the mind's real
+  remaining fault, which this measured but did not touch: **men with a target who have not fired for four seconds,
+  26% against today's 16%**. The biggest parts are men moving while their squad is halted in cover, and men at rest
+  in cover not firing (`brain … scenario=firebase mind`, the `not fighting` lines). That is next.
+- **What turning is left** (`muddle … how`, 12 seeds, 23.9 → 12.8): men spilled into the cover *beside* their squad's
+  (behind it, within `MindSpill`) 2.0 a minute, the waiting file behind a full cover 1.0, the open file 1.5, and places
+  eight metres or more back 0.9 (which the rule still allows a squad that is pinned or has lost half its men; not
+  looked at case by case).
+- **Pins.** Flag-off unmoved: `hash 1` 4390 `2256114725u`; `hash 1 … shootdown` 5581 `3526591710u`; `… strike
+  soldiering` 3726 `699726964u`; `scenario hash 1` all five unmoved (no operation has the mind). The mind's own pin
+  re-taken, `With_the_mind_a_match_is_pinned`, from `simcs hash N frag smoke drill fieldcraft arms senses gunnery ammo
+  tactics fortune firecontrol ballistics vantage commander cohesion bearing inbound map emplace satchel destruction
+  shootdown mind`: seed 1 **5224** ticks, "us morale broke", final **`1455144813u`**; seed 7 **6623** ticks, "vc morale
+  broke", final **`2517397720u`**.
+- **Test.** `With_the_mind_a_squad_coming_on_does_not_go_back_for_cover`: the firebase as the game plays it, seeds 1–6,
+  two minutes each, men turning about to walk back to a place while their squad is not falling back, under 4.5 a
+  minute. It counts what `simcs backturns 1 2400 6 mind` counts: **2.83** with the rule, 6.83 before it, 5.50 with the
+  mind off (other blocks of six seeds: 2.4–3.2 against 6.1–8.8).
+- The mind stays **off in the game**. By §12.71's own test for turning it on — turning about at or near the six
+  rules' — it now passes; what it does not yet pass is fighting. It goes on once `not fighting` is down and the
+  operations are balanced with it (`simcs scenario 192`), which §12.68 does once, after the firebase's third lane.
+- **For the Mac**: EditMode and PlayMode in Unity once the Hub is signed in again (the suite passed outside it, and
+  nothing in `View/` changed). No new `.cs` files under `Assets/`.
+
+**§12.73a, the EditMode suite without Unity** (`tools/editrun`). `SimTests.cs` is the whole EditMode suite and it tests
+only `Sim/`, so it compiles and runs under .NET 8 against the editor's own NUnit. `tools/editrun/run.sh [filter]`
+builds and runs it: every `[Test]` and `[TestCase]` by reflection, a line each, PASS / FAIL / SKIP, and the count. The
+suite has no `[SetUp]`, `[TearDown]` or `[TestCaseSource]`, which is what lets a runner this small run all of it; if
+one is ever added the runner says SKIP for it rather than passing it silently. It does not replace the run in
+Unity — Mono is not .NET 8, and the Mac is where the build ships from — but it lets a session with no editor, or an
+editor that will not start, see the suite before it commits.
+
+**§12.73b, the mind's targets in one line a map** (`tools/simcs/mind.sh`): `muddle` and `brain` on both maps at once,
+in either form (the flags, or `GAME=1` for the operations as the game plays them), and `DLL=` to set one build of
+`simcs` against another. Every table above was taken with it.
+
+### 12.74 W3 M: what the mind's men do instead of fighting, and the operations played with it (2026-11-17)
+
+After §12.73 the mind's one measured fault left was "not fighting": men with a target and able to fire who had not
+fired for four seconds, 26% of the time on the firebase against today's 16%. Looked into, it is not what it seemed, and
+it led to a bigger one: **with the mind on, a side that has to attack does not**.
+
+- **Instruments** (`simcs brain ... nofire`, for the measures only): every man-second of the fight by what he could
+  do (a target and able to fire, pinned, reloading, no target with his squad in contact, no target out of contact);
+  the out-of-contact time by what his squad was doing; and the silent men by the formation that put him where he was
+  going, how far off it was and how he carried himself (`nofire=all` for every line). `brain ... why4 halted [many]`
+  samples men moving while their squad is halted; `brain ... why7` samples squads holding out of contact, with every
+  place they weighed and its parts (guns, use, ground, the way).
+- **The silence is men moving, not men lying idle.** As the game plays it (`brain 3 4800 72 scenario=firebase [mind]
+  nofire nofire=all`), a minute: the six rules 114.1 man-seconds silent of 710 (16%), 55.4 of them at rest and 58.7
+  moving (0.8 of it crawling); the mind 146.8 of 557 (26%), 52.5 at rest and **92.5 moving, 19.9 of it crawling**.
+  The mind's moving silence: running to a place in a rush 16.0, going in 13.6 on their feet and 6.4 crawling,
+  moving while the squad holds 21.4. A man who is down crawls to any place within `MindCrawl` (5 m) whether he is
+  pinned or not, at 0.45 m/s.
+- **The bigger difference is the time with a target at all** (`brain 3 4800 36 scenario=firebase [mind] nofire`,
+  man-seconds a minute):
+
+  | every man-second of the fight | the six rules | the mind |
+  |---|---|---|
+  | a target, able to fire | 699.8 | 570.1 |
+  | no target, his squad in contact | 330.0 | 325.0 |
+  | **no target, out of contact** | **275.7** | **533.7** |
+  | a target, pinned | 107.9 | 64.9 |
+
+  Of the out-of-contact time, the six rules spend 260 advancing up the lane and 4 holding; the mind 267 marching up the
+  lane and **244 holding "where it is"**. So the mind's men fire 27% fewer rounds (`gunplay 3 4800 36
+  scenario=firebase [mind]`: 216 a minute → 158, rifles 176 → 123) and kill fewer (9.9 → 9.3 in four minutes).
+- **Why** (`why7`): a squad 28 to 45 m from an enemy it knows of is out of contact (a rifle squad's contact begins at
+  28 m), and on the march it weighs two places, where it is and "up the lane" 20 m on, which is well inside the
+  enemy's guns. Up the lane loses by 5 to 30. Seed 3, squad 0: *where it is -9.1 (guns 2.0) · up the lane -29.8 (guns
+  9.0, use 2.0, ground 6.0)*. The enemy's rifles and guns reach further than the squad's own fight, it will not walk
+  into them in the open, and on the march it does not weigh cover. So it waits where it is — out of its own reach, and
+  sometimes inside the enemy's — until something changes.
+- **The operations played with the mind** (`simcs scenario 48 level=veteran [mind]`; wins of 48, mean length):
+
+  | | the six rules (the game) | the mind, §12.73 | the mind, §12.72 |
+  |---|---|---|---|
+  | the firebase, as the US | 30 (325 s) | 21 (529 s) | 12 (558 s) |
+  | the firebase, as the VC | 27 | 7 | 3 |
+  | The Wire, as the US (holding) | 31 | 46 | 48 |
+  | First Light, as the US (taking the line) | 36 | **2** | 1 |
+  | The Earth Fights, as the VC | 36 | 6 | 5 |
+  | Rice Fields, as the US | 29 (371 s) | 16 (693 s, 32 to the clock) | 14 (682 s) |
+  | Rice Fields, as the VC | 35 | 2 | 1 |
+
+  First Light's line is not taken, The Wire is not broken, Rice Fields runs to the clock with nobody over the river.
+  This is the mind as it has been since §12.69; §12.73 did not cause it (the column before it is worse). Nothing
+  measured it before because every operation is played with the mind off. (`level=` takes the level in lower case:
+  `level=Veteran` matches nothing and prints an empty table.)
+- **Tried, as switches in `simcs`, and taken out again** (72 seeds, `GAME=1 TICKS=4800 tools/simcs/mind.sh 72 mind`):
+  - Crawl only when pinned, never in a rush or going in: not fighting 26% → 25% (firebase), 21% → 19% (Rice Fields).
+  - A squad holding in the open goes down where it is, within 3 m of its place in the file: 26 → 25 / 21 → 19;
+    turning about 16.7 → 15.1, crossing 6.4 → 5.1, bunched 26% → 28%.
+  - Contact counted from the enemy's guns reaching where the squad is: little change.
+  - Contact counted from an enemy known within 45 m (`MindAhead`): holding out of contact 244 → 20, but the time
+    moves to "no target, in contact" (325 → 618). The squads still do not close.
+  - The enemy's guns weighed at 0.6 and 0.35 of today's, and at 0.5 with the 45 m contact: the firebase and The
+    Earth Fights come into the band (32, 29 and 30 of 48). The Wire stays at 44, First Light at 10, and Rice Fields
+    goes to 9 and 4. Not the answer on its own: the operations that need going in (First Light, The Wire) or crossing
+    (Rice Fields) still fail.
+- **What is next: the mind's attack.** Fire and movement needs a base of fire, and the mind never sets one up. A squad
+  out of its own reach values nowhere more than where it is, so its side's fire never pins the enemy, and pinning is
+  what lets it move (`theirsDown` in `take`, the enemy's pin in `Guns`). To try next, in order:
+  1. An advancing squad weighs a place within its reach by what its fire there would do: it lowers the enemy's guns
+     on everyone in the lane, not only on itself. Then it goes to the nearest place it can fire from, fires, and
+     bounds on with the enemy's heads down.
+  2. The commander, as §12.69's plan has it: smoke or the guns before a crossing or a going-in, and squads sent in
+     together. This is for the river and for the line.
+  3. `CanGoIn`, for First Light and The Wire.
+
+  Each step is measured with `scenario 48 level=veteran mind` and the movement targets (`tools/simcs/mind.sh`).
+  The mind stays off. Nothing in `Sim/` changed in this section, and every pin is unmoved.
+
+### 12.75 W3 M: the mind's squads go where they can fire, and its attacks are fought (2026-11-17)
+
+This is the next step §12.74 named: a side that has to attack does not, because its squads wait out of their own reach.
+Five rules, each measured on its own and then together, all inside the mind (`Mind.cs`; constants in `Tune.cs`):
+
+1. **A squad taking ground that can do nothing from where it is does not stay there.** It counts as doing nothing when
+   none of its men would have a known enemy within his weapon's distance from there. Its "where it is" is then worth
+   `MindIdle` less, so it is taken only when there is nowhere else. Squads that are pinned, half gone, alone against
+   twice their number, or on their lever may still wait.
+2. **With the enemy known within `MindAhead` (45 m), it is not marching any more.** It weighs the cover on its way in
+   and goes from one piece to the next.
+3. **A squad taking ground counts its own fire.** Where it can fire back, the enemy's guns on it count for less, by as
+   much as its fire there would match them: `MindReturn` 0.7 of them at most. This is fire, then movement: weighing
+   the enemy's guns and not its own, it never went where it could fire from. So its side never pinned the enemy, and
+   it never moved on.
+4. **A man crawls to his place only when he is pinned or his squad is crawling.** Otherwise he gets up for a place more
+   than a pace or two off, as he does with the mind off. Before, he crawled to any place within 5 m: 19.9 man-seconds a
+   minute crawling with a target in front of him, against 0.8, a third of it while going in.
+5. **Holding in the open, a man within `MindHere` (3 m) of his place in the file goes down where he is.** Before, he
+   walked or crawled to his place under fire.
+
+- **The operations** (`simcs scenario 48 level=veteran mind`; wins of 48, mean length; 48 seeds, so a diagnosis and not
+  yet the balance, which takes 192):
+
+  | | the six rules (the game) | the mind, §12.73 | **the mind, §12.75** |
+  |---|---|---|---|
+  | the firebase, as the US | 30 (325 s) | 21 (529 s) | **32 (328 s)** |
+  | the firebase, as the VC | 27 | 7 | **31** |
+  | The Wire, as the US (holding) | 31 | 46 | 41 |
+  | First Light, as the US (taking the line) | 36 | 2 | 14 |
+  | The Earth Fights, as the VC | 36 | 6 | **33** |
+  | Rice Fields, as the US | 29 (371 s) | 16 (693 s) | 23 (640 s, 30 to the clock) |
+  | Rice Fields, as the VC | 35 | 2 | 26 |
+
+  The firebase's matches are back to their length (328 s against 325). The firebase, both ways, and The Earth Fights
+  are in the band (28 to 40). The Wire and Rice Fields as the VC are a few wins outside it. First Light, and Rice
+  Fields played as the US, are not fixed.
+- **How each rule counted** (the same table, with one rule or a variant changed):
+  - The first rule alone (with the mind of §12.73): the firebase 27 and 9, The Wire 44, First Light 5, The Earth
+    Fights 8, Rice Fields 29 and 10.
+  - With the second as well: 28, 17, 43, 7, 25, 21 and 23.
+  - The third, counted for every squad, makes the holding side too strong: The Wire 43. Counted only for a squad
+    taking ground: 35. That is the one kept.
+  - Without the second (cover on the way in) after all the others: the firebase as the VC 31 → 18, The Earth Fights
+    33 → 22, First Light 14 → 6. So it stays.
+  - Tried and not kept: a short move under fire by halves instead of all together. It changed nothing measurable (not
+    fighting 26% → 27%).
+- **How the men move** (`GAME=1 TICKS=4800 tools/simcs/mind.sh 72 [mind]`, the firebase / Rice Fields, a minute):
+
+  | | the six rules | the mind, §12.73 | **the mind, §12.75** |
+  |---|---|---|---|
+  | turned about | 19.3 / 54.4 | 16.7 / 17.3 | **17.8 / 16.3** |
+  | crossed a squadmate | 5.0 / 6.0 | 6.4 / 5.9 | 6.7 / 6.2 |
+  | bunched | 25% / 31% | 26% / 24% | 27% / 29% |
+  | order changes a squad | 6.5 / 7.4 | 3.3 / 2.5 | 3.5 / 3.0 |
+  | round and back | 2.0 / 3.3 | 2.5 / 1.9 | 3.4 / 2.9 |
+  | full turn | 4.3 / 6.5 | 4.3 / 3.0 | 5.5 / 3.7 |
+  | squads to and fro | 1.8 / 2.1 | 2.0 / 1.3 | 3.0 / 2.5 |
+  | not fighting | 16% / 17% | 26% / 21% | 26% / 22% |
+  | out of place | 9% / 9% | 9% / 12% | 8% / 10% |
+  | men killed in four minutes | 10.0 / 11.9 | 9.1 / 8.9 | 10.5 / 11.1 |
+
+  Turning about stays at or below today's game on both maps. Its squads now fight: as many men are killed as in today's
+  game, against 9 before. The cost is squads going round and back, and to and fro, more often on the firebase (3.4 and
+  3.0 against 2.0 and 1.8): squads that go forward under fire also come back from it. The first three rules alone left
+  not fighting at 31% / 27%; the fourth and fifth brought it to 26% / 22%.
+- **Waiting out of the fight** (`simcs waits 1 2400 6 mind`: men whose squad holds out of contact with nothing to fire
+  at, man-seconds a minute, the firebase as the game plays it): **7.1, against 98.7 before** (other blocks of six seeds:
+  4.0 to 10.3 against 59.1 to 92.4).
+- **Pins.** Every flag-off pin is unmoved: `hash 1` 4390 `2256114725u`; `… shootdown` 5581 `3526591710u`; `… strike
+  soldiering` 3726 `699726964u`; and `scenario hash 1`, all five. The mind's own pin is re-taken
+  (`With_the_mind_a_match_is_pinned`, `simcs hash N <flags to shootdown> mind`): seed 1 **2864** ticks, "us morale
+  broke", final **`669838008u`**; seed 7 **3661** ticks, "vc morale broke", final **`4212840284u`**. `determinism` ok.
+- **Tests.**
+  - New: `With_the_mind_a_squad_taking_ground_does_not_wait_out_of_reach`, under 25 man-seconds a minute (7.05 with
+    the rules).
+  - `With_the_mind_a_squad_coming_on_does_not_go_back_for_cover`, re-measured. More squads now come under fire, and
+    a squad pinned or half gone may still go back. So it counts 4.50 a minute with §12.73's rule and 6.00 without it
+    (5.50 with the mind off; other blocks 2.5 to 4.2 against 5.8 to 7.6). The bound is now 5.25, from 4.5.
+  - The EditMode suite outside Unity (`tools/editrun/run.sh`): **140 passed, 0 failed**.
+- **What is left before the mind can go on:**
+  - **First Light** (14 of 48): the line is still not taken.
+  - **Rice Fields played as the US**: 30 of 48 run to the clock, with nobody over the river.
+  - **The Wire and Rice Fields as the VC**: a few wins outside the band.
+  - Then the balance on 192 seeds.
+  - Not fighting is still 26% / 22% against 16% / 17%. Round and back and to and fro are up on the firebase.
+
+  The mind stays off in the game. Nothing in `View/` changed. The new files: none.

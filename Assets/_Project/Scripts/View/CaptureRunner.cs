@@ -100,6 +100,7 @@ namespace LanesOfVietnam.View
                     lgg.gain.Override(new Vector4(1, 1, 1, cap.Lgg[2]));
                 }
             }
+            ArmyView.WearKit = cap.Wear;
             if (cap.Fog.HasValue) RenderSettings.fogDensity = cap.Fog.Value;
             if (cap.SkyEv.HasValue && RenderSettings.skybox != null)
             {

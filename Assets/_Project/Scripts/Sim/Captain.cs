@@ -414,7 +414,10 @@ namespace LanesOfVietnam.Sim
                         if (m.Cover < 0) open++;
                         lead = Math.Max(lead, m.X * dir);
                     }
-                    if (men < 2 || pin / men < Tune.PinStop || open * 2 < men) continue;
+                    // (Mind: and before a squad of its own crosses open ground by halves under the enemy's eyes, not only once it
+                    // is pinned in it.)
+                    bool crossing = st.Mind && sq.Way == Way.Bound;
+                    if (men < 2 || (pin / men < Tune.PinStop && !crossing) || open * 2 < men) continue;
                     double at = lead * dir + dir * sq.ThreatGap * 0.5;
                     if (Smoked(st, at, st.Lanes[sq.Lane])) continue;
                     Deck.Buy(st, side, smoke, sq.Lane, rng, at);

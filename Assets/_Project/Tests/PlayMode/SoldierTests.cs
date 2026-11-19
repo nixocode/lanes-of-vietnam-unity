@@ -39,11 +39,17 @@ namespace LanesOfVietnam.Tests
                 var (x, z) = Root.Driver.Position(i);
                 // A trench is one man wide: a living man in one is drawn on its line.
                 if (m.Alive && m.Cover >= 0 && Fieldcraft.Dug(st.Cover[m.Cover])) z = st.Cover[m.Cover].Z;
-                var at = Coords.World(x, z, (float)Root.Ground.HeightAt(x, z));
+                // (Where the view puts him on purpose: clear of the others and of the walls, and laid on the ground; never far,
+                // a living man.)
+                var aside = army.PutAside(i, m.Alive);
+                double px = x + aside.x, pz = z + aside.y;
+                var at = Coords.World(px, pz, (float)Root.Ground.HeightAt(px, pz)) + army.Laid(i);
                 // A man climbing into a trench or out of one is carried over the parapet from where he
                 // stood to where the sim already has him: within the climb, not on the spot.
                 float slack = m.Alive && m.Vault > 0 ? 2.5f : 0.01f;
-                Assert.Less(Vector3.Distance(f.transform.position, at), slack, $"man {i} is not where the sim has him");
+                Assert.Less(Vector3.Distance(f.transform.position, at), slack, $"man {i} ({(m.Alive ? m.Posture.ToString() : "dead")}) is {f.transform.position - at} from where the sim has him, put aside {aside}");
+                if (m.Alive) Assert.Less(aside.magnitude, ArmyView.SeparateMost + 2 * (float)ArmyView.WallRoom + 0.5f, $"man {i} is put {aside} from where the sim has him");
+                at = Coords.World(px, pz, (float)Root.Ground.HeightAt(px, pz));
                 if (!m.Alive) { dead++; continue; }
                 var hips = f.Animator.GetBoneTransform(HumanBodyBones.Hips).position.y - at.y;
                 var head = f.Animator.GetBoneTransform(HumanBodyBones.Head).position.y - at.y;

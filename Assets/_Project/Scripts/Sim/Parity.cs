@@ -98,6 +98,12 @@ namespace LanesOfVietnam.Sim
                 foreach (var m in st.Men) h = MixB(h, m.Leader);
                 h = MixI(h, st.NetDown[0]); h = MixI(h, st.NetDown[1]);
             }
+            if (st.Mind)
+                foreach (var q in st.Squads)
+                {
+                    h = MixI(h, q.GoalCover); h = MixI(h, q.GoalKind); h = MixD(h, q.GoalX); h = MixD(h, q.GoalZ); h = MixI(h, q.GoalSince); h = MixI(h, (int)q.Way);
+                    h = MixI(h, q.Mover); h = MixD(h, q.BoundX); h = MixD(h, q.BoundZ); h = MixI(h, q.BoundCover); h = MixI(h, q.BoundSince);
+                }
             if (st.Strike)
             {
                 foreach (var c in st.Cover) h = MixB(h, c.Wrecked);

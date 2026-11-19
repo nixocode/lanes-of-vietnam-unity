@@ -101,6 +101,14 @@ namespace LanesOfVietnam.View
         public string UsPlan, VcPlan;
         /// <summary>The scenario to play, by its id (scenario=first-light); the firebase if not given.</summary>
         public string Scenario;
+        /// <summary>
+        /// A marked moment to film (W3, the mark key): replay=marks.txt,mark=2 puts the match back as it was marked (its
+        /// operation, seed, sides and commands, Sim/Marks.cs) at its tick and its camera; thinking=1 films it with the
+        /// thinking view on.
+        /// </summary>
+        public string Replay;
+        public int Mark;
+        public bool Thinking;
         /// <summary>Grenades on or off for the capture's match; null keeps the game's (on).</summary>
         public bool? Frag;
         /// <summary>Frames per second of match time between frames, for watching motion; 0 freezes time (the default).</summary>
@@ -126,6 +134,8 @@ namespace LanesOfVietnam.View
         /// <summary>A card held in the hand for the picture (its id), the lane it is on and where along it.</summary>
         /// <summary>Tag every squad in sight, for a picture of the squad tags.</summary>
         public bool Tags;
+        /// <summary>Each man's own wear on his kit (ArmyView.WearKit). On by default; <c>wear=0</c> shoots the frame without it.</summary>
+        public bool Wear = true;
         public string Arm;
         public int ArmLane;
         public double ArmX;
@@ -214,6 +224,9 @@ namespace LanesOfVietnam.View
                     case "arms": c.Arms = v == "1" || v == "true"; break;
                     case "senses": c.Senses = v == "1" || v == "true"; break;
                     case "tags": c.Tags = v == "1" || v == "true"; break;
+                    case "replay": c.Replay = v; break;
+                    case "mark": c.Mark = int.Parse(v, inv); break;
+                    case "thinking": c.Thinking = v == "1" || v == "true"; break;
                     case "arm":
                         // arm=us-rifle:0:-10  a card held on a lane at an x, to look at the lane selector.
                         var arm = v.Split(':');
@@ -246,6 +259,7 @@ namespace LanesOfVietnam.View
                         // (x "auto": GRENADES played at an enemy in cover one of the side's men can reach, as simcs plays it.)
                         c.Calls.Add((cl[0], int.Parse(cl[1], inv), cl[2] == "auto" ? double.NaN : double.Parse(cl[2], inv), int.Parse(cl[3], inv)));
                         break;
+                    case "wear": c.Wear = v == "1" || v == "true"; break;
                     case "taa":
                         var ta = v.Split(':');
                         c.Taa = System.Array.ConvertAll(ta, t => float.Parse(t, inv));

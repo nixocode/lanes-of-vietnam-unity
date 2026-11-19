@@ -237,6 +237,50 @@ namespace LanesOfVietnam.View
         private float[] _height = new float[0];
         /// <summary>Metres above the ground he is drawn: up a post's ladder or on its platform (MatchOptions.Vantage).</summary>
         private float[] _high = new float[0];
+        /// <summary>
+        /// A man lying, crawling or dead lies on the ground under him (W3 C; the owner, 2026-10-19: "clipping ... when
+        /// prone"): tilted to its slope where his body is, and lifted or let down so that no part of him is in it and he
+        /// does not float over it. Measured from his bones after each pose and put on the next (Lie).
+        /// </summary>
+        private Quaternion[] _settle = new Quaternion[0];
+        private float[] _lift = new float[0];
+        /// <summary>
+        /// Drawn clear of the walls (CoverView.Walls): a man walking in his file along the back of a trench walked through its
+        /// parapet, and a man at a wall's end knelt in it. How far across the lane he is drawn from where the simulation has
+        /// him to be out of a wall, eased in and out; and the room a man takes beside one (his body's half and a hand).
+        /// </summary>
+        private float[] _wallOff = new float[0];
+        public const double WallRoom = 0.3;
+        /// <summary>
+        /// Drawn clear of each other: where two men's bodies would be drawn into one another (on their feet or a knee a disc
+        /// on the ground; lying, his length), each a little aside, the living all of it from the dead (W3 C). How far, eased,
+        /// and never more than SeparateMost from where the simulation has him.
+        /// </summary>
+        private Vector2[] _sep = new Vector2[0];
+        public const float SeparateMost = 0.5f;
+
+        /// <summary>And slid along his length (a pace at most) to lie on one level, not across a step's edge with his middle in the air.</summary>
+        private Vector3[] _slide = new Vector3[0];
+        public const float SlideMost = 0.8f;
+        /// <summary>Where a body may be slid to: along his length (metres), and aside.</summary>
+        private static readonly (float along, float aside)[] Slides =
+            { (0f, 0f), (-0.4f, 0f), (0.4f, 0f), (-SlideMost, 0f), (SlideMost, 0f), (0f, -0.4f), (0f, 0.4f), (-0.4f, -0.4f), (-0.4f, 0.4f), (0.4f, -0.4f), (0.4f, 0.4f) };
+        private Vector3[] _slideTo = new Vector3[0];
+        /// <summary>
+        /// And his root put where the tilt turns him about his body, not about his feet's place: a fall throws a man two or
+        /// three metres from it, and tilted about that he was lifted into the air, or put into the ground, by a metre or two.
+        /// </summary>
+        private Vector3[] _turnOff = new Vector3[0];
+        /// <summary>A dead man frozen as he lies (SoldierFigure.Baked) who has been laid on the ground, and slid where he lies: nothing more to do for him.</summary>
+        private bool Settled(int i) => i >= _layAt.Length || (_layAt[i] == float.MaxValue && (_slide[i] - _slideTo[i]).sqrMagnitude < 1e-4f);
+        /// <summary>The turn he is lying toward (Lay), and when it is looked for again (match seconds).</summary>
+        private Quaternion[] _layTo = new Quaternion[0];
+        private float[] _layAt = new float[0];
+        /// <summary>The most a lying body is tilted to the ground (degrees), and how fast it is let down or lifted (m/s).</summary>
+        public const float LieTilt = 50f, LieRate = 1.5f;
+        /// <summary>The most he is lifted (metres): out of a trench, whose floor is a man's height under the ground beside it; let down, half as
+        /// far again (thrown off the top of a berm).</summary>
+        public const float LieMost = 2f;
         /// <summary>Stepping off the top of a ladder onto the platform: where he was drawn against where he now is, and the seconds of it left.</summary>
         private Vector2[] _stepFrom = new Vector2[0];
         private float[] _stepLeft = new float[0];
@@ -268,6 +312,96 @@ namespace LanesOfVietnam.View
         private int _eventCursor;
         /// <summary>How long a man who has fired stays in his aim, in ticks: 3 s.</summary>
         public const int AimTicks = 60;
+
+        // --- how worn each man's kit is -------------------------------------------------------------
+        //
+        // Three bodies a side is three faces for twenty-seven men, and the eye picks that up at once: a
+        // platoon of triplets. Each man's cloth is therefore multiplied by one of eight wears, so a side
+        // has twenty-four looks rather than three, and no two men beside each other are the same.
+        //
+        // These are MULTIPLIERS on his albedo, so (1,1,1) is the texture as the artist left it, and the
+        // range is deliberately narrow: this is one platoon in one country on one afternoon, not a parade
+        // of different armies. It falls on his face as well as his cloth, which is wanted — at this range
+        // a man a shade darker or dustier than the next man reads as a different man.
+        //
+        // Done by swapping his material and NOT with a MaterialPropertyBlock, which is how the charred and
+        // bloodied bodies do it. A property block takes a renderer out of the SRP Batcher, and these are
+        // skinned bodies on a WebGL build: fifty-four of them out of the batch is not worth a tint. Separate
+        // materials over the same shader batch together, and the textures are shared, so the whole set costs
+        // forty-eight tiny material headers and no memory worth counting.
+
+        /// <summary>US olive drab: as issued, worn in, bleached by the sun, dusted, sweated through.</summary>
+        private static readonly Color[] UsWear =
+        {
+            new Color(1.00f, 1.00f, 1.00f),   // as issued
+            new Color(0.88f, 0.90f, 0.86f),   // worn in
+            new Color(1.11f, 1.09f, 1.00f),   // bleached
+            new Color(0.99f, 0.93f, 0.80f),   // dusted
+            new Color(0.84f, 0.89f, 0.89f),   // sweated through, darker and cooler
+            new Color(1.05f, 1.00f, 0.88f),   // dry season
+            new Color(0.93f, 0.97f, 0.94f),   // damp
+            new Color(1.13f, 1.08f, 0.97f),   // longest in the sun
+        };
+
+        /// <summary>VC black and khaki: a wider spread, because theirs is not one issue but whatever they have.</summary>
+        private static readonly Color[] VcWear =
+        {
+            new Color(1.00f, 1.00f, 1.00f),
+            new Color(0.80f, 0.82f, 0.86f),   // black cloth, deeper
+            new Color(1.16f, 1.12f, 1.02f),   // khaki, gone pale
+            new Color(0.97f, 0.91f, 0.79f),   // mud of the paddy
+            new Color(1.07f, 1.04f, 1.00f),
+            new Color(0.86f, 0.89f, 0.93f),
+            new Color(1.02f, 0.95f, 0.84f),
+            new Color(0.91f, 0.95f, 0.97f),
+        };
+
+        // One material per (his body's material, his wear), made once and kept: two men of the same body and
+        // the same wear share it.
+        private readonly System.Collections.Generic.Dictionary<(Material, int), Material> _worn
+            = new System.Collections.Generic.Dictionary<(Material, int), Material>();
+
+        /// <summary>
+        /// Off, every man of a body wears the one material the artist made. Only a capture turns it off
+        /// (<c>wear=0</c>), to shoot the same frame with and without and have the difference be the wear and
+        /// nothing else: without that the change cannot be told from a rebuild of the scene.
+        /// </summary>
+        public static bool WearKit = true;
+
+        /// <summary>His kit, as worn as his id says: the same man is the same every match from the same seed.</summary>
+        private void WearIn(SoldierFigure f, Man m)
+        {
+            if (!WearKit || f.Body == null) return;
+            var wears = m.Side == Side.Us ? UsWear : VcWear;
+            int k = (int)(Hash(m.Id, 41) * wears.Length) % wears.Length;
+            if (k == 0) return;                                  // as issued: his body's own material, untouched
+            var mats = f.Body.sharedMaterials;
+            if (mats == null || mats.Length == 0) return;
+            bool any = false;
+            for (int i = 0; i < mats.Length; i++)
+            {
+                var src = mats[i];
+                if (src == null || !src.HasProperty(BaseColor)) continue;
+                if (!_worn.TryGetValue((src, k), out var worn))
+                {
+                    worn = new Material(src) { name = $"{src.name} worn {k}" };
+                    // Multiplied into whatever the material already carries, not set over it: a body whose own
+                    // base colour is not white keeps its own colour, shaded.
+                    worn.SetColor(BaseColor, src.GetColor(BaseColor) * wears[k]);
+                    _worn[(src, k)] = worn;
+                }
+                if (mats[i] != worn) { mats[i] = worn; any = true; }
+            }
+            if (any) f.Body.sharedMaterials = mats;
+        }
+
+        private static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
+
+        private void OnDestroy()
+        {
+            foreach (var m in _worn.Values) if (m != null) Destroy(m);
+            _worn.Clear();
+        }
 
         private static float Hash(int id, int salt)
         {
@@ -324,6 +458,17 @@ namespace LanesOfVietnam.View
                 System.Array.Resize(ref _pivot, n);
                 System.Array.Resize(ref _height, n);
                 System.Array.Resize(ref _high, n);
+                int had = _settle.Length;
+                System.Array.Resize(ref _settle, n);
+                System.Array.Resize(ref _lift, n);
+                System.Array.Resize(ref _slide, n);
+                System.Array.Resize(ref _turnOff, n);
+                System.Array.Resize(ref _slideTo, n);
+                System.Array.Resize(ref _layTo, n);
+                System.Array.Resize(ref _layAt, n);
+                System.Array.Resize(ref _wallOff, n);
+                System.Array.Resize(ref _sep, n);
+                for (int k = had; k < n; k++) _settle[k] = _layTo[k] = Quaternion.identity;
                 System.Array.Resize(ref _stepFrom, n);
                 System.Array.Resize(ref _stepLeft, n);
                 System.Array.Resize(ref _wasOnLadder, n);
@@ -449,6 +594,8 @@ namespace LanesOfVietnam.View
                             }
                             break;
                         }
+                    // (And with room for it: not thrown into a wall or a bank, if there is more room the other way.)
+                    if (e.Id < _yaw.Length) _push[e.Id] = Clear(st, e.Id, _push[e.Id], _fall[e.Id]);
                     continue;
                 }
                 if (e.Kind != EventKind.Fire || e.Id >= _firedAt.Length) continue;
@@ -572,6 +719,7 @@ namespace LanesOfVietnam.View
             _matchTime = now;
             while (_figures.Count < st.Men.Count) _figures.Add(null);
             while (_pending.Length < _figures.Count) System.Array.Resize(ref _pending, _figures.Count * 2);
+            Separate(st, jump ? 1f : dt);
             // A squad that changes what it is doing: one of its men, on a knee and at rest, says so with his hand.
             // Going forward (closing, going in), its second man waves the rest on; gone to ground at first sight of
             // the enemy, its lead man holds them where they are.
@@ -598,9 +746,20 @@ namespace LanesOfVietnam.View
             {
                 var m = st.Men[i];
                 // A dead man who has fallen and lies still is a mesh where he lies: there is nothing to do for him.
-                // (Unless he lay on the tower, and it is going over.)
-                if (!m.Alive && !jump && _figures[i] != null && _figures[i].Baked && _tumbleAt[i] < 0f) { Drawn++; continue; }
+                // (Unless he lay on the tower, and it is going over; or he is still settling onto the ground: Lie.)
+                if (!m.Alive && !jump && _figures[i] != null && _figures[i].Baked && _tumbleAt[i] < 0f && Settled(i)) { Drawn++; continue; }
                 var (x, z) = d.Position(i);
+                // Clear of the others (Separate, from where they were drawn the frame before).
+                if (m.Alive) { x += _sep[i].x; z += _sep[i].y; }
+                // Out of the walls: across the lane to the nearer side of any he would be drawn in. (Not moved lying down,
+                // where it would be gliding: he got down where he was put.)
+                {
+                    float want = (float)OutOfWalls(x, z + _wallOff[i], g) + _wallOff[i];
+                    bool flat = m.Alive && m.Posture == Posture.Prone;
+                    if (jump || _figures[i] == null) _wallOff[i] = want;
+                    else if (!flat) _wallOff[i] = Mathf.MoveTowards(_wallOff[i], want, (m.Posture == Posture.Crouched ? 0.15f : 2.5f) * dt);
+                    z += _wallOff[i];
+                }
                 // Vantage: off the top of a post's ladder he steps over onto its platform; he is not put there.
                 bool laddered = m.Alive && m.Climb != 0;
                 if (_wasOnLadder[i] && !laddered && m.Alive && m.High > 0 && !jump && i < _drawn.Length)
@@ -731,6 +890,8 @@ namespace LanesOfVietnam.View
                     f.name = $"man {i}";
                     f.Carry(AudioView.Model(m));
                     if (RadioMan(st, m)) f.WearRadio();
+                    // His cloth as worn as his id says: three bodies a side is not three men a side.
+                    WearIn(f, m);
                     // His own height (and with it his stride), his own carriage on the march.
                     f.transform.localScale = Vector3.one * FigureSize * (0.95f + 0.09f * Hash(m.Id, 2));
                     f.Carriage = new Vector2(-2f + 8f * Hash(m.Id, 11), -3f + 6f * Hash(m.Id, 12));
@@ -767,6 +928,8 @@ namespace LanesOfVietnam.View
                 f.Twist(atRest ? Mathf.Clamp(Mathf.DeltaAngle(_yaw[i], yaw), -f.TwistRoom(posture), f.TwistRoom(posture)) : 0f);
                 // Over a parapet his height takes a moment to follow the ground: he climbs, he does not snap.
                 float ground = (float)g.FootAt(x, z);
+                // (Killed in the river beside a bridge, under the edge of its deck: what is under the deck, not the deck.)
+                if (!m.Alive && !fresh && !jump) ground = (float)Floor(g, x, z, _height[i]);
                 // Water: a man killed in the river floats, face down, at its top (one wading walks on its bed, the water
                 // to his chest).
                 if (!m.Alive)
@@ -808,7 +971,13 @@ namespace LanesOfVietnam.View
                 // He is moved when he is posed, and not between: moved every frame and posed every
                 // other, his body went on without his legs and the foot he had on the ground slid
                 // forward and was put back, twenty-five times a second.
-                if (step) f.transform.SetPositionAndRotation(at, Quaternion.Euler(0, _yaw[i], 0));
+                // (Lying, crawling or dead, on the ground under him: Lie. Not in the river, where the dead float; not on a post.
+                // At rest on his feet or a knee, set on it where he touches it: Rest.)
+                bool lies = (posture == 2 || !m.Alive) && tumbling < 0f && !onLadder && _high[i] < 0.05f && !Floating(g, x, z, _height[i]);
+                bool rests = !lies && m.Alive && tumbling < 0f && !onLadder && _high[i] < 0.05f && m.Climb == 0 && !Water.In(st, m);
+                if (!lies) { _settle[i] = Quaternion.identity; _slide[i] = _slideTo[i] = Vector3.zero; _turnOff[i] = Vector3.zero; _layAt[i] = 0f; }
+                if (!lies && !rests) _lift[i] = Mathf.MoveTowards(_lift[i], 0f, 2f * dt);
+                if (step) f.transform.SetPositionAndRotation(at + _slide[i] + _turnOff[i] + Vector3.up * _lift[i], _settle[i] * Quaternion.Euler(0, _yaw[i], 0));
                 // Climbing into a trench or out of it: the clip, or without one, down on the parapet.
                 bool climbing = m.Alive && st.Tick < _climbUntil[i];
                 if (_climbStart[i] != 0)
@@ -978,7 +1147,451 @@ namespace LanesOfVietnam.View
                 f.Step(_pending[i], speed, posture, aiming, dead, death, _fall[i], _push[i]);
                 _pending[i] = 0;
                 Stepped++;
+                if (lies) Lie(i, f, g, dt * every, !m.Alive);
+                else if (rests) Rest(i, f, g, dt * every, posture, going);
             }
+        }
+
+        private readonly List<(int id, Vector2 a, Vector2 b, float r, bool fixedPlace)> _bodies = new List<(int, Vector2, Vector2, float, bool)>();
+        private Vector2[] _sepWant = new Vector2[0];
+
+        /// <summary>Each man's body on the ground as drawn last frame, and how far aside each living man goes to be clear of the rest.</summary>
+        private void Separate(SimState st, float dt)
+        {
+            int n = Mathf.Min(st.Men.Count, Mathf.Min(_drawn.Length, _figures.Count));
+            if (_sep.Length < n) return;
+            if (_sepWant.Length < n) System.Array.Resize(ref _sepWant, n);
+            _bodies.Clear();
+            _pressing.Clear();
+            for (int i = 0; i < n; i++)
+            {
+                _sepWant[i] = Vector2.zero;
+                var f = _figures[i];
+                if (f == null || _drawn[i] == default) continue;
+                var m = st.Men[i];
+                if (!m.Alive || m.High > 0 || m.Climb != 0) { if (!m.Alive && f.Animator != null) Dead(i, f, m.High == 0); continue; }
+                var at = _drawn[i];
+                if (m.Posture == Posture.Prone && f.Down && f.Animator != null)
+                {
+                    // (Lying, his length, by his bones: his body lies off his feet's place, as a fall's does.)
+                    int before = _bodies.Count;
+                    Dead(i, f, true);
+                    if (_bodies.Count > before) _bodies[before] = (i, _bodies[before].a, _bodies[before].b, _bodies[before].r, false);
+                }
+                else _bodies.Add((i, at, at, m.Posture == Posture.Crouched ? 0.3f : 0.26f, false));
+            }
+            for (int j = 0; j < _bodies.Count; j++)
+                for (int k = j + 1; k < _bodies.Count; k++)
+                {
+                    var p = _bodies[j]; var q = _bodies[k];
+                    if (p.fixedPlace && q.fixedPlace) continue;
+                    if ((p.a - q.a).sqrMagnitude > 9f) continue;
+                    Closest(p.a, p.b, q.a, q.b, out var cp, out var cq);
+                    var gap = cp - cq;
+                    float d = gap.magnitude, over = p.r + q.r - d;
+                    if (over <= 0f) continue;
+                    var away = d > 1e-4f ? gap / d : new Vector2(0f, p.id < q.id ? 1f : -1f);
+                    float shareP = q.fixedPlace ? 1f : p.fixedPlace ? 0f : 0.5f;
+                    if (!p.fixedPlace) _sepWant[p.id] += away * over * shareP;
+                    if (!q.fixedPlace) _sepWant[q.id] -= away * over * (1f - shareP);
+                }
+            for (int i = 0; i < n; i++)
+            {
+                // (Put clear on his feet, walking up; a little on a knee, or crawling; lying still not at all: moved then, he
+                // glides.)
+                var m = st.Men[i];
+                bool crawling = m.Posture == Posture.Prone && i < _moving.Length && _moving[i];
+                if (!m.Alive || (m.Posture == Posture.Prone && !crawling)) continue;
+                float rate = crawling ? 0.25f : m.Posture == Posture.Crouched ? 0.15f : 1.2f;
+                var want = _sep[i] + _sepWant[i];
+                if (want.magnitude > SeparateMost) want = want.normalized * SeparateMost;
+                // (Back to where the simulation has him when there is room.)
+                if (_sepWant[i] == Vector2.zero) want = Vector2.MoveTowards(_sep[i], Vector2.zero, 0.3f * dt);
+                _sep[i] = Vector2.MoveTowards(_sep[i], want, rate * dt);
+            }
+            Press();
+        }
+
+        // --- the grass pressed flat under them (LOV/Foliage) --------------------------------------------------------
+        private const int PressMost = 48;
+        private readonly Vector4[] _press = new Vector4[PressMost];
+        private readonly List<(float far, Vector4 line)> _pressing = new List<(float, Vector4)>();
+        private static readonly int PressId = Shader.PropertyToID("_LOV_Press"), PressCountId = Shader.PropertyToID("_LOV_PressCount");
+
+        /// <summary>
+        /// The bodies on the ground, for the low plants to lie flat under (the owner, 2026-10-19: soldiers clipping "with
+        /// other textures, when prone"): each a line from the head to the feet in the world, the nearest the camera first.
+        /// </summary>
+        private void Press()
+        {
+            if (_pressing.Count > PressMost) _pressing.Sort((p, q) => p.far.CompareTo(q.far));
+            int n = Mathf.Min(PressMost, _pressing.Count);
+            for (int k = 0; k < PressMost; k++) _press[k] = k < n ? _pressing[k].line : Vector4.zero;
+            Shader.SetGlobalVectorArray(PressId, _press);
+            Shader.SetGlobalFloat(PressCountId, n);
+        }
+
+        /// <summary>A man's body lying on the ground, from his bones (he lies where his fall took him): the dead are not moved for anyone.</summary>
+        private void Dead(int i, SoldierFigure f, bool presses)
+        {
+            var hips = f.Animator.GetBoneTransform(HumanBodyBones.Hips);
+            var head = f.Animator.GetBoneTransform(HumanBodyBones.Head);
+            if (hips == null || head == null) return;
+            var a = new Vector2(head.position.x, (float)Coords.SimZ(head.position.z));
+            var h = new Vector2(hips.position.x, (float)Coords.SimZ(hips.position.z));
+            _bodies.Add((i, a, h + (h - a) * 0.9f, 0.22f, true));
+            // (The grass under him lies flat: on the ground, not on the tower.)
+            if (!presses) return;
+            Vector2 hw = new Vector2(head.position.x, head.position.z), bw = new Vector2(hips.position.x, hips.position.z);
+            var feet = bw + (bw - hw) * 0.9f;
+            var eye = Camera.main;
+            float far = eye != null ? Mathf.Abs(bw.x - eye.transform.position.x) : 0f;
+            _pressing.Add((far, new Vector4(hw.x, hw.y, feet.x, feet.y)));
+        }
+
+        /// <summary>How far a body lying from a to b (the simulation's x and z) is into the others lying down (Separate's), metres.</summary>
+        private float Into(int id, Vector2 a, Vector2 b)
+        {
+            float most = 0f;
+            foreach (var q in _bodies)
+            {
+                if (q.id == id || q.a == q.b || (q.a - a).sqrMagnitude > 9f) continue;
+                Closest(a, b, q.a, q.b, out var ca, out var cb);
+                most = Mathf.Max(most, 0.22f + q.r - (ca - cb).magnitude);
+            }
+            return most;
+        }
+
+        /// <summary>The nearest points of two segments in the plane (sampled finely enough for bodies).</summary>
+        private static void Closest(Vector2 a0, Vector2 a1, Vector2 b0, Vector2 b1, out Vector2 ca, out Vector2 cb)
+        {
+            float best = float.MaxValue;
+            ca = a0; cb = b0;
+            for (int s = 0; s <= 6; s++)
+            {
+                var p = Vector2.Lerp(a0, a1, s / 6f);
+                var ab = b1 - b0;
+                float t = ab.sqrMagnitude < 1e-8f ? 0f : Mathf.Clamp01(Vector2.Dot(p - b0, ab) / ab.sqrMagnitude);
+                var q = b0 + ab * t;
+                float d = (p - q).sqrMagnitude;
+                if (d < best) { best = d; ca = p; cb = q; }
+            }
+        }
+
+        /// <summary>
+        /// How far across the lane a man at (x, z) must go to be out of every wall (CoverView.Walls): nothing, if he is in
+        /// none. To its nearer side; given the ground, not down into a trench beside it if the other side is not one.
+        /// </summary>
+        private static double OutOfWalls(double x, double z, Ground g = null)
+        {
+            var cv = GameRoot.Instance != null ? GameRoot.Instance.CoverView : null;
+            if (cv == null) return 0;
+            foreach (var (x0, x1, wz, half) in cv.Walls)
+            {
+                if (x < x0 - WallRoom || x > x1 + WallRoom) continue;
+                double reach = half + WallRoom, dz = z - wz;
+                if (System.Math.Abs(dz) >= reach) continue;
+                double near = (dz >= 0 ? reach : -reach) - dz, far = (dz >= 0 ? -reach : reach) - dz;
+                if (g != null)
+                {
+                    double here = g.FootAt(x, z);
+                    if (g.FootAt(x, z + near) < here - 0.3 && g.FootAt(x, z + far) >= here - 0.3) return far;
+                }
+                return near;
+            }
+            return 0;
+        }
+
+        /// <summary>
+        /// Which way a man killed falls, given the room there is (W3 C: the dead were drawn with their heads in a wall of
+        /// bags, or a metre into the bank behind them): a fall that would put him into a wall or into ground a knee's height
+        /// over where he stood goes the other way, if there is more room that way. A death thrown by a burst goes furthest.
+        /// </summary>
+        private float Clear(SimState st, int id, float push, SoldierFigure.Fall fall)
+        {
+            var g = GameRoot.Instance != null ? GameRoot.Instance.Ground : null;
+            if (g == null) return push;
+            var m = st.Men[id];
+            float yaw = _yaw[id] * Mathf.Deg2Rad;
+            // (His facing in the simulation's x and z: the world's z turned over.)
+            double fx = Mathf.Sin(yaw), fz = -Mathf.Cos(yaw);
+            float need = fall == SoldierFigure.Fall.Blast ? 3.5f : 2f;
+            float ahead = Room(g, m.X, m.Z, fx, fz, need), behind = Room(g, m.X, m.Z, -fx, -fz, need);
+            if (push > 0.2f) return ahead >= need || behind <= ahead ? push : -Mathf.Max(0.6f, push);
+            if (push < -0.2f) return behind >= need || ahead <= behind ? push : Mathf.Max(0.6f, -push);
+            // (Hit from the side, or by a burst nobody placed: his own fall, unless it has no room one way.)
+            if (ahead < need && behind > ahead) return -0.6f;
+            if (behind < need && ahead > behind) return 0.6f;
+            return push;
+        }
+
+        /// <summary>How far from (x, z) along (dx, dz) a fallen man has, up to <paramref name="most"/> metres: to a wall, or to ground a knee's height up.</summary>
+        private static float Room(Ground g, double x, double z, double dx, double dz, float most)
+        {
+            double floor = g.FootAt(x, z);
+            for (float d = 0.5f; d <= most; d += 0.25f)
+            {
+                double px = x + dx * d, pz = z + dz * d;
+                if (g.FootAt(px, pz) - floor > 0.45 || OutOfWalls(px, pz) != 0) return d - 0.25f;
+            }
+            return most;
+        }
+
+        /// <summary>
+        /// For the tests: how far from where the simulation has man <paramref name="i"/> the view has put him on purpose
+        /// (W3 C), in the simulation's x and z: aside from the others (the living) and out of the walls.
+        /// </summary>
+        public Vector2 PutAside(int i, bool alive)
+        {
+            if (i < 0 || i >= _lift.Length) return Vector2.zero;
+            return (alive ? _sep[i] : Vector2.zero) + new Vector2(0f, _wallOff[i]);
+        }
+
+        /// <summary>And, from there, how he is laid on the ground: slid, turned about his body, lifted or let down (the world's metres).</summary>
+        public Vector3 Laid(int i) => i < 0 || i >= _lift.Length ? Vector3.zero : _slide[i] + _turnOff[i] + Vector3.up * _lift[i];
+
+        /// <summary>For the clip audit: how far a man lying down has been lifted (negative: let down) onto the ground.</summary>
+        public float LiftOf(int i) => i >= 0 && i < _lift.Length ? _lift[i] : 0f;
+
+        /// <summary>
+        /// How far each part of a man lying down reaches below its bone (metres, at the size he is drawn): his skin; and
+        /// whether it is a limb, which may go a little into a bank (LimbIn) before the whole of him is lifted for it. (Lifted
+        /// clear for a foot on a dike, a man killed across a paddy's step lay with his middle in the air over the lower one.)
+        /// </summary>
+        private static readonly (HumanBodyBones bone, float skin, bool limb)[] Lying =
+        {
+            (HumanBodyBones.Head, 0.085f, false), (HumanBodyBones.Chest, 0.10f, false), (HumanBodyBones.Hips, 0.09f, false),
+            (HumanBodyBones.LeftUpperArm, 0.06f, false), (HumanBodyBones.RightUpperArm, 0.06f, false),
+            (HumanBodyBones.LeftUpperLeg, 0.07f, false), (HumanBodyBones.RightUpperLeg, 0.07f, false),
+            (HumanBodyBones.LeftHand, 0.03f, true), (HumanBodyBones.RightHand, 0.03f, true),
+            (HumanBodyBones.LeftLowerLeg, 0.045f, true), (HumanBodyBones.RightLowerLeg, 0.045f, true),
+            (HumanBodyBones.LeftFoot, 0.045f, true), (HumanBodyBones.RightFoot, 0.045f, true),
+        };
+        public const float LimbIn = 0.025f;
+
+        /// <summary>A man on his feet or a knee, where he touches the ground: his feet, and on a knee his knees.</summary>
+        private static readonly (HumanBodyBones bone, float skin, bool limb)[] Standing =
+        {
+            (HumanBodyBones.LeftFoot, 0.045f, false), (HumanBodyBones.RightFoot, 0.045f, false),
+            (HumanBodyBones.LeftToes, 0.02f, false), (HumanBodyBones.RightToes, 0.02f, false),
+        };
+        private static readonly (HumanBodyBones bone, float skin, bool limb)[] Kneeling =
+        {
+            (HumanBodyBones.LeftFoot, 0.045f, false), (HumanBodyBones.RightFoot, 0.045f, false),
+            (HumanBodyBones.LeftLowerLeg, 0.045f, false), (HumanBodyBones.RightLowerLeg, 0.045f, false),
+        };
+
+        /// <summary>Is (x, z) in water deep enough that the dead float in it (as drawn: RiverView)? (At y: under a bridge's deck, the water under it.)</summary>
+        private static bool Floating(Ground g, double x, double z, double y)
+        {
+            double w = g.WaterAt(x, z);
+            return !double.IsNaN(w) && w - Floor(g, x, z, y) > 0.4;
+        }
+
+        /// <summary>The ground under something at height y over (x, z): a bridge's deck if it is on it or above it, what is under the deck if it is half a metre or more below.</summary>
+        private static double Floor(Ground g, double x, double z, double y)
+        {
+            double foot = g.FootAt(x, z);
+            if (y > foot - 0.5) return foot;
+            double under = g.HeightAt(x, z);
+            return foot > under + 0.3 ? under : foot;
+        }
+
+        /// <summary>
+        /// A man lying down, from the pose he is in now: the slope of the ground under him where his body is (not where
+        /// his feet would be standing: a death throws him a metre or two), and how far he is into it, or above it. The
+        /// next time he is posed he is tilted to it (at most LieTilt) and lifted or let down by that much.
+        /// </summary>
+        private void Lie(int i, SoldierFigure f, Ground g, float dt, bool dead)
+        {
+            var a = f.Animator;
+            if (a == null) return;
+            var hips = a.GetBoneTransform(HumanBodyBones.Hips);
+            var head = a.GetBoneTransform(HumanBodyBones.Head);
+            var lf = a.GetBoneTransform(HumanBodyBones.LeftFoot);
+            var rf = a.GetBoneTransform(HumanBodyBones.RightFoot);
+            if (hips == null || head == null || lf == null || rf == null) return;
+            // (Only once he is down: going down, or a death not yet played out, his hips are still over his feet, and let
+            // down then he went into the ground on his way to it.)
+            // (His hips from his root as he would lie untilted: the tilt turns him about them.)
+            var was = _settle[i];
+            var hipsFlat = Quaternion.Inverse(was) * (hips.position - f.transform.position);
+            if (!f.Down)
+            {
+                _layAt[i] = 0f;
+                _settle[i] = Quaternion.RotateTowards(_settle[i], Quaternion.identity, 90f * dt);
+                _turnOff[i] = dead ? hipsFlat - _settle[i] * hipsFlat : Vector3.zero;
+                // (Falling, a dead man is lifted out of what he would go through, quickly: thrown by a burst out of a
+                // trench, or back against a bank, he went through the earth. Never let down: that waits until he is down.
+                // A man going down onto a slope, his head and hands reaching into it, is lifted too, gently and a little: lifted
+                // all the way he rose most of a metre on his way down, and sank again once he lay along it.)
+                float rise = Need(f, g);
+                _lift[i] = rise > 0.05f ? Mathf.MoveTowards(_lift[i], Mathf.Min(_lift[i] + rise, dead ? LieMost : 0.3f), (dead ? 6f : 2f) * dt)
+                                        : dead ? _lift[i] : Mathf.MoveTowards(_lift[i], 0f, LieRate * dt);
+                return;
+            }
+            // Along his body and across it.
+            Vector3 along = head.position - (lf.position + rf.position) * 0.5f;
+            along.y = 0f;
+            if (along.sqrMagnitude < 0.09f) { along = f.transform.forward; along.y = 0f; }
+            along.Normalize();
+            var across = Vector3.Cross(Vector3.up, along);
+            var slideBefore = _slide[i];
+            // Where he lies on one level, clear of the walls and of the other bodies: of a few places a pace or less forward or
+            // back, or half a pace aside, the one where his middle is nearest the ground under it once nothing of him is in
+            // it (the nearest to where he is, of equals). Eased there, as a body settling.
+            // (The dead only: a living man moved along the ground while he lies there glides, legs still: the motion
+            // audit's "gliding". He lies as he went down.)
+            if (dead && _matchTime >= _layAt[i])
+            {
+                float size = f.transform.lossyScale.y / FigureSize, best = float.MaxValue;
+                Vector3 pick = Vector3.zero;
+                var feetAt = (lf.position + rf.position) * 0.5f;
+                foreach (var (d, w) in Slides)
+                {
+                    var off = along * d + across * w;
+                    float lift = Need(f, g, null, off);
+                    if (float.IsInfinity(lift)) continue;
+                    var h = hips.position + off;
+                    float over = h.y + lift - (float)Floor(g, h.x, Coords.SimZ(h.z), h.y) - 0.2f * size;
+                    float score = Mathf.Max(0f, over) + 0.12f * Mathf.Sqrt(d * d + w * w);
+                    // (In a wall of bags, or through another man lying there.)
+                    var hp = head.position + off;
+                    if (OutOfWalls(hp.x, Coords.SimZ(hp.z)) != 0 || OutOfWalls(h.x, Coords.SimZ(h.z)) != 0) score += 0.6f;
+                    score += 2f * Into(i, new Vector2(hp.x, (float)Coords.SimZ(hp.z)), new Vector2(feetAt.x + off.x, (float)Coords.SimZ(feetAt.z + off.z)));
+                    if (score < best) { best = score; pick = off; }
+                }
+                var to = _slide[i] + pick;
+                if (to.magnitude > SlideMost) to = to.normalized * SlideMost;
+                _slideTo[i] = to;
+            }
+            if (dead) _slide[i] = Vector3.MoveTowards(_slide[i], _slideTo[i], 1.2f * dt);
+            // How he lies: of a few turns about his hips, the one that puts his body down on the ground with nothing of him in
+            // it (Lay). The living turn to it as they lie there, looked for again four times a second; the dead are put there
+            // at once, and looked at again until they are still.
+            if (_matchTime >= _layAt[i])
+            {
+                var turn = Lay(f, g, hips.position, _slideTo[i] - slideBefore, along, across, was, dead ? 5 : 3, dead ? 5f : 6f, dead ? 0.25f : 0.5f);
+                _layTo[i] = turn * was;
+                _layAt[i] = dead && f.Baked && Quaternion.Angle(_settle[i], _layTo[i]) < 1f ? float.MaxValue : _matchTime + 0.25f;
+            }
+            // (The dead put there now, and turned onto the ground as a body settles: a man fallen and still is frozen as he
+            // lies.)
+            if (dead)
+            {
+                var root = f.transform;
+                var flat = Quaternion.Euler(0, _yaw[i], 0);
+                var at = root.position - Vector3.up * _lift[i] - slideBefore - _turnOff[i] + _slide[i];
+                _settle[i] = Quaternion.RotateTowards(_settle[i], _layTo[i], 120f * dt);
+                _turnOff[i] = hipsFlat - _settle[i] * hipsFlat;
+                root.SetPositionAndRotation(at + _turnOff[i] + Vector3.up * _lift[i], _settle[i] * flat);
+                float down = Need(f, g);
+                if (!float.IsInfinity(down)) _lift[i] = Mathf.Clamp(_lift[i] + down, -LieMost * 1.5f, LieMost);
+                root.SetPositionAndRotation(at + _turnOff[i] + Vector3.up * _lift[i], _settle[i] * flat);
+                return;
+            }
+            _settle[i] = Quaternion.RotateTowards(_settle[i], _layTo[i], 90f * dt);
+            // (A living man's hips are over his root: turned about it, the root, and the place he is drawn at, stay put.)
+            _turnOff[i] = Vector3.zero;
+            float need = Need(f, g);
+            if (float.IsInfinity(need)) return;
+            _lift[i] = Mathf.MoveTowards(_lift[i], Mathf.Clamp(_lift[i] + need, -LieMost * 1.5f, LieMost), LieRate * dt);
+        }
+
+        private readonly float[] _layGround = new float[13 * 13];
+        private readonly Vector3[] _layPart = new Vector3[16];
+        private readonly float[] _laySkin = new float[16], _layWeight = new float[16], _layOver = new float[16];
+        private readonly bool[] _layLimb = new bool[16];
+
+        /// <summary>
+        /// Of the turns about his hips, where they are to be (along his length and across it, every <paramref name="step"/> degrees, up to
+        /// <paramref name="steps"/> each way; the ground under him read every <paramref name="cell"/> metres a metre and a half
+        /// round his hips), the one that lays his body down: once he is let down or lifted until nothing of
+        /// him is in the ground, his trunk nearest to resting on it, the least turned of equals. (A fall's last pose is seldom
+        /// level: a body tilted only to the slope lay on one hand or one foot, its middle in the air.)
+        /// </summary>
+        private Quaternion Lay(SoldierFigure f, Ground g, Vector3 hips, Vector3 shift, Vector3 along, Vector3 across, Quaternion was, int steps, float step, float cell)
+        {
+            var a = f.Animator;
+            // (Where he will lie: slid there.)
+            var pivot = hips + shift;
+            float size = f.transform.lossyScale.y / FigureSize;
+            // (The ground round him: the height under a part of him, turned, is read off these. A paddy's dike is half a
+            // metre across.)
+            int half = Mathf.RoundToInt(1.5f / cell), side = 2 * half + 1;
+            for (int u = 0; u < side; u++)
+                for (int v = 0; v < side; v++)
+                    _layGround[u * side + v] = (float)Floor(g, pivot.x + (u - half) * cell, Coords.SimZ(pivot.z + (v - half) * cell), pivot.y);
+            float Under(Vector3 p)
+            {
+                float fu = Mathf.Clamp((p.x - pivot.x) / cell + half, 0f, side - 1.001f), fv = Mathf.Clamp((p.z - pivot.z) / cell + half, 0f, side - 1.001f);
+                int u = (int)fu, v = (int)fv;
+                fu -= u; fv -= v;
+                return Mathf.Lerp(Mathf.Lerp(_layGround[u * side + v], _layGround[(u + 1) * side + v], fu),
+                                  Mathf.Lerp(_layGround[u * side + v + 1], _layGround[(u + 1) * side + v + 1], fu), fv);
+            }
+            int n = 0;
+            foreach (var (bone, skin, limb) in Lying)
+            {
+                var t = a.GetBoneTransform(bone);
+                if (t == null) continue;
+                _layPart[n] = t.position - hips;
+                _laySkin[n] = skin * size;
+                _layLimb[n] = limb;
+                // (His trunk is what lies on the ground; his head is held up a little, and his arms and legs reach.)
+                _layWeight[n] = limb ? 0f : bone == HumanBodyBones.Chest || bone == HumanBodyBones.Hips ? 1f
+                              : bone == HumanBodyBones.LeftUpperLeg || bone == HumanBodyBones.RightUpperLeg ? 0.5f : 0.3f;
+                n++;
+            }
+            float best = float.MaxValue;
+            var pick = Quaternion.identity;
+            for (int ia = -steps; ia <= steps; ia++)
+                for (int ib = -steps; ib <= steps; ib++)
+                {
+                    var turn = Quaternion.AngleAxis(ia * step, across) * Quaternion.AngleAxis(ib * step, along);
+                    if ((ia != 0 || ib != 0) && Quaternion.Angle(Quaternion.identity, turn * was) > LieTilt) continue;
+                    float need = float.NegativeInfinity;
+                    for (int k = 0; k < n; k++)
+                    {
+                        var p = pivot + turn * _layPart[k];
+                        _layOver[k] = p.y - Under(p) - _laySkin[k];
+                        need = Mathf.Max(need, -_layOver[k] - (_layLimb[k] ? LimbIn : 0f));
+                    }
+                    float cost = 0.002f * (Mathf.Abs(ia) + Mathf.Abs(ib)) * step;
+                    for (int k = 0; k < n; k++) cost += _layWeight[k] * Mathf.Max(0f, _layOver[k] + need);
+                    if (cost < best) { best = cost; pick = turn; }
+                }
+            return pick;
+        }
+
+        /// <summary>Into the ground, or above it: how far the part of him furthest in (or, if none is, the nearest to it) is from resting on it.</summary>
+        private static float Need(SoldierFigure f, Ground g, (HumanBodyBones bone, float skin, bool limb)[] parts = null, Vector3 off = default)
+        {
+            float need = float.NegativeInfinity;
+            float size = f.transform.lossyScale.y / FigureSize;
+            foreach (var (bone, skin, limb) in parts ?? Lying)
+            {
+                var t = f.Animator.GetBoneTransform(bone);
+                if (t == null) continue;
+                var p = t.position + off;
+                need = Mathf.Max(need, (float)Floor(g, p.x, Coords.SimZ(p.z), p.y) + skin * size - p.y - (limb ? LimbIn : 0f));
+            }
+            return need;
+        }
+
+        /// <summary>
+        /// A man at rest on his feet or a knee, set on the ground where he touches it (his feet, his knee): the ground a
+        /// pace across is not the ground under his middle, and his feet went into a bank or a rut by a hand's breadth.
+        /// Not tilted (a man stands upright on a slope); lifted or let down, slowly, as a man lying is.
+        /// </summary>
+        private void Rest(int i, SoldierFigure f, Ground g, float dt, int posture, bool going)
+        {
+            if (f.Animator == null) return;
+            float need = Need(f, g, posture == 1 ? Kneeling : Standing);
+            if (float.IsInfinity(need)) return;
+            // (Walking, only lifted, out of a rise his stride took him into: let down to his lower foot, his upper one was
+            // in the bank. His feet are not put on the ground one by one: that is the legs' own work, still to do.)
+            _lift[i] = Mathf.MoveTowards(_lift[i], Mathf.Clamp(_lift[i] + need, going ? 0f : -0.4f, going ? 0.25f : 0.4f), (going ? 1.2f : 0.8f) * dt);
         }
 
         public void Draw(MatchDriver d, Ground g)
