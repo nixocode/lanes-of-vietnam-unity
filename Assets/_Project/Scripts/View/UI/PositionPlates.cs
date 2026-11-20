@@ -37,7 +37,7 @@ namespace LanesOfVietnam.View.UI
             Count = new Label("0/0") { pickingMode = PickingMode.Ignore }; Count.AddToClassList("plate-count");
             Facing = new Glyph(Glyph.Shape.None, "plate-facing");
             // Left click flips it between Hold and Go; right click gives it back to the plan.
-            LeverButton = new Button(() => pull(Cover, Shown == Lever.Hold ? Lever.Go : Lever.Hold)) { name = $"lever-{c.Id}", text = "AUTO" };
+            LeverButton = new Button(() => pull(Cover, Shown == Lever.Hold ? Lever.Go : Lever.Hold)) { name = $"lever-{c.Id}", text = "AUTO", focusable = false };
             LeverButton.AddToClassList("plate-lever");
             LeverButton.RegisterCallback<PointerDownEvent>(e =>
             {

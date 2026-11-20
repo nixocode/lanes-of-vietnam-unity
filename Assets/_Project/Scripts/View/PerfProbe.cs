@@ -234,6 +234,18 @@ namespace LanesOfVietnam.View
             }
             yield return null;
             string off = SwitchOff(root, Param("off"));
+            // look=high (ground, along): the frame time in another of the camera's views; zoom=1.5, as far in as that.
+            if (CameraRig.LookNamed(Param("look")) is CameraRig.Look look) { root.CameraRig.SetLook(look, instant: true); off += $" view {look};"; }
+            float zoomIn = Number("zoom", -1f);
+            if (zoomIn >= 0) { root.CameraRig.SetZoom(zoomIn, instant: true); off += $" zoom {zoomIn:F2};"; }
+            // pan=12: the camera swept along the line and back at that many metres a second, the whole run: what panning
+            // costs, and whether a frame is held up as new ground comes into view. And the camera's own steadiness: the
+            // most its height changed in one frame, and the most it was ever off its own path. That is the middle of three
+            // frames set against the straight line between the other two, so a frame that ran long (and so moved the
+            // camera further) is not counted as a jolt, and nor is the turn at either end of the sweep.
+            float pan = Number("pan", 0f);
+            float panT = 0f, maxDy = 0f, maxOff = 0f;
+            Vector2 before = new Vector2(float.NaN, 0f), last = new Vector2(float.NaN, 0f);
             float scale = Number("scale", 0f);
             if (scale > 0 && QualitySettings.renderPipeline is UniversalRenderPipelineAsset urp) { urp.renderScale = scale; off += $" render scale {scale:F2};"; }
             root.Speed = Mathf.Clamp(Number("speed", 1f), 1f, 3f);
@@ -254,7 +266,26 @@ namespace LanesOfVietnam.View
             {
                 // A card in hand, the pointer moving along the lane: what choosing where to put it costs.
                 if (held != null && deployer != null) deployer.Hold(held, 0, root.CameraRig.X + Mathf.Sin(Time.realtimeSinceStartup) * 20f);
+                if (pan > 0)
+                {
+                    // Out and back between the ends of the pan, as a hand would: a triangle wave at the pace asked for.
+                    panT += Time.unscaledDeltaTime;
+                    float span = 2f * CameraRig.PanLimit, along = Mathf.PingPong(panT * pan, span);
+                    root.CameraRig.Focus(-CameraRig.PanLimit + along, instant: true);
+                }
                 yield return null;
+                var now = new Vector2(root.CameraRig.X, root.CameraRig.transform.position.y);
+                if (!float.IsNaN(last.x))
+                {
+                    maxDy = Mathf.Max(maxDy, Mathf.Abs(now.y - last.y));
+                    if (!float.IsNaN(before.x) && (last.x - before.x) * (now.x - last.x) > 0f)
+                    {
+                        float along = (last.x - before.x) / (now.x - before.x);
+                        maxOff = Mathf.Max(maxOff, Mathf.Abs(last.y - Mathf.Lerp(before.y, now.y, along)));
+                    }
+                }
+                before = last;
+                last = now;
                 // The time read here is the last frame's, start to start: set it against what that frame did.
                 frames.Add(Time.unscaledDeltaTime * 1000f);
                 ticked.Add(tickedLast);
@@ -289,7 +320,9 @@ namespace LanesOfVietnam.View
                           $"p95 {sorted[(int)(n * 0.95f)]:F1}, max {sorted[n - 1]:F0}; long {longFrames} ({longWithGc} with a collection, {longWithTick} with a tick), " +
                           $"collections {gcFrames}; sim {sim / n:F2} ms a frame, army view {army / n:F2}, combat view {fx / n:F2}, hud {ui / n:F2}; " +
                           $"men {st.Men.Count} ({st.Men.Count(m => m.Alive)} alive), {stepped / (float)n:F1} stepped a frame, events {st.Events.Count}; tick {st.Tick}" +
-                          (combat != null ? $"; drawn now: puffs {combat.Puffs}, blasts {combat.Explosions}, flashes {combat.Flashes}; areas {st.Areas.Count} ({string.Join(" ", st.Areas.Select(a => $"{a.Kind}@{a.X:F0},{a.Z:F0} wait {a.Wait} left {a.Ticks}"))})" : ""));
+                          (combat != null ? $"; drawn now: puffs {combat.Puffs}, blasts {combat.Explosions}, flashes {combat.Flashes}; areas {st.Areas.Count} ({string.Join(" ", st.Areas.Select(a => $"{a.Kind}@{a.X:F0},{a.Z:F0} wait {a.Wait} left {a.Ticks}"))})" : "") +
+                          (pan > 0 ? $"; camera height: most in a frame {maxDy * 1000f:F1} mm, off its path at most {maxOff * 1000f:F2} mm" : ""));
+                maxDy = maxOff = 0f;
                 frames.Clear(); ticked.Clear(); collected.Clear();
                 army = sim = fx = ui = 0; stepped = 0;
                 t0 = Time.realtimeSinceStartup;

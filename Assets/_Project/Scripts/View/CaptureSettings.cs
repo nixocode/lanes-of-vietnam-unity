@@ -20,7 +20,10 @@ namespace LanesOfVietnam.View
         public int Seed = 3;
         public int Tick = 700;
         public float CameraX;
+        /// <summary>The zoom: 0..1 the dolly, past 1 the lens alone (to 2: CameraRig.SetZoom).</summary>
         public float Dolly;
+        /// <summary>The camera's view (CameraRig.Look: battle, high, ground, along), or null for the battle view.</summary>
+        public string Look;
         /// <summary>Reference aspect: TARGET.jpg is 2772 x 1504.</summary>
         public int Width = 1843;
         public int Height = 1000;
@@ -197,6 +200,7 @@ namespace LanesOfVietnam.View
                     case "tick": c.Tick = int.Parse(v, inv); break;
                     case "x": c.CameraX = float.Parse(v, inv); break;
                     case "dolly": c.Dolly = float.Parse(v, inv); break;
+                    case "look": c.Look = v; break;
                     case "w": c.Width = int.Parse(v, inv); break;
                     case "h": c.Height = int.Parse(v, inv); break;
                     case "warmup": c.Warmup = int.Parse(v, inv); break;

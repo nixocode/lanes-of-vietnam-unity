@@ -29,7 +29,7 @@ namespace LanesOfVietnam.View.UI
         {
             _root = root;
             _marks = Marks.Read(PlayerPrefs.GetString(Key, ""));
-            Pill = new Button(Save) { name = "marks" };
+            Pill = new Button(Save) { name = "marks", focusable = false };
             Pill.AddToClassList("marks");
             parent.Add(Pill);
             Refresh();

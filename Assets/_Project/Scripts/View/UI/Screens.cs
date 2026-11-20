@@ -87,14 +87,22 @@ namespace LanesOfVietnam.View.UI
             root.Add(ReplayBanner);
             Hud.SettingsRequested += OpenSettings;
             if (CaptureSettings.Active != null) Enter(FlowState.Playing);
-            else Enter(FlowState.Start);
+            else
+            {
+                // (An address that names an operation, `?scenario=rice-fields`, opens with it chosen, as the world behind
+                // the menu already is: GameRoot builds it.)
+                var asked = Scenarios.ById(PerfProbe.Param("scenario") ?? "");
+                if (asked != null) ChooseScenario(asked);
+                Enter(FlowState.Start);
+            }
         }
 
         // --- building ---------------------------------------------------------
 
         private Button Btn(VisualElement parent, string id, string text, Action onClick, string cls = "screen-button")
         {
-            var b = new Button(onClick) { name = $"btn-{id}", text = text };
+            // (Not one takes the keyboard, as in the HUD: Space and Enter would press it again, Tab move on to the next.)
+            var b = new Button(onClick) { name = $"btn-{id}", text = text, focusable = false };
             b.AddToClassList(cls);
             parent.Add(b);
             Buttons[id] = b;
@@ -222,7 +230,7 @@ namespace LanesOfVietnam.View.UI
             {
                 var row = new VisualElement(); row.AddToClassList("slider-row");
                 Text(row, label, "slider-label");
-                var slider = new Slider(0f, 1f) { name = $"vol-{id}" };
+                var slider = new Slider(0f, 1f) { name = $"vol-{id}", focusable = false };
                 slider.AddToClassList("slider");
                 slider.value = id switch { "master" => s.Master, "effects" => s.Effects, "music" => s.Music, "ambience" => s.Ambience, _ => s.Voice };
                 slider.RegisterValueChangedCallback(e => SetVolume(id, e.newValue));
@@ -238,7 +246,7 @@ namespace LanesOfVietnam.View.UI
             Btn(toggles, "full", "FULL SCREEN", FullScreen.Toggle, "choice");
 
             Text(SettingsPanel,
-                "KEYS   A/D or drag: pan · wheel: dolly · F: field glasses · click: select · Tab: next squad\n" +
+                "KEYS   A/D or drag: pan · wheel: zoom · L: view · F: field glasses (tap to keep) · click: select · Tab: next squad · Space: follow it\n" +
                 "1 advance · 2 hold · 3 fall back · 0 auto · Q W E R: call-ins · Z X C V B: units\n" +
                 "P: pause · Esc: cancel / deselect / this menu · Alt+Enter: full screen",
                 "keys");
@@ -507,7 +515,9 @@ namespace LanesOfVietnam.View.UI
                     // The valley, then the firebase: the camera travels, the radio
                     // calls it, the first order comes up. Camera and words only —
                     // the simulation's own opening, the infiltration, is running.
-                    _openingT += dt;
+                    // (A frame the browser held up, the first after the world was built or one drawing something new, counts
+                    // for no more than the camera's own longest step: the pan slows through it rather than jumping.)
+                    _openingT += Mathf.Min(dt, CameraRig.MaxStep);
                     float k = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(_openingT / OpeningSeconds));
                     Root.CameraRig.Focus(Mathf.Lerp(OpeningFrom, OpeningTo, k), instant: true);
                     Subtitle.text = Root.Settings.Subtitles && _openingT > 1.2f && _openingT < 6.5f
@@ -520,7 +530,8 @@ namespace LanesOfVietnam.View.UI
                     Subtitle.text = "";
                     if (Input.GetKeyDown(KeyCode.P)) Hud.TogglePause();
                     if (Input.GetKeyDown(KeyCode.Escape) && Commander.Selected < 0 && Deployer.Armed == null
-                        && Deployer.DisarmedFrame != Time.frameCount) OpenSettings();
+                        && Deployer.DisarmedFrame != Time.frameCount && !Root.CameraRig.FieldGlasses
+                        && Commander.GlassesDownFrame != Time.frameCount) OpenSettings();
                     if (st != null && st.Over)
                     {
                         _overT += dt;

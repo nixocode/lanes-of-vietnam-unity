@@ -48,6 +48,35 @@ namespace LanesOfVietnam.View
         private SimState State => Root.Driver.State;
         private SimState _selectedOf;
 
+        /// <summary>A press of F shorter than this, seconds, is a tap: the glasses stay up until F again or Escape.</summary>
+        public const float GlassesTap = 0.3f;
+        // The glasses are up because of the key; tapped up, and kept so; and when the key went down.
+        private bool _glassesByKey, _glassesKept;
+        private float _glassesFrom;
+        /// <summary>The frame Escape lowered glasses kept up, so the same press does not open the settings too (Screens).</summary>
+        public int GlassesDownFrame { get; private set; } = -1;
+
+        private void LowerGlasses()
+        {
+            Root.CameraRig.FieldGlasses = false;
+            _glassesByKey = _glassesKept = false;
+        }
+
+        /// <summary>
+        /// The camera follows the selected squad (Space): along the line, wherever its men are, in any view, until Space
+        /// again, a pan by hand, or the squad is gone. Another squad selected, it follows that one.
+        /// </summary>
+        public bool FollowSelected()
+        {
+            if (Selected < 0 || Root.Driver == null) return false;
+            var st = State;
+            int id = Selected;
+            Root.CameraRig.StartFollow(() => ReferenceEquals(Root.Driver.State, st) && id < st.Squads.Count && Squads.AnyAlive(st, id)
+                ? (float?)st.Squads[id].AnchorX : null);
+            Log.Add($"follow squad {id}");
+            return true;
+        }
+
         private void Update()
         {
             // A new match: what was selected was a squad of the last one. (Its number may be past the end of this one's
@@ -86,23 +115,49 @@ namespace LanesOfVietnam.View
                 _pressed = _panning = false;
             }
             if (Input.GetKeyDown(KeyCode.Tab)) Cycle(Input.GetKey(KeyCode.LeftShift) ? -1 : 1);
-            // Escape puts an armed card away first; only a second press clears the selection.
-            if (Input.GetKeyDown(KeyCode.Escape) && !cardInHand) Clear();
+            var rig = Root.CameraRig;
+            // Escape puts an armed card away first, then glasses kept up; only then does a press clear the selection.
+            if (Input.GetKeyDown(KeyCode.Escape) && !cardInHand)
+            {
+                if (_glassesByKey && rig.FieldGlasses) { LowerGlasses(); GlassesDownFrame = Time.frameCount; }
+                else Clear();
+            }
+            // Space: the camera follows the selected squad along the line, until Space again or a pan by hand.
+            if (Input.GetKeyDown(KeyCode.Space))
+            {
+                if (rig.Follow != null) { rig.StopFollow(); Log.Add("follow off"); }
+                else FollowSelected();
+            }
             if (Input.GetKeyDown(KeyCode.Alpha1)) Give(Order.Advance);
             if (Input.GetKeyDown(KeyCode.Alpha2)) Give(Order.Hold);
             // Three orders. (Bound was the third until playtest 9: since Senses it did nothing a march did not, and
             // with Tactics a squad in contact moves by bounds by itself. 4 was fall back then, and still is.)
             if (Input.GetKeyDown(KeyCode.Alpha3) || Input.GetKeyDown(KeyCode.Alpha4)) Give(Order.Fallback);
             if (Input.GetKeyDown(KeyCode.Alpha0)) Give(null);
-            // Press and release, not "is the key down": assigning the key's state
-            // every frame overwrote any other source of the glasses (UIAudit
-            // caught it; a HUD button would have been dead the same way).
+            // Field glasses (F). Held, they are up until it is let go; tapped, until F again or Escape. The owner,
+            // 2026-11-20: "the F feature doesnt quite work": a tap raised them and dropped them in the same moment.
+            // While the key has them up they look where the pointer is, as a head turns with the eyes. Press and
+            // release, not "is the key down": assigning the key's state every frame overwrote any other source of the
+            // glasses (UIAudit caught it; a HUD button would have been dead the same way).
             if (Input.GetKeyDown(KeyCode.F))
             {
-                Root.CameraRig.AimGlasses(Cam.ScreenToViewportPoint(Input.mousePosition));
-                Root.CameraRig.FieldGlasses = true;
+                if (_glassesByKey && _glassesKept && rig.FieldGlasses) LowerGlasses();
+                else
+                {
+                    rig.AimGlasses(Cam.ScreenToViewportPoint(Input.mousePosition));
+                    rig.FieldGlasses = true;
+                    _glassesByKey = true;
+                    _glassesKept = false;
+                    _glassesFrom = Time.unscaledTime;
+                }
             }
-            if (Input.GetKeyUp(KeyCode.F)) Root.CameraRig.FieldGlasses = false;
+            if (Input.GetKeyUp(KeyCode.F) && _glassesByKey && !_glassesKept)
+            {
+                if (Time.unscaledTime - _glassesFrom < GlassesTap) _glassesKept = true;
+                else LowerGlasses();
+            }
+            if (_glassesByKey && !rig.FieldGlasses) _glassesByKey = _glassesKept = false;    // lowered by someone else
+            if (_glassesByKey) rig.AimGlasses(Cam.ScreenToViewportPoint(Input.mousePosition));
             if (Selected >= 0 && !Squads.AnyAlive(State, Selected)) Clear();
         }
 
@@ -206,6 +261,12 @@ namespace LanesOfVietnam.View
             if (id == Selected) return;
             Selected = id;
             Log.Add(why);
+            // (The camera following the squad that was selected follows the one that is; with none, it stops.)
+            if (Root != null && Root.CameraRig != null && Root.CameraRig.Follow != null)
+            {
+                if (id >= 0) FollowSelected();
+                else Root.CameraRig.StopFollow();
+            }
             SelectionChanged?.Invoke(id);
         }
     }

@@ -32,6 +32,8 @@ namespace LanesOfVietnam.View.UI
         public Label ClockLine { get; private set; }
         public Label CpValue { get; private set; }
         public Label TutorLine { get; private set; }
+        /// <summary>The camera's line under the tutor's: the view it has just changed to, or the squad it is following.</summary>
+        public Label CameraLine { get; private set; }
         public Label ArmedHint { get; private set; }
         /// <summary>The tags over the squads: what each is, how many are left, what it is doing.</summary>
         public SquadTags Tags { get; private set; }
@@ -84,6 +86,10 @@ namespace LanesOfVietnam.View.UI
         public const int StripEvery = 5;
         private readonly (Side? side, double margin)[] _control = new (Side?, double)[Tune.MaxLanes];
         private float _speedShown = -1f;
+        private CameraRig.Look _lookShown = CameraRig.Look.Battle;
+        private float _lookUntil;
+        /// <summary>Seconds the camera's line names the view it has changed to.</summary>
+        public const float LookSeconds = 2.5f;
         private (Card armed, bool target, int lane, Card hovered) _hintFor;
         private (Card armed, int lane) _aimFor;
 
@@ -189,7 +195,7 @@ namespace LanesOfVietnam.View.UI
             OrdersLine.AddToClassList("orders");
             centre.Add(OrdersLine);
             Strip = new TacticalStrip { name = "strip", Viewer = Root.PlayerSide };
-            Strip.Clicked += x => Root.CameraRig.Focus(x);
+            Strip.Clicked += x => { Root.CameraRig.StopFollow(); Root.CameraRig.Focus(x); };
             centre.Add(Strip);
             top.Add(centre);
 
@@ -206,6 +212,8 @@ namespace LanesOfVietnam.View.UI
             AddButton(buttons, "mus", "MUS", () => Music = !Music);
             // The picture to the whole screen, and back (the owner, 2026-10-11; Alt and Enter do it too).
             AddButton(buttons, "full", "FULL", FullScreen.Toggle);
+            // The camera's views (CameraRig.Look; the owner, 2026-11-20: "add different perspectives and camera modes"). L too.
+            AddButton(buttons, "view", "VIEW", () => Root.CameraRig.NextLook());
             AddButton(buttons, "settings", "", () => SettingsRequested?.Invoke());
             Buttons["settings"].Add(new Glyph(Glyph.Shape.Gear, "button-glyph"));
             vc.Add(buttons);
@@ -214,6 +222,9 @@ namespace LanesOfVietnam.View.UI
             TutorLine = new Label("") { name = "tutor", pickingMode = PickingMode.Ignore };
             TutorLine.AddToClassList("tutor");
             ui.Add(TutorLine);
+            CameraLine = new Label("") { name = "camera-line", pickingMode = PickingMode.Ignore };
+            CameraLine.AddToClassList("camera-line");
+            ui.Add(CameraLine);
 
             // --- the deck -------------------------------------------------------
             ArmedHint = new Label("") { name = "armed-hint", pickingMode = PickingMode.Ignore };
@@ -228,7 +239,7 @@ namespace LanesOfVietnam.View.UI
             for (int lane = 0; lane < LaneTags.Length; lane++)
             {
                 int which = lane;
-                var tag = new Button(() => Deployer.Choose(which)) { name = $"lane-tag-{lane}", text = LaneName(lane, 2) };
+                var tag = new Button(() => Deployer.Choose(which)) { name = $"lane-tag-{lane}", text = LaneName(lane, 2), focusable = false };
                 tag.AddToClassList("lane-tag");
                 _laneArrows[lane] = new Glyph.Mark(tag, LaneArrow(lane, 2), TagArrowAt);
                 tag.EnableInClassList("arrowed", _laneArrows[lane].Kind != Glyph.Shape.None);
@@ -241,7 +252,7 @@ namespace LanesOfVietnam.View.UI
             }
             // And one for the post (the firebase's watchtower), above the far lane's: shown when the card in hand
             // is a squad that can go up it and nobody is on it.
-            PostTag = new Button(() => Deployer.ChoosePost(0)) { name = "post-tag-0", text = "WATCHTOWER" };
+            PostTag = new Button(() => Deployer.ChoosePost(0)) { name = "post-tag-0", text = "WATCHTOWER", focusable = false };
             PostTag.AddToClassList("lane-tag"); PostTag.AddToClassList("arrowed");
             _ = new Glyph.Mark(PostTag, Glyph.Shape.Up, TagArrowAt);
             PostTag.style.display = DisplayStyle.None;
@@ -357,7 +368,10 @@ namespace LanesOfVietnam.View.UI
 
         private void AddButton(VisualElement parent, string id, string text, System.Action onClick)
         {
-            var b = new Button(onClick) { name = $"btn-{id}", text = text };
+            // No control here takes the keyboard: every key is the game's own. A button that kept the focus after a
+            // click was pressed again by Space or Enter (both Unity's "Submit"), and Tab moved the focus on to the next
+            // one: Tab for the next squad and Space to follow it opened the settings.
+            var b = new Button(onClick) { name = $"btn-{id}", text = text, focusable = false };
             b.AddToClassList("hud-button");
             parent.Add(b);
             Buttons[id] = b;
@@ -441,10 +455,16 @@ namespace LanesOfVietnam.View.UI
             }
 
             Strip.State = st;
-            Strip.CameraX = Root.CameraRig.X;
-            var cam = Root.CameraRig.Camera;
-            float dist = Coords.Camera.SimZ - (float)Coords.Lanes[0];
-            Strip.CameraHalfWidth = dist * Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad) * cam.aspect;
+            var rig = Root.CameraRig;
+            Strip.CameraX = rig.X;
+            Strip.CameraHalfWidth = rig.ViewHalfWidth();
+            // The camera's line: which view it has just changed to, for a moment; the whole time it follows a squad.
+            if (rig.Mode != _lookShown) { _lookShown = rig.Mode; _lookUntil = Time.unscaledTime + LookSeconds; }
+            bool away = rig.Mode != CameraRig.Look.Battle;
+            if (Buttons.TryGetValue("view", out var viewButton) && viewButton.ClassListContains("on") != away) viewButton.EnableInClassList("on", away);
+            string camera = rig.Follow != null ? "FOLLOWING THE SQUAD · SPACE OR A PAN LETS GO"
+                          : Time.unscaledTime < _lookUntil ? $"VIEW · {CameraRig.LookNames[(int)rig.Mode]} · L FOR THE NEXT" : "";
+            if (CameraLine.text != camera) CameraLine.text = camera;
             // The strip's pips are drawn again a few times a second, not every frame: a man crosses
             // one of its pixels in about a second, and every time the panel's geometry changes the
             // frame it changes in runs long (3 to 4 ms in a browser, measured: PLAN §12.23). The

@@ -143,8 +143,9 @@ namespace LanesOfVietnam.View
                 }
                 if (cap.Tick > at) Driver.FastForward(cap.Tick - at);
                 ViewTime = cap.ViewTime;
+                if (CameraRig.LookNamed(cap.Look) is CameraRig.Look look) CameraRig.SetLook(look, instant: true);
                 CameraRig.Focus(cap.CameraX, instant: true);
-                CameraRig.SetDolly(cap.Dolly, instant: true);
+                CameraRig.SetZoom(cap.Dolly, instant: true);
                 if (cap.Arm != null)
                 {
                     var held = Deck.For(cap.Arm.StartsWith("us-") ? Side.Us : Side.Vc).FirstOrDefault(c => c.Id == cap.Arm);
@@ -257,11 +258,18 @@ namespace LanesOfVietnam.View
             River.Build(Ground, map, WorldTheatre != null && WorldTheatre.BridgeTimber != null ? WorldTheatre.BridgeTimber : Dressing != null ? Dressing.Timber : null,
                         Dressing != null ? Dressing.Vehicle : null,
                         WorldTheatre != null ? WorldTheatre.RiverWater : null, WorldTheatre != null ? WorldTheatre.PaddyWater : null);
-            // A map whose ground climbs has the camera ride with it, and look down a little more (MapDef.CameraRides).
+            // A map whose ground climbs has the camera ride with it, and look down a little more (MapDef.CameraRides); and on
+            // every map the ground view's eye stands on the ground where it is. Each a height along the line, built once
+            // here and smoothed (CameraRig.Profile).
             if (CameraRig != null)
             {
                 var g = Ground;
-                CameraRig.LanesHeight = map.CameraRides ? x => LanesHeightAt(g, x) : (System.Func<float, float>)null;
+                double near = map.Lanes[0], far = map.Lanes[1];
+                float reach = CameraRig.PanLimit + 40f;
+                CameraRig.LanesHeight = map.CameraRides
+                    ? new CameraRig.Profile(x => 0.5 * (g.SurfaceAt(x, near) + g.SurfaceAt(x, far)), -reach, reach, RideSigma).At
+                    : (System.Func<float, float>)null;
+                CameraRig.EyeGround = new CameraRig.Profile(x => EyeGroundAt(g, x), -reach, reach, 1.5f).At;
                 CameraRig.FrameDrop = (float)map.CameraDrop;
             }
             // What this build made for itself, to be freed with it.
@@ -271,18 +279,21 @@ namespace LanesOfVietnam.View
         }
 
         /// <summary>
-        /// The lanes' ground height about a pan position: the surface (a deck, the ground, the water) under the near and
-        /// the far lanes, over twenty metres either side, for the camera to ride at. (A third lane behind them is framed
-        /// higher in the picture, as it lies: the camera is not moved back for it.)
+        /// How far along the line the lanes' height is smoothed for the camera to ride at, metres (a Gaussian's): the
+        /// surface (a deck, the ground, the water) under the near and the far lanes. About what the twenty metres the ride
+        /// was averaged over before came to, without its steps. (A third lane behind them is framed higher in the picture,
+        /// as it lies: the camera is not moved back for it.)
         /// </summary>
-        public static float LanesHeightAt(Ground g, float x)
+        public const float RideSigma = 6f;
+
+        /// <summary>The highest surface a metre or two either side of the ground view's eye, so the eye is never under a bank or a bund.</summary>
+        public static double EyeGroundAt(Ground g, double x)
         {
-            double sum = 0;
-            int n = 0;
-            var lanes = Coords.Lanes;
-            for (double dx = -10; dx <= 10; dx += 2.5, n += 2)
-                sum += g.SurfaceAt(x + dx, lanes[0]) + g.SurfaceAt(x + dx, lanes[1]);
-            return (float)(sum / n);
+            double top = double.NegativeInfinity;
+            for (double dz = -2; dz <= 2; dz += 1)
+                for (double dx = -1; dx <= 1; dx += 1)
+                    top = System.Math.Max(top, g.SurfaceAt(x + dx, CameraRig.GroundEyeZ + dz));
+            return top;
         }
 
         /// <summary>The theatre a map names, or the first there is (a map that names none is built in it).</summary>

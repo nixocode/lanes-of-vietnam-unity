@@ -119,7 +119,16 @@ namespace LanesOfVietnam.Tests
             st.Player = null;                           // both sides raise their own squads: a full fight
             int was = Time.captureFramerate;
             Time.captureFramerate = 100;                // a hundredth of a second a frame: a flash is six of them
+            // On into the fight, until rounds are flying: eight shots in two and a half seconds. A fixed tick does not
+            // keep up with how the squads fight. With the mind on (PLAN §12.77) this seed's fight builds from about tick
+            // 1100, and the fifteen seconds measured from tick 700 held 17 shots (37 with the mind off).
             Root.Driver.FastForward(700);
+            for (int chunk = 0; chunk < 24; chunk++)
+            {
+                int before = st.Events.Count;
+                Root.Driver.FastForward(50);
+                if (Shots(st, before) >= 8) break;
+            }
             yield return null; yield return null;
             var combat = Object.FindAnyObjectByType<CombatView>();
             Assert.IsNotNull(combat);
@@ -155,6 +164,18 @@ namespace LanesOfVietnam.Tests
             Assert.AreEqual(rounds, flashes, 0.15f * rounds, "the flashes drawn are not one a round");
             Assert.Greater(traces, 0, "no round was seen going");
             Assert.Greater(cases, 0, "no round threw its case");
+        }
+
+        /// <summary>The shots fired at somebody since the event numbered <paramref name="from"/>.</summary>
+        private static int Shots(SimState st, int from)
+        {
+            int n = 0;
+            for (int i = from; i < st.Events.Count; i++)
+            {
+                var e = st.Events[i];
+                if (e.Kind == EventKind.Fire && e.Id < st.Men.Count && e.Target != null) n++;
+            }
+            return n;
         }
     }
 }

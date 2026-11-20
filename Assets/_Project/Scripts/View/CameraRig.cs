@@ -5,19 +5,41 @@ using UnityEngine;
 namespace LanesOfVietnam.View
 {
     /// <summary>
-    /// The authored camera: side-on, a long lens from a long way back. It pans
-    /// along the line and dollies a little; it never orbits. An orbit control
-    /// lets the player break the composition in one drag, and the composition
-    /// is half of what the reference is.
+    /// The camera. Its first view is brief §4's: side-on, a long lens from a long way back, panning along the line
+    /// and dollying in. The owner, 2026-11-20: "add different perspectives and camera modes ... you should be able
+    /// to zoom in the map". So there are four views (L, or the top bar's VIEW, steps through them), each a composed
+    /// shot and none a free orbit. An orbit lets the player break the picture in one drag, and the world is built
+    /// for this lens: the plants are cards turned to it and the mountains are a fan around it. So no view turns far
+    /// from it, and none looks over the treeline at the bare ground behind.
+    /// <list type="bullet">
+    /// <item>BATTLE: the authored view.</item>
+    /// <item>HIGH: raised, looking down on the lanes: each lane apart, the ground between them seen.</item>
+    /// <item>GROUND: a man's eye, just behind the foreground plants: the fight close and level.</item>
+    /// <item>ALONG THE LINE: from above the player's own end, turned toward the enemy's: the lanes in depth.</item>
+    /// </list>
+    /// In every view the zoom goes on past the dolly with the lens alone, until a man fills the frame. The camera
+    /// follows the selected squad on Space (Commander), and the field glasses look where the pointer is.
     /// </summary>
     [RequireComponent(typeof(Camera))]
     public sealed class CameraRig : MonoBehaviour
     {
-        /// <summary>Pan position along the line, metres.</summary>
+        public enum Look { Battle, High, Ground, Along }
+        public static readonly string[] LookNames = { "BATTLE", "HIGH", "GROUND", "ALONG THE LINE" };
+
+        /// <summary>The view the camera is in, or going to.</summary>
+        public Look Mode { get; private set; }
+        /// <summary>Raised when the view changes (the HUD says which).</summary>
+        public event System.Action<Look> LookChanged;
+
+        /// <summary>Pan position along the line, metres: the point every view looks at.</summary>
         public float X;
 
+        /// <summary>How far in the zoom is: 0 the view as composed, 1 the dolly's end, 2 the lens at its narrowest.</summary>
+        public float Zoomed => _zoom;
         /// <summary>0 at the authored distance, 1 at the closest dolly.</summary>
-        [Range(0, 1)] public float Dolly;
+        public float Dolly => Mathf.Clamp01(_zoom);
+        /// <summary>Past the dolly, the lens alone: 0 where the dolly ends, 1 at <see cref="DeepFov"/>.</summary>
+        public float Magnify => Mathf.Clamp01(_zoom - 1f);
 
         /// <summary>
         /// How far the dolly brings the camera in, metres, and the lens it ends
@@ -27,11 +49,49 @@ namespace LanesOfVietnam.View
         /// </summary>
         public const float DollyRange = 16f;
         public const float ZoomFov = 12f;
+        /// <summary>
+        /// The lens at the end of the zoom, in every view. 5 degrees from where the battle view's dolly stops puts a man
+        /// in the near lane in the frame head to foot. The owner, 2026-11-20: "you should be able to zoom in the map";
+        /// the dolly's 2.2x showed a squad, not a man.
+        /// </summary>
+        public const float DeepFov = 5f;
+
+        // The views placed from the point they look at (the lanes, at the pan position): how high the eye is over it and
+        // how far back, turned how many degrees toward the enemy's end; the lens; the share of the way the dolly brings
+        // the eye in and the lens there; and how far up the picture the lanes sit (0 the bottom, 1 the top).
+        private readonly struct Shot
+        {
+            public readonly float Up, Back, Turn, Fov, In, InFov, Frame;
+            public Shot(float up, float back, float turn, float fov, float @in, float inFov, float frame)
+            { Up = up; Back = back; Turn = turn; Fov = fov; In = @in; InFov = inFov; Frame = frame; }
+        }
+        // (HIGH: the top of the picture meets the treeline's crowns, never the ground behind them. ALONG THE LINE: turned
+        // no further than the plants' cards still read as plants, and looking down enough that the horizon, where the
+        // mountains run out a little past the authored lens's edges, is out of the picture.)
+        private static readonly Shot HighShot = new Shot(15f, 38f, 0f, 24f, 0.45f, 15f, 0.40f);
+        private static readonly Shot AlongShot = new Shot(12f, 36f, 24f, 24f, 0.45f, 15f, 0.40f);
+        /// <summary>
+        /// The ground view's eye: not placed from the lanes but standing at sim z 26, behind the foreground plants (z 11.5
+        /// to 22, under 1.4 m, so it sees over them), a man's height over the ground. Its zoom is the lens alone: walking
+        /// it in would put it in the ferns.
+        /// </summary>
+        public const float GroundEyeZ = 26f, GroundEyeHeight = 1.75f, GroundFov = 26f, GroundInFov = 14f, GroundFrame = 0.42f;
+        /// <summary>Seconds a change of view takes: the camera craned from one to the next, not cut.</summary>
+        public const float BlendSeconds = 0.8f;
 
         /// <summary>Pan limit: the playfield plus enough to see the firebase and the jungle edge whole.</summary>
         public static float PanLimit => (float)Tune.HalfLength + 8f;
 
+        /// <summary>Metres a second the keys pan at the authored view; nearer in, slower, so the picture moves as fast.</summary>
         public float PanSpeed = 16f;
+
+        /// <summary>
+        /// The longest a frame counts for, seconds, in the camera's moves: a fifteenth of a second, so a machine drawing
+        /// fifteen frames a second still moves the camera at its pace. A frame the browser holds up for longer (the match
+        /// being set up, a shader drawn for the first time) slows the camera for that frame instead of throwing it
+        /// forward: the opening's pan had one of 113 ms as the match began.
+        /// </summary>
+        public const float MaxStep = 1f / 15f;
 
         /// <summary>
         /// The pointer at the left or right edge of the view pans the camera:
@@ -67,19 +127,20 @@ namespace LanesOfVietnam.View
         public bool BrowserDragging { get; private set; }
 
         /// <summary>
-        /// Field glasses (PLAN §12.7): held, the lens narrows from 19 degrees to
-        /// about 7 toward the cursor. The aim moves by a bounded amount and comes
-        /// back on release — never an orbit, so the composition holds. This is
-        /// where brief §6's "readable at 400 px" is actually seen.
+        /// Field glasses (PLAN §12.7): up, the lens narrows to about 7 degrees (half the lens at most, however far in
+        /// the zoom is) toward where the aim points, by the angle that point stood off the middle of the lens as it was.
+        /// Whoever raises them aims them (AimGlasses; Commander, with the pointer while they are up). The wheel, while
+        /// they are up, turns their magnification.
         /// </summary>
         public bool FieldGlasses;
-        public const float GlassesFov = 7f;
+        public const float GlassesFov = 7f, GlassesMin = 2.5f, GlassesMax = 12f;
+        private float _glassesFov = GlassesFov;
 
         /// <summary>
         /// Where the zoom points: degrees up (+) or down from the lanes, toward what was under the pointer
         /// when the zoom went in, or where Option (or Cmd) and the mouse have steered it. The owner, playtest 8:
         /// "camera zooms only into one spot ... you should be able to zoom into whatever you want by holding
-        /// down a key and moving the mouse". At the authored view it is none (the composition holds); it
+        /// down a key and moving the mouse". At the composed view it is none (the composition holds); it
         /// may be more the further in the zoom is.
         /// </summary>
         public float AimUp { get; private set; }
@@ -87,27 +148,41 @@ namespace LanesOfVietnam.View
         /// <summary>
         /// A map whose ground climbs (MapDef.CameraRides, Rice Fields): the lanes' ground height at a pan position, which
         /// the camera rises and falls with, so the lanes up on the top step are framed as those by the river are. Null:
-        /// it stays at its height (the firebase).
+        /// it stays at its height (the firebase). Built once for the map, smoothed (<see cref="Profile"/>).
         /// </summary>
         public System.Func<float, float> LanesHeight;
-        /// <summary>Degrees the map has the camera look further down than the authored view (MapDef.CameraDrop): the lanes higher in the frame.</summary>
+        /// <summary>The ground under the ground view's eye at a pan position (<see cref="GroundEyeZ"/>), every map: smoothed, and never under a bump.</summary>
+        public System.Func<float, float> EyeGround;
+        /// <summary>Degrees the map has the battle view look further down than the authored one (MapDef.CameraDrop): the lanes higher in the frame.</summary>
         public float FrameDrop;
-        private float _ride;
-        private bool _riding;
 
         /// <summary>The height the camera rides at over its authored one, as it is now.</summary>
-        public float Ride => _riding ? _ride : 0f;
+        public float Ride => LanesRide(X);
         private float _targetAimUp;
         /// <summary>The most the zoom may point off the lanes, degrees, at full zoom; and how far a pixel of steering turns it.</summary>
         public const float MaxAimUp = 7f, SteerDegreesPerPixel = 0.03f;
         public float Zoom { get; private set; }          // 0 = authored lens, 1 = glasses
-        private Vector2 _glassesAim;                      // viewport offset from centre, -0.5..0.5
+        private Vector2 _glassesAim, _glassesTarget;      // viewport offset from centre, -0.5..0.5
+
+        /// <summary>
+        /// The camera follows: a pan position each frame, or null once what it followed is gone (Commander, Space: the
+        /// selected squad). Any pan by hand lets go.
+        /// </summary>
+        public System.Func<float?> Follow { get; private set; }
+        /// <summary>Raised when the camera stops following, by hand or because what it followed is gone.</summary>
+        public event System.Action FollowEnded;
 
         private Camera _cam;
-        private float _targetX, _targetDolly;
+        private float _targetX, _zoom, _targetZoom;
         private bool _dragging;
         private Vector3 _dragFrom;
         private float _dragX;
+        // A change of view: the picture it started from, and how far along it is (1: done).
+        private Vector3 _fromPos;
+        private Quaternion _fromRot = Quaternion.identity;
+        private float _fromFov, _blend = 1f;
+        // The view as last placed, without glasses or shake: what the pan rates and the strip measure.
+        private Pose _pose;
 
         public Camera Camera => _cam != null ? _cam : (_cam = GetComponent<Camera>());
 
@@ -120,7 +195,7 @@ namespace LanesOfVietnam.View
             // leaves WebGL's 24-bit depth about a millimetre of precision at 100 m.
             _cam.farClipPlane = 24000f;
             _targetX = X;
-            _targetDolly = Dolly;
+            _targetZoom = _zoom;
             Apply();
         }
 
@@ -128,40 +203,101 @@ namespace LanesOfVietnam.View
         public void Focus(float x, bool instant = false)
         {
             _targetX = Mathf.Clamp(x, -PanLimit, PanLimit);
-            // (A jump is a jump in height too, where the camera rides with the ground.)
-            if (instant) { X = _targetX; _riding = false; Apply(); }
+            if (instant) { X = _targetX; Apply(); }
         }
 
-        public void SetDolly(float d, bool instant = false)
+        /// <summary>The dolly, 0..1 (the lens's own zoom past it back to none).</summary>
+        public void SetDolly(float d, bool instant = false) => SetZoom(Mathf.Clamp01(d), instant);
+
+        /// <summary>The whole zoom, 0..2: the dolly, then the lens alone.</summary>
+        public void SetZoom(float z, bool instant = false)
         {
-            _targetDolly = Mathf.Clamp01(d);
-            if (instant) { Dolly = _targetDolly; Apply(); }
+            _targetZoom = Mathf.Clamp(z, 0f, 2f);
+            if (instant) { _zoom = _targetZoom; Apply(); }
+        }
+
+        /// <summary>Change the view: craned there over <see cref="BlendSeconds"/>, or at once. The aim comes back to the lanes.</summary>
+        public void SetLook(Look look, bool instant = false)
+        {
+            if (look == Mode) return;
+            var cam = Camera;
+            _fromPos = transform.position;
+            _fromRot = transform.rotation;
+            _fromFov = cam != null ? cam.fieldOfView : Coords.Camera.Fov;
+            Mode = look;
+            _targetAimUp = 0f;
+            if (instant) AimUp = 0f;
+            _blend = instant ? 1f : 0f;
+            Apply();
+            LookChanged?.Invoke(look);
+        }
+
+        /// <summary>The next view (or the one before, step -1).</summary>
+        public void NextLook(int step = 1)
+        {
+            int n = LookNames.Length;
+            SetLook((Look)((((int)Mode + step) % n + n) % n));
+        }
+
+        /// <summary>The view named (BATTLE, HIGH, GROUND, ALONG, any case), for a capture or the frame-time probe's <c>look=</c>.</summary>
+        public static Look? LookNamed(string name)
+        {
+            if (string.IsNullOrEmpty(name)) return null;
+            string n = name.Trim().ToUpperInvariant();
+            for (int i = 0; i < LookNames.Length; i++)
+                if (LookNames[i] == n || LookNames[i].StartsWith(n + " ") || ((Look)i).ToString().ToUpperInvariant() == n) return (Look)i;
+            return null;
+        }
+
+        /// <summary>Follow what <paramref name="x"/> says, until a pan by hand or it says null.</summary>
+        public void StartFollow(System.Func<float?> x) => Follow = x;
+
+        public void StopFollow()
+        {
+            if (Follow == null) return;
+            Follow = null;
+            FollowEnded?.Invoke();
         }
 
         private void LateUpdate()
         {
-            if (CaptureSettings.Active == null) HandleInput(Time.unscaledDeltaTime);
+            float dt = Mathf.Min(Time.unscaledDeltaTime, MaxStep);
+            if (CaptureSettings.Active == null) HandleInput(dt);
+            if (Follow != null)
+            {
+                float? fx = Follow();
+                if (fx.HasValue) _targetX = Mathf.Clamp(fx.Value, -PanLimit, PanLimit);
+                else StopFollow();
+            }
             // Glasses come up quickly and go down a little slower, like hands.
             // Where they point is set by whoever raised them (AimGlasses): the
             // rig reading the mouse itself overrode every other caller — UIAudit
             // aimed right and the camera turned left, toward a headless mouse
             // parked at (0, 0).
-            Zoom = Mathf.MoveTowards(Zoom, FieldGlasses ? 1f : 0f, Time.unscaledDeltaTime * (FieldGlasses ? 5f : 3.5f));
+            Zoom = Mathf.MoveTowards(Zoom, FieldGlasses ? 1f : 0f, dt * (FieldGlasses ? 5f : 3.5f));
+            if (Zoom <= 0f) _glassesAim = _glassesTarget;
+            else _glassesAim = Vector2.Lerp(_glassesAim, _glassesTarget, 1f - Mathf.Exp(-dt * 12f));
             // Critically damped glide toward the target: responsive, never overshoots.
-            float k = 1f - Mathf.Exp(-Time.unscaledDeltaTime * 9f);
+            float k = 1f - Mathf.Exp(-dt * 9f);
             X = Mathf.Lerp(X, _targetX, k);
-            Dolly = Mathf.Lerp(Dolly, _targetDolly, k);
-            _targetAimUp = Mathf.Clamp(_targetAimUp, -MaxAimUp * _targetDolly, MaxAimUp * _targetDolly);
+            _zoom = Mathf.Lerp(_zoom, _targetZoom, k);
+            float most = MaxAimUp * Mathf.Min(1f, _targetZoom);
+            _targetAimUp = Mathf.Clamp(_targetAimUp, -most, most);
             AimUp = Mathf.Lerp(AimUp, _targetAimUp, k);
+            if (_blend < 1f) _blend = Mathf.Min(1f, _blend + dt / BlendSeconds);
             Apply();
         }
 
         private void HandleInput(float dt)
         {
+            // L: the next view; Shift and L, the one before.
+            if (Input.GetKeyDown(KeyCode.L)) NextLook(Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift) ? -1 : 1);
+
             float axis = 0;
             if (Input.GetKey(KeyCode.A) || Input.GetKey(KeyCode.LeftArrow)) axis -= 1;
             if (Input.GetKey(KeyCode.D) || Input.GetKey(KeyCode.RightArrow)) axis += 1;
-            if (axis != 0) _targetX = Mathf.Clamp(_targetX + axis * PanSpeed * dt, -PanLimit, PanLimit);
+            float pace = PanSpeed * PanScale();
+            if (axis != 0) { StopFollow(); _targetX = Mathf.Clamp(_targetX + axis * pace * dt, -PanLimit, PanLimit); }
 
             // Two fingers (or the wheel) up and down zoom, sideways pan; one finger
             // with the button down drags the line, and at the view's edge pans.
@@ -185,21 +321,26 @@ namespace LanesOfVietnam.View
             if (steering && _lastMouse.x >= 0) { steerX = mouse.x - _lastMouse.x; steerY = _lastMouse.y - mouse.y; }
             _lastMouse = mouse;
 #endif
-            // The zoom goes in toward what is under the pointer, not the middle of the picture.
-            if (zoom != 0) ZoomToward(Mathf.Clamp(zoom, -0.6f, 0.6f), px, py);
+            // The glasses up: the wheel turns their magnification (up, closer). Else the zoom goes in toward what is
+            // under the pointer, not the middle of the picture.
+            if (zoom != 0 && FieldGlasses)
+                _glassesFov = Mathf.Clamp(_glassesFov * Mathf.Pow(2f, -Mathf.Clamp(zoom, -0.6f, 0.6f) * 2f), GlassesMin, GlassesMax);
+            else if (zoom != 0) ZoomToward(Mathf.Clamp(zoom, -0.6f, 0.6f), px, py);
             float mpp = MetresPerPixel() * cssToScreen;
-            if (sideways != 0) PanBy(sideways * mpp);
-            if (drag != 0) PanBy(-drag * mpp);                 // the ground follows the finger
+            if (sideways != 0) { StopFollow(); PanBy(sideways * mpp); }
+            if (drag != 0) { StopFollow(); PanBy(-drag * mpp); }                 // the ground follows the finger
             // Option (or Cmd) held: the mouse steers where the zoom points, along the line and up and down.
             if (steering)
             {
-                if (steerX != 0) PanBy(steerX * mpp);
+                if (steerX != 0) { StopFollow(); PanBy(steerX * mpp); }
                 if (steerY != 0) _targetAimUp -= steerY * cssToScreen * SteerDegreesPerPixel;
             }
-            if (EdgePan && !steering && px >= 0 && py > EdgeBottom && py < EdgeTop && !_dragging && !BrowserDragging && !Input.GetMouseButton(0))
+            // (Not while the glasses are up: they look where the pointer is, and a look to the side is not a pan.)
+            if (EdgePan && !steering && Zoom <= 0f && !FieldGlasses && px >= 0 && py > EdgeBottom && py < EdgeTop
+                && !_dragging && !BrowserDragging && !Input.GetMouseButton(0))
             {
                 float push = px < EdgeZone ? -(1f - px / EdgeZone) : px > 1f - EdgeZone ? (px - (1f - EdgeZone)) / EdgeZone : 0f;
-                if (push != 0) _targetX = Mathf.Clamp(_targetX + push * PanSpeed * 1.4f * dt, -PanLimit, PanLimit);
+                if (push != 0) { StopFollow(); _targetX = Mathf.Clamp(_targetX + push * pace * 1.4f * dt, -PanLimit, PanLimit); }
             }
 
             // Drag with the right or middle button (the left is Commander's: it
@@ -212,30 +353,46 @@ namespace LanesOfVietnam.View
         /// <summary>Pan by some metres along the line.</summary>
         public void PanBy(float metres) => _targetX = Mathf.Clamp(_targetX + metres, -PanLimit, PanLimit);
 
-        /// <summary>Zoom in (+) or out (-): 1 is the whole range.</summary>
-        public void ZoomBy(float amount) => _targetDolly = Mathf.Clamp01(_targetDolly + amount);
+        /// <summary>Zoom in (+) or out (-): 1 is the dolly's whole range, and as much again is the lens's own.</summary>
+        public void ZoomBy(float amount) => _targetZoom = Mathf.Clamp(_targetZoom + amount, 0f, 2f);
 
         private Vector3 _lastMouse = new Vector3(-1, -1, 0);
 
         /// <summary>
-        /// Zoom, keeping what is under the pointer (viewport 0..1; -1, the middle) under it: the line pans as
-        /// the view narrows, and the aim tilts toward it.
+        /// Zoom, keeping what is under the pointer (viewport 0..1; -1, the middle) under it: the line pans as the view
+        /// narrows, and the aim tilts toward it. Along the line, exactly: the point the pointer's ray meets at the
+        /// lanes' depth, in the view zoomed and not, and the pan the difference.
         /// </summary>
         public void ZoomToward(float amount, float px, float py)
         {
-            float before = _targetDolly;
+            float before = _targetZoom;
             ZoomBy(amount);
-            if (px < 0 || py < 0) return;
+            if (px < 0 || py < 0 || Mathf.Approximately(before, _targetZoom)) return;
             float aspect = Camera != null ? Camera.aspect : 16f / 9f;
-            float Width(float d) => 2f * (Coords.Camera.SimZ - d * DollyRange - (float)Coords.Lanes[0])
-                                    * Mathf.Tan(Mathf.Lerp(Coords.Camera.Fov, ZoomFov, d) * 0.5f * Mathf.Deg2Rad) * aspect;
-            _targetX = Mathf.Clamp(_targetX + (px - 0.5f) * (Width(before) - Width(_targetDolly)), -PanLimit, PanLimit);
-            _targetAimUp += (py - 0.5f) * (Mathf.Lerp(Coords.Camera.Fov, ZoomFov, before) - Mathf.Lerp(Coords.Camera.Fov, ZoomFov, _targetDolly));
+            if (AlongAt(PoseOf(Mode, _targetX, before, _targetAimUp), aspect, px, py, out float x0)
+                && AlongAt(PoseOf(Mode, _targetX, _targetZoom, _targetAimUp), aspect, px, py, out float x1))
+                _targetX = Mathf.Clamp(_targetX + x0 - x1, -PanLimit, PanLimit);
+            _targetAimUp += (py - 0.5f) * (PoseOf(Mode, _targetX, before, 0f).Fov - PoseOf(Mode, _targetX, _targetZoom, 0f).Fov);
+        }
+
+        /// <summary>Where along the line a viewport point's ray meets the lanes' depth (sim z between the near and far lanes), from a pose.</summary>
+        private static bool AlongAt(Pose p, float aspect, float px, float py, out float x)
+        {
+            float t = Mathf.Tan(p.Fov * 0.5f * Mathf.Deg2Rad);
+            var dir = p.Rot * new Vector3((px * 2f - 1f) * t * aspect, (py * 2f - 1f) * t, 1f);
+            float planeZ = Coords.WorldZ(AnchorSimZ);
+            x = 0;
+            if (dir.z <= 1e-4f) return false;
+            float s = (planeZ - p.Pos.z) / dir.z;
+            if (s <= 0) return false;
+            x = p.Pos.x + dir.x * s;
+            return true;
         }
 
         /// <summary>Start a drag at a screen point: the ground under it stays under it.</summary>
         public void BeginDrag(Vector2 screen)
         {
+            StopFollow();
             _dragging = true;
             _dragFrom = screen;
             _dragX = _targetX;
@@ -247,23 +404,51 @@ namespace LanesOfVietnam.View
             _targetX = Mathf.Clamp(_dragX - (screen.x - _dragFrom.x) * MetresPerPixel(), -PanLimit, PanLimit);
         }
 
-        /// <summary>Metres a screen pixel spans at the near lane's distance, through the lens as it is now.</summary>
+        /// <summary>
+        /// Metres along the line a screen pixel spans at the near lane, through the lens as it is now: the eye's
+        /// distance to the near lane at the pan position (along the turned view, as much more as the turn makes it).
+        /// </summary>
         public float MetresPerPixel()
         {
-            float dist = Coords.Camera.SimZ - Dolly * DollyRange - (float)Coords.Lanes[0];
             float fov = Camera != null ? Camera.fieldOfView : Coords.Camera.Fov;
-            return 2f * dist * Mathf.Tan(fov * 0.5f * Mathf.Deg2Rad) / Mathf.Max(1, Screen.height);
+            return 2f * NearDistance() * Mathf.Tan(fov * 0.5f * Mathf.Deg2Rad) / Mathf.Max(1, Screen.height) / Mathf.Cos(_pose.Turn * Mathf.Deg2Rad);
+        }
+
+        /// <summary>Half the width of ground the picture spans at the near lane, metres along the line (the tactical strip's window).</summary>
+        public float ViewHalfWidth()
+        {
+            var cam = Camera;
+            float fov = cam != null ? cam.fieldOfView : Coords.Camera.Fov, aspect = cam != null ? cam.aspect : 16f / 9f;
+            return NearDistance() * Mathf.Tan(fov * 0.5f * Mathf.Deg2Rad) * aspect / Mathf.Cos(_pose.Turn * Mathf.Deg2Rad);
+        }
+
+        // The eye's distance to the near lane at the pan position, as the view is placed now.
+        private float NearDistance()
+        {
+            var near = Coords.World(X, Coords.Lanes[0], LanesRide(X) + AnchorY);
+            return Mathf.Max(1f, Vector3.Distance(_pose.Pos, near));
+        }
+
+        // The keys' and the edge's pace against the authored view's: as fast across the picture however far in.
+        private float PanScale()
+        {
+            float authored = (Coords.Camera.SimZ - (float)Coords.Lanes[0]) * Mathf.Tan(Coords.Camera.Fov * 0.5f * Mathf.Deg2Rad);
+            float now = NearDistance() * Mathf.Tan((Camera != null ? Camera.fieldOfView : Coords.Camera.Fov) * 0.5f * Mathf.Deg2Rad);
+            return Mathf.Clamp(now / authored, 0.12f, 1.5f);
         }
 
         public void EndDrag() => _dragging = false;
 
-        /// <summary>Point the glasses at a viewport position (0..1), as a click would. For UIAudit.</summary>
+        /// <summary>Point the glasses at a viewport position (0..1), as a click would. For UIAudit, and Commander with the pointer.</summary>
         public void AimGlasses(Vector2 viewport)
-            => _glassesAim = new Vector2(Mathf.Clamp(viewport.x - 0.5f, -0.5f, 0.5f), Mathf.Clamp(viewport.y - 0.5f, -0.5f, 0.5f));
+            => _glassesTarget = new Vector2(Mathf.Clamp(viewport.x - 0.5f, -0.5f, 0.5f), Mathf.Clamp(viewport.y - 0.5f, -0.5f, 0.5f));
 
         /// <summary>A man's chest between the near and the far lanes: what the zoom keeps in frame (a third lane behind them is higher in it).</summary>
         private const float AnchorY = 1.0f;
         private static float AnchorSimZ => (float)(Coords.Lanes[0] + Coords.Lanes[1]) * 0.5f;
+
+        private float LanesRide(float x) => LanesHeight != null ? LanesHeight(x) : 0f;
+        private float EyeRide(float x) => EyeGround != null ? EyeGround(x) : 0f;
 
         /// <summary>Degrees below the horizontal, from a camera at this depth, to the lanes' anchor.</summary>
         private static float AnchorDrop(float camSimZ)
@@ -285,39 +470,151 @@ namespace LanesOfVietnam.View
             return AnchorDrop(camSimZ) - off - basePitch;
         }
 
+        /// <summary>Which way ALONG THE LINE turns: toward the enemy's end of the map, from the player's own (+1, screen right).</summary>
+        private static float TurnSign
+        {
+            get
+            {
+                var root = GameRoot.Instance;
+                if (root == null || root.WorldMap == null) return 1f;
+                bool usWest = !root.WorldMap.UsEast;
+                return (root.PlayerSide == Side.Us) == usWest ? 1f : -1f;
+            }
+        }
+
+        private struct Pose
+        {
+            public Vector3 Pos;
+            public Quaternion Rot;
+            public float Fov, Turn;
+        }
+
+        /// <summary>Where a view puts the camera, panned to x and zoomed to zoom (0..2), aimed up by aimUp degrees: no glasses, no shake.</summary>
+        private Pose PoseOf(Look look, float x, float zoom, float aimUp)
+        {
+            float dolly = Mathf.Clamp01(zoom), deep = Mathf.Clamp01(zoom - 1f);
+            float lanes = LanesRide(x);
+            var p = new Pose();
+            if (look == Look.Battle)
+            {
+                // The authored view, as it always was: the dolly along z, the lens, and the pitch that keeps the lanes
+                // where they are in the frame (ZoomPitch); the map's drop; the aim.
+                float simZ = Coords.Camera.SimZ - dolly * DollyRange;
+                float lens = Mathf.Lerp(Mathf.Lerp(Coords.Camera.Fov, ZoomFov, dolly), DeepFov, deep);
+                float pitch = ZoomPitch(simZ, lens) - aimUp + FrameDrop * lens / Coords.Camera.Fov;
+                p.Pos = Coords.World(x, simZ, Coords.Camera.Height + lanes);
+                p.Rot = Coords.Camera.Rotation * Quaternion.Euler(pitch, 0, 0);
+                p.Fov = lens;
+                return p;
+            }
+            var at = Coords.World(x, AnchorSimZ, lanes + AnchorY);
+            float frame;
+            if (look == Look.Ground)
+            {
+                p.Pos = Coords.World(x, GroundEyeZ, EyeRide(x) + GroundEyeHeight);
+                p.Fov = Mathf.Lerp(Mathf.Lerp(GroundFov, GroundInFov, dolly), DeepFov, deep);
+                frame = GroundFrame;
+            }
+            else
+            {
+                var s = look == Look.High ? HighShot : AlongShot;
+                p.Turn = s.Turn * TurnSign;
+                // From the point looked at: back the way the view looks, and up; the dolly takes the eye a share of the way in.
+                // (World z is -sim z: the camera's side of the lanes is -z.)
+                var back = Quaternion.Euler(0, p.Turn, 0) * new Vector3(0, s.Up, -s.Back);
+                p.Pos = at + back * (1f - s.In * dolly);
+                p.Fov = Mathf.Lerp(Mathf.Lerp(s.Fov, s.InFov, dolly), DeepFov, deep);
+                frame = s.Frame;
+            }
+            // Look at the lanes, then up so they sit `frame` of the way up the picture; and up by the aim.
+            float lift = Mathf.Atan((0.5f - frame) * 2f * Mathf.Tan(p.Fov * 0.5f * Mathf.Deg2Rad)) * Mathf.Rad2Deg;
+            p.Rot = Quaternion.LookRotation(at - p.Pos, Vector3.up) * Quaternion.Euler(-lift - aimUp, 0, 0);
+            return p;
+        }
+
         private void Apply()
         {
-            float simZ = Coords.Camera.SimZ - Dolly * DollyRange;
-            float e = Zoom * Zoom * (3f - 2f * Zoom);
-            float lens = Mathf.Lerp(Coords.Camera.Fov, ZoomFov, Dolly);
-            float fov = Mathf.Lerp(lens, GlassesFov, e);
             var cam = Camera;
-            if (cam != null) cam.fieldOfView = fov;
-            // Turn toward the point that was under the cursor, by the angle it
-            // stood off-centre at the authored lens.
-            float vHalf = Coords.Camera.Fov * 0.5f;
-            float hHalf = Mathf.Atan(Mathf.Tan(vHalf * Mathf.Deg2Rad) * (cam != null ? cam.aspect : 16f / 9f)) * Mathf.Rad2Deg;
-            float yaw = _glassesAim.x * 2f * hHalf * e, pitch = -_glassesAim.y * 2f * vHalf * e;
-            pitch += ZoomPitch(simZ, lens) - AimUp + FrameDrop * lens / Coords.Camera.Fov;
-            var rot = Coords.Camera.Rotation * Quaternion.Euler(pitch, yaw, 0);
-            // (Riding with the ground: eased, so a pan across the steps lifts it as a crane would, not in jumps.)
-            if (LanesHeight != null)
+            float aspect = cam != null ? cam.aspect : 16f / 9f;
+            _pose = PoseOf(Mode, X, _zoom, AimUp);
+            // The glasses: from the lens as it is, toward the point the aim showed in it, by the angle it stood off the
+            // middle of that lens; at least twice as close as the lens.
+            float e = Zoom * Zoom * (3f - 2f * Zoom);
+            float t = Mathf.Tan(_pose.Fov * 0.5f * Mathf.Deg2Rad);
+            float yaw = Mathf.Atan(_glassesAim.x * 2f * t * aspect) * Mathf.Rad2Deg * e;
+            float pitch = -Mathf.Atan(_glassesAim.y * 2f * t) * Mathf.Rad2Deg * e;
+            var rot = _pose.Rot * Quaternion.Euler(pitch, yaw, 0);
+            float fov = Mathf.Lerp(_pose.Fov, Mathf.Min(_glassesFov, _pose.Fov * 0.5f), e);
+            var pos = _pose.Pos;
+            // From one view to the next, a crane's move.
+            if (_blend < 1f)
             {
-                float target = LanesHeight(X);
-                _ride = _riding ? Mathf.Lerp(_ride, target, 1f - Mathf.Exp(-5f * Time.unscaledDeltaTime)) : target;
-                _riding = true;
+                float b = Mathf.SmoothStep(0f, 1f, _blend);
+                pos = Vector3.Lerp(_fromPos, pos, b);
+                rot = Quaternion.Slerp(_fromRot, rot, b);
+                fov = Mathf.Lerp(_fromFov, fov, b);
             }
-            else _riding = false;
-            var pos = Coords.World(X, simZ, Coords.Camera.Height + Ride);
+            if (cam != null) cam.fieldOfView = fov;
             if (_trauma > 0.001f)
             {
                 // Squared, so a small blast barely moves it; a few centimetres and a fraction of a degree at most.
-                float k = _trauma * _trauma, t = Time.unscaledTime * 38f;
-                pos += new Vector3(Mathf.PerlinNoise(t, 0.3f) - 0.5f, Mathf.PerlinNoise(0.7f, t) - 0.5f, 0) * (0.22f * k);
-                rot *= Quaternion.Euler((Mathf.PerlinNoise(t, 5.1f) - 0.5f) * 0.5f * k, (Mathf.PerlinNoise(9.2f, t) - 0.5f) * 0.5f * k, 0);
+                float k = _trauma * _trauma, tt = Time.unscaledTime * 38f;
+                pos += new Vector3(Mathf.PerlinNoise(tt, 0.3f) - 0.5f, Mathf.PerlinNoise(0.7f, tt) - 0.5f, 0) * (0.22f * k);
+                rot *= Quaternion.Euler((Mathf.PerlinNoise(tt, 5.1f) - 0.5f) * 0.5f * k, (Mathf.PerlinNoise(9.2f, tt) - 0.5f) * 0.5f * k, 0);
                 _trauma = Mathf.Max(0, _trauma - Time.unscaledDeltaTime * 2.2f);
             }
             transform.SetPositionAndRotation(pos, rot);
+        }
+
+        /// <summary>
+        /// A height along the line, sampled once for a map and smoothed: what the camera rides on. The height is sampled
+        /// every quarter metre and averaged with weights that fall away over <c>sigma</c> metres (a Gaussian), so a
+        /// paddy's step, a bank, a bund is a slope the camera climbs, not a stair it jumps up. Before, the ride was
+        /// eighteen samples taken each frame, which stepped as each crossed a terrace's edge, and the opening's pan set
+        /// the camera's height outright every frame: the owner, 2026-11-20, Rice Fields "still jumpy when entering and
+        /// the camera is panning".
+        /// </summary>
+        public sealed class Profile
+        {
+            public const float Step = 0.25f;
+            private readonly float[] _h;
+            private readonly float _x0;
+
+            public Profile(System.Func<double, double> height, float x0, float x1, float sigma)
+            {
+                _x0 = x0;
+                int n = Mathf.CeilToInt((x1 - x0) / Step) + 1;
+                int reach = Mathf.CeilToInt(3f * sigma / Step);
+                var raw = new double[n + 2 * reach];
+                for (int i = 0; i < raw.Length; i++)
+                {
+                    double h = height(x0 + (i - reach) * Step);
+                    raw[i] = double.IsNaN(h) || double.IsInfinity(h) ? 0 : h;
+                }
+                var w = new double[2 * reach + 1];
+                for (int j = -reach; j <= reach; j++)
+                {
+                    double d = j * Step / sigma;
+                    w[j + reach] = System.Math.Exp(-0.5 * d * d);
+                }
+                _h = new float[n];
+                for (int i = 0; i < n; i++)
+                {
+                    double sum = 0, wsum = 0;
+                    for (int j = 0; j < w.Length; j++) { sum += raw[i + j] * w[j]; wsum += w[j]; }
+                    _h[i] = (float)(sum / wsum);
+                }
+            }
+
+            /// <summary>The smoothed height at x, between the samples linearly (the ends held past the range).</summary>
+            public float At(float x)
+            {
+                float f = (x - _x0) / Step;
+                if (f <= 0) return _h[0];
+                if (f >= _h.Length - 1) return _h[_h.Length - 1];
+                int i = (int)f;
+                return Mathf.Lerp(_h[i], _h[i + 1], f - i);
+            }
         }
     }
 }

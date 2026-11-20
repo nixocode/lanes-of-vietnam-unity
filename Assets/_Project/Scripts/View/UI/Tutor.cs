@@ -28,7 +28,7 @@ namespace LanesOfVietnam.View.UI
             ["contact"] = "CONTACT: A SQUAD THAT SEES THE ENEMY GOES TO GROUND AND TAKES THE NEAREST COVER",
             ["lanes"] = "MEN FIRE FROM A KNEE OR FLAT, NEVER ON THE MOVE; ACROSS THE LANES ONLY AT WHAT THEY CAN SEE OVER THE BANK",
             ["trap"] = "A TRAP HAS SPRUNG. EVERYONE NEAR IT GOES FLAT",
-            ["glasses"] = "HOLD F FOR FIELD GLASSES",
+            ["glasses"] = "F: FIELD GLASSES, WHERE THE POINTER IS (TAP TO KEEP THEM UP) · L: ANOTHER VIEW · SPACE: FOLLOW THE SQUAD",
             ["lever"] = "HOLD KEEPS A SQUAD IN A STRONGPOINT · GO SENDS IT ON · RIGHT CLICK: ITS OWN JUDGEMENT · NOT EVERYONE FITS",
             ["armed"] = "POINT AT A LANE, OR A SQUAD IN IT · UP AND DOWN KEYS: THE OTHER LANE · CLICK TO PLACE · RIGHT CLICK OR ESC TO CANCEL",
             // The watchtower (MatchOptions.Vantage; the owner, 2026-10-10): taught the first time a squad it takes is in hand.
