@@ -13,7 +13,9 @@ on the branch `scenarios`, which is what the demo serves; and the history rewrit
 not one the repository has; Bearing, how a man carries himself, on the branch `smooth`; and §12.42, the
 shot: fire and smoke from sheets, a kick and a report for every round, the barrel on the man fired at, on the
 branch `shots`, and §12.43, the firebase's trucks, jeep, tower and bunker built as meshes, on `firebase`, and §12.44, the weapons sourced from Sketchfab (CC BY, credited), on `guns`, and §12.45, call-ins that take time to arrive (the rule `Inbound`), with the jet and the Huey sourced and seen arriving, on
-`callins`: the first four of six stages whose plan the owner approved on 2026-10-12).
+`callins`: the first four of six stages whose plan the owner approved on 2026-10-12). The latest of all is §12.76 to
+§12.79, on `warfare`: Warfare 1944's mechanics in the era's terms and a campaign, the mind on in the game, the camera,
+and the player's lever with the mind.
 
 ## What runs where
 
@@ -122,12 +124,25 @@ and say so:
   nosoldiering`, 2566 `11572162u`); `hash 1 ... shootdown water heights map=ricefields` 4146 `4094085984u`; with `strike
   soldiering` as well 2724 `4191710836u`. `simcs mirror 12 rice-fields`: a mirror throughout 12/12.
 - On `mind` (W3 M, PLAN §12.69: one place decides where a squad means to be and how it goes, `MatchOptions.Mind`,
-  **off in the game**: its turning about is down to today's game's since §12.73, its attacks are fought since §12.75,
-  and First Light and Rice Fields (the river) are not yet balanced with it; every line above with it off is unmoved, which is the point of the flag): `hash 1 ... shootdown mind` seed 1
-  2864 `669838008u`, seed 7 3661 `4212840284u` (re-taken in §12.75, when its squads began to go where they can fire).
+  **on in the game since §12.77**, every operation balanced with it; every line above with it off is unmoved, which is
+  the point of the flag): `hash 1 ... shootdown mind` seed 1 1918 `2084746949u`, seed 7 5702 `2341797018u` (re-taken in
+  §12.77, when its squads began to cross rivers, go in together and obey Advance; §12.79's lever call is the player's
+  alone and moves neither; before §12.77, 2864 `669838008u` and 3661 `4212840284u`).
   The mind needs Senses and Fieldcraft both, or it does not come on at all. Note `simcs hash` was
   blind to `mind` until §12.69 fixed it, and that **zsh does not word-split an unquoted `$BASE`** — write `${=BASE}`,
   or every flag goes in as one argument and the run is the baseline with a convincing command line.
+- On `warfare` (PLAN §12.76-79: Warfare 1944's mechanics, each behind its flag, `Flank`, `Shock` and `Airframe`; perks
+  (`UsPerks`, `VcPerks`), veterans (`UsVeterans`, `VcVeterans`) and the campaign (`Sim/Campaign.cs`); the mind on in
+  the game; every line above with the new flags off is unmoved): `hash 1|7 ... shootdown strike soldiering flank` 4358
+  `3672172536u` / 5298 `2638242403u`; with `shock` as well 5061 `3035439900u` / 4411 `1805613440u` (with `airframe`
+  the same: no medevac is hit in them). `scenario hash 1`, the game as it is: the firebase 3969 `1078453695u`; The Wire
+  4830 `3054509907u`; First Light 3790 `85097931u`; The Earth Fights 8241 `1357472542u`; rice-fields 1743
+  `4017562159u`. A doctrine, `scenario firebase hash 1 usperks=us-marksmanship,us-hustle,us-sights
+  vcperks=vc-fieldcraft,vc-cadre,vc-hug-belt,vc-night`: 5568 `68315786u`. Veterans, `scenario firebase hash 1
+  usvets=us-rifle:0.7:0.6:0.5:0.4,us-mg:0.8:0.8:0.6 vcvets=vc-cell:0.6:0.6:0.5`: 4551 `3273219849u`. Balance, `simcs
+  scenario 192 <id> [side=us|vc] level=veteran` (the band 112 to 160 of 192; the US player at its low end, the owner
+  2026-11-18): the firebase as the US 122, as the VC 130; The Wire 119; First Light 115; The Earth Fights 149; Rice
+  Fields as the US 123, as the VC 139.
 - **To find out why a squad does something, use `simcs follow`, not the `turn=`/`why` sample lines.**
   `tools/simcs/run.sh follow <seed> <squad> <from> <to> <every> squad think ${=BASE} mind` prints the whole squad
   tick by tick — anchor, every man's X/Z, his place and cover, and the squad's line as the thinking view shows it.
@@ -142,7 +157,8 @@ and say so:
   randomness only from its seeded `Rng`. Positions are `double`.
 - **Every Part 2 rule sits behind a `MatchOptions` flag** (Frag, SquadSmoke,
   Drill, Fieldcraft, Arms, Senses, Gunnery, Ammo, Tactics, Fortune, FireControl, Ballistics,
-  Vantage, Commander, Cohesion, Bearing, Inbound, FragCard, Emplace, Satchel, Destruction, Shootdown, Water, Heights, Strike, Soldiering: all on in the game). With a
+  Vantage, Commander, Cohesion, Bearing, Inbound, FragCard, Emplace, Satchel, Destruction, Shootdown, Water, Heights, Strike, Soldiering,
+  Flank, Shock, Airframe, Mind: all on in the game). With a
   flag off the match is what it was to the bit: check with `simcs hash` that
   only the layers you meant to change have moved.
 - **A scenario is data** (`Sim/Scenario.cs`, on a map from `Sim/Maps.cs`), and

@@ -4429,8 +4429,8 @@ namespace LanesOfVietnam.Tests
 
         /// <summary>
         /// Doctrine is pinned: `simcs scenario firebase hash 1 usperks=us-marksmanship,us-hustle,us-sights
-        /// vcperks=vc-fieldcraft,vc-cadre,vc-hug-belt,vc-night` (2026-11-19, with the mind: 4242 ticks, 5071733u, the
-        /// Americans broken, the day before).
+        /// vcperks=vc-fieldcraft,vc-cadre,vc-hug-belt,vc-night` (2026-11-19, with the mind: 5568 ticks, the VC broken; the
+        /// day before, without it, 4242 ticks, 5071733u, the Americans broken).
         /// </summary>
         [Test]
         public void With_a_doctrine_a_match_is_pinned()

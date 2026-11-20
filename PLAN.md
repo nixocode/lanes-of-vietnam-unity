@@ -6522,3 +6522,278 @@ Five rules, each measured on its own and then together, all inside the mind (`Mi
   - Not fighting is still 26% / 22% against 16% / 17%. Round and back and to and fro are up on the firebase.
 
   The mind stays off in the game. Nothing in `View/` changed. The new files: none.
+
+### 12.76 Warfare 1944's mechanics, made Vietnam 1965's: flank, shock, a limping Huey, doctrine and the campaign (2026-11-18)
+
+The owner had Warfare 1944 (Con Artist, 2009, Flash) researched for what this game lacks. Flash could not be read, so
+the research came from players' guides. It found six gaps: flank attacks, the loss of an officer, a vehicle disabled
+rather than killed, an upgrade tree, doctrines, and the campaign §12.57 had only noted. The owner: "implement
+everything, keeping the synergy with our era/game". He answered §12.57's four campaign questions the same day:
+- One campaign, the sides alternating.
+- A battle lost is fought again, keeping the perks bought.
+- Perks are the campaign's alone; the computer earns its own as it goes.
+- The squads that survive carry over as veterans.
+
+Built on the branch `warfare` (from `main` 516ec2c), in seven stages. The plan is
+`~/.claude/plans/valiant-riding-snowglobe.md`.
+
+1. **Flank** (`MatchOptions.Flank`, `Sim/Flank.cs`; c43082c).
+   - A man in cover faces his enemy's end of the lane. From the front (within 60°) the cover counts in full. From
+     behind, only what the kind gives all round: crater 0.7, bunker 0.5, trench 0.4, sandbags 0.3, berm 0.15. In
+     between it is linear.
+   - A round from the flank finds him 10% more often. A man killed from the flank costs ×1.5 morale and pins his
+     squad (`EventKind.Flanked`).
+   - Measured, the bank between the lanes stops most fire across them: flank kills were 0.0 to 0.6 a match. So a lane
+     can also be **turned**. A man whose next lane has an enemy behind him has his position worth ×0.75. His side loses
+     0.05 morale when a lane's lead man is passed (`EventKind.Outflanked`, rearmed after 20 s). About one lane is turned
+     a side a match.
+   - `simcs scenario 48 level=veteran flanks`, flank off → on: firebase US 30 → 31, VC 27 → 29; The Wire 31 → 32;
+     First Light 36 → 35; The Earth Fights 36 → 35; Rice Fields US 29 → 32, VC 35 → 39.
+2. **Shock** (`MatchOptions.Shock`, `Sim/Shock.cs`; 5beb42e).
+   - Every squad of two or more is led by its lead man: an American squad leader, or a VC cell's cadre with the
+     submachine gun. Killed, he costs his side ×1.5 a man's morale and his squad 0.2 pin (`EventKind.LeaderDown`).
+     Tried first at ×2.0, ×2.5 for the cadre and 0.45 pin: the firebase as the US went 31 → 41 of 48.
+   - The Americans' radio man is the view's PRC-77 man. The rule moved into the sim, and `ArmyView` now calls
+     `Shock.RadioMan`. Killed, he makes his side's call-ins take ×1.6 as long for 20 s (`EventKind.NetDown`).
+3. **Airframe** (`MatchOptions.Airframe`, in `Shootdown`; 996dc42).
+   - Half the rockets that hit a medevac do not bring it down. It turns for home trailing smoke (`EventKind.LimpHome`,
+     5 s), lands nothing and steadies nobody. The card's wait is halved: the crew are alive.
+   - It draws only when a rocket hits, so a match with no hit is unmoved. `simcs happens 24 the-wire`: 0.5 falls and
+     0.2 limps home a match.
+4. **Doctrine** (`Sim/Doctrine.cs`; 5cb594d).
+   - Each side has two branches, Training and Equipment, of three tiers, in its own terms: 20 American perks, 18 VC.
+   - Each perk multiplies a number where it already lives, through one table built with the match (`SimState.Doctrine`):
+     hit chance, a position's worth, morale lost, card costs and waits, pace, mortar scatter, burst kills, the guns'
+     and traps' power, the shoot-down chance, how far men are seen, and shells near the enemy (Hug the Belt).
+   - Six perks open a card in a campaign: the air strike, the guns, napalm, the tunnel, sappers and the tripwire.
+   - `MatchOptions.UsPerks` / `VcPerks`; none is the match as it was, to the bit.
+   - `simcs doctrine 48 firebase` (each perk alone against none): Marksmanship at +15% won 38 of 48 against 28, and
+     Dig In 36, so they are +8% and +6%.
+5. **The campaign** (`Sim/Campaign.cs`; 5cb594d).
+   - The five operations in date order, each as the side it is written for: the firebase, The Wire and First Light
+     as the Americans; The Earth Fights and Rice Fields as the VC.
+   - Merit: a win pays 3, a loss 1. A perk costs its tier, and a tier needs the one below it in that branch.
+   - The cards open by battles won and by perks, cut to the operation's deck.
+   - The computer's doctrine grows a perk with each battle.
+   - After a win, up to 6 squads carry over as veterans (`MatchOptions.UsVeterans` / `VcVeterans`). The first squad
+     raised with a veteran's card is that squad (`EventKind.VeteransJoin`). A loss is fought again with the veterans
+     it began with.
+6. **The campaign in the game, and the new rules seen and heard** (8085b8f, b1f478b).
+   - Screens:
+     - The start screen has a CAMPAIGN button.
+     - The campaign screen lists the five battles (won / next / lost n) with each side's merit.
+     - The requisition screen shows the side's trees by tier. Each perk shows its cost, BOUGHT, or why it is locked.
+       Below them: the side's cards, its veterans, and the enemy's doctrine.
+     - Progress is saved as JSON in `PlayerPrefs` (in the browser, its own storage).
+     - The ending pays and saves once, and leads on to NEXT OPERATION, FIGHT AGAIN or THE CAMPAIGN.
+   - Signs for the new rules:
+     - The radio's line over the orders for 5 s: flanked, a lane turned, a leader or cadre down, the RTO down, the
+       dustoff hit and limping home, veterans.
+     - FLANKED on a squad's tag.
+     - An arrow on a held position's plate the way it faces, red while its lane is turned.
+     - VET on a card with veterans waiting.
+     - The medevac hit and limping home: it lurches, turns, and climbs off shaking, smoking, and is gone.
+   - The HUD's signs (star, pause, gear, arrows) showed as empty boxes in every web build: none of the six fonts has
+     them. They are now drawn shapes (`View/UI/Glyph.cs`).
+7. **In the game, balanced, pinned.** Done with the mind on (§12.77), so the balance and the pins are there.
+
+- **The new files:** `Sim/Flank.cs`, `Sim/Shock.cs`, `Sim/Doctrine.cs`, `Sim/Campaign.cs`,
+  `View/UI/CampaignScreens.cs`, `View/UI/Glyph.cs`. Unity made their `.meta` files, and they are committed.
+- **New `EventKind`s**, at the end: `Flanked`, `Outflanked`, `LeaderDown`, `NetDown`, `LimpHome`, `VeteransJoin`.
+- **Tests** (EditMode):
+  - `A_round_from_behind_finds_a_man_in_cover_and_a_crater_keeps_most_of_itself`
+  - `A_lane_with_an_enemy_behind_it_is_turned_and_costs_heart`
+  - `A_squad_leaders_death_tells_and_the_radio_mans_slows_the_calls`
+  - `A_medevac_hit_may_limp_home_and_lands_nothing`
+  - `A_doctrine_changes_its_own_numbers_and_none_is_the_match_as_it_was`
+  - `With_a_doctrine_a_match_is_pinned`
+  - `With_veterans_a_match_is_pinned`
+  - `A_campaign_buys_by_tier_opens_cards_and_carries_its_veterans`
+  - `A_veteran_squad_is_raised_as_steady_as_it_was`
+
+  PlayMode: `A_helicopter_hit_limps_home_and_is_gone`, `The_campaign_is_opened_bought_for_fought_and_kept`,
+  `The_radio_says_what_the_new_rules_did`.
+- **Left:**
+  - Not yet seen in a capture: FLANKED on a tag, the radio's lines in play, the plate arrows.
+  - A whole campaign not yet played through in the game.
+  - Armour (an M113: a download, which the owner approved on 2026-11-18) and the new HUD, both point 7 of the
+    audit.
+
+### 12.77 The mind merged and on in the game, with every operation balanced at 192 seeds (2026-11-19)
+
+The owner, 2026-11-18, of the eight points of the audit: merge `mind` and switch it on.
+
+- **The merge** (0b02c3e) is the merge alone, both branches kept to the bit.
+  - Every pin of both branches (30 `hash` and `scenario hash` lines) is the same in the merge as on its own branch.
+  - With the mind on and Warfare's rules off, the merge is `mind`'s match (`hash 1 … shootdown mind` 2864
+    `669838008u`).
+  - One test was re-measured: `With_the_mind_a_squad_coming_on_does_not_go_back_for_cover` now plays 24 seeds, where
+    six were too few (4.07 turns about a minute with the mind, 6.21 without; the bound is 5.15).
+- **The mind on** (cf1f718): `MatchOptions.Mind` is on in `Scenario.Options`. Three rules the mind lacked, found by
+  following stalled matches with `simcs follow … all`:
+  - **Over the river** (`Way.Cross`, `Mind.CanCross`/`GoOver`, `Tune.CrossMost` 30 s). A squad that has waited
+    Soldiering's `BankWait` at a crossing the enemy covers goes over, all together at a run, to the nearest cover past
+    the far bank. Before, the mind weighed the water like open ground, and both sides lay 27 m apart across the river
+    until the clock ran out.
+  - **Going in together** (`Mind.Together`, `Tune.MindTogether` 12 m). A squad that has held in a fight for
+    `FirefightMin` goes in when the men of its side around it outnumber the enemy ahead three to one, counted out to its
+    own fighting distance. On Rice Fields six squads had lain at a bridgehead 31 m from one trench for ten minutes.
+    `simcs together 6`, six minutes of six matches on the firebase: 39 squads went in together, 47 alone.
+  - **The player's Advance is obeyed.** Once the squad has fired from where it stands for `MindSteady`, staying there
+    is not one of its choices. `simcs advance 12 secs=20`: all 12 squads told went further than the same squads
+    untold, by 2.8 to 11.4 m.
+- **Balance**, `simcs scenario 192 <id> level=veteran` (wins of 192). The band is 112 to 160; the owner wants the US
+  player at its low end and the VC higher:
+
+  | | before | after | the will changed |
+  |---|---|---|---|
+  | the firebase, as the US | 135 | 122 | the player's Americans 0.75 → 0.85 |
+  | the firebase, as the VC | 130 | 130 | none: the firebase stays alike for both sides |
+  | The Wire | 127 | 119 | the Americans 0.6 → 0.62 |
+  | First Light | 95 | 115 | the VC 0.55 → 0.75 (a longer clock did not help) |
+  | The Earth Fights | 155 | 149 | the VC 0.5 → 0.55 |
+  | Rice Fields, as the US | 91 | 123 | the VC 0.75 → 1.2, the player's Americans 0.6 → 0.8 (27 to the clock, was 78) |
+  | Rice Fields, as the VC | 114 | 139 | the computer's Americans 1.25 → 2.4 |
+
+  Before the mind, with Warfare's rules: the firebase 122 / 109, The Wire 101, First Light 121, The Earth Fights 133,
+  Rice Fields 147 / 121.
+- **The campaign**, `simcs campaign 48`: each battle is won at the first try 62% to 77% of the time.
+- **How the men move** (`GAME=1 TICKS=4800 tools/simcs/mind.sh 36`, the firebase / Rice Fields): turned about 19.1 /
+  18.0 a minute (17.6 / 14.5 before these three rules; 19.8 / 59.1 with the mind off). Killed in four minutes: 11.2 /
+  11.8. `simcs backturns 1 2400 24 mind`: 4.33 (the test's bound 5.15).
+- **Pins**, each re-taken with the command that gave it (`SimTests.cs`):
+  - `scenario hash` for the firebase 1, The Wire 1 and 2, First Light 1 and 15, The Earth Fights 1, and Rice Fields.
+  - The mind's own, `hash 1|7 … shootdown mind`.
+  - The doctrine pin, and a new veterans pin.
+  - Flank and Shock are unmoved. Shock with `airframe` is the same match (no medevac is hit in seeds 1 and 7).
+  - The older tests that switch one rule off now switch the mind off with the rules after it. The assault test takes
+    its line on seed 15: with the mind, the line is held in none of seeds 1 to 160 when nobody plays, so its clock
+    case uses a 90 s clock.
+  - (§12.79 re-takes the mind's pins again.)
+- **Tests**:
+  - New: an obeyed Advance order, going in together, going over at a bank.
+  - EditMode 156/156.
+  - PlayMode: `ShotTests`' burst test needed a fight to measure. With the mind this seed's fight builds from about tick
+    1100, so it now fast-forwards until one is on (§12.78).
+
+### 12.78 The camera: four views, a zoom to a man, field glasses that stay up, follow, and Rice Fields without a jolt (2026-11-20)
+
+The owner, 2026-11-20: "work on camera angles and pans (new rice fiels map is still jumpy when entering and the camera
+is panning), also add different perspectives and camera modes (the F feature doesnt quite work) you should be able to
+zoom in the map". Built in `View/` (76be6cb); nothing in the simulation moved.
+
+- **Why Rice Fields jumped.** The camera rides the lanes' ground on a map whose ground climbs (`MapDef.CameraRides`).
+  It took that height as eighteen samples each frame, and each stepped as it crossed a terrace's edge. And the opening's
+  pan set the height outright every frame.
+  - Now the height is a profile built once for the map. `CameraRig.Profile` samples it every quarter metre and smooths
+    it with a Gaussian of 6 m (`GameRoot.RideSigma`), so a paddy's step is a slope the camera climbs.
+  - In the camera's moves no frame counts for more than a fifteenth of a second (`CameraRig.MaxStep`). The opening's pan
+    had a 113 ms frame as the match began, and the camera jumped by it.
+  - Measured, offline on Rice Fields' ground at 60 fps (the ride as the game computes it; 1 cm is about 1.1 px on the
+    owner's screen):
+
+    | | before | after |
+    |---|---|---|
+    | the opening's pan: most the height changed in a frame | 34.8 mm | 14.2 mm |
+    | most that change changed from one frame to the next | 22.1 mm | 0.42 mm |
+    | frames whose change was over 5 mm | 113 of 421 | none |
+    | the keys' pan at 16 m/s: most change of the change | 4.75 mm | 0.94 mm |
+
+  - In the WebGL build (`?perf=1&scenario=rice-fields&pan=12`, the probe's sweep): the camera is off its own path by
+    0.18 to 0.33 mm a frame at 60 fps, and 0.06 to 0.11 mm uncapped. The firebase does not ride (0.0).
+- **Four views**, stepped by L or Shift+L, or VIEW on the top bar. The HUD names the view for 2.5 s. A change of view
+  cranes over 0.8 s.
+  - BATTLE: the authored view.
+  - HIGH: raised, looking down on the lanes. Each lane is apart, and the ground between them is seen.
+  - GROUND: a man's eye at sim z 26, behind the foreground plants (z 11.5 to 22, under 1.4 m), standing on the ground
+    where he is (`GameRoot.EyeGroundAt`). Its zoom is the lens alone: walked in, it would be in the ferns.
+  - ALONG THE LINE: from above the player's own end, turned toward the enemy's: the lanes in depth.
+
+  Each is a composed shot, not a free orbit. An orbit lets the player break the picture in one drag, and the world is
+  built for this lens: the plants are cards turned to it, and the mountains are a fan of ±25° around it.
+- **The zoom.** Past the dolly the lens alone narrows, to 5° (`CameraRig.DeepFov`): a man in the near lane fills the
+  frame. It zooms toward the pointer, as before.
+- **Field glasses (F).**
+  - Tapped, they stay up until F again or Escape. Held, they stay up until the key is let go. Before, a tap raised them
+    and dropped them in the same moment.
+  - While the key has them up they look where the pointer is, and the wheel sets their power (2.5° to 12°, 7° to start).
+  - Escape lowers them first: the same press does not open the settings.
+- **Follow (Space).** The camera follows the selected squad along the line, in any view. It stops on Space again, a pan
+  by hand, or the squad gone. Select another squad and it follows that one. The HUD says "FOLLOWING THE SQUAD · SPACE OR A
+  PAN LETS GO".
+- **No control takes the keyboard.** A clicked button kept the focus, Tab moved it on to the next one, and Space or Enter
+  (Unity's Submit) pressed it. Seen in the browser: clicking VIEW, then Tab and Space to follow a squad, opened the
+  settings. Every button and slider is now `focusable = false`; the mouse works them as before.
+- **Frame time** at 2592 × 1370 in the WebGL build, headless Chrome on this Mac, mean ms over 5 s:
+
+  | | Rice Fields | the firebase |
+  |---|---|---|
+  | BATTLE | 4.8 to 5.0 | 5.0 to 5.2 |
+  | HIGH | 4.8 | 4.8 to 5.0 |
+  | GROUND | 4.1 | 4.9 |
+  | ALONG THE LINE | 5.3 to 5.4 | 5.2 to 5.3 |
+
+  The opening's frames, `requestAnimationFrame` over 9 s: 1806 frames, mean 5.0 ms, 99th percentile 9.4, one of 113 ms
+  as the match began.
+- **Seen in the build** (headless Chrome, muted): all four views on both maps; the glasses tapped, moved and lowered;
+  the zoom at 5°; follow on Rice Fields.
+- **Tests** (PlayMode, UIAudit):
+  - New: `Camera_views_keep_the_lanes_in_the_picture`, `Camera_follows_the_selected_squad`,
+    `Rice_fields_camera_rides_without_a_jolt`, `No_control_takes_the_keyboard`.
+  - `Camera_pan_dolly_and_field_glasses` takes the tap and the hold.
+  - `ShotTests`' burst test fast-forwards until a fight is on (§12.77).
+  - PlayMode 53/53 with the keyboard test (52/52 before it); EditMode 156/156, 157 with §12.79's test.
+- **The probe** (`PerfProbe`): `pan=` reports the camera's height off its own path, and it takes `look=` and `zoom=`.
+  `?scenario=<id>` opens the start screen with that operation chosen.
+- **For a playtest:**
+  - Rice Fields: entering, and panning with the keys, the edges and a drag.
+  - Each view, and the zoom all the way in.
+  - F tapped and held; Space with a squad selected.
+
+### 12.79 The player's lever with the mind: a position he holds calls his squads to it again (2026-11-20)
+
+Found while testing §12.78: the lever test in the game (`Every_position_has_a_lever_and_pulling_it_commands_the_simulation`)
+failed with "the held position did not fill".
+- Under the six rules, a held position ahead calls a squad to it (`Fieldcraft.HeldAhead`).
+- The mind was built without that call (§12.69). It held on a lever only in a position it had already chosen for itself.
+- So since the mind went on in the game (§12.77), a squad marching up to a position the player had pulled to HOLD went on
+  past it. The test passed or failed on timing.
+
+- **Seen headless.** `simcs lever` now takes the game's flags, `cover=<id>`, `at=<tick>`, `list` and `noplayer`. The
+  firebase's near-lane berm (cover 7, four places) held at tick 60, followed to tick 951:
+  - Under the six rules, the squad from the forward trench is called to it, and three or four of its men get in, under
+    fire.
+  - With the mind, the lever being nobody's, the squad goes in past the berm, then back to covers 5 and 4.
+  - With the mind and the player's lever, the squad does what it did under the six rules.
+- **The rule** (`Mind.Called`): the nearest held position ahead in the squad's lane, with room for half the squad (as the
+  mind asks of any cover it takes; its own men's places count). It is taken before anything else the mind weighs, unless
+  the squad has the player's order, is falling back, going in, or crossing a river. The six rules called a squad to any
+  room at all, or none if it was already going there, and it stood in the open behind a full trench.
+- **The call is the player's alone** (`sq.Side == st.Player`). The computer's captain holds a position its men are in
+  when their lane is short (§12.36). With its levers calling its squads too, they sat on them and did not go in, however
+  the call was made. `simcs scenario 192 <id> level=veteran`, wins of 192:
+
+  | | §12.77 | the six rules' call | room for one | room for half |
+  |---|---|---|---|---|
+  | the firebase, as the US | 122 | 140 | 143 | 138 |
+  | the firebase, as the VC | 130 | 135 | 132 | 129 |
+  | The Wire | 119 | 116 | 119 | 115 |
+  | First Light | 115 | 126 | 130 | 118 |
+  | The Earth Fights | 149 | 156 | 158 | 159 |
+  | Rice Fields, as the US | 123 | 156 | 155 | 154 |
+  | Rice Fields, as the VC | 139 | 161 | 162 | 161 |
+
+  With the call the player's alone, every operation is at §12.77's number again. The stand-in player pulls no lever, so
+  the computer plays as it did.
+- **Pins:** none moved.
+  - The mind's own: 1918 `2084746949u`; 5702 `2341797018u`.
+  - `scenario hash` for all five operations and the seeds pinned.
+  - The doctrine and veterans pins.
+  - The six rules' flank and shock lines.
+  - `determinism` ok.
+- **Test:** `With_the_mind_a_position_the_player_holds_calls_his_squads_to_it` covers the six rules, the mind with the
+  player's lever, and the mind with nobody's. EditMode 157/157 (`tools/editrun`). PlayMode 53/53 in Unity, including the
+  lever test and §12.78's keyboard test.
+- **For a playtest:** pull HOLD on a position ahead of a squad of yours that has no order of yours. It goes there and
+  stays. On the way, with the thinking view on (I), its tag reads "… · TO THE TRENCH · its lever says hold" (or the
+  berm, the bunker, …).

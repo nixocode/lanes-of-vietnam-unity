@@ -79,8 +79,8 @@ reference/TARGET.jpg             the specification for the look
 | Part 2 | grenades, squad smoke, drill and fieldcraft (stand-off, strongpoints with limited room and Warfare 1944's lever, melee, rounds through men), and arms (a weapon and a model for every class, a sniper team, fights at each weapon's distance), each behind a match option; parity baseline tagged and unchanged |
 | Playtest 9 | squads that open fire when they see each other and close by bounds, fewer grenades, a sniper's distance (Tactics); men who differ, and luck (Fortune); bodies thrown by a burst, limbs taken off, more blood, twice the deaths (PLAN §12.26) |
 | Fire control | a man fires at the enemy he is likeliest to hit and a squad spreads its fire; fire that is kept up keeps heads down; a squad works up to an assault and goes in by halves on a beaten enemy; a rocket is for a group (PLAN §12.29) |
-| Build | 37.1 MB initial (≤ 45), 44.8 MB in all (≤ 80), 2026-10-14; flicker 0.08 (≤ 1.30), SMAA |
-| Frame | 4.6 to 4.9 ms mean (2026-10-14; it was 4.2 to 4.4), 6 to 7 ms 95th percentile at 2592 x 1370 in WebGL (M4 Pro); the review that got it there is `Docs/CODE-REVIEW-2026-10-02.md` |
+| Build | 40.76 MB initial (≤ 45), 50.68 MB in all (≤ 80), 2026-11-20 |
+| Frame | 4.1 to 5.4 ms mean at 2592 x 1370 in WebGL (M4 Pro), by view and map, 2026-11-20 (PLAN §12.78); 4.6 to 4.9 on 2026-10-14; the review that got it there is `Docs/CODE-REVIEW-2026-10-02.md` |
 | Demo | on Vercel since 2026-10-09, after a security check: only the build goes up, under a content policy that lets it call nobody (PLAN §12.28) |
 | Ballistics | a round that misses its man comes down somewhere and may hit the man who is there; a burst is its rounds, walked along its line (PLAN §12.33) |
 | Wounds and gore | a round leaves its mark on the man; a heavy round or a burst close by can take a part of him: nine can come off; a GORE switch (PLAN §12.34) |
@@ -88,15 +88,26 @@ reference/TARGET.jpg             the specification for the look
 | Commander | the computer's side commands as the player does: where its next squad goes and which, its cards (artillery, air strikes, smoke, a medevac; traps and tunnels), its levers (PLAN §12.31, §12.36) |
 | Cohesion | a squad keeps together: a closer file, a lead man who waits for the last, stragglers who run, halves that are two groups, an assault that is everyone at once (PLAN §12.37) |
 | Full screen | FULL on the top bar, on the start screen and in the settings; Alt+Enter (PLAN §12.37) |
-| Scenarios | the map and the scenario as data; a siege (a clock that is the defender's) and an assault (a line to take in both lanes at once); four operations on the firebase, chosen on the start screen with their briefings: the firebase, The Wire, First Light, The Earth Fights; each measured winnable (PLAN §12.39, on the branch `scenarios`) |
-| Bearing | how a man carries himself: one who is flat stays flat until he gets up to go, he gets up for a move he can make now and has his run, he makes for cover that is close, and he gathers pace and slows into his place; half as many changes of posture a minute (PLAN §12.41, on the branch `smooth`) |
-| The shot | fire and smoke from sheets of frames, not computed shapes; a flash, a kick, a case and a report for every round, at the weapon's own rate; every round seen going; a man's barrel on the man he fires at (1.8 degrees off at the middle, from 19.4), his rifle up before his first round; a man lying flat with his face up (PLAN §12.42, on the branch `shots`) |
-| The firebase, built | the two M35 trucks, the M151 jeep, the watchtower in its members and a bunker's log roof as meshes built in Blender by script, on weathered atlases (PLAN §12.43, on the branch `firebase`) |
-| The guns, sourced | eleven Sketchfab models (CC BY 4.0, credited in the settings) in the men's hands, turned, scaled, thinned and baked to one atlas (PLAN §12.44, on the branch `guns`) |
-| Call-ins | a call takes time to arrive, under the rule `Inbound`: the guns' ranging round a second ahead of the rest and their rounds heard coming in, the jet (an F-100, sourced) seen coming in low with its bombs in one pass, the medevac's Huey (a UH-1B, sourced) setting down on violet smoke and leaving, a tag on the HUD counting each call down over its target (PLAN §12.45, on the branch `callins`) |
-| Tests | EditMode 109/109, PlayMode 28/28 (PLAN §12.45), 2026-10-14 |
+| Scenarios | the map and the scenario as data; a siege (a clock that is the defender's) and an assault (a line to take in both lanes at once); four operations on the firebase, chosen on the start screen with their briefings: the firebase, The Wire, First Light, The Earth Fights; each measured winnable (PLAN §12.39) |
+| Bearing | how a man carries himself: one who is flat stays flat until he gets up to go, he gets up for a move he can make now and has his run, he makes for cover that is close, and he gathers pace and slows into his place; half as many changes of posture a minute (PLAN §12.41) |
+| The shot | fire and smoke from sheets of frames, not computed shapes; a flash, a kick, a case and a report for every round, at the weapon's own rate; every round seen going; a man's barrel on the man he fires at (1.8 degrees off at the middle, from 19.4), his rifle up before his first round; a man lying flat with his face up (PLAN §12.42) |
+| The firebase, built | the two M35 trucks, the M151 jeep, the watchtower in its members and a bunker's log roof as meshes built in Blender by script, on weathered atlases (PLAN §12.43) |
+| The guns, sourced | eleven Sketchfab models (CC BY 4.0, credited in the settings) in the men's hands, turned, scaled, thinned and baked to one atlas (PLAN §12.44) |
+| Call-ins | a call takes time to arrive, under the rule `Inbound`: the guns' ranging round a second ahead of the rest and their rounds heard coming in, the jet (an F-100, sourced) seen coming in low with its bombs in one pass, the medevac's Huey (a UH-1B, sourced) setting down on violet smoke and leaving, a tag on the HUD counting each call down over its target (PLAN §12.45) |
+| The tower comes down | the watchtower can be brought down, and comes apart as it falls; timber heard; the medevac can be shot down by a rocket, and men are thrown off (PLAN §12.51 to §12.54) |
+| Rice Fields | a second map: paddies and their banks, a river with a bridge brought down and put back, men who wade and swim, high ground, three lanes (PLAN §12.55 to §12.60, §12.65) |
+| The air strike and napalm | bombs then napalm at 80 points, napalm on the forest, men who run from fire (PLAN §12.61 to §12.63) |
+| Soldiering | cover kept, a closing half that gets up under fire, a river crossed as soldiers cross it (PLAN §12.64) |
+| The mind | one place decides where a squad means to be and how it goes; a thinking view (I) and a mark key (M); on in the game since 2026-11-19, every operation balanced at 192 seeds (PLAN §12.66 to §12.77, §12.79) |
+| Warfare 1944's mechanics | cover that faces the enemy and lanes that can be turned (Flank); a squad leader's and a radio man's deaths (Shock); a Huey hit may limp home (Airframe); two upgrade trees a side (Doctrine); a campaign of the five operations with veterans (PLAN §12.76) |
+| The camera | four views (L or VIEW), a zoom to one man, field glasses that stay up (F), follow the selected squad (Space), Rice Fields without a jolt (PLAN §12.78) |
+| Tests | EditMode 157/157, PlayMode 53/53, 2026-11-20 (PLAN §12.79) |
 
-The measured detail, step by step, is in PLAN §10a. Where it stands and what is next: PLAN §12.27, the plan from here (polish, then scenarios on the firebase, then maps, Ia Drang first). The latest work is §12.34 to §12.37 (what a round and a burst do to a man, the watchtower, the computer's commander, squads that keep together), all on the branch `polish`; §12.39: Phase S, the scenarios, on the branch `scenarios`, which is what the demo serves; §12.41: Bearing, on the branch `smooth`; and §12.42: the shot, on the branch `shots`. Neither is in the demo yet.
+The measured detail, step by step, is in PLAN §10a. The latest work is §12.76 to §12.79 (Warfare 1944's mechanics and the campaign, the mind on in the game, the camera, the player's lever with the mind).
+
+## Playing
+
+A or D (or ← →), the screen's edges, or a drag with the right or middle button: pan · wheel: zoom (toward the pointer) · L or VIEW: the next view (Shift+L the one before) · F: field glasses (tapped they stay up; held, until let go) · click: select a squad · Tab: the next squad · Space: follow it · 1 advance · 2 hold · 3 fall back · 0 let them decide · Z X C V B N: squads (↑ ↓ for the lane) · Q W E R T Y: call-ins · H or G over a position: its lever to HOLD or GO · P: pause · Esc: put a card away, lower the glasses, deselect, the settings · I: what each squad is thinking · M: mark this moment (MARKS · SAVE downloads `marks.txt`, for `simcs replay`) · Alt+Enter: full screen.
 
 ## Direction
 
