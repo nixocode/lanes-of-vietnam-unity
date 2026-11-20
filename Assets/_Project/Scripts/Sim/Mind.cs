@@ -22,6 +22,8 @@ namespace LanesOfVietnam.Sim
         Withdraw,
         /// <summary>Back, broken: every man for the cover behind.</summary>
         Run,
+        /// <summary>Over the river: its wait at a crossing the enemy covers is out, all together at a run to the far bank.</summary>
+        Cross,
     }
 
     /// <summary>
@@ -70,7 +72,7 @@ namespace LanesOfVietnam.Sim
         // --- where it means to be ---------------------------------------------------------------
 
         /// <summary>Kinds of place in the open (Squad.GoalKind); cover is -1.</summary>
-        public const int OpenHere = 0, OpenDistance = 1, OpenOn = 2, OpenEnemy = 3, OpenBack = 4;
+        public const int OpenHere = 0, OpenDistance = 1, OpenOn = 2, OpenEnemy = 3, OpenBack = 4, OpenTogether = 5;
 
         private struct Option
         {
@@ -110,13 +112,15 @@ namespace LanesOfVietnam.Sim
                 sq.Way = Way.Hold;
                 sq.Rallied = broken;
             }
+            // Over the river: held to until it is out of the water on the far side.
+            if (sq.Way == Way.Cross && !GoOver(st, sq, live, broken)) sq.Way = Way.Hold;
 
             // The player's order: kept to, the mind choosing only where and how.
             var order = sq.PlayerOrder;
             bool lever = HeldByLever(st, sq, dir);
             bool think = fresh || (st.Tick + sq.Id) % Tune.MindEvery == 0 || live.Count < sq.HadMen
                          || (contact && was == SquadTask.March) || (order.HasValue && order != prev);
-            if (think && sq.Way != Way.Assault)
+            if (think && sq.Way != Way.Assault && sq.Way != Way.Cross)
             {
                 bool backward = order == Order.Fallback || (plan.Withdraw && broken && !sq.Rallied) || Tactics.Pressed(st, sq);
                 if (backward && sq.Way != Way.Withdraw && sq.Way != Way.Run)
@@ -131,12 +135,26 @@ namespace LanesOfVietnam.Sim
                 {
                     // It goes in, if it can: after a firefight long enough for its fire to have told (FireControl's working up).
                     bool worked = sq.Way == Way.Hold && sq.Task == SquadTask.Firefight && st.Tick - sq.TaskSince >= Tune.FirefightMin;
-                    if (order != Order.Hold && plan.Advance && !lever && contact && worked && CanGoIn(st, sq, live, pin))
+                    if (order != Order.Hold && plan.Advance && !lever && CanCross(st, sq, live, pin, dir, out int over, out double ox, out double oz))
+                    {
+                        SetGoal(st, sq, live, over, ox, oz, 0, OpenOn);
+                        sq.Way = Way.Cross;
+                        sq.Thought = $"OVER THE RIVER · its {Tune.BankWait / Tune.TickHz} s at a crossing the enemy covers are up";
+                    }
+                    else if (order != Order.Hold && plan.Advance && !lever && contact && worked && CanGoIn(st, sq, live, pin))
                     {
                         Front(st, sq, Tune.AssaultReach, out _, out _, out double near, out double nx, out double nz);
                         SetGoal(st, sq, live, -1, nx, nz, 0, OpenEnemy);
                         sq.Way = Way.Assault;
                         sq.Thought = $"THE ENEMY {near:F0} M OFF · beaten down or outnumbered";
+                    }
+                    else if (order != Order.Hold && plan.Advance && !lever && sq.Way == Way.Hold && sq.Held >= Tune.FirefightMin
+                             && Together(st, sq, live, pin, dir, out int ours, out int theirs))
+                    {
+                        Front(st, sq, Reach(sq), out _, out _, out double near, out double nx, out double nz);
+                        SetGoal(st, sq, live, -1, nx, nz, 0, OpenTogether);
+                        sq.Way = Way.Assault;
+                        sq.Thought = $"IN TOGETHER · {ours} of its side to {theirs} of the enemy, {near:F0} m off";
                     }
                     else Choose(st, sq, live, plan, raised, pin, dir, contact, order, lever);
                 }
@@ -147,7 +165,7 @@ namespace LanesOfVietnam.Sim
             goal = sq.GoalCover >= 0 && sq.GoalCover < st.Cover.Count ? st.Cover[sq.GoalCover] : null;
             double gx = goal != null ? Fieldcraft.StopX(goal, dir) : sq.GoalX, gz = goal != null ? goal.Z : sq.GoalZ;
             double far = JsMath.Hypot(gx - sq.AnchorX, gz - sq.AnchorZ);
-            if (sq.Way != Way.Assault && sq.Way != Way.Withdraw && sq.Way != Way.Run)
+            if (sq.Way != Way.Assault && sq.Way != Way.Withdraw && sq.Way != Way.Run && sq.Way != Way.Cross)
             {
                 if (far < 0.6) sq.Way = Way.Hold;
                 else if (!contact) sq.Way = Way.March;
@@ -242,6 +260,10 @@ namespace LanesOfVietnam.Sim
             // of the fight against the six rules' 4, and its side's attacks failed: First Light 2 wins of 48. Not pinned,
             // not half gone, not alone against twice its number, and not on its lever: those may wait. PLAN §12.75.)
             bool idle = take > 0 && !outweighed && !lever && pin < Tune.PinDrop && lost < 0.5 && Use(st, sq, live, options[0].X, options[0].Z) <= 0;
+            // (Told to advance, it does: once it has fired from where it is a while, staying there is not one of its choices,
+            // and it goes to the best place ahead. Weighed as any other, the guns ahead kept it where it was, and the
+            // player's order did nothing he could see. PLAN §12.77.)
+            if (order == Order.Advance && pin < Tune.PinDrop && sq.Held >= Tune.MindSteady) idle = true;
             if (idle) Idle(options, 0);
             // Every piece of cover in its lane within reach, with room for it and no enemy at it. (Not on the march: out of
             // contact a squad taking ground marches up the lane; cover is for when it meets the enemy. Going from one piece
@@ -535,18 +557,96 @@ namespace LanesOfVietnam.Sim
             return theirs / enemies >= Tune.PinDrop || live.Count >= Tune.AssaultOdds * enemies;
         }
 
+        /// <summary>
+        /// Going in together (PLAN §12.77, the step §12.74 named): a squad that has held in a fight a while goes in with the
+        /// rest of its side when, in its lane, the men of its side about it (within MindTogether of it along the lane, not
+        /// pinned) have the enemy it knows of ahead of it three to one (AssaultSure), counted out to its own fighting distance
+        /// and not only the lone squad's AssaultReach. Squad by squad, each waited for odds it could not have alone: on Rice
+        /// Fields six of the stand-in's squads lay at the bridgehead, 31 m from one trench, for ten minutes. Not across water.
+        /// Going in already (<paramref name="committed"/>), it keeps on while its side is not outnumbered.
+        /// </summary>
+        private static bool Together(SimState st, Squad sq, IReadOnlyList<Man> live, double pin, double dir, out int ours, out int theirs, bool committed = false)
+        {
+            ours = 0; theirs = 0;
+            if (!sq.Assaults || pin >= Tune.PinDrop || sq.Threat < 0) return false;
+            if (st.Soldiering && Soldiering.Across(st, sq.Lane, sq.AnchorX, sq.AnchorX + dir * Reach(sq))) return false;
+            Front(st, sq, Reach(sq), out theirs, out _, out _, out _, out _);
+            if (theirs == 0) return false;
+            for (int i = 0; i < st.Men.Count; i++)
+            {
+                var m = st.Men[i];
+                if (!m.Alive || m.Side != sq.Side || m.Squad < 0 || m.Pin >= Tune.PinDrop) continue;
+                var q = st.Squads[m.Squad];
+                if (q.Lane != sq.Lane || q.Order == Order.Fallback || Math.Abs(m.X - sq.AnchorX) > Tune.MindTogether) continue;
+                ours++;
+            }
+            return ours >= (committed ? 1.0 : Tune.AssaultSure) * theirs;
+        }
+
+        /// <summary>How far ahead it counts the enemy in front of it, going in together: its own fighting distance and a little.</summary>
+        private static double Reach(Squad sq) => Math.Max(Tune.AssaultReach, sq.Reach + Tune.ContactPast);
+
         /// <summary>Going in, does it go on? Not if it falters under fire, or has gone on too long without the enemy breaking.</summary>
         private static bool GoOn(SimState st, Squad sq, IReadOnlyList<Man> live, double pin)
         {
             if (sq.Threat < 0 || sq.PlayerOrder == Order.Hold) return false;
             if (pin >= (Tune.PinDrop + Tune.PinStop) * 0.5) return false;
             if (st.Cohesion && Cohesion.Stalled(st, sq)) return false;
-            if (st.Tick - sq.GoalSince >= Tune.AssaultMax && !(st.FireControl ? FireControl.GoesIn(st, sq, live, pin, committed: true) : CanGoIn(st, sq, live, pin))) return false;
-            // (It goes for where the enemy is now.)
-            Front(st, sq, Tune.AssaultReach, out int enemies, out _, out _, out double nx, out double nz);
+            if (st.Tick - sq.GoalSince >= Tune.AssaultMax && !(st.FireControl ? FireControl.GoesIn(st, sq, live, pin, committed: true) : CanGoIn(st, sq, live, pin))
+                && !(sq.GoalKind == OpenTogether && Together(st, sq, live, pin, Combat.Advance(st, sq.Side), out _, out _, committed: true))) return false;
+            // (It goes for where the enemy is now: within the lone squad's reach, or its own distance going in together.)
+            Front(st, sq, sq.GoalKind == OpenTogether ? Reach(sq) : Tune.AssaultReach, out int enemies, out _, out _, out double nx, out double nz);
             if (enemies == 0) return false;
             sq.GoalX = nx; sq.GoalZ = nz;
             return true;
+        }
+
+        // --- over the river -----------------------------------------------------------------------
+
+        /// <summary>
+        /// Over the river (PLAN §12.77). A squad taking ground that has waited its BankWait at a crossing the enemy covers
+        /// (Soldiering's bank) goes over, as squads did before the mind: all together at a run, to the nearest cover beyond
+        /// the water with room for half of it and no enemy at it, or else the open just past the far bank. Not pinned, not
+        /// alone against twice its number. Left to weigh the far bank's guns against where it was, it never went: on Rice
+        /// Fields both sides lay 27 m apart across the water until the clock (the stand-in playing the US, 25 of 48 matches).
+        /// </summary>
+        private static bool CanCross(SimState st, Squad sq, IReadOnlyList<Man> live, double pin, double dir, out int cover, out double x, out double z)
+        {
+            cover = -1; x = sq.AnchorX; z = sq.AnchorZ;
+            if (!st.Soldiering || !st.Water || sq.Bank < Tune.BankWait || pin >= Tune.PinDrop || Water.AnyIn(st, live)) return false;
+            if (Outweighed(st, sq, live.Count)) return false;
+            double laneZ = st.Lanes[sq.Lane];
+            for (int i = 0; i < st.Fords.Count; i++)
+            {
+                var f = st.Fords[i];
+                if (f.Lane != sq.Lane) continue;
+                double near = dir > 0 ? f.X0 : f.X1, far = dir > 0 ? f.X1 : f.X0, to = (near - sq.AnchorX) * dir;
+                if (to > Tune.BankBack + 1.0 || to < -1.0) continue;
+                double best = Tune.MindAhead;
+                for (int ci = 0; ci < st.Cover.Count; ci++)
+                {
+                    var c = st.Cover[ci];
+                    if (Math.Abs(c.Z - laneZ) > 4.5 || (st.Strike && c.Wrecked) || Fieldcraft.LeverOf(c, sq.Side) == Lever.Go) continue;
+                    double sx = Fieldcraft.StopX(c, dir), beyond = (sx - far) * dir;
+                    if (beyond < 0 || beyond >= best) continue;
+                    if (Fieldcraft.FreePlaces(st, c, sq.Side, sq.Id) < Math.Min((live.Count + 1) / 2, c.Capacity) || !Senses.Clear(st, sq, c, dir)) continue;
+                    best = beyond; cover = c.Id; x = sx; z = c.Z;
+                }
+                if (cover < 0) { x = far + dir * (Tune.BankBack + 2); z = laneZ; }
+                return true;
+            }
+            return false;
+        }
+
+        /// <summary>Crossing, does it go on? Until it is over and out of the water; not broken, not told back or to hold.</summary>
+        private static bool GoOver(SimState st, Squad sq, IReadOnlyList<Man> live, bool broken)
+        {
+            if (broken || sq.PlayerOrder == Order.Fallback || sq.PlayerOrder == Order.Hold) return false;
+            if (st.Tick - sq.GoalSince >= Tune.CrossMost) return false;
+            if (Water.AnyIn(st, live)) return true;
+            double dir = Combat.Advance(st, sq.Side);
+            double gx = sq.GoalCover >= 0 && sq.GoalCover < st.Cover.Count ? Fieldcraft.StopX(st.Cover[sq.GoalCover], dir) : sq.GoalX;
+            return Soldiering.Across(st, sq.Lane, sq.AnchorX, gx);
         }
 
         /// <summary>How it goes, in a word, for its line.</summary>
@@ -559,6 +659,7 @@ namespace LanesOfVietnam.Sim
             Way.Crawl => "CRAWLING",
             Way.Assault => "GOING IN",
             Way.Withdraw => "FALLING BACK",
+            Way.Cross => "CROSSING",
             _ => "RUNNING",
         };
 

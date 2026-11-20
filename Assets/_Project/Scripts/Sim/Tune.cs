@@ -565,6 +565,10 @@ namespace LanesOfVietnam.Sim
         /// </summary>
         public const double BankBack = 1.5;
         public const int BankWait = TickHz * 20;
+        /// <summary>Mind (PLAN §12.77): a squad going over the river gives it up after CrossMost if it is still not across.</summary>
+        public const int CrossMost = TickHz * 30;
+        /// <summary>Mind (PLAN §12.77): going in together, its side's men within MindTogether of it along its lane are counted.</summary>
+        public const double MindTogether = 12;
 
         // --- MatchOptions.Mind ------------------------------------------------------------------
         /// <summary>

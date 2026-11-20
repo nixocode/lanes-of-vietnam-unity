@@ -2788,12 +2788,12 @@ namespace LanesOfVietnam.Tests
         /// <summary>
         /// Recorded by `simcs hash N frag smoke drill fieldcraft arms senses gunnery ammo tactics fortune firecontrol
         /// ballistics vantage commander cohesion bearing inbound map emplace satchel destruction shootdown mind`
-        /// (PLAN §12.69, re-taken for §12.71's file, for §12.73's squads that do not go back for cover, and for §12.75's
-        /// squads that go where they can fire). The mind moves the match a long way, so this is its own pin and the one
+        /// (PLAN §12.69, re-taken for §12.71's file, for §12.73's squads that do not go back for cover, for §12.75's
+        /// squads that go where they can fire, and for §12.77's that go in together). The mind moves the match a long way, so this is its own pin and the one
         /// above must stay where it is.
         /// </summary>
-        [TestCase(1, 2864, 189425465u, 2643029723u, 669838008u, "us morale broke")]
-        [TestCase(7, 3661, 3866900023u, 1980332196u, 4212840284u, "vc morale broke")]
+        [TestCase(1, 1918, 189425465u, 312776496u, 2084746949u, "us morale broke")]
+        [TestCase(7, 5702, 3866900023u, 447384226u, 2341797018u, "vc morale broke")]
         public void With_the_mind_a_match_is_pinned(int seed, int ticks, uint at100, uint at1000, uint final, string reason)
         {
             var o = new MatchOptions
@@ -2825,7 +2825,7 @@ namespace LanesOfVietnam.Tests
         /// plays it: men turning about to walk back to a place while their squad is not falling back. Twenty-four seeds since
         /// the mind met Warfare's rules (PLAN §12.77): with Flank and Shock in the game, seeds 1 to 6 gave 5.75 a minute with
         /// the mind and 5.00 with it off, six seeds being too few to tell (seeds 1 to 48: 3.64 against 6.02). Seeds 1 to 24:
-        /// 4.07 with the mind, 6.21 with it off. In §12.75, on six seeds and before Warfare's rules: 4.50 with the rule, 6.00
+        /// 4.07 with the mind, 6.21 with it off; 4.33 once its squads went over rivers and in together (§12.77). In §12.75, on six seeds and before Warfare's rules: 4.50 with the rule, 6.00
         /// without it, 5.50 with the mind off (a squad pinned or half gone may still go back); in §12.73, 2.83 against 6.83.
         /// </summary>
         [Test]
@@ -2861,7 +2861,7 @@ namespace LanesOfVietnam.Tests
                 }
                 minutes += st.Tick * Tune.Dt / 60;
             }
-            Assert.Less(turns / minutes, 5.15, "men turned about to go back to a place, a minute (4.07 with the mind, 6.21 with it off)");
+            Assert.Less(turns / minutes, 5.15, "men turned about to go back to a place, a minute (4.33 with the mind, 6.21 with it off)");
         }
 
         /// <summary>
@@ -2897,6 +2897,133 @@ namespace LanesOfVietnam.Tests
                 minutes += st.Tick * Tune.Dt / 60;
             }
             Assert.Less(waiting / minutes, 25, "man-seconds a minute of men whose squad holds out of contact with nothing to fire at (7.1 with the rule, 98.7 without it)");
+        }
+
+        /// <summary>
+        /// With the mind, a squad told to advance goes on (PLAN §12.77). Weighed as any other place, where it stood often
+        /// beat the places ahead, which more guns reach, and the order did nothing the player could see; now, once it has
+        /// fired from where it stands for MindSteady, staying is not one of its choices. The firebase as the game plays it:
+        /// the first squad of the Americans holding steady in a fight is told to advance, and the same match is played on
+        /// beside it untold; twenty seconds on, the squad told is further forward (`simcs advance 12 secs=20`: all 12, by
+        /// 2.8 to 11.4 m; in ten seconds a squad untold may have made the same first bound).
+        /// </summary>
+        [Test]
+        public void With_the_mind_a_squad_told_to_advance_goes_on()
+        {
+            int told = 0, on = 0;
+            for (int seed = 1; seed <= 6; seed++)
+            {
+                var o = Scenarios.Firebase.Options(seed, null, Difficulty.Veteran);
+                Assert.IsTrue(o.Mind, "the game plays with the mind");
+                var probe = new LiveMatch(o);
+                Squad Steady(SimState s) => s.Squads.FirstOrDefault(q => q.Side == Side.Us && q.Way == Way.Hold && q.Task == SquadTask.Firefight
+                    && q.Held >= Tune.MindSteady && q.Assaults && q.PlayerOrder == null
+                    && s.Men.Count(x => x.Alive && x.Squad == q.Id && x.Pin < Tune.PinDrop) >= 2);
+                while (!probe.State.Over && probe.State.Tick < 4800 && Steady(probe.State) == null) probe.Step();
+                var found = Steady(probe.State);
+                if (found == null) continue;
+                int at = probe.State.Tick, id = found.Id;
+                var a = new LiveMatch(o); var b = new LiveMatch(o);
+                while (a.State.Tick < at) { a.Step(); b.Step(); }
+                b.Issue(Command.OrderSquad(Side.Us, id, Order.Advance));
+                double Front(SimState s) => s.Men.Where(x => x.Alive && x.Squad == id).Select(x => x.X * Combat.Advance(s, Side.Us)).DefaultIfEmpty(double.NaN).Average();
+                double from = Front(a.State);
+                for (int t = 0; t < 20 * Tune.TickHz && !a.State.Over && !b.State.Over; t++) { a.Step(); b.Step(); }
+                if (double.IsNaN(Front(a.State)) || double.IsNaN(Front(b.State))) continue;
+                told++;
+                if (Front(b.State) - from > Front(a.State) - from + 1.5) on++;
+            }
+            Assert.GreaterOrEqual(told, 4, "the test's premise: squads of the Americans holding steady in a fight");
+            Assert.AreEqual(told, on, $"told to advance, {told - on} of {told} squads went no further than untold");
+        }
+
+        /// <summary>
+        /// With the mind, a lane's squads go in together (PLAN §12.77, the step §12.74 named). A squad that has held in a
+        /// fight for FirefightMin, with the men of its side about it (within MindTogether, unpinned) three to one against the
+        /// enemy it knows of ahead within its own fighting distance, goes in with them, though the lone squad's odds within
+        /// AssaultReach are not there. (On Rice Fields six squads had lain at a bridgehead, 31 m from one trench, for ten
+        /// minutes.) Counted as `simcs together 6` counts it, the firebase as the game plays it to six minutes: 39 squads
+        /// went in together and 47 alone, the least odds about one as it set off 2.5 to 1 (counted after the tick it
+        /// decided in, so a man may have gone down or been pinned since).
+        /// </summary>
+        [Test]
+        public void With_the_mind_a_lane_goes_in_together()
+        {
+            int went = 0;
+            double least = double.PositiveInfinity;
+            for (int seed = 1; seed <= 6; seed++)
+            {
+                var m = new LiveMatch(Scenarios.Firebase.Options(seed, null, Difficulty.Veteran));
+                var st = m.State;
+                var was = new Dictionary<int, int>();
+                while (!st.Over && st.Tick < 7200)
+                {
+                    m.Step();
+                    foreach (var sq in st.Squads)
+                    {
+                        int kind = sq.Way == Way.Assault ? sq.GoalKind : -1;
+                        was.TryGetValue(sq.Id, out int before);
+                        was[sq.Id] = kind;
+                        if (kind == before || kind != Mind.OpenTogether) continue;
+                        double dir = Combat.Advance(st, sq.Side), reach = Math.Max(Tune.AssaultReach, sq.Reach + Tune.ContactPast);
+                        int ours = st.Men.Count(x => x.Alive && x.Side == sq.Side && x.Squad >= 0 && st.Squads[x.Squad].Lane == sq.Lane
+                            && x.Pin < Tune.PinDrop && Math.Abs(x.X - sq.AnchorX) <= Tune.MindTogether);
+                        int theirs = st.Men.Count(x => x.Alive && x.Side != sq.Side && Senses.Remembers(st, sq, x.Squad)
+                            && Math.Abs(x.Z - st.Lanes[sq.Lane]) <= 6.5 && (x.X - sq.AnchorX) * dir >= -2 && (x.X - sq.AnchorX) * dir <= reach);
+                        went++;
+                        Assert.Greater(theirs, 0, "a squad went in together with nobody known ahead of it");
+                        least = Math.Min(least, (double)ours / theirs);
+                    }
+                }
+            }
+            Assert.GreaterOrEqual(went, 10, "squads did not go in together (39 in six minutes of six matches)");
+            Assert.GreaterOrEqual(least, 2.0, "a squad went in together without its side about it");
+        }
+
+        /// <summary>
+        /// With the mind, a squad waiting at a crossing the enemy covers goes over when its wait is out (PLAN §12.77): all
+        /// together at a run to the nearest cover past the far bank (Way.Cross), as the river rule meant (Soldiering's
+        /// BankWait), where before the mind weighed the water as any open ground and the squad stayed on the bank. Not for
+        /// longer than CrossMost. Rice Fields as the game plays it.
+        /// </summary>
+        [Test]
+        public void With_the_mind_a_squad_waiting_at_the_bank_goes_over()
+        {
+            int crossings = 0, over = 0;
+            for (int seed = 1; seed <= 8; seed++)
+            {
+                var m = new LiveMatch(Scenarios.RiceFields.Options(seed, null, Difficulty.Veteran));
+                var st = m.State;
+                Assert.IsTrue(st.Mind && st.Water && st.Soldiering, "Rice Fields as the game plays it has the river and the mind");
+                var since = new Dictionary<int, int>();
+                var went = new Dictionary<int, (int tick, double far, double dir)>();
+                var reached = new HashSet<int>();
+                while (!st.Over && st.Tick < 7200)
+                {
+                    m.Step();
+                    foreach (var sq in st.Squads)
+                    {
+                        double dir = Combat.Advance(st, sq.Side);
+                        if (sq.Way == Way.Cross)
+                        {
+                            if (!since.ContainsKey(sq.Id))
+                            {
+                                since[sq.Id] = st.Tick; crossings++;
+                                var f = st.Fords.Where(x => x.Lane == sq.Lane).OrderBy(x => Math.Abs((x.X0 + x.X1) * 0.5 - sq.AnchorX)).First();
+                                went[sq.Id] = (st.Tick, dir > 0 ? f.X1 : f.X0, dir);
+                            }
+                            Assert.LessOrEqual(st.Tick - since[sq.Id], Tune.CrossMost + 1, "a squad was crossing for longer than CrossMost");
+                        }
+                        else since.Remove(sq.Id);
+                        // (Pinned on the bank as it set off, a squad may be the whole of CrossMost getting its men into the water;
+                        // it is over when one of them is up the far bank, during its crossing or just after.)
+                        if (went.TryGetValue(sq.Id, out var w) && st.Tick - w.tick <= Tune.CrossMost + 20 * Tune.TickHz
+                            && st.Men.Any(x => x.Alive && x.Squad == sq.Id && (x.X - w.far) * w.dir > 0.5) && reached.Add(sq.Id)) over++;
+                    }
+                }
+            }
+            Assert.Greater(crossings, 0, "nobody waiting at a bank went over");
+            Assert.Greater(over, 0, "a squad went over and nobody of it reached the far bank");
         }
 
         /// <summary>
@@ -3228,12 +3355,14 @@ namespace LanesOfVietnam.Tests
         // turned, PLAN §12.76. The Earth Fights' seed 1 now ends with the VC broken.)
         // (And with MatchOptions.Shock the same day: The Wire's seed 6 is now broken: seed 4; First Light's seed 2 is
         // broken and 21 broken: seeds 4 and 53.)
-        [TestCase("firebase", 1, 4508, 3537912864u, 4036378807u, 656819593u, "us morale broke")]
-        [TestCase("the-wire", 2, 4709, 329421114u, 2685981612u, 2755890547u, "us morale broke")]
-        [TestCase("the-wire", 4, 6000, 4172020765u, 3897360923u, 2481622125u, "us held out")]
-        [TestCase("first-light", 53, 8400, 3659250152u, 3337391431u, 3587413962u, "vc held the line")]
-        [TestCase("first-light", 4, 3016, 1597363215u, 1059291330u, 1680570718u, "us took the line")]
-        [TestCase("earth-fights", 1, 6401, 4273562106u, 1633710249u, 3457324001u, "vc morale broke")]
+        // (And again 2026-11-19: the game plays with MatchOptions.Mind, PLAN §12.77, and every operation at its new wills.
+        // With nobody playing First Light, the line held in none of seeds 1 to 40: seeds 1, broken, and 15, taken.)
+        [TestCase("firebase", 1, 3969, 3401030688u, 859727591u, 1078453695u, "vc morale broke")]
+        [TestCase("the-wire", 1, 4830, 1792467595u, 696437810u, 3054509907u, "us morale broke")]
+        [TestCase("the-wire", 2, 6000, 145209146u, 1812804544u, 316211975u, "us held out")]
+        [TestCase("first-light", 1, 3790, 1015965536u, 2197022072u, 85097931u, "vc morale broke")]
+        [TestCase("first-light", 15, 3135, 1348288447u, 825891357u, 2914944588u, "us took the line")]
+        [TestCase("earth-fights", 1, 8241, 4136679930u, 1266862912u, 1357472542u, "vc morale broke")]
         public void A_scenario_is_pinned_and_still_a_pure_function_of_its_seed(
             string id, int seed, int ticks, uint at100, uint at1000, uint final, string reason)
         {
@@ -3271,7 +3400,7 @@ namespace LanesOfVietnam.Tests
 
             var o = Scenarios.Firebase.Options(5, Side.Vc, Difficulty.Elite, MatchLength.Long);
             Assert.IsTrue(o.Frag && o.SquadSmoke && o.Drill && o.Fieldcraft && o.Arms && o.Senses && o.Gunnery && o.Ammo
-                          && o.Tactics && o.Fortune && o.FireControl && o.Ballistics && o.Vantage && o.Commander && o.Cohesion && o.Bearing && o.Inbound && o.FragCard && o.Emplace && o.Satchel && o.Destruction && o.Strike && o.Soldiering && o.Flank && o.Shock && o.Airframe, "a rule the game plays with is off");
+                          && o.Tactics && o.Fortune && o.FireControl && o.Ballistics && o.Vantage && o.Commander && o.Cohesion && o.Bearing && o.Inbound && o.FragCard && o.Emplace && o.Satchel && o.Destruction && o.Strike && o.Soldiering && o.Flank && o.Shock && o.Airframe && o.Mind, "a rule the game plays with is off");
             Assert.IsFalse(o.ComputerPosts);
             Assert.AreEqual(Scenario.CpRate, o.CpRate); Assert.AreEqual(Scenario.StartCp, o.StartCp); Assert.AreEqual(Scenario.OpeningStrength, o.OpeningStrength);
             Assert.AreEqual(Scenario.CostFor(Difficulty.Elite), o.MusterCost);
@@ -3288,7 +3417,7 @@ namespace LanesOfVietnam.Tests
             // Tick for tick the match those rules gave with the game's economy.
             var kept = Borne(5, tempo: true);
             kept.Inbound = true; kept.FragCard = true; kept.Emplace = true; kept.Satchel = true; kept.Destruction = true; kept.Strike = true;
-            kept.Soldiering = true; kept.Flank = true; kept.Shock = true; kept.Airframe = true;
+            kept.Soldiering = true; kept.Flank = true; kept.Shock = true; kept.Airframe = true; kept.Mind = true;
             // (And the rules that do nothing on it until something happens: a medevac brought down, since the strike, in this one.)
             kept.Shootdown = true; kept.Water = true; kept.Heights = true;
             kept.MusterCost = Scenario.CostFor(Difficulty.Veteran); kept.MoraleRate = Scenario.RateFor(MatchLength.Standard);
@@ -3731,8 +3860,8 @@ namespace LanesOfVietnam.Tests
         public void Without_its_rule_the_air_strike_is_what_it_was()
         {
             var o = Scenarios.Firebase.Options(1, null, Difficulty.Veteran);
-            // (And without the rule that came after it, Soldiering, §12.64.)
-            o.Strike = false; o.Soldiering = false; o.Flank = false; o.Shock = false; o.Airframe = false;
+            // (And without the rules that came after it: Soldiering, §12.64, Warfare's, §12.76, and the mind, §12.77.)
+            o.Strike = false; o.Soldiering = false; o.Flank = false; o.Shock = false; o.Airframe = false; o.Mind = false;
             var (h, m) = Played(o);
             Assert.AreEqual(4075, m.State.Tick);
             Assert.AreEqual(3782637812u, h[h.Count - 1]);
@@ -3950,16 +4079,18 @@ namespace LanesOfVietnam.Tests
         public void Without_its_rule_the_soldiers_are_what_they_were()
         {
             var o = Scenarios.Firebase.Options(1, null, Difficulty.Veteran);
-            // (And without the rule that came after it, Flank, §12.76.)
-            o.Soldiering = false; o.Flank = false; o.Shock = false; o.Airframe = false;
+            // (And without the rules that came after it: Warfare's, §12.76, and the mind, §12.77.)
+            o.Soldiering = false; o.Flank = false; o.Shock = false; o.Airframe = false; o.Mind = false;
             var (h, m) = Played(o);
             Assert.AreEqual(6448, m.State.Tick);
             Assert.AreEqual(373562849u, h[h.Count - 1]);
             o = Scenarios.RiceFields.Options(1, null, Difficulty.Veteran);
-            o.Soldiering = false; o.Flank = false; o.Shock = false; o.Airframe = false;
+            o.Soldiering = false; o.Flank = false; o.Shock = false; o.Airframe = false; o.Mind = false;
             (h, m) = Played(o);
-            Assert.AreEqual(2566, m.State.Tick);
-            Assert.AreEqual(11572162u, h[h.Count - 1]);
+            // (Rice Fields at its wills of §12.77, 2.4 and 1.2: `simcs scenario rice-fields hash 1 nosoldiering noflank noshock
+            // noairframe nomind`. At its wills before, 1.25 and 0.75: 2566, 11572162u.)
+            Assert.AreEqual(1975, m.State.Tick);
+            Assert.AreEqual(2845348889u, h[h.Count - 1]);
             // And on, the flags' line: `simcs hash 1 frag smoke drill fieldcraft arms senses gunnery ammo tactics fortune
             // firecontrol ballistics vantage commander cohesion bearing inbound map emplace satchel destruction shootdown strike
             // soldiering`.
@@ -4151,7 +4282,8 @@ namespace LanesOfVietnam.Tests
         /// <summary>
         /// Shock is pinned: `simcs hash N frag smoke drill fieldcraft arms senses gunnery ammo tactics fortune firecontrol
         /// ballistics vantage commander cohesion bearing inbound map emplace satchel destruction shootdown strike soldiering
-        /// flank shock` (2026-11-18). Without the word the line is Flank's, unmoved (above).
+        /// flank shock` (2026-11-18). Without the word the line is Flank's, unmoved (above). With `airframe` as well, seeds 1
+        /// and 7 are these to the bit: no medevac is hit in them, and Airframe draws only when one is.
         /// </summary>
         [TestCase(1, 5061, 2301292302u, 307974954u, 3035439900u, "us morale broke")]
         [TestCase(7, 4411, 839548568u, 1726163464u, 1805613440u, "us morale broke")]
@@ -4253,7 +4385,8 @@ namespace LanesOfVietnam.Tests
 
         /// <summary>
         /// Doctrine is pinned: `simcs scenario firebase hash 1 usperks=us-marksmanship,us-hustle,us-sights
-        /// vcperks=vc-fieldcraft,vc-cadre,vc-hug-belt,vc-night` (2026-11-18).
+        /// vcperks=vc-fieldcraft,vc-cadre,vc-hug-belt,vc-night` (2026-11-19, with the mind: 4242 ticks, 5071733u, the
+        /// Americans broken, the day before).
         /// </summary>
         [Test]
         public void With_a_doctrine_a_match_is_pinned()
@@ -4262,11 +4395,34 @@ namespace LanesOfVietnam.Tests
             o.UsPerks = new[] { "us-marksmanship", "us-hustle", "us-sights" };
             o.VcPerks = new[] { "vc-fieldcraft", "vc-cadre", "vc-hug-belt", "vc-night" };
             var (a, m) = Played(o);
-            Assert.AreEqual(4242, m.State.Tick);
-            Assert.AreEqual(3297937965u, a[100], "tick 100");
-            Assert.AreEqual(2077751383u, a[1000], "tick 1000");
-            Assert.AreEqual(5071733u, a[a.Count - 1], "final tick");
-            Assert.AreEqual("us morale broke", m.State.Reason);
+            Assert.AreEqual(5568, m.State.Tick);
+            Assert.AreEqual(1027903925u, a[100], "tick 100");
+            Assert.AreEqual(2734844264u, a[1000], "tick 1000");
+            Assert.AreEqual(68315786u, a[a.Count - 1], "final tick");
+            Assert.AreEqual("vc morale broke", m.State.Reason);
+        }
+
+        /// <summary>
+        /// Veterans are pinned: `simcs scenario firebase hash 1 usvets=us-rifle:0.7:0.6:0.5:0.4,us-mg:0.8:0.8:0.6
+        /// vcvets=vc-cell:0.6:0.6:0.5` (2026-11-19): each side's first squads of those cards come steadier, and the
+        /// match goes another way from the one without them (3969 ticks, the VC broken).
+        /// </summary>
+        [Test]
+        public void With_veterans_a_match_is_pinned()
+        {
+            var o = Scenarios.Firebase.Options(1, null, Difficulty.Veteran);
+            o.UsVeterans = new List<Veteran>
+            {
+                new Veteran { Card = "us-rifle", Men = new[] { 0.7, 0.6, 0.5, 0.4 } },
+                new Veteran { Card = "us-mg", Men = new[] { 0.8, 0.8, 0.6 } },
+            };
+            o.VcVeterans = new List<Veteran> { new Veteran { Card = "vc-cell", Men = new[] { 0.6, 0.6, 0.5 } } };
+            var (a, m) = Played(o);
+            Assert.AreEqual(4551, m.State.Tick);
+            Assert.AreEqual(3540340972u, a[100], "tick 100");
+            Assert.AreEqual(3119804405u, a[1000], "tick 1000");
+            Assert.AreEqual(3273219849u, a[a.Count - 1], "final tick");
+            Assert.AreEqual("vc morale broke", m.State.Reason);
         }
 
         /// <summary>
@@ -4343,12 +4499,13 @@ namespace LanesOfVietnam.Tests
             Assert.IsTrue(st.Men.Where(x => x.Squad == st.Squads.Last(q => q.Side == Side.Us).Id).All(x => x.Veterancy == 0), "the second squad came as veterans too");
         }
 
-        // `simcs scenario hash 1` (rice-fields), 2026-11-18, with MatchOptions.Flank and Shock (PLAN §12.76; with Flank alone 5035,
+        // `simcs scenario hash 1` (rice-fields), 2026-11-19, with MatchOptions.Mind (PLAN §12.77) and Rice Fields' new wills
+        // (2.4 the computer's Americans, 1.2 the VC); 2026-11-18 (6359, 3971342429u), with MatchOptions.Flank and Shock (PLAN §12.76; with Flank alone 5035,
         // 3905983211u; 5035, 3595252491u without either);
         // before that 2026-10-19 (with its third lane, W2; 4095, 3543735617u with two lanes and
         // MatchOptions.Soldiering, PLAN §12.64; 6942, 2233128180u with the strike and napalm on the forest, §12.61-63).
-        private const int RiceTicks = 6359;
-        private const uint RiceFinal = 3971342429u;
+        private const int RiceTicks = 1743;
+        private const uint RiceFinal = 4017562159u;
 
         /// <summary>
         /// Shootdown (MatchOptions.Shootdown; the owner, 2026-10-15: "have the chopper have a chance to be knocked down
@@ -4528,7 +4685,7 @@ namespace LanesOfVietnam.Tests
         {
             var light = Scenarios.FirstLight;
             Assert.AreEqual(MatchMode.Assault, light.Mode);
-            var o = light.Options(7, null, Difficulty.Veteran);
+            var o = light.Options(15, null, Difficulty.Veteran);
             Assert.AreSame(Plan.Ceiling, o.Us); Assert.AreSame(Plan.Defend, o.Vc);
             var m = new LiveMatch(o);
             var st = m.State;
@@ -4561,8 +4718,9 @@ namespace LanesOfVietnam.Tests
             foreach (var sq in st.Squads)
                 Assert.AreEqual(sq.Side == Side.Us ? Order.Advance : Order.Hold, sq.Order, $"a {sq.Side} squad in the opening");
 
-            // Seed 7 (5 until call-ins took their time to land, PLAN §12.45; 3 until the Americans opened with fewer, §12.52;
-            // 7 until the strike was 80 points, §12.63; 3 until Soldiering, §12.64; 2 until Flank and Shock, §12.76): the line is taken. The match ends on the tick it is, and not before.
+            // Seed 15 (5 until call-ins took their time to land, PLAN §12.45; 3 until the Americans opened with fewer, §12.52;
+            // 7 until the strike was 80 points, §12.63; 3 until Soldiering, §12.64; 2 until Flank and Shock, §12.76; 7 until the
+            // mind, §12.77): the line is taken. The match ends on the tick it is, and not before.
             while (!st.Over && st.Tick < m.Cap)
             {
                 Assert.IsFalse(Match.Taken(st), $"tick {st.Tick}: the line was the Americans' and the match went on");
@@ -4576,8 +4734,12 @@ namespace LanesOfVietnam.Tests
 
             // Seed 21 (2, as above, then 4 until the jet's bombs fell in one pass, then 8 until §12.52, then 3 until the strike
             // was bombs and napalm, §12.61, then 14 until it was 80 points, §12.63, then 7 until Soldiering, §12.64, then 21 until
-            // Flank and Shock, §12.76): it is not, and the clock is the defender's.
-            var (_, late) = Played(light.Options(53, null, Difficulty.Veteran));
+            // Flank and Shock, §12.76, then 53): it is not, and the clock is the defender's. Since the mind and the VC's will
+            // of 0.75 (§12.77) the computer's Americans take the line or break the VC in every seed of 1 to 160, with the mind
+            // or without it; so here the clock is a minute and a half, too soon for anyone to take anything.
+            var held = light.Options(53, null, Difficulty.Veteran);
+            held.ClockSeconds = 90;
+            var (_, late) = Played(held);
             Assert.AreEqual("vc held the line", late.State.Reason);
             Assert.AreEqual(Side.Vc, late.State.Winner);
             Assert.AreEqual(late.State.ClockTicks, late.State.Tick);

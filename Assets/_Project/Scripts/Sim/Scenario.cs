@@ -91,7 +91,7 @@ namespace LanesOfVietnam.Sim
                 Seed = seed, Map = Map, Cover = Map.Cover(), Length = len,
                 Frag = true, SquadSmoke = true, Drill = true, Fieldcraft = true, Arms = true, Senses = true,
                 Gunnery = true, Ammo = true, Tactics = true, Fortune = true, FireControl = true, Ballistics = true,
-                Vantage = true, Commander = true, Cohesion = true, Bearing = true, Inbound = true, FragCard = true, Emplace = true, Satchel = true, Destruction = true, Shootdown = true, Water = true, Heights = true, Strike = true, Soldiering = true, Flank = true, Shock = true, Airframe = true,
+                Vantage = true, Commander = true, Cohesion = true, Bearing = true, Inbound = true, FragCard = true, Emplace = true, Satchel = true, Destruction = true, Shootdown = true, Water = true, Heights = true, Strike = true, Soldiering = true, Flank = true, Shock = true, Airframe = true, Mind = true,
                 CpRate = CpRate, StartCp = StartCp, OpeningStrength = OpeningStrength,
                 MusterCost = CostFor(level), MoraleRate = RateFor(len),
                 Player = player,
@@ -126,19 +126,23 @@ namespace LanesOfVietnam.Sim
         /// (PLAN §12.64: the computer's men keep the positions they hold, and a player who only attacks breaks its will less
         /// by taking ground) a player's Americans lose three quarters of the will they did: as the Americans against a
         /// Veteran 79 of 192 without it, 113 at 0.8, 149 at 0.65.
+        /// With the mind (PLAN §12.77) a player's Americans lose 0.85 of the will they would: at 0.75 he won 135 of 192 against a
+        /// Veteran, at 0.85 122, at 0.9 112; a VC player wins 130 (the computer's Americans as they were: both sides alike
+        /// with nobody playing, the match the game always had).
         /// </summary>
         public static readonly Scenario Firebase = new Scenario
         {
             Id = "firebase", Title = "THE FIREBASE", DateLine = "CENTRAL HIGHLANDS · 1965",
             Briefing = "A firebase on a red-dirt track, and the jungle that wants it back. Two lanes: the perimeter, dug in and built up, and the track verge under the treeline, where the only cover is what the fighting left.\n\nNo clock but the men's own will. Break theirs before they break yours.",
             Orders = new[] { "Break the enemy's will to fight", "Hold what you take: ground lost costs will", "Follow your field orders at the top of the screen" },
-            UsPlaying = new Means { Opening = Means.None, Will = 0.75 },
+            UsPlaying = new Means { Opening = Means.None, Will = 0.85 },
         };
 
         /// <summary>
         /// A siege, as the Americans: five minutes to hold against an enemy who opens with three times as many men
         /// (half as many again until 2026-10-15, PLAN §12.52) and is paid half as much again. Both sides' will lasts longer than in a standard match, so
         /// it is the clock that decides. (`simcs scenario the-wire 192`, 2026-10-15: 161, 124 and 86 of 192.)
+        /// With the mind (PLAN §12.77) the Americans' will is 0.62: 127 of 192 at 0.6, 119 at 0.62, 110 at 0.65.
         /// </summary>
         public static readonly Scenario TheWire = new Scenario
         {
@@ -146,7 +150,7 @@ namespace LanesOfVietnam.Sim
             Briefing = "They came out of the treeline an hour before dawn, and they have not stopped coming. A main-force battalion against one company behind sandbags and a single strand of wire.\n\nThe relief column is on the track and five minutes out. You do not have to beat them. You have to be here when it arrives.",
             Orders = new[] { "Hold until the clock runs out", "If your will breaks first, the firebase falls", "They have the numbers: make every position cost them" },
             Mode = MatchMode.Siege, ClockSeconds = 300, Attacker = Side.Vc, Plays = Side.Us, Length = MatchLength.Standard,
-            Us = new Means { Opening = 4, Will = 0.6 },
+            Us = new Means { Opening = 4, Will = 0.62 },
             Vc = new Means { Opening = 12, Income = 1.5, Will = 0.6 },
         };
 
@@ -158,6 +162,8 @@ namespace LanesOfVietnam.Sim
         /// him or leaving him no men.) Since Soldiering (PLAN §12.64: the men holding the line stay in it) the Americans'
         /// will is 0.4 and the VC's 0.55, not 0.5 each: at 0.5 a Veteran held 98 of 192 from them; with theirs at 0.4 and
         /// below it no longer breaks, and the VC's at 0.55 gives 126.
+        /// With the mind (PLAN §12.77) the VC's will is 0.75: 95 of 192 at 0.55, 112 at 0.65, 115 at 0.75. A longer clock did
+        /// not help the Americans (at 0.65: 114 with 480 s, 111 with 540 s); the line is taken early or not at all.
         /// </summary>
         public static readonly Scenario FirstLight = new Scenario
         {
@@ -166,7 +172,7 @@ namespace LanesOfVietnam.Sim
             Orders = new[] { "Take the trench in the far lane and the berm in the near lane: hold BOTH at once", "Or break their will", "When the clock runs out the attack is called off" },
             Mode = MatchMode.Assault, ClockSeconds = 420, Attacker = Side.Us, LineBack = 1, Plays = Side.Us, Length = MatchLength.Standard,
             Us = new Means { Opening = 8, Income = 1.4, Will = 0.4 },
-            Vc = new Means { Opening = 8, Income = 0.9, Will = 0.55 },
+            Vc = new Means { Opening = 8, Income = 0.9, Will = 0.75 },
         };
 
         /// <summary>
@@ -175,6 +181,7 @@ namespace LanesOfVietnam.Sim
         /// Veteran). The VC open with twice the points, for the ground, and their will lasts longer.
         /// (`simcs scenario earth-fights 192`, 2026-10-15: 159, 148 and 113 of 192.) Since Soldiering (PLAN §12.64) their
         /// will is 0.5, not 0.65: at 0.65 the VC player won 105 of 192 against a Veteran, at 0.52 127.
+        /// With the mind (PLAN §12.77) the VC's will is 0.55: 155 of 192 at 0.5, 149 at 0.55, 144 at 0.6.
         /// </summary>
         public static readonly Scenario EarthFights = new Scenario
         {
@@ -183,7 +190,7 @@ namespace LanesOfVietnam.Sim
             Orders = new[] { "Break the Americans' will", "Lay traps ahead of their advance [Q] [W] [E]", "Dig a tunnel [R] to come up where they do not expect you" },
             Attacker = Side.Vc, Plays = Side.Vc, Length = MatchLength.Standard,
             Us = new Means { Income = 1.15 },
-            Vc = new Means { Purse = 2, Will = 0.5 },
+            Vc = new Means { Purse = 2, Will = 0.55 },
         };
 
         /// <summary>
@@ -196,6 +203,9 @@ namespace LanesOfVietnam.Sim
         /// the VC 122, mean 220 s. Without its means: 158 and 80.) Since Soldiering (PLAN §12.64) a player's Americans lose
         /// 0.6 of the will they would (0.8 before: 76 of 192 at 0.8, 124 at 0.65), and the computer's lose a quarter more
         /// (a VC player won 92 against them as they were, 120 at 1.2).
+        /// With the mind (PLAN §12.77) both sides' wills are shorter, so fewer matches run to the clock: the VC's 1.2, a
+        /// player's Americans' 0.8 (123 of 192, mean 400 s, 27 at the clock; at 0.6 against the VC's 0.9, 120 with 65 at
+        /// the clock), the computer's Americans' 2.4 (a VC player wins 139; 132 at 2.2, 143 at 2.6).
         /// </summary>
         public static readonly Scenario RiceFields = new Scenario
         {
@@ -203,9 +213,9 @@ namespace LanesOfVietnam.Sim
             Briefing = "The paddies step down from the base to the river, dike by dike, and the forest begins on the far bank. Two timber bridges carry the near and the back lanes over. Between them there is no bridge: men wade, chest deep, and a man in the water cannot fire back.\n\nWhoever holds the bridges holds the crossing. Break their will before they break yours.",
             Orders = new[] { "Break the enemy's will to fight", "Bridges carry the near and the back lanes: hold them", "The middle lane crosses through the water: a man in it is easily shot" },
             Map = Maps.RiceFields,
-            Us = new Means { Will = 1.25 },
-            Vc = new Means { Income = 1.4, Will = 0.75 },
-            UsPlaying = new Means { Will = 0.6, Opening = 8 },
+            Us = new Means { Will = 2.4 },
+            Vc = new Means { Income = 1.4, Will = 1.2 },
+            UsPlaying = new Means { Will = 0.8, Opening = 8 },
         };
 
         public static readonly Scenario[] All = { Firebase, TheWire, FirstLight, EarthFights, RiceFields };
