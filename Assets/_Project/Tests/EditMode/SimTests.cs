@@ -688,6 +688,50 @@ namespace LanesOfVietnam.Tests
             Assert.IsFalse(off.Log[0].Accepted);
         }
 
+        /// <summary>
+        /// A position the player holds calls his squads to it, with the mind as under the six rules (Fieldcraft.HeldAhead).
+        /// The mind was built without the call (PLAN §12.69): it held on a lever only in a position it had chosen for itself,
+        /// and a squad marching up to a position he had pulled to HOLD went on past it (2026-11-20, the lever test in the
+        /// game). Here the near lane's berm is pulled to HOLD a few seconds in: the squad from the forward trench is called to
+        /// it and gets into it, under fire, as under the six rules. The call is the player's alone: the same lever as nobody's
+        /// leaves the squad to the mind, which takes it in past the berm (`simcs lever 2 frag smoke drill fieldcraft arms
+        /// senses gunnery ammo tactics fortune firecontrol ballistics vantage cohesion bearing inbound strike soldiering flank
+        /// shock airframe [mind] cover=7 at=60 [noplayer]`). The computer's captain holds positions its men are in, and
+        /// called by its levers its squads sat on them (PLAN §12.79).
+        /// </summary>
+        [Test]
+        public void With_the_mind_a_position_the_player_holds_calls_his_squads_to_it()
+        {
+            int berm = Map.Cover().Where(c => c.Kind == CoverKind.Berm && c.Z > 0).OrderBy(c => Math.Abs(c.X)).First().Id;
+            int Inside(bool mind, Side? player, out Squad first)
+            {
+                var o = new MatchOptions
+                {
+                    Seed = 2, Us = Plan.Ceiling, Vc = Plan.Defend, Cover = Map.Cover(), Length = MatchLength.Standard,
+                    Frag = true, SquadSmoke = true, Drill = true, Fieldcraft = true, Arms = true, Senses = true, Gunnery = true, Ammo = true,
+                    Tactics = true, Fortune = true, FireControl = true, Ballistics = true, Vantage = true, Cohesion = true, Bearing = true,
+                    Inbound = true, Strike = true, Soldiering = true, Flank = true, Shock = true, Airframe = true, Mind = mind, Player = player,
+                };
+                var m = new LiveMatch(o);
+                var st = m.State;
+                Assert.AreEqual(mind, st.Mind);
+                for (int t = 0; t < 900; t++)
+                {
+                    if (t == 60) m.Issue(Command.SetLever(Side.Us, berm, Lever.Hold));
+                    m.Step();
+                }
+                first = st.Squads.First(q => q.Side == Side.Us && q.Lane == 0);
+                int id = first.Id;
+                return st.Men.Count(x => x.Alive && x.Squad == id && x.Cover == berm);
+            }
+            Assert.GreaterOrEqual(Inside(false, Side.Us, out var six), 3, "under the six rules the held berm did not fill");
+            Assert.AreEqual(berm, six.Target);
+            Assert.GreaterOrEqual(Inside(true, Side.Us, out var called), 3, "with the mind the player's held berm did not fill");
+            Assert.AreEqual(berm, called.Target, "with the mind the player's held berm did not call the squad");
+            Assert.AreEqual(0, Inside(true, null, out var left), "with the mind a lever that is nobody's called the squad");
+            Assert.AreNotEqual(berm, left.Target);
+        }
+
         [Test]
         public void With_fieldcraft_men_climb_fight_hand_to_hand_and_a_round_goes_through_a_man()
         {

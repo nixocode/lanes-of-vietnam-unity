@@ -118,8 +118,16 @@ namespace LanesOfVietnam.Sim
             // The player's order: kept to, the mind choosing only where and how.
             var order = sq.PlayerOrder;
             bool lever = HeldByLever(st, sq, dir);
+            // The player's lever: a position he holds calls his squads to it, as it did under the six rules
+            // (Fieldcraft.HeldAhead). The mind was built without it (PLAN §12.69): it held on a lever only in a position it
+            // had chosen for itself, and a squad marching up to a trench he had pulled to HOLD went on past it (2026-11-20,
+            // the lever test in the game; `simcs lever 2 <the game's flags> mind`). Not the computer's: its captain holds a
+            // position its men are in when their lane is short, and the mind moves its squads. Called by the captain's
+            // levers as well, its squads sat on them and did not go in: the player won 138 to 143 of 192 on the firebase
+            // where he had won 122, and 154 to 156 on Rice Fields where he had won 123, however the call was made (§12.79).
+            int call = order == null && sq.Side == st.Player ? Called(st, sq, live.Count, dir) : -1;
             bool think = fresh || (st.Tick + sq.Id) % Tune.MindEvery == 0 || live.Count < sq.HadMen
-                         || (contact && was == SquadTask.March) || (order.HasValue && order != prev);
+                         || (contact && was == SquadTask.March) || (order.HasValue && order != prev) || (call >= 0 && call != sq.GoalCover);
             if (think && sq.Way != Way.Assault && sq.Way != Way.Cross)
             {
                 bool backward = order == Order.Fallback || (plan.Withdraw && broken && !sq.Rallied) || Tactics.Pressed(st, sq);
@@ -135,7 +143,13 @@ namespace LanesOfVietnam.Sim
                 {
                     // It goes in, if it can: after a firefight long enough for its fire to have told (FireControl's working up).
                     bool worked = sq.Way == Way.Hold && sq.Task == SquadTask.Firefight && st.Tick - sq.TaskSince >= Tune.FirefightMin;
-                    if (order != Order.Hold && plan.Advance && !lever && CanCross(st, sq, live, pin, dir, out int over, out double ox, out double oz))
+                    if (call >= 0 && !lever)
+                    {
+                        var held = st.Cover[call];
+                        if (call != sq.GoalCover) SetGoal(st, sq, live, call, Fieldcraft.StopX(held, dir), held.Z, 0, -1);
+                        sq.Thought = $"TO {Name(st, call).ToUpperInvariant()} · its lever says hold";
+                    }
+                    else if (order != Order.Hold && plan.Advance && !lever && CanCross(st, sq, live, pin, dir, out int over, out double ox, out double oz))
                     {
                         SetGoal(st, sq, live, over, ox, oz, 0, OpenOn);
                         sq.Way = Way.Cross;
@@ -712,6 +726,28 @@ namespace LanesOfVietnam.Sim
                 else if (Senses.Remembers(st, sq, m.Squad)) theirs++;
             }
             return theirs > Tune.MindOdds * Math.Max(ours, men);
+        }
+
+        /// <summary>
+        /// The held position that calls the squad: the nearest in its lane on its side's HOLD lever, not behind it, with
+        /// room in it for half the squad (places its own men are in count), as the mind asks of any cover it takes. The six
+        /// rules called a squad to a position with any room at all, or none if it was already going there, and the squad
+        /// stood in the open behind a full trench for as long as the lever held.
+        /// </summary>
+        private static int Called(SimState st, Squad sq, int men, double dir)
+        {
+            int best = -1;
+            double bestAhead = double.PositiveInfinity;
+            for (int i = 0; i < st.Cover.Count; i++)
+            {
+                var c = st.Cover[i];
+                if (!Fieldcraft.IsPosition(c) || Fieldcraft.LeverOf(c, sq.Side) != Lever.Hold || (st.Strike && c.Wrecked)) continue;
+                if (Math.Abs(c.Z - st.Lanes[sq.Lane]) > 4.5) continue;
+                double ahead = (Fieldcraft.StopX(c, dir) - sq.AnchorX) * dir;
+                if (ahead < -0.6 || ahead >= bestAhead || Fieldcraft.FreePlaces(st, c, sq.Side, sq.Id) < Math.Min((men + 1) / 2, c.Capacity)) continue;
+                best = c.Id; bestAhead = ahead;
+            }
+            return best;
         }
 
         private static bool HeldByLever(SimState st, Squad sq, double dir)

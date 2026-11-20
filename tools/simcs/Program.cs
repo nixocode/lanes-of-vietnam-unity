@@ -501,25 +501,39 @@ namespace LanesOfVietnam.SimCs
             return 0;
         }
 
-        /// <summary>A squad called to a held trench and then sent out of it, tick by tick: `lever [seed]`.</summary>
+        /// <summary>
+        /// A squad called to a held trench and then sent out of it, tick by tick: `lever [seed] [flags...]` (with no flags,
+        /// Fieldcraft alone, as it was written for; with the game's, `... bearing inbound map ... mind`, as the game plays it).
+        /// The Americans are the player's side, as in the game: their levers are his, and with the mind only his call squads.
+        /// `cover=<id>`: that cover held instead of the forward trench; `at=<tick>`: pulled then, not at the start; `list`: the
+        /// near lane's positions first.
+        /// </summary>
         private static int LeverTrace(string[] a)
         {
             int seed = a.Length > 1 ? int.Parse(a[1]) : 2;
             int trench = Map.Cover().First(c => c.Kind == CoverKind.Trench && c.X < 0 && c.Z > 0).Id;
-            var o = Game(seed, new[] { "fieldcraft" });
+            foreach (var x in a) if (x.StartsWith("cover=")) trench = int.Parse(x.Substring(6));
+            int pullAt = 0;
+            foreach (var x in a) if (x.StartsWith("at=")) pullAt = int.Parse(x.Substring(3));
+            var flags = a.Skip(2).Where(x => !x.StartsWith("cover=") && !x.StartsWith("at=") && x != "list" && x != "noplayer").ToArray();
+            if (a.Contains("list"))
+                foreach (var c in Map.Cover().Where(c => c.Z > 0).OrderBy(c => c.X))
+                    Console.WriteLine($"  cover {c.Id} {c.Kind} x {c.X:F1} z {c.Z:F1} places {c.Capacity} stop {Fieldcraft.StopX(c, 1):F1}");
+            var o = Game(seed, flags.Length > 0 ? flags : new[] { "fieldcraft" });
             o.Vc = Plan.Defend;
+            o.Player = a.Contains("noplayer") ? null : Side.Us;      // (`noplayer`: nobody's; the mind's call is the player's alone)
             var m = new LiveMatch(o);
             var st = m.State;
-            m.Issue(Command.SetLever(Side.Us, trench, Lever.Hold));
             for (int t = 0; t < 1400 && !st.Over; t++)
             {
+                if (t == pullAt) m.Issue(Command.SetLever(Side.Us, trench, Lever.Hold));
                 if (t == 1000) m.Issue(Command.SetLever(Side.Us, trench, Lever.Go));
                 m.Step();
                 if (t % 50 != 0 && !(t > 1000 && t < 1012)) continue;
                 foreach (var sq in st.Squads.Where(q => q.Side == Side.Us && q.Lane == 0))
                 {
                     var men = Squads.Roster(st, sq.Id);
-                    Console.WriteLine($"  t{st.Tick} sq{sq.Id} {sq.Order} target {sq.Target} anchor {sq.AnchorX:F1} held {sq.Held} sent {sq.Sent} halted {sq.Halted} | " + string.Join(" ", men.Select(x => $"{x.X:F1}{(x.Cover == trench ? "T" : x.Cover >= 0 ? "c" : "")}{(x.Vault > 0 ? "v" : "")}{(a.Contains("more") ? $"[r{x.Rank} p{x.Place} pin{x.Pin:F2} z{x.Z:F2} {x.Posture.ToString()[0]}]" : "")}")));
+                    Console.WriteLine($"  t{st.Tick} sq{sq.Id} {sq.Order} target {sq.Target}{(st.Mind ? $" {sq.Way}" : "")} anchor {sq.AnchorX:F1} held {sq.Held} sent {sq.Sent} halted {sq.Halted} | " + string.Join(" ", men.Select(x => $"{x.X:F1}{(x.Cover == trench ? "T" : x.Cover >= 0 ? "c" : "")}{(x.Vault > 0 ? "v" : "")}{(a.Contains("more") ? $"[r{x.Rank} p{x.Place} pin{x.Pin:F2} z{x.Z:F2} {x.Posture.ToString()[0]}]" : "")}")));
                 }
             }
             return 0;
