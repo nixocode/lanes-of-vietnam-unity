@@ -7181,3 +7181,82 @@ Arrow goes to after the week.
   - the day's features;
   - no console errors.
 - **Your batch's notes answered the next morning.** Each fix is checked again by the same item.
+
+### 12.81 Day 1: the hitches and the big fights (2026-11-21)
+
+Day 1 of §12.80. View/ and tools/ only: nothing in Sim/ moved (`git diff main -- Assets/_Project/Scripts/Sim` is
+empty), so determinism and every pin are as they were.
+
+- **The stress match** (`PerfProbe.Stress`, `?perf=1&stress=1&seed=3&from=firebase&scenario=<id>`). A match
+  fast-forwarded into a big fight; then, to a timetable, both sides' artillery, napalm (Rice Fields), the air strike,
+  smoke, a medevac brought down, the camera to the tower, the tower brought down, a fight at 3× (the game's top speed),
+  the four views and a zoom to one man. Each part is timed frame by frame. A long frame is named: shader programs built
+  in it (a wrapped `linkProgram` in `LovInput.jslib`, `Page.Programs`), a collection, the first events of a kind, the
+  time before, in and after the drawing, the game's own parts (sim, men, effects, HUD, tower) and every stage of Unity's
+  player loop.
+- **The driver**, `tools/browser/perf.sh [maps]`: the stress match on each map in headless Chrome, at 2592×1370 and at
+  1920×1080 with the CPU slowed 4×, then a cold load at 25 Mbit/s. Everything goes to `Logs/perf/<when>/`.
+  `python3 tools/browser/summary.py <run> [<run before>]` makes the tables.
+- **Shaders built before the game is seen** (`Warmup.cs`, `Page.cs`, the page's `index.html`). A light is kept before
+  the lens, so URP's variant with extra lights is the only one ever drawn. Every soldier, the aircraft and a shell's
+  burst are drawn once behind the page's cover, which waits for `Page.Ready`. 21 programs are built there, in 1.2 s;
+  none in a whole stress match.
+- **Every match starts under a card** in the browser (`Screens.Begin`, `.preparing` in `Hud.uss`). The world's
+  building, the HUD's first layout and the men are made under it, and the camera is swept along the lanes so that what
+  is first drawn is drawn there. The opening's clock is held while it is up. Its longest frame (89 ms on this Mac, up to
+  1.6 s slowed) is under the card, not in play.
+- **The tower's heap** (`TowerView.Heap`). The frame a tower fell in was 82 ms on Rice Fields and 14 ms on the
+  firebase. Each piece's shape is now read when the tower is found; a piece is tried at 64 outline points and one every
+  25 cm, and the faces under it are looked up in a 30 cm grid. The same heap, faster.
+- **The CPU in a big fight.**
+  - GPU skinning: not in WebGL 2 (Unity skins on the GPU with compute shaders, which WebGL 2 does not have). Unity 6.6's
+    WebGPU would allow it; a later option.
+  - Men small on the screen are already stepped every other frame and skinned with two bones, men off it every fourth
+    (§12.3, `ArmyView`). Nothing more was needed for the gate.
+  - The simulation with the mind at 3×, in the stress match: 0.05 ms a frame; 0.2 to 0.6 ms with the CPU slowed 4×.
+    (`simcs bench` runs with every rule off, so the probe's number is the one that counts.)
+
+**Measured** (`tools/browser/perf.sh`, seed 3, this Mac; `Logs/perf/20261121-125751` before the warm-up's last
+changes, the camera's sweep and the heap; `Logs/perf/20261121-232645` after). The whole stress match:
+
+| | p99 before | p99 after | longest before | longest after | frames over 50 ms after |
+|---|---|---|---|---|---|
+| the firebase, 2592×1370 | 11 | 11 | 32 ms (the tower falls) | 41 ms (the camera's first look at the tower) | 0 |
+| Rice Fields, 2592×1370 | 12 | 10 | 89 ms (the tower falls) | 32 ms (a zoom to one man) | 0 |
+| the firebase, 1920×1080, CPU 4× | | 19 (p95 17) | 87 ms (the tower) | 32 ms | 0 |
+| Rice Fields, 1920×1080, CPU 4× | | 19 (p95 17) | 284 ms (the tower) | 52 ms (the tower) | 1 |
+
+- Rice Fields' DEPLOY went from 74 ms to 14; the air strike's first frame from 49 to 24; the camera to the tower from 43
+  to 12.
+- What is left in the longest frames:
+  - The camera's first look at the firebase's tower: 34 ms in Unity's skinning (`UpdateAllSkinnedMeshes`), once.
+  - The bamboo tower falling with the CPU slowed 4×: the heap still 30 ms there (about 8 at full speed).
+  - A zoom to one man: 16 ms of skinning and 5 of the HUD's repaint.
+- A frame in a big fight at 2592×1370 is about 5.5 ms: Unity's skinning 2 to 3, the drawing 1, the men's own code 0.9,
+  effects 0.3, HUD 0.1, the simulation 0.03.
+- **The load** (`NET=25 node tools/browser/drive.mjs http://127.0.0.1:8065/ tools/browser/load.json …`): the game shown
+  18.1 s after the page was asked for, on a 25 Mbit/s line from a cold cache. The build is 42 MB. Of the 18.1 s, 3.9 are
+  the player starting after the download: 2.6 to the start screen, then the warm-up. Day 2's target is 12 s.
+
+**Gate:** met. On this Mac, no frame over 50 ms after the start screen, and the 99th percentile 11 ms (firebase) and 10
+(Rice Fields), against 12.
+
+**Tests:** EditMode 157/157 (`tools/editrun/run.sh`). PlayMode 55 passed, 0 failed, in Unity (`tools/unity.sh -runTests
+-testPlatform PlayMode`); the one more is `CaptureTests.Capture`, which runs only with `-lovCapture`. StructureTests'
+tower tests (the heap) pass.
+
+**New files:** `View/Warmup.cs`, `View/Page.cs` (their `.meta` made by Unity); `tools/browser/drive.mjs`, `perf.sh`,
+`summary.py`, `stress.json`, `load.json`.
+
+**For your batch** (§12.80's Day 1 list; the game's top speed is 3×, not 4×):
+1. Start Rice Fields. Right: a card while it is made, then the match begins without a stutter.
+2. Call artillery, then napalm, then the air strike. Right: no hitch on the first of any.
+3. A big fight at 3× for a minute. Right: smooth.
+4. On the firebase, bring the tower down (a rocket team on it). Right: no hitch as it lands.
+5. L through the four views, and zoom fast all the way in and out. Right: no hitch. (The camera's first look at the
+   tower may still show one small one: 41 ms, the longest left.)
+6. If you have another computer: the same game on it, served on your home network for the evening (your yes).
+   Playable?
+
+**Left for Day 2:** the download (42 MB, 18.1 s), slower machines (LOW and AUTO), memory over five changes of
+operation, a page for phones; §12.80 has the list.
