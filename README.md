@@ -103,7 +103,7 @@ reference/TARGET.jpg             the specification for the look
 | The camera | four views (L or VIEW), a zoom to one man, field glasses that stay up (F), follow the selected squad (Space), Rice Fields without a jolt (PLAN §12.78) |
 | Tests | EditMode 157/157, PlayMode 53/53, 2026-11-20 (PLAN §12.79) |
 
-The measured detail, step by step, is in PLAN §10a. The latest work is §12.76 to §12.79 (Warfare 1944's mechanics and the campaign, the mind on in the game, the camera, the player's lever with the mind).
+The measured detail, step by step, is in PLAN §10a. What is next: PLAN §12.80, the plan to a release (seven days, performance first; the owner approved it on 2026-11-20). The latest work is §12.76 to §12.79 (Warfare 1944's mechanics and the campaign, the mind on in the game, the camera, the player's lever with the mind).
 
 ## Playing
 

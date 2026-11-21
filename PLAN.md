@@ -6797,3 +6797,387 @@ failed with "the held position did not fill".
 - **For a playtest:** pull HOLD on a position ahead of a squad of yours that has no order of yours. It goes there and
   stays. On the way, with the thinking view on (I), its tag reads "… · TO THE TRENCH · its lever says hold" (or the
   berm, the bunker, …).
+
+### 12.80 The plan to a release: seven days, performance first (approved 2026-11-20)
+
+#### Context
+
+The owner, 2026-11-20:
+- "game still needs improvements in almost every aspect … Finish a plan to get it to the release version. What else
+  we need, interactive hud, new maps, etc. … divide into days and test batches - but make sure these are actually
+  practical and not a waste of time"
+- "also make the biggest focus the performance, but also improving visuals"
+
+**Where it stands** (all on `warfare`, today):
+- Content: two maps, five operations, a campaign.
+- The soldiers' mind is on, and every operation is balanced at 192 seeds.
+- The camera was reworked (§12.78).
+- Tests: EditMode 157/157, PlayMode 53/53.
+
+**What is weak for a release** (found today, measured where it says so):
+- **Performance is known only as the mean on this Mac, mid-match** (4.1 to 5.4 ms at 2592×1370).
+  - Not measured: the heaviest moments, the first time each effect is drawn, slower machines, the download.
+  - Seen once each: a 113 ms frame as a match begins, and 32 ms as the tower lands.
+  - The game's own code is about 1 ms a frame with 20 to 30 men: men 0.4 to 0.6, effects 0.1 to 0.3, HUD 0.1 to 0.2,
+    the simulation 0.03. The rest is Unity drawing, and skinning every man on the CPU (GPU skinning is off). That is
+    the part that grows in a big fight and on a slow machine.
+  - QUALITY LOW lowers only the resolution (72%) and how far shadows reach.
+- **The download: 40.8 MB before the start screen**, about 16 s on a 25 Mbps line (estimated).
+  - The Unity splash's logo is 2.7 MB of it.
+  - Meshes are 19.8 MB unpacked, as much as the textures, with mesh compression off. The radio alone is 0.95 MB.
+  - Every map's art loads whichever map is played: the theatres are set in the scene.
+- **The look against `TARGET.jpg`:**
+  - no haze that grows with distance;
+  - the paddies' water is flat blue;
+  - the firebase is bare (no crates or boxes, the wire is grey hoops);
+  - the cards show a helmet where TARGET has a portrait;
+  - the deep zoom now shows the men's hands and faces close up, and both are rough.
+- **The HUD is worked by keys.**
+  - There is no list of your squads, and orders are given only with 1, 2, 3 and 0.
+  - "0/2 AUTO" hangs over every position.
+  - The cards don't say what they do.
+- **Release basics are missing:**
+  - nothing for a phone or an old browser;
+  - no version number;
+  - Unity's splash instead of the game's own title;
+  - nobody new has ever played it;
+  - two PlayMode tests fail now and then (§12.46 nos. 41, 45).
+
+#### What "release" means: the targets, each measured
+
+| | target | today |
+|---|---|---|
+| Hitches | no frame over 50 ms after the start screen, in the stress match | 113 ms as a match begins; 32 ms as the tower lands |
+| This Mac, 2592×1370 | 99th percentile ≤ 12 ms in the stress match | 9.4 in the opening; big moments not measured |
+| A slower machine (Chrome's CPU slowed 4×, 1920×1080, AUTO) | 95th percentile ≤ 33 ms (30 fps) in the stress match | not measured |
+| Download before the start screen | ≤ 30 MB; ≤ 12 s at 25 Mbps | 40.8 MB; about 16 s |
+| Memory | the heap flat over five changes of operation and a whole campaign | three changes, once (§12.50) |
+| Look | your yes on the before-and-after pairs; flicker ≤ 1.30; no frame cost over the day before | |
+| HUD | everything by mouse alone, and by keys alone; no overlap at 1280×720, 1920×1080 or 2592×1370; ≤ 0.5 ms a frame | orders by keys only |
+| Content | 3 maps, 8 operations, the campaign through all of them, each 112 to 160 of 192 | 2 maps, 5 operations |
+| Robust | PlayMode green three runs in a row; no console error in a whole campaign; Chrome, Edge, Safari, Firefox; a phone gets a page that says "desktop" | two tests flaky; nothing for phones |
+| New players | someone who has never seen it finishes the first operation without help | never tried |
+
+#### How every day runs
+
+1. **Morning:** the evening's notes are fixed first, each one re-checked. A moment marked with M replays exactly.
+   This takes two hours at most.
+2. **The day's work**, every change measured.
+3. **My batches** (below) all green.
+4. **Evening:** the build at http://127.0.0.1:8065 and your batch.
+   - At most 8 checks, about 15 minutes, only what a person must judge: how it feels, looks, sounds, reads. Each check
+     says what to do and what right looks like.
+   - Reply with the numbers that failed and a word on each.
+   - Press M at anything wrong, then MARKS · SAVE, and drop `marks.txt` in the project folder.
+5. **Commit.** The day is merged into `main` when its tests pass. Nothing is pushed or deployed without your word.
+
+`warfare` (tested today) goes into `main` before Day 1. A day that runs long drops its "if time" items, never its gate.
+No new rules for the soldiers this week: the mind went on two days ago, balanced. They change only where your marks
+show them wrong.
+
+#### My batches: automated, you get the numbers
+
+- **A. Rules** (any simulation change; 3 min):
+  - `simcs determinism`;
+  - every pin in CLAUDE.md;
+  - EditMode (`tools/editrun`).
+- **B. Balance** (any simulation or operation change; 2 min, run in parallel): `simcs scenario 192` for every operation
+  and side, at Veteran.
+- **C. Unity** (every day; 6 min): PlayMode, the WebGL build, its size report.
+- **D. Performance** (every day; 10 min; built on Day 1):
+  - The stress match on each map, in headless Chrome, at 2592×1370 and at 1920×1080 with the CPU slowed 4×.
+  - For each part of it: the mean, 95th and 99th percentiles and the longest frame. Every frame over 33 and over 50 ms,
+    with what happened in it. The heap.
+  - The download, and the time to the start screen at 25 Mbps.
+  - A number worse than the day before (beyond noise) stops the day until it is explained.
+- **E. Look** (visual days): the same eight shots (seed, tick and camera fixed), before and after, side by side on one
+  page; the flicker harness.
+
+#### The days
+
+| day | what | your batch, about 15 min |
+|---|---|---|
+| 1 | Performance: the hitches and the big fights | a match's start, the first of each call-in, 4×, the tower, the views |
+| 2 | Performance: the download and slower machines | loading, a change of map, LOW and AUTO, a phone |
+| 3 | Visuals, paid for by Days 1 and 2 | eight before-and-after pairs, the water, a man close up |
+| 4 | The interactive HUD | a match by mouse alone, then by keys alone |
+| 5 | Ia Drang: the map | its look; LZ X-Ray once |
+| 6 | Ia Drang: Air Cav, its operations, the campaign | a lift under fire; The Creek Bed; a campaign's first battle |
+| 7 | The release candidate | the whole list (45 min), a stranger, other browsers |
+
+##### Day 1 — Performance: the hitches and the big fights
+
+**Build:**
+1. **The stress match** (`PerfProbe`, `?perf=1&stress=1`).
+   - A fixed seed, fast-forwarded into a fight.
+   - Then, to a timetable:
+     - both sides' artillery;
+     - napalm on the forest;
+     - the air strike;
+     - smoke;
+     - a medevac brought down;
+     - the tower brought down (on the firebase);
+     - 20 s at 4×;
+     - the four views;
+     - a zoom to one man.
+   - It logs every frame and names what happened in each long one: a collection, a world build, an effect drawn for
+     the first time, or a simulation tick at 4×.
+   - The headless-Chrome driver moves from my scratch folder to `tools/browser/`, so the batch can be repeated.
+2. **The hitches it finds, biggest first.** Expected:
+   - the match's first frame (113 ms): the last of the world's building moved behind the start screen;
+   - effects drawn for the first time: every one drawn once behind the start screen, so the browser compiles it then
+     and not in the fight;
+   - collections during play: the view's allocations each frame found and reused (the tags' and plates' strings,
+     lists);
+   - the tower landing (32 ms): its pieces laid over several frames.
+3. **The CPU in a big fight.**
+   - GPU skinning tried in WebGL 2.
+   - If Unity does not do it there, the men far from the camera are animated less often.
+   - The simulation at 4× with the mind: `simcs bench` and the probe.
+
+**Gate:** batch D's first numbers for both maps; on this Mac, no frame over 50 ms after the start screen, and the 99th
+percentile ≤ 12 ms.
+
+**Your batch:**
+1. Start Rice Fields. Right: the match begins without a stutter.
+2. Call artillery, then napalm, then the air strike. Right: no hitch on the first of any.
+3. A big fight at 4× for a minute. Right: smooth.
+4. On the firebase, bring the tower down (a rocket team on it). Right: no hitch as it lands.
+5. L through the four views, and zoom fast all the way in and out. Right: no hitch.
+6. If you have another computer: the same game on it, served on your home network for the evening (your yes).
+   Playable?
+
+##### Day 2 — Performance: the download and slower machines
+
+**Build:**
+1. **The download**, each step measured; the target is ≤ 30 MB before the start screen.
+   - The Unity splash off: 2.7 MB of logo. Unity 6 lets a Personal licence turn it off; checked first. The game's own
+     title shows in its place.
+   - Mesh compression on, and the meshes thinned where no one sees the detail:
+     - the radio, 0.95 MB;
+     - the guns, 4.0 MB;
+     - the firebase's set, 4.7 MB;
+     - the aircraft, 1.3 MB.
+   - Compression set on the 71 clips (5.1 MB).
+   - **Each theatre's art fetched when its map is chosen**: the firebase's set, the lowlands'. The start screen needs
+     only what every map shares. (Theatres are serialised in the scene today: they become bundles, and `deploy.sh`'s
+     list of a build's files takes them.)
+2. **Slower machines.**
+   - LOW also:
+     - draws fewer plants far off;
+     - turns SMAA and shadows off;
+     - uses fewer smoke sheets;
+     - updates the men far away less often.
+   - AUTO steps down through all of these one step at a time, and the settings say where it settled.
+   - Gate: 95th percentile ≤ 33 ms with the CPU slowed 4× at 1920×1080; 60 fps on this Mac at HIGH.
+3. **Memory:** the heap through five changes of operation and through a whole campaign. Flat.
+4. **A phone, or a browser without WebGL 2:** a page that says what the game needs, instead of a load that fails.
+
+**Your batch:**
+1. Load the page. Right: the game's title and a bar that moves, no black screen.
+2. The firebase, then back to the start and Rice Fields. Is the wait for the map acceptable?
+3. QUALITY LOW for a minute. Right: it still looks like the game (a screenshot of anything broken).
+4. AUTO. Where does the settings line say it settled?
+5. The address on your phone. Right: the page saying it needs a computer.
+6. On another computer, if you have one: load it and play a minute.
+
+##### Day 3 — Visuals, paid for by Days 1 and 2
+
+Every change goes through batch D: the frame time at the end of Day 2 is the ceiling.
+
+**Build**, in the order a player sees it:
+1. **The air and the light.** Haze that thickens with distance and height, as on `TARGET.jpg`'s mountains; the sun
+   warmer; the shadows' colour. The grade checked against `TARGET.jpg` with the LookMeter. A few instructions in
+   `LOVLit.hlsl`.
+2. **Rice Fields' paddies** (`Water.shader`): water that holds the sky, with the rice and the mud seen through it, in
+   place of flat blue.
+3. **The firebase dressed** (`WorldDressing`, Blender by script): ammunition boxes, crates, jerrycans, piles of
+   sandbags, and the concertina wire as a coil (§12.46 nos. 11, 12). Batched.
+4. **The cards:** each with a portrait of its men, rendered once from the game's own soldiers, as `TARGET.jpg`'s
+   cards have.
+5. **The men close up** (the zoom now reaches one man):
+   - each hand fitted to its gun (§12.46 no. 20);
+   - the faces (no. 43);
+   - reloads seen. These are the Mixamo clips you approved; they need 5 minutes of yours that morning, signed in to
+     Mixamo in Chrome.
+
+**Gate:** batch E's eight pairs; flicker ≤ 1.30; batch D no worse than Day 2. **If the day runs long:** the faces and
+then the portraits go to after the week.
+
+**Your batch:**
+1. The eight pairs, on one page. For each: better or worse?
+2. The firebase for three minutes at the usual view. Are the light and the haze right?
+3. Rice Fields: the water.
+4. Zoom to a man firing, and to one reloading.
+5. The cards. Right: the right faces for each side.
+
+##### Day 4 — The interactive HUD
+
+My design (as you asked), on `TARGET.jpg`'s layout: each side and its morale at the top corners, the orders and the
+strip at the top centre, the deck along the bottom. All of it made to be worked by the mouse.
+
+1. **Your squads in a column on the left** (new `UI/Roster.cs`).
+   - Each one shows:
+     - its portrait;
+     - its men alive;
+     - what it is doing (HOLDING, ADVANCING, PINNED, FLANKED);
+     - its ammunition;
+     - its lane.
+   - A click selects and centres it; a double click follows it.
+   - The selected one shows its orders as buttons: ADVANCE 1 · HOLD 2 · FALL BACK 3 · AUTO 0.
+2. **The strip, larger.**
+   - It shows your squads, and the enemy you can see; the positions and who holds them; calls coming in, with their
+     seconds.
+   - A click or a drag on it moves the camera. A click already does.
+3. **The plates.**
+   - Shown only near the pointer, near the selected squad, or on a position whose lever is pulled.
+   - A small mark (HOLD or GO, and how full) in place of "0/2 AUTO" everywhere.
+   - Hover for the rest; a click pulls the lever.
+4. **The cards.** On hover: what it does, its cost, its cool-down, and why it can't be bought now. A sweep while it
+   cools down.
+5. **The radio line** becomes the last four messages; a click on one looks there.
+6. **The objective and the clock** at the top, for every operation.
+7. **H:** a sheet of the keys. The tutor's lines rewritten for the new HUD.
+8. **The end screen:** the losses, the ground taken, the squad of the match, the veterans, the merit.
+
+**Gate:**
+- A PlayMode test plays a match by mouse alone: select from the column, order, buy, call, pull a lever.
+- No overlap at 1280×720, 1920×1080 and 2592×1370 (`RiverTests`' rule, on every map).
+- The HUD ≤ 0.5 ms a frame.
+
+**If the day runs long:** the end screen's figures go to Day 7.
+
+**Your batch:**
+1. A match with the mouse alone. What couldn't you do?
+2. The same with keys alone.
+3. The window at half the screen's width. Does anything overlap?
+4. Is there anywhere you miss the old plates?
+5. Are the cards' hover lines right?
+
+##### Day 5 — Ia Drang: LZ X-Ray, 14 November 1965, the map
+
+**Morning gate** (you asked for the plan first): a one-page brief. It has a drawing of the map from above and a board of
+public-domain US Army photographs of the LZ (looked at, never shipped). Your yes, or your changes, before I build.
+
+It lies in the highlands the firebase's theatre already draws: its ground, plants and sky, and the Chu Pong massif on its
+horizon. So it is mostly a new layout, not a new world.
+1. **The map as data** (`Sim/Maps.cs`):
+   - the clearing;
+   - the dry creek bed as its trench;
+   - termite mounds as small hard cover;
+   - elephant grass (already baked);
+   - trees at the clearing's edge;
+   - its lanes and banks.
+
+   Its art is fetched when it is chosen (Day 2).
+2. **Termite mounds**, built in Blender by script. The creek bed cut in the ground, and the massif brought near.
+3. **The first operation, LZ X-Ray:** the Americans hold the LZ. Balanced at 192.
+
+**Gate:** batches A, B, C and D on Ia Drang; its lanes clear of the HUD (the test); batch E's shots of it.
+
+**Your batch:**
+1. The map in the four views.
+2. LZ X-Ray once as the Americans.
+3. Press M at anything odd.
+
+##### Day 6 — Ia Drang: Air Cav, its operations, the campaign
+
+1. **Air Cav**, a new rule behind its flag (`Sim/AirCav.cs`), pinned, tested and balanced.
+   - The Americans come in by Huey to the LZ, instead of walking on from their end.
+   - A Huey coming in can be shot at: the medevac's rule, limping home included.
+   - A hot LZ makes the next lift wait.
+2. **Two more operations:**
+   - The Creek Bed, as the NVA;
+   - Broken Arrow: the Americans holding out on a clock, every aircraft called, napalm close in.
+3. **The campaign** in date order with Ia Drang's three, and its screens. A PlayMode test plays a whole campaign
+   through (the audit's stage E).
+
+**Gate:** batches A, B (all eight operations, both sides), C and D; the campaign test. **If the day runs long:** Broken
+Arrow goes to after the week.
+
+**Your batch:**
+1. LZ X-Ray: watch one lift come in under fire.
+2. The Creek Bed once, as the NVA.
+3. A new campaign: the first battle, its end, the requisition, the second battle's start.
+
+##### Day 7 — The release candidate
+
+1. **Tests:** all my batches. PlayMode three runs in a row, the two flaky tests given seeds of their own (§12.46 nos.
+   41, 45).
+2. **Sound:**
+   - The mortar's and the M79's reports heard only near the camera, one at a time for a crew (§12.46 no. 44).
+   - The M3's own recording (approved).
+   - The mix checked by its levels.
+3. **Release basics:** version 1.0 in the settings; the credits complete from `ASSETS.md`; the page's title, icon and
+   preview picture.
+4. **The security check**, as in §12.28; the build's files against `deploy.sh`'s list.
+5. **Merge** into `main`. The deploy goes up with `tools/deploy.sh`, on your word.
+
+**Your batch** (about 45 min, on one page):
+1. The whole list:
+   - every operation started;
+   - every card used once;
+   - the campaign's flow;
+   - the settings;
+   - full screen.
+2. **The stranger test.** Someone who has never seen the game plays the first operation while you watch and say
+   nothing. Note where they stop.
+3. Safari, Firefox and Edge, whichever you have: load it and play a minute.
+
+#### After the week (in this order, unless you say otherwise)
+
+1. The M113 (its download is approved). A gun carrier with a .50 cal that men take cover behind, disabled before it is
+   destroyed. Two days, with balance.
+2. The firebase's third lane (§12.68). A day, with its four operations rebalanced.
+3. More maps, each with what it brings: Khe Sanh, Cu Chi, Hill 937, the Mekong.
+4. Voices.
+
+#### For you to decide (each has a default, so nothing waits)
+
+1. **What can you test on besides this Mac:** another computer, a browser, a phone? Default: Chrome's CPU slowing stands
+   in for a slower machine.
+2. **Serving on your home network** on the evenings of Days 1 and 2, for those other machines. Default: no, this Mac
+   only.
+3. **Ia Drang's reference board:** public-domain US Army photographs, downloaded to look at, never shipped. Default: yes.
+4. **Where the release goes:** the Vercel demo, as now (default), or itch.io too. itch.io needs another compression
+   setting.
+5. **Days 5 and 6:** Ia Drang (default, your "new maps"), or the M113 and the firebase's third lane instead.
+
+#### Where the work lands
+
+- **Performance:**
+  - `View/PerfProbe.cs` (the stress match);
+  - `tools/browser/` (the driver);
+  - `View/GameSettings.cs` and `AutoQuality` (LOW, and AUTO's steps);
+  - `View/GameRoot.cs` (`BuildWorld`: the theatres as bundles; effects drawn once before play);
+  - `Tools/Editor/Build.cs` (bundles, the splash, compression);
+  - `Assets/WebGLTemplates/Lanes/index.html` (the page for a phone);
+  - `tools/deploy.sh` (the bundles in its list).
+- **Visuals:**
+  - `Art/Shaders/LOVLit.hlsl`, `Water.shader`;
+  - `View/WorldDressing.cs`;
+  - `tools/blender/*.py`;
+  - `View/UI/HudElements.cs` (the portraits).
+- **HUD:**
+  - `View/UI/Hud.cs`, `HudElements.cs`, `PositionPlates.cs`, `SquadTags.cs`, `Tutor.cs`, `Screens.cs`;
+  - `UI/Hud.uss`;
+  - new `View/UI/Roster.cs`.
+- **Ia Drang:**
+  - `Sim/Maps.cs`, `Sim/Scenario.cs`;
+  - new `Sim/AirCav.cs`;
+  - `View/WorldDressing.cs`;
+  - new `tools/blender/termite_mounds.py`.
+- **Every day:**
+  - a PLAN section a day, from §12.81 on;
+  - pins in `SimTests.cs` and CLAUDE.md;
+  - the README.
+
+#### Verification, every day
+
+- **Batches A to E**, as above. Their numbers go into the day's PLAN section, each with the command that gave it.
+- **The served build checked in headless Chrome before you get it:**
+  - it loads;
+  - a match on each map;
+  - the day's features;
+  - no console errors.
+- **Your batch's notes answered the next morning.** Each fix is checked again by the same item.
