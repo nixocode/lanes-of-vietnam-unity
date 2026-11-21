@@ -1,0 +1,4 @@
+[
+  {"waitFor": "\\[LOV\\] stress: done|Exception", "timeout": 600},
+  {"grep": "\\[LOV\\] stress|Exception", "cut": 1400}
+]

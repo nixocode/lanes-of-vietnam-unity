@@ -370,6 +370,22 @@
     -unity-text-align: middle-center; white-space: normal;
     text-shadow: 1px 1px 3px rgba(0, 0, 0, 0.95);
 }
+/* The card a match is started under (Screens.Begin, PLAN §12.81): the page's own colours, over everything; on at once,
+   and faded off. */
+.preparing {
+    position: absolute; left: 0; top: 0; right: 0; bottom: 0;
+    background-color: rgb(12, 14, 10);
+    -unity-font-definition: url("Fonts/BebasNeue-Regular.ttf");
+    font-size: 26px; letter-spacing: 8px; color: rgb(185, 165, 106);
+    -unity-text-align: middle-center;
+    opacity: 1;
+}
+/* (The fade belongs to the way out alone: a transition is the one of the style being gone to, so the card comes back at
+   once.) */
+.preparing.gone {
+    opacity: 0;
+    transition-property: opacity; transition-duration: 0.3s; transition-timing-function: ease-in;
+}
 .replay-banner {
     position: absolute; top: 190px; right: 60px;
     -unity-font-definition: url("Fonts/BlackOpsOne-Regular.ttf");

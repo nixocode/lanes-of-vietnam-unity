@@ -136,6 +136,409 @@ namespace LanesOfVietnam.View
             return done.Count == 0 ? "" : " off: " + string.Join(", ", done) + ";";
         }
 
+        // --- the stress match ---------------------------------------------------------------------
+
+        /// <summary>One frame of a part of the stress match: how long it took, and what happened in it.</summary>
+        private struct Frame { public float Ms, Sim, Men, Fx, Ui, Tower, Before, Draw, After; public int Ticks, Programs; public bool Gc, Covered; public string Firsts, Most; }
+
+        /// <summary>The kinds of event the match has had so far: the first of a kind is drawn for the first time.</summary>
+        private readonly HashSet<EventKind> _kinds = new HashSet<EventKind>();
+        private int _events;
+        private readonly List<float> _all = new List<float>();
+        private readonly List<string> _worst = new List<string>();
+
+        /// <summary>
+        /// The stress match (PLAN §12.80, Day 1): the moments a player feels, each measured on its own, so that a hitch
+        /// is found and named rather than averaged away. In order:
+        /// - the opening, as a player sees it: the match's first eight seconds at 1×;
+        /// - the first contacts, forty seconds at 3×: the first rounds, grenades, wounds and deaths drawn;
+        /// - a big fight: the Americans' squads bought as a player would buy them (two rifle squads, a weapons squad, an
+        ///   M60 team and a mortar), the computer given the points to answer, then fast-forwarded into it (&amp;ff=, 1200);
+        /// - each call-in, from the call to its last effect, the camera on it: artillery, napalm, the air strike, smoke, a
+        ///   medevac brought down; then the tower brought down, on a map that has one;
+        /// - fifteen seconds at 3×;
+        /// - the four views, each through its crane;
+        /// - a zoom to one man and back.
+        /// Each part logs its frames (the mean, the 95th and 99th percentiles, the longest), how many ran over 33 and over
+        /// 50 ms, its collections and the heap, and its longest frames, each with what happened in it: a collection, ticks
+        /// of the simulation, or something drawn for the first time in the match (the first event of its kind).
+        /// </summary>
+        /// <summary>
+        /// Where a frame's time goes, three ways (the stress match), from marks put into Unity's player loop: from the
+        /// frame's start to its drawing (the scripts and the engine's own work: the UI laid out, the animation), the drawing
+        /// (FinishFrameRendering: URP on the CPU, every call to WebGL, and any wait for the browser to build a shader),
+        /// and after it until the next frame begins (outside Unity: the browser composing the page, and waiting on the GPU).
+        /// </summary>
+        /// <summary>
+        /// Where a frame goes, by Unity's own stages (PLAN §12.81). A marker is put before every stage of the player loop
+        /// and after each phase's last; each marker gives the time since the one before it to the stage it closes. A
+        /// frame's sums run from one Initialization to the next, so read in frame r+1 (the probe's coroutine, in Update),
+        /// <see cref="Last"/> is frame r whole. And as before: when a frame began, and when its drawing (URP's, in
+        /// FinishFrameRendering) began and ended. Nothing in it allocates once installed.
+        /// </summary>
+        private static class FrameParts
+        {
+            public static double Began, DrawFrom, DrawTo;
+            /// <summary>Each stage's name, as "PostLateUpdate.UpdateAllSkinnedMeshes".</summary>
+            public static string[] Names = new string[0];
+            /// <summary>The last whole frame's seconds in each stage.</summary>
+            public static double[] Last = new double[0];
+            private static double[] _now = new double[0];
+            private static double _mark;
+            private static int _at = -1;
+            private struct Start { }
+            private struct DrawStart { }
+            private struct DrawEnd { }
+            private struct Mark { }
+            private static bool _in;
+
+            public static void Install()
+            {
+                if (_in) return;
+                _in = true;
+                var loop = UnityEngine.LowLevel.PlayerLoop.GetCurrentPlayerLoop();
+                var names = new List<string>();
+                var phases = loop.subSystemList;
+                for (int i = 0; i < phases.Length; i++)
+                {
+                    var timed = new List<UnityEngine.LowLevel.PlayerLoopSystem>();
+                    if (phases[i].type == typeof(UnityEngine.PlayerLoop.Initialization)) timed.Add(Sys(typeof(Start), NewFrame));
+                    foreach (var stage in phases[i].subSystemList ?? new UnityEngine.LowLevel.PlayerLoopSystem[0])
+                    {
+                        int id = names.Count;
+                        names.Add($"{phases[i].type?.Name}.{stage.type?.Name ?? "?"}");
+                        timed.Add(Sys(typeof(Mark), () => Enter(id)));
+                        bool draw = stage.type == typeof(UnityEngine.PlayerLoop.PostLateUpdate.FinishFrameRendering);
+                        if (draw) timed.Add(Sys(typeof(DrawStart), () => DrawFrom = Time.realtimeSinceStartupAsDouble));
+                        timed.Add(stage);
+                        if (draw) timed.Add(Sys(typeof(DrawEnd), () => DrawTo = Time.realtimeSinceStartupAsDouble));
+                    }
+                    timed.Add(Sys(typeof(Mark), () => Enter(-1)));
+                    phases[i].subSystemList = timed.ToArray();
+                }
+                loop.subSystemList = phases;
+                UnityEngine.LowLevel.PlayerLoop.SetPlayerLoop(loop);
+                Names = names.ToArray();
+                Last = new double[Names.Length];
+                _now = new double[Names.Length];
+            }
+
+            private static UnityEngine.LowLevel.PlayerLoopSystem Sys(System.Type type, UnityEngine.LowLevel.PlayerLoopSystem.UpdateFunction run)
+                => new UnityEngine.LowLevel.PlayerLoopSystem { type = type, updateDelegate = run };
+
+            private static void Enter(int id)
+            {
+                double t = Time.realtimeSinceStartupAsDouble;
+                if (_at >= 0) _now[_at] += t - _mark;
+                _at = id;
+                _mark = t;
+            }
+
+            private static void NewFrame()
+            {
+                double t = Time.realtimeSinceStartupAsDouble;
+                Began = t;
+                var was = Last; Last = _now; _now = was;
+                System.Array.Clear(_now, 0, _now.Length);
+                _at = -1;
+                _mark = t;
+            }
+
+            /// <summary>The stages that took longest, from seconds by stage: "Update.ScriptRunBehaviourUpdate 12.0, …" (ms).</summary>
+            public static string Most(double[] spent, int n, double scale = 1.0)
+                => string.Join(", ", Enumerable.Range(0, spent.Length).OrderByDescending(i => spent[i]).Take(n)
+                    .Where(i => spent[i] * scale >= 0.00005).Select(i => $"{Names[i]} {1000 * spent[i] * scale:F1}"));
+        }
+
+        private double _began;
+        private CombatView _combat;
+        private Hud _hud;
+        private Screens _screens;
+        /// <summary>Shader programs the browser had been asked for, as last counted (Page.Programs).</summary>
+        private int _programs;
+        private int _programsInPlay;
+
+        private IEnumerator Stress(GameRoot root, Screens screens)
+        {
+            _combat = FindAnyObjectByType<CombatView>();
+            _hud = FindAnyObjectByType<Hud>();
+            _screens = screens;
+            FrameParts.Install();
+            // The page's cover is off when the warm-up is done: from there on, everything is what a player sees.
+            while (!Warmup.Done) yield return null;
+            _programs = Page.Programs();
+            var asked = Scenarios.ById(Param("scenario") ?? "") ?? root.Scenario;
+            Debug.Log($"[LOV] stress: {asked.Id}, the start screen on {root.WorldMap.Id}, seed {root.Seed}; {SystemInfo.graphicsDeviceName}, {Screen.width}x{Screen.height}");
+            yield return StartCoroutine(Measure(root, "the start screen", 4f, skipFirst: false));
+
+            // DEPLOY, as the button does, and the opening as it plays (not cut short): on another map, the world is built
+            // under the card first (Screens.Begin).
+            screens.ChooseScenario(asked);
+            screens.ChooseSide(Side.Us);
+            screens.Deploy();
+            yield return StartCoroutine(Measure(root, "DEPLOY and the opening", Screens.OpeningSeconds + 3f, skipFirst: false,
+                until: () => screens.State == FlowState.Playing));
+            var st0 = root.Driver.State;
+            foreach (var e in st0.Events) _kinds.Add(e.Kind);
+            _events = st0.Events.Count;
+            root.Speed = 3f;
+            yield return StartCoroutine(Measure(root, "first contacts at 3x", 40f, skipFirst: false));
+            root.Speed = 1f;
+
+            // A big fight: what a player buys, a squad a second as he would (each one's men made as they come on), and
+            // the computer's points to answer it.
+            var st = root.Driver.State;
+            int lanes = st.Lanes.Length;
+            var buys = new[] { ("us-rifle", 0), ("us-rifle", 1 % lanes), ("us-weapons", 0), ("us-mg", 1 % lanes), ("us-mortar", 0) };
+            int bought = 0;
+            yield return StartCoroutine(Measure(root, "squads raised, one a second", 6f, skipFirst: false, each: t =>
+            {
+                if (bought >= buys.Length || t < bought) return;
+                var (card, lane) = buys[bought++];
+                var s = root.Driver.State;
+                var c = Deck.Find(Side.Us, card);
+                if (c == null) return;
+                s.Cp[0] = System.Math.Max(s.Cp[0], Deck.CostOf(s, c));
+                root.Driver.Match.Issue(Command.Buy(Side.Us, card, lane, 0));
+            }));
+            st = root.Driver.State;
+            st.Cp[1] = System.Math.Max(st.Cp[1], 100);
+            int ff = int.TryParse(Param("ff"), NumberStyles.Integer, CultureInfo.InvariantCulture, out int v) ? v : 1200;
+            // (Held open through it, as each part is: a fight, not an ending.)
+            for (int k = 0; k < ff; k += 40)
+            {
+                var o = root.Driver.State;
+                if (!o.Over) { o.Morale[0] = System.Math.Max(o.Morale[0], 0.35); o.Morale[1] = System.Math.Max(o.Morale[1], 0.35); }
+                root.Driver.FastForward(System.Math.Min(40, ff - k));
+            }
+            Seen(root);
+            yield return StartCoroutine(Measure(root, $"a big fight ({ff} ticks on)", 6f, skipFirst: true));
+
+            // The call-ins, each where it would be called: on the enemy nearest the middle of the near lane, napalm on the
+            // forest the enemy is nearest, smoke between the lines, a medevac by the Americans.
+            double dir = Combat.Advance(root.Driver.State, Side.Us);
+            double enemy = EnemyX(root.Driver.State, 0, dir);
+            yield return StartCoroutine(Call(root, "artillery", "us-arty", 0, enemy, 14f));
+            double forest = ForestX(root.Driver.State, 0, enemy);
+            if (!double.IsNaN(forest)) yield return StartCoroutine(Call(root, "napalm", "us-napalm", 0, forest, 14f));
+            else Debug.Log("[LOV] stress: napalm: no forest in reach of the near lane");
+            yield return StartCoroutine(Call(root, "the air strike", "us-airstrike", 0, EnemyX(root.Driver.State, 0, dir), 14f));
+            yield return StartCoroutine(Call(root, "smoke", "us-smoke", 0, EnemyX(root.Driver.State, 0, dir) - dir * 10, 8f));
+
+            // The medevac, brought down three seconds out (Shootdown.Force), and its fall, fire and smoke drawn as they happen.
+            var med = Deck.Find(Side.Us, "us-medevac");
+            if (med != null)
+            {
+                var s = root.Driver.State;
+                double where = EnemyX(s, 0, dir) - dir * 18;
+                s.Cp[0] = System.Math.Max(s.Cp[0], Deck.CostOf(s, med));
+                root.Driver.Match.Issue(Command.Buy(Side.Us, med.Id, 0, where));
+                root.Driver.FastForward(1);
+                var relief = root.Driver.State.Areas.Find(a => a.Kind == AreaKind.Relief && a.Call == Inbound.Dustoff);
+                if (relief != null && relief.Wait > Tune.ShootdownAt + 1) root.Driver.FastForward(relief.Wait - Tune.ShootdownAt - 1);
+                bool down = relief != null && Shootdown.Force(root.Driver.State, relief, limp: false);
+                root.CameraRig.Focus((float)where, instant: true);
+                Seen(root);
+                Debug.Log($"[LOV] stress: the medevac {(down ? "brought down" : "not brought down")}");
+                yield return StartCoroutine(Measure(root, "a medevac brought down", 10f, skipFirst: true));
+            }
+
+            // The first post brought down (the firebase's watchtower), on a map that has one: the camera on it first, as a
+            // player's would be (the cut there measured on its own), then the burst. (The burst is the simulation's own,
+            // timed: in a match it is in a tick.)
+            if (root.Dressing != null && root.Driver.State.Posts.Count > 0 && root.Driver.State.Destruction)
+            {
+                root.CameraRig.Focus(root.Dressing.TowerFoot.x, instant: true);
+                yield return StartCoroutine(Measure(root, "the camera to the tower", 2f, skipFirst: false));
+                var burst = System.Diagnostics.Stopwatch.StartNew();
+                bool fell = TowerView.Bring(root.Driver.State, 0f);
+                Debug.Log($"[LOV] stress: the post {(fell ? "brought down" : "still standing")}: the simulation's burst {burst.Elapsed.TotalMilliseconds:F1} ms");
+                if (fell) yield return StartCoroutine(Measure(root, "the first post brought down", 8f, skipFirst: false));
+            }
+
+            root.Speed = 3f;
+            yield return StartCoroutine(Measure(root, "a fight at 3x", 15f, skipFirst: false));
+            root.Speed = 1f;
+
+            var looks = new[] { CameraRig.Look.High, CameraRig.Look.Ground, CameraRig.Look.Along, CameraRig.Look.Battle };
+            int shown = -1;
+            yield return StartCoroutine(Measure(root, "the four views", 12f, skipFirst: false, each: t =>
+            {
+                int k = Mathf.Min(looks.Length - 1, (int)(t / 3f));
+                if (k != shown) { shown = k; root.CameraRig.SetLook(looks[k]); }
+            }));
+            bool inward = false, outward = false;
+            yield return StartCoroutine(Measure(root, "a zoom to one man and back", 6f, skipFirst: false, each: t =>
+            {
+                if (!inward) { inward = true; root.CameraRig.SetZoom(2f); }
+                if (t > 3f && !outward) { outward = true; root.CameraRig.SetZoom(0.3f); }
+            }));
+
+            _all.Sort();
+            int n = _all.Count;
+            Debug.Log($"[LOV] stress: done: {n} frames, p50 {_all[n / 2]:F1}, p95 {_all[(int)(n * 0.95f)]:F1}, p99 {_all[(int)(n * 0.99f)]:F1}, " +
+                      $"max {_all[n - 1]:F0} ms; over 33 ms {_all.Count(f => f > 33f)}, over 50 ms {_all.Count(f => f > 50f)}; shader programs built in play {_programsInPlay}; " +
+                      $"heap {UnityEngine.Profiling.Profiler.GetTotalAllocatedMemoryLong() / 1048576.0:F0} MB; the worst: {string.Join(" | ", _worst)}");
+        }
+
+        /// <summary>What a collection costs: the mean of the frames with one, against the frames without.</summary>
+        private static string Collected(List<Frame> frames)
+        {
+            var with = frames.Where(f => f.Gc).ToList();
+            var without = frames.Where(f => !f.Gc).ToList();
+            if (with.Count == 0 || without.Count == 0) return "";
+            return $" (their frames {with.Average(f => f.Ms):F1} ms, the rest {without.Average(f => f.Ms):F1})";
+        }
+
+        /// <summary>A call made as a player makes it (the points topped up), the camera on it, and measured.</summary>
+        private IEnumerator Call(GameRoot root, string name, string card, int lane, double x, float seconds)
+        {
+            var st = root.Driver.State;
+            var c = Deck.Find(Side.Us, card);
+            if (c == null) { Debug.Log($"[LOV] stress: {name}: no {card} in the deck"); yield break; }
+            st.Cp[0] = System.Math.Max(st.Cp[0], Deck.CostOf(st, c));
+            root.Driver.Match.Issue(Command.Buy(Side.Us, card, lane, x));
+            root.CameraRig.Focus((float)x, instant: true);
+            yield return StartCoroutine(Measure(root, $"{name} at {x:F0}", seconds, skipFirst: false));
+        }
+
+        /// <summary>The middle of the enemy's men in a lane: the x a player would call fire on.</summary>
+        private static double EnemyX(SimState st, int lane, double dir)
+        {
+            var xs = st.Men.Where(m => m.Alive && m.Side == Side.Vc && st.Squads[m.Squad].Lane == lane).Select(m => m.X).OrderBy(x => x).ToList();
+            return xs.Count > 0 ? xs[xs.Count / 2] : 15 * dir;
+        }
+
+        /// <summary>An x in the lane where napalm has forest to burn, the nearest the enemy; NaN if there is none.</summary>
+        private static double ForestX(SimState st, int lane, double enemy)
+        {
+            double best = double.NaN;
+            for (double x = -45; x <= 45; x += 1.5)
+                if (Strike.ForestAt(st, x, st.Lanes[lane]) != null && (double.IsNaN(best) || System.Math.Abs(x - enemy) < System.Math.Abs(best - enemy)))
+                    best = x;
+            return best;
+        }
+
+        /// <summary>Everything that happened in a fast-forward counts as seen: its first draw, if any, was in that frame.</summary>
+        private void Seen(GameRoot root)
+        {
+            var st = root.Driver.State;
+            for (int i = _events; i < st.Events.Count; i++) _kinds.Add(st.Events[i].Kind);
+            _events = st.Events.Count;
+        }
+
+        /// <summary>
+        /// One part of the stress match: its frames for so many seconds of the clock on the wall (or until <c>until</c>).
+        ///
+        /// What is known of a frame is known at two times. As this coroutine resumes in frame r+1 (after every Update),
+        /// frame r is over: its time (Unity's delta, start to start), the shader programs its drawing had built, a
+        /// collection in it, and its effects (CombatView, a LateUpdate) are known. And frame r+1's Update has run: its
+        /// ticks, the men's view (ArmyView is drawn from GameRoot's Update), the HUD, the first events of a kind. The two
+        /// halves are put together a resume apart. skipFirst leaves out the frame the part began in, when that frame was a
+        /// fast-forward. A frame under the card a change of map is made under (Screens.Begin) is kept apart: it is a wait
+        /// with nothing moving, not a hitch.
+        /// </summary>
+        private IEnumerator Measure(GameRoot root, string name, float seconds, bool skipFirst, System.Action<float> each = null,
+                                    System.Func<bool> until = null)
+        {
+            var frames = new List<Frame>();
+            var covered = new List<float>();
+            // (Each stage's seconds over the part's frames: where its frames go.)
+            var spent = new double[FrameParts.Names.Length];
+            var firsts = new List<string>();
+            var st = root.Driver.State;
+            int tick = st.Tick, gcs = System.GC.CollectionCount(0);
+            _programs = Page.Programs();
+            var cur = new Frame { Firsts = skipFirst ? null : "as it began" };
+            bool have = !skipFirst;
+            // (After a fast-forward, the frame it was made in and the next, in which the view meets everything it did at
+            // once: every man it raised made in one frame, as no player sees.)
+            int skip = skipFirst ? 1 : 0;
+            float t0 = Time.realtimeSinceStartup;
+            while (true)
+            {
+                float t = Time.realtimeSinceStartup - t0;
+                each?.Invoke(t);
+                // Held open: a side that would break is kept from it, so every part measures a fight and not an ending.
+                var open = root.Driver.State;
+                if (!open.Over) { open.Morale[0] = System.Math.Max(open.Morale[0], 0.35); open.Morale[1] = System.Math.Max(open.Morale[1], 0.35); }
+                yield return null;
+                // The frame just over.
+                int programs = Page.Programs(), gc = System.GC.CollectionCount(0);
+                if (have)
+                {
+                    cur.Ms = Time.unscaledDeltaTime * 1000f;
+                    cur.Programs = programs >= 0 && _programs >= 0 ? programs - _programs : 0;
+                    cur.Gc = gc != gcs;
+                    cur.Fx = _combat != null ? _combat.LastMs : 0f;
+                    cur.Tower = TowerView.LastMs;
+                    cur.Before = (float)(1000 * (FrameParts.DrawFrom - _began));
+                    cur.Draw = (float)(1000 * (FrameParts.DrawTo - FrameParts.DrawFrom));
+                    cur.After = (float)(1000 * (FrameParts.Began - FrameParts.DrawTo));
+                    if (cur.Ms > 20f) cur.Most = FrameParts.Most(FrameParts.Last, 4);
+                    if (cur.Covered) covered.Add(cur.Ms);
+                    else
+                    {
+                        frames.Add(cur);
+                        var last = FrameParts.Last;
+                        for (int i = 0; i < spent.Length && i < last.Length; i++) spent[i] += last[i];
+                    }
+                }
+                _began = FrameParts.Began;
+                _programs = programs;
+                gcs = gc;
+                if (Time.realtimeSinceStartup - t0 >= seconds || (until != null && until())) break;
+                if (skip-- > 0) { tick = root.Driver.State.Tick; _events = root.Driver.State.Events.Count; continue; }
+                // The frame begun: what its Update did.
+                st = root.Driver.State;
+                firsts.Clear();
+                for (int i = _events; i < st.Events.Count; i++)
+                    if (_kinds.Add(st.Events[i].Kind)) firsts.Add(st.Events[i].Kind.ToString());
+                _events = st.Events.Count;
+                cur = new Frame
+                {
+                    Ticks = st.Tick - tick, Firsts = firsts.Count > 0 ? "first " + string.Join(", ", firsts) : null,
+                    Sim = root.LastSimMs, Men = root.ArmyView.LastDrawMs, Ui = _hud != null ? _hud.LastMs : 0f,
+                    Covered = _screens != null && _screens.Preparing,
+                };
+                have = true;
+                tick = st.Tick;
+            }
+            string card = covered.Count > 0 ? $"; under the card {covered.Count} frames, the longest {covered.Max():F0} ms" : "";
+            if (frames.Count == 0) { Debug.Log($"[LOV] stress: {name}: no frames{card}"); yield break; }
+            var ms0 = frames.Select(f => f.Ms).ToList();
+            _all.AddRange(ms0);
+            int built = frames.Sum(f => f.Programs);
+            _programsInPlay += built;
+            var sorted = new List<float>(ms0);
+            sorted.Sort();
+            int n = sorted.Count;
+            // The longest frames, each with what happened in it, and what happened in the frame before (a thing drawn for
+            // the first time may land in the frame after its event).
+            var longest = Enumerable.Range(0, n).OrderByDescending(i => frames[i].Ms).Take(4).Where(i => frames[i].Ms > 20f)
+                .Select(i =>
+                {
+                    var f = frames[i];
+                    var why = new List<string> { $"to the drawing {f.Before:F0}, drawing {f.Draw:F0}, after {f.After:F0}; sim {f.Sim:F1}, men {f.Men:F1}, effects {f.Fx:F1}, hud {f.Ui:F1}{(f.Tower >= 0.5f ? $", tower {f.Tower:F1}" : "")}" };
+                    if (f.Programs > 0) why.Add($"{f.Programs} shader programs built");
+                    if (f.Gc) why.Add("a collection");
+                    if (f.Ticks > 1) why.Add($"{f.Ticks} ticks");
+                    if (f.Firsts != null) why.Add(f.Firsts);
+                    else if (i > 0 && frames[i - 1].Firsts != null) why.Add("after " + frames[i - 1].Firsts);
+                    if (!string.IsNullOrEmpty(f.Most)) why.Add("the most: " + f.Most);
+                    return $"{f.Ms:F0} ms ({string.Join("; ", why)})";
+                }).ToList();
+            float p99 = sorted[System.Math.Min(n - 1, (int)(n * 0.99f))];
+            if (sorted[n - 1] > 33f) _worst.Add($"{name}: {sorted[n - 1]:F0} ms");
+            var men = root.Driver.State.Men;
+            Debug.Log($"[LOV] stress: {name}: {n} frames, mean {ms0.Average():F1}, p95 {sorted[(int)(n * 0.95f)]:F1}, p99 {p99:F1}, max {sorted[n - 1]:F0} ms; " +
+                      $"over 33 ms {sorted.Count(f => f > 33f)}, over 50 ms {sorted.Count(f => f > 50f)}; shader programs built {built}; collections {frames.Count(f => f.Gc)}{Collected(frames)}; " +
+                      $"heap {UnityEngine.Profiling.Profiler.GetTotalAllocatedMemoryLong() / 1048576.0:F0} MB (managed {UnityEngine.Profiling.Profiler.GetMonoUsedSizeLong() / 1048576.0:F0}); " +
+                      $"men {men.Count(m => m.Alive)} alive{(root.Driver.State.Over ? ", THE MATCH IS OVER" : "")}; a frame: to the drawing {frames.Average(f => f.Before):F1} ms, drawing {frames.Average(f => f.Draw):F1}, after {frames.Average(f => f.After):F1}; sim {frames.Average(f => f.Sim):F2}, men {frames.Average(f => f.Men):F2}, effects {frames.Average(f => f.Fx):F2}, hud {frames.Average(f => f.Ui):F2}" +
+                      $"; where a frame goes: {FrameParts.Most(spent, 6, 1.0 / n)}" +
+                      card + (longest.Count > 0 ? "; longest: " + string.Join(", ", longest) : ""));
+        }
+
         private IEnumerator Posted(GameRoot root)
         {
             for (int k = 0; k < 40; k++)
@@ -159,10 +562,25 @@ namespace LanesOfVietnam.View
         {
             Running = true;
             var root = GameRoot.Instance;
+            // Measuring is silent (the owner, 2026-11-17: he has his own media playing): SND and MUS off, as their buttons
+            // do, so every sound is still started and only the master's gain is nothing. &sound=1 leaves them on. Before
+            // the first frame's music is started (AudioView's LateUpdate), and never saved: the player's own settings
+            // in that browser are untouched.
+            var quiet = FindAnyObjectByType<Hud>();
+            if (quiet != null && Param("sound") != "1") { quiet.Sound = false; quiet.Music = false; }
             yield return null;
             var screens = FindAnyObjectByType<Screens>();
+            // stress=1 (PLAN §12.80, Day 1): the heavy moments of a match on a timetable, each measured on its own, from
+            // the start screen on, as a player meets them.
+            if (Param("stress") != null && screens != null) { yield return StartCoroutine(Stress(root, screens)); yield break; }
             // (The scenario the address named, if it named one: `?perf=1&scenario=first-light`.)
-            if (screens != null) { screens.ChooseScenario(root.Scenario); screens.ChooseSide(Side.Us); screens.Deploy(); screens.Skip(); }
+            if (screens != null)
+            {
+                screens.ChooseScenario(root.Scenario); screens.ChooseSide(Side.Us); screens.Deploy();
+                // (Under the card, a few frames: Screens.Begin.)
+                while (screens.Preparing || screens.State == FlowState.Start) yield return null;
+                screens.Skip();
+            }
             int ff = int.TryParse(Param("ff"), NumberStyles.Integer, CultureInfo.InvariantCulture, out int v) ? v : 600;
             // post=us-sniper (with a short ff): a squad sent up the watchtower in the build itself, and what is drawn
             // of it said once a second: MatchOptions.Vantage, PLAN §12.35.

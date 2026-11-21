@@ -223,6 +223,14 @@ namespace LanesOfVietnam.View
 
         /// <summary>Milliseconds the last frame's effects took to build. For the frame-time probe.</summary>
         public float LastMs { get; private set; }
+
+        /// <summary>
+        /// The warm-up (Warmup.cs, PLAN §12.81): while it is set, a shell's burst is drawn at this place in the field
+        /// (the simulation's metres), a little older each frame: its flash, flame, smoke and light, so the browser builds
+        /// their shaders behind the page's cover. Nothing in the match is read or changed for it.
+        /// </summary>
+        public (double x, double z)? WarmAt;
+        private float _warmAge;
         private readonly System.Diagnostics.Stopwatch _clock = new System.Diagnostics.Stopwatch();
 
         private void LateUpdate()
@@ -301,6 +309,12 @@ namespace LanesOfVietnam.View
                 bool bomb = e.Kind == EventKind.Shell && e.Rounds == Inbound.Jet;
                 _root.CameraRig.Shake((bomb ? 1.7f : e.Kind == EventKind.Shell ? 1f : 0.55f) * Mathf.Clamp01(1.2f - away / (bomb ? 110f : 60f)));
             }
+            if (WarmAt is (double wx, double wz))
+            {
+                _warmAge += 0.12f;
+                Explosion(new SimEvent { Kind = EventKind.Shell, X = wx, Z = wz, Id = 1, Tick = st.Tick }, _warmAge, 1f);
+            }
+            else _warmAge = 0f;
             SmokeScreens(st, now);
             if (_root.River != null && _root.River.Wet) Splashes((float)now);
             if (st.Water) Smouldering(st, (float)now);

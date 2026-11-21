@@ -351,10 +351,26 @@ namespace LanesOfVietnam.View
             }
             if (_pieces.Count > 0 && _pieces[0].R.sharedMaterial != null && _pieces[0].R.sharedMaterial.HasProperty("_BaseColor"))
                 _base = _pieces[0].R.sharedMaterial.GetColor("_BaseColor");
+            // Every piece's shape read now, as the world is built (under the page's cover or the card a match starts
+            // under), and not in the frame it falls: read then, it was a mesh copied out of the engine a piece, and the
+            // collection that set off (PLAN §12.81).
+            _shapes.Clear();
+            foreach (var p in _pieces) Shape(p);
             return true;
         }
 
+        /// <summary>Milliseconds the last frame's tower took (the frame-time probe); its fall planned in it, if it fell.</summary>
+        public static float LastMs { get; private set; }
+        private readonly System.Diagnostics.Stopwatch _clock = new System.Diagnostics.Stopwatch();
+
         private void LateUpdate()
+        {
+            _clock.Restart();
+            Drawn();
+            LastMs = (float)_clock.Elapsed.TotalMilliseconds;
+        }
+
+        private void Drawn()
         {
             if (!Find()) return;
             var d = _root.Driver;
@@ -750,11 +766,84 @@ namespace LanesOfVietnam.View
             Debug.Log($"[LOV] tower: {order.Count} pieces laid in a heap in {clock.Elapsed.TotalMilliseconds:F1} ms");
         }
 
-        /// <summary>The pieces lying (or standing) where the heap is, as they will be: the bounds of each, and its faces.</summary>
-        private readonly List<(Bounds box, Vector3[] faces)> _placed = new List<(Bounds, Vector3[])>();
+        /// <summary>
+        /// A piece lying (or standing) where the heap is, as it will be: its bounds, its faces (three corners a face), and
+        /// the faces over each cell of a grid on the ground under it, so that what is under a point is looked for among
+        /// the faces over that point's cell and not among all of them (PLAN §12.81).
+        /// </summary>
+        private sealed class Lying
+        {
+            public Bounds Box;
+            public Vector3[] Faces;
+            public float X0, Z0, Sx, Sz;
+            public int Nx, Nz;
+            /// <summary>Each cell's faces (the index of a face's first corner) are <c>Face[First[c]]</c> to <c>Face[First[c + 1] - 1]</c>.</summary>
+            public int[] First, Face;
+
+            public int Cx(float x) => Mathf.Clamp(Mathf.FloorToInt((x - X0) / Sx), 0, Nx - 1);
+            public int Cz(float z) => Mathf.Clamp(Mathf.FloorToInt((z - Z0) / Sz), 0, Nz - 1);
+        }
+
+        /// <summary>The grid's cells, metres: a bamboo leg's faces are a few dozen a cell (of nearly a thousand).</summary>
+        private const float GridCell = 0.3f;
+
+        private readonly List<Lying> _placed = new List<Lying>();
         private readonly Dictionary<Mesh, (Vector3[] corners, Vector3[] faces)> _shapes = new Dictionary<Mesh, (Vector3[], Vector3[])>();
 
-        /// <summary>A piece's mesh: its corners (each once) and its faces (three corners a face), in its own space.</summary>
+        /// <summary>The ways a piece's outline is looked for along: 64, evenly over a sphere (a Fibonacci spiral).</summary>
+        private static Vector3[] _ways;
+        private static Vector3[] Ways()
+        {
+            if (_ways != null) return _ways;
+            const int n = 64;
+            _ways = new Vector3[n];
+            float turn = Mathf.PI * (3f - Mathf.Sqrt(5f));
+            for (int i = 0; i < n; i++)
+            {
+                float y = 1f - 2f * (i + 0.5f) / n, r = Mathf.Sqrt(1f - y * y), a = turn * i;
+                _ways[i] = new Vector3(Mathf.Cos(a) * r, y, Mathf.Sin(a) * r);
+            }
+            return _ways;
+        }
+
+        /// <summary>A piece's points tried against what is under it: inside its outline, one a cell of this size.</summary>
+        private const float PointCell = 0.25f;
+
+        /// <summary>
+        /// The points of a piece tried against what is under it as it comes to rest: the vertex that stands out farthest
+        /// each of 64 ways (its outline: however it is turned, its lowest point is one of these to a millimetre or two),
+        /// and one vertex in each 25 cm cube of it (what is inside the outline: where a panel's braces cross over a timber
+        /// under it). Every vertex was tried before, at every degree of a timber's going over, against every face under
+        /// it: Rice Fields' bamboo tower (27,660 triangles to the timber one's 8,268) took 82 ms of the frame it fell in.
+        /// </summary>
+        private static Vector3[] Points(Vector3[] verts)
+        {
+            var keep = new HashSet<int>();
+            foreach (var w in Ways())
+            {
+                int best = 0;
+                float most = float.NegativeInfinity;
+                for (int i = 0; i < verts.Length; i++)
+                {
+                    float d = Vector3.Dot(verts[i], w);
+                    if (d > most) { most = d; best = i; }
+                }
+                keep.Add(best);
+            }
+            var cells = new HashSet<(int, int, int)>();
+            for (int i = 0; i < verts.Length; i++)
+            {
+                var v = verts[i];
+                if (cells.Add((Mathf.FloorToInt(v.x / PointCell), Mathf.FloorToInt(v.y / PointCell), Mathf.FloorToInt(v.z / PointCell)))) keep.Add(i);
+            }
+            var points = new Vector3[keep.Count];
+            int n = 0;
+            foreach (int i in keep) points[n++] = verts[i];
+            return points;
+        }
+
+        /// <summary>A piece's mesh: the points of it tried against what is under it (<see cref="Points"/>) and its faces
+        /// (three corners a face), in its own space.</summary>
         private (Vector3[] corners, Vector3[] faces) Shape(Piece p)
         {
             var mf = p.T.GetComponent<MeshFilter>();
@@ -773,8 +862,7 @@ namespace LanesOfVietnam.View
             var tris = mesh.triangles;
             var faces = new Vector3[tris.Length];
             for (int i = 0; i < tris.Length; i++) faces[i] = verts[tris[i]];
-            var corners = new HashSet<Vector3>(verts);
-            var shape = (new List<Vector3>(corners).ToArray(), faces);
+            var shape = (Points(verts), faces);
             _shapes[mesh] = shape;
             return shape;
         }
@@ -788,18 +876,51 @@ namespace LanesOfVietnam.View
             var world = new Vector3[local.Length];
             var box = new Bounds(at, Vector3.zero);
             for (int i = 0; i < local.Length; i++) { world[i] = at + turn * (local[i] - pivot); box.Encapsulate(world[i]); }
-            _placed.Add((box, world));
+            var l = new Lying { Box = box, Faces = world, X0 = box.min.x, Z0 = box.min.z };
+            l.Nx = Mathf.Clamp(Mathf.CeilToInt(box.size.x / GridCell), 1, 64);
+            l.Nz = Mathf.Clamp(Mathf.CeilToInt(box.size.z / GridCell), 1, 64);
+            l.Sx = Mathf.Max(box.size.x / l.Nx, 1e-4f);
+            l.Sz = Mathf.Max(box.size.z / l.Nz, 1e-4f);
+            // Each face in every cell its reach over the ground overlaps: counted, then laid out cell by cell.
+            l.First = new int[l.Nx * l.Nz + 1];
+            for (int pass = 0; pass < 2; pass++)
+            {
+                var next = pass == 1 ? (int[])l.First.Clone() : null;
+                for (int i = 0; i + 2 < world.Length; i += 3)
+                {
+                    Vector3 a = world[i], b = world[i + 1], d = world[i + 2];
+                    int x0 = l.Cx(Mathf.Min(a.x, Mathf.Min(b.x, d.x))), x1 = l.Cx(Mathf.Max(a.x, Mathf.Max(b.x, d.x)));
+                    int z0 = l.Cz(Mathf.Min(a.z, Mathf.Min(b.z, d.z))), z1 = l.Cz(Mathf.Max(a.z, Mathf.Max(b.z, d.z)));
+                    for (int cz = z0; cz <= z1; cz++)
+                        for (int cx = x0; cx <= x1; cx++)
+                        {
+                            int c = cz * l.Nx + cx;
+                            if (pass == 0) l.First[c + 1]++;
+                            else l.Face[next[c]++] = i;
+                        }
+                }
+                if (pass == 0)
+                {
+                    for (int c = 0; c < l.Nx * l.Nz; c++) l.First[c + 1] += l.First[c];
+                    l.Face = new int[l.First[l.Nx * l.Nz]];
+                }
+            }
+            _placed.Add(l);
         }
 
         /// <summary>What a piece coming down meets at a point: the ground (or a truck's roof), or the top of what lies there.</summary>
         private float Support(Vector3 at)
         {
             float y = GroundUnder(at);
-            foreach (var (box, faces) in _placed)
+            foreach (var l in _placed)
             {
+                var box = l.Box;
                 if (at.x < box.min.x || at.x > box.max.x || at.z < box.min.z || at.z > box.max.z) continue;
-                for (int i = 0; i + 2 < faces.Length; i += 3)
+                var faces = l.Faces;
+                int c = l.Cz(at.z) * l.Nx + l.Cx(at.x);
+                for (int j = l.First[c]; j < l.First[c + 1]; j++)
                 {
+                    int i = l.Face[j];
                     Vector3 a = faces[i], b = faces[i + 1], d = faces[i + 2];
                     if (Mathf.Max(a.y, Mathf.Max(b.y, d.y)) <= y) continue;
                     float den = (b.z - d.z) * (a.x - d.x) + (d.x - b.x) * (a.z - d.z);

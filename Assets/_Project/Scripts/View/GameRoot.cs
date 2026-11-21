@@ -71,8 +71,9 @@ namespace LanesOfVietnam.View
             var cap = CaptureSettings.Active;
             Application.targetFrameRate = -1;
 
-            // A capture and the frame-time probe may name the scenario (scenario=the-wire); else the firebase.
-            var opening = Scenarios.ById(cap?.Scenario ?? PerfProbe.Param("scenario") ?? "firebase") ?? Scenarios.Firebase;
+            // A capture and the frame-time probe may name the scenario (scenario=the-wire); else the firebase. (The stress
+            // match may open on another, from=firebase, to measure a change of map at DEPLOY.)
+            var opening = Scenarios.ById(cap?.Scenario ?? PerfProbe.Param("from") ?? PerfProbe.Param("scenario") ?? "firebase") ?? Scenarios.Firebase;
             // (A capture of a marked moment, replay=marks.txt,mark=n: its operation, and its match as it was marked.)
             Mark marked = null;
             if (cap?.Replay != null)
@@ -91,6 +92,8 @@ namespace LanesOfVietnam.View
 
             if (marked != null) NewMatch(marked.Player ?? Side.Us, marked.Length, marked.Seed, marked.Log, marked.Level, opening, marked: marked);
             else NewMatch(PlayerSide, MatchLength.Standard, cap?.Seed, scenario: opening);
+            // What a match will draw, drawn once while the page still covers the game (PLAN §12.81).
+            Warmup.Begin(this, draw: cap == null && Application.platform == RuntimePlatform.WebGLPlayer);
 
             if (cap != null)
             {
@@ -328,6 +331,7 @@ namespace LanesOfVietnam.View
                              Difficulty level = Difficulty.Veteran, Scenario scenario = null,
                              MatchOptions given = null, CampaignState campaign = null, Mark marked = null)
         {
+            var made = System.Diagnostics.Stopwatch.StartNew();
             var cap = CaptureSettings.Active;
             // A campaign's battle (Sim.Campaign, PLAN §12.76): its operation, its side, its level, and the match the campaign
             // makes of it (the player's deck, both doctrines, his veterans). A replay of one is given the match it was.
@@ -385,8 +389,8 @@ namespace LanesOfVietnam.View
             if (marked != null) Options = Marks.Options(marked);
             Driver = new MatchDriver(Options, replay);
             ArmyView.ResetView();
-            Debug.Log($"[LOV] match seed {Seed}, {Scenario.Id}, {player} ({Options.Length}){(replay != null ? ", replay" : "")}");
             MatchStarted?.Invoke();
+            Debug.Log($"[LOV] match seed {Seed}, {Scenario.Id}, {player} ({Options.Length}){(replay != null ? ", replay" : "")}; made in {made.Elapsed.TotalMilliseconds:F0} ms");
         }
 
         /// <summary>

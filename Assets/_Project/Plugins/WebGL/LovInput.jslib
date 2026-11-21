@@ -81,5 +81,23 @@ mergeInto(LibraryManager.library, {
       }
     } catch (x) {}
   },
-  LovInput_IsFullscreen: function () { return (document.fullscreenElement || document.webkitFullscreenElement) ? 1 : 0; }
+  LovInput_IsFullscreen: function () { return (document.fullscreenElement || document.webkitFullscreenElement) ? 1 : 0; },
+
+  // The page (Page.cs, PLAN §12.81). The game has drawn once what a match will draw, behind the page's cover: the
+  // page takes the cover off (index.html's lovReady), whichever of the two is first.
+  LovInput_Ready: function () {
+    window.lovReadyCalled = true;
+    if (typeof window.lovReady === 'function') window.lovReady();
+  },
+  // How many shader programs the browser has been asked to build, counted from the first call (the frame-time probe):
+  // a program built during a match is a frame that waits for it. -1 with no WebGL context.
+  LovInput_Programs: function () {
+    if (typeof GLctx === 'undefined' || !GLctx) return -1;
+    if (!GLctx.lovLinks) {
+      var gl = GLctx, link = gl.linkProgram;
+      gl.lovLinks = { n: 0 };
+      gl.linkProgram = function (p) { gl.lovLinks.n++; return link.call(gl, p); };
+    }
+    return GLctx.lovLinks.n;
+  }
 });

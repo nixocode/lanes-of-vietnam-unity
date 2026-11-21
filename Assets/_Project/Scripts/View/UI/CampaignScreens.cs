@@ -142,8 +142,8 @@ namespace LanesOfVietnam.View.UI
         public void FightCampaign()
         {
             if (Campaign == null || Campaign.Over) return;
-            Root.NewMatch(Sim.Campaign.Playing(Campaign), ChosenLength, campaign: Campaign);
-            Enter(FlowState.Opening);
+            var campaign = Campaign;
+            Begin(Sim.Campaign.Next(campaign)?.Map, () => Root.NewMatch(Sim.Campaign.Playing(campaign), ChosenLength, campaign: campaign), FlowState.Opening);
         }
 
         /// <summary>Back to the start screen from the campaign's.</summary>

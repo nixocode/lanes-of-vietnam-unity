@@ -1,0 +1,4 @@
+[
+  {"waitFor": "\\[LOV\\] ready", "timeout": 300},
+  {"grep": "\\[LOV\\] (start screen|warm-up|ready)"}
+]

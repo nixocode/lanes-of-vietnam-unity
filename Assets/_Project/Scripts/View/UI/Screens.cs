@@ -57,6 +57,10 @@ namespace LanesOfVietnam.View.UI
         public string Outcome { get; private set; }
 
         private float _openingT, _overT, _panT;
+        /// <summary>The card a change of map is made under (Begin).</summary>
+        private Label _preparing;
+        /// <summary>A world is being built under the card: nothing else is begun meanwhile.</summary>
+        public bool Preparing { get; private set; }
         private IReadOnlyList<LiveMatch.Applied> _lastLog;
         private MatchLength _lastLength;
         private Difficulty _lastLevel;
@@ -85,6 +89,10 @@ namespace LanesOfVietnam.View.UI
             ReplayBanner = new Label("REPLAY") { name = "replay-banner", pickingMode = PickingMode.Ignore };
             ReplayBanner.AddToClassList("replay-banner");
             root.Add(ReplayBanner);
+            _preparing = new Label("PREPARING THE FIELD") { name = "preparing", pickingMode = PickingMode.Position };
+            _preparing.AddToClassList("preparing");
+            _preparing.style.display = DisplayStyle.None;
+            root.Add(_preparing);
             Hud.SettingsRequested += OpenSettings;
             if (CaptureSettings.Active != null) Enter(FlowState.Playing);
             else
@@ -318,8 +326,65 @@ namespace LanesOfVietnam.View.UI
         /// <summary>Start the chosen match and play the opening. Deploy is also the gesture that lets a browser start audio.</summary>
         public void Deploy()
         {
-            Root.NewMatch(ChosenSide, ChosenLength, level: ChosenLevel, scenario: ChosenScenario);
-            Enter(FlowState.Opening);
+            Begin(ChosenScenario.Map, () => Root.NewMatch(ChosenSide, ChosenLength, level: ChosenLevel, scenario: ChosenScenario), FlowState.Opening);
+        }
+
+        /// <summary>
+        /// Start a match (or the menu's, behind the start screen) and go on to a screen, under a card (PLAN §12.81).
+        /// What starting a match does at once was the opening's first frames, its camera already moving: the HUD built
+        /// and laid out anew, the camera cut to the opening's start, every man made; on another map, the whole world
+        /// built (Rice Fields: 350 ms). So the screen dips to the page's dark at once, all of that is done and drawn
+        /// under it, and it fades back in on the opening. Another map's says PREPARING THE FIELD; the same map's is a
+        /// plain dip, as a cut. (In the browser, where the frames are; the editor and its tests start a match at once,
+        /// the same calls in the same order, as they always have: the stress match drives the card, PLAN §12.81.)
+        /// </summary>
+        private void Begin(MapDef map, Action start, FlowState then)
+        {
+            if (Preparing) return;
+            if (Application.platform != RuntimePlatform.WebGLPlayer) { start(); Enter(then); return; }
+            StartCoroutine(Prepared(start, then, map != null && map != Root.WorldMap));
+        }
+
+        /// <summary>
+        /// The places along the lanes the camera is put at under the card, one a frame, from one end to the other: the HUD
+        /// laid out, the men made, and everything the match will show drawn once, so that the browser builds what it needs
+        /// for it now (each shader program and the pipelines for it), and not as the camera first comes on it. Rice Fields'
+        /// water, first seen in the opening's pan, was a 74 ms frame (PLAN §12.81).
+        /// </summary>
+        private const int Sweep = 5;
+
+        private System.Collections.IEnumerator Prepared(Action start, FlowState then, bool building)
+        {
+            Preparing = true;
+            _preparing.text = building ? "PREPARING THE FIELD" : "";
+            _preparing.RemoveFromClassList("gone");
+            _preparing.pickingMode = PickingMode.Position;
+            _preparing.style.display = DisplayStyle.Flex;
+            // (Over everything in the document: the HUD's, the tags' and the plates' elements are added to it too, some
+            // of them while the card is up.)
+            _preparing.BringToFront();
+            yield return null;          // the card laid out
+            yield return null;          // and on the screen
+            start();
+            Enter(then);
+            var rig = Root.CameraRig;
+            float back = rig.X;
+            for (int k = 0; k < Sweep; k++)
+            {
+                rig.Focus(Mathf.Lerp(-CameraRig.PanLimit, CameraRig.PanLimit, k / (Sweep - 1f)), instant: true);
+                _preparing.BringToFront();
+                yield return null;
+            }
+            // (And drawn where the screen begins.)
+            rig.Focus(back, instant: true);
+            _preparing.BringToFront();
+            yield return null;
+            yield return null;
+            Preparing = false;
+            _preparing.pickingMode = PickingMode.Ignore;
+            _preparing.AddToClassList("gone");
+            yield return new WaitForSecondsRealtime(0.4f);
+            if (!Preparing) _preparing.style.display = DisplayStyle.None;
         }
 
         /// <summary>Cut the opening short: the camera jumps to where it would have settled.</summary>
@@ -342,8 +407,7 @@ namespace LanesOfVietnam.View.UI
 
         public void ToMenu()
         {
-            Root.NewMatch(ChosenSide, ChosenLength, level: ChosenLevel, scenario: ChosenScenario);
-            Enter(FlowState.Start);
+            Begin(ChosenScenario.Map, () => Root.NewMatch(ChosenSide, ChosenLength, level: ChosenLevel, scenario: ChosenScenario), FlowState.Start);
         }
 
         /// <summary>From the ending: a campaign's battle goes back to the campaign, any other match to the start screen.</summary>
@@ -357,8 +421,7 @@ namespace LanesOfVietnam.View.UI
         public void WatchReplay()
         {
             if (_lastLog == null) return;
-            Root.NewMatch(_lastSide, _lastLength, _lastSeed, _lastLog, _lastLevel, _lastScenario, given: _lastGiven);
-            Enter(FlowState.Playing);
+            Begin(_lastScenario?.Map, () => Root.NewMatch(_lastSide, _lastLength, _lastSeed, _lastLog, _lastLevel, _lastScenario, given: _lastGiven), FlowState.Playing);
         }
 
         /// <summary>The quality buttons, AUTO first: the start screen's and the settings' (ids under their own prefix).</summary>
@@ -487,10 +550,18 @@ namespace LanesOfVietnam.View.UI
         private Scenario _briefFor;
         private string _campaignLine;
 
+        private bool _startSaid;
+
         private void Update()
         {
             float dt = Time.unscaledDeltaTime;
             var st = Root.Driver?.State;
+            // Said once, the first frame the start screen is up: what a load is timed to (tools/browser, PLAN §12.80).
+            if (!_startSaid && State == FlowState.Start)
+            {
+                _startSaid = true;
+                Debug.Log($"[LOV] start screen: up {Time.realtimeSinceStartup:F1} s after the player began");
+            }
             // Full screen, from any screen: Alt and Enter. (And its buttons lit while it is, however it was left.)
             if (FullScreen.KeyDown) FullScreen.Toggle();
             if (FullScreen.On != _fullShown) { _fullShown = FullScreen.On; SyncChoices(); }
@@ -517,7 +588,8 @@ namespace LanesOfVietnam.View.UI
                     // the simulation's own opening, the infiltration, is running.
                     // (A frame the browser held up, the first after the world was built or one drawing something new, counts
                     // for no more than the camera's own longest step: the pan slows through it rather than jumping.)
-                    _openingT += Mathf.Min(dt, CameraRig.MaxStep);
+                    // (Held while the card is up: the opening is seen from its start.)
+                    if (!Preparing) _openingT += Mathf.Min(dt, CameraRig.MaxStep);
                     float k = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(_openingT / OpeningSeconds));
                     Root.CameraRig.Focus(Mathf.Lerp(OpeningFrom, OpeningTo, k), instant: true);
                     Subtitle.text = Root.Settings.Subtitles && _openingT > 1.2f && _openingT < 6.5f
