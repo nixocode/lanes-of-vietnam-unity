@@ -239,6 +239,8 @@ namespace LanesOfVietnam.View
             if (WorldMap != null) TeardownWorld();
             WorldMap = map;
             WorldTheatre = TheatreFor(map);
+            // (Its own art fetched first: under the card in the browser, Screens.Begin; at once in the editor.)
+            WorldTheatre?.FetchNow();
             var before = new System.Collections.Generic.HashSet<Mesh>(Resources.FindObjectsOfTypeAll<Mesh>());
             WorldTheatre?.Dress(this);
             Ground = map.Ground();
@@ -356,6 +358,8 @@ namespace LanesOfVietnam.View
             // wins in 24 to 5. It does raise a marksman against a tower the player has manned.)
             bool nobody = cap != null || PerfProbe.Param("perf") != null;
             Options = given ?? (campaign != null ? Sim.Campaign.Options(campaign, Seed) : Scenario.Options(Seed, nobody ? (Side?)null : player, level, length));
+            // (A campaign's battle under the probe too: nobody plays it, so the computer raises the player's side as well.)
+            if (given == null && campaign != null && nobody) Options.Player = null;
             // The simulation's default stays the parity baseline; a capture can turn any rule off (frag=0), and
             // give a side a plan by name.
             if (cap != null)

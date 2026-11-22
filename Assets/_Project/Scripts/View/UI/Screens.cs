@@ -342,7 +342,8 @@ namespace LanesOfVietnam.View.UI
         {
             if (Preparing) return;
             if (Application.platform != RuntimePlatform.WebGLPlayer) { start(); Enter(then); return; }
-            StartCoroutine(Prepared(start, then, map != null && map != Root.WorldMap));
+            var theatre = map != null ? Root.TheatreFor(map) : null;
+            StartCoroutine(Prepared(start, then, map != null && (map != Root.WorldMap || theatre != null && !theatre.Ready), map, theatre));
         }
 
         /// <summary>
@@ -353,7 +354,7 @@ namespace LanesOfVietnam.View.UI
         /// </summary>
         private const int Sweep = 5;
 
-        private System.Collections.IEnumerator Prepared(Action start, FlowState then, bool building)
+        private System.Collections.IEnumerator Prepared(Action start, FlowState then, bool building, MapDef map = null, Theatre theatre = null)
         {
             Preparing = true;
             _preparing.text = building ? "PREPARING THE FIELD" : "";
@@ -365,6 +366,13 @@ namespace LanesOfVietnam.View.UI
             _preparing.BringToFront();
             yield return null;          // the card laid out
             yield return null;          // and on the screen
+            // The map's own art, if its theatre has some not in the game's download (PLAN §12.82: Rice Fields'). A world
+            // that was built without it (one the game opened on) is built again with it.
+            if (theatre != null && !theatre.Ready)
+            {
+                yield return theatre.Fetch();
+                if (map == Root.WorldMap) Root.BuildWorld(map);
+            }
             start();
             Enter(then);
             var rig = Root.CameraRig;
@@ -535,7 +543,8 @@ namespace LanesOfVietnam.View.UI
                 // AUTO says what it has settled on.
                 if (Buttons.TryGetValue(prefix + "auto", out var auto))
                 {
-                    string want = st.Quality == QualityTier.Auto ? $"AUTO\nDRAWING {AutoQuality.Scale * 100:F0}%" : "AUTO\nBY THE FRAME RATE";
+                    string given = AutoQuality.Levels[AutoQuality.Level].GivenUp();
+                    string want = st.Quality == QualityTier.Auto ? $"AUTO\nDRAWING {AutoQuality.Scale * 100:F0}%{(given.Length > 0 ? ", " + given : "")}" : "AUTO\nBY THE FRAME RATE";
                     if (auto.text != want) auto.text = want;
                 }
             }

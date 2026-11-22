@@ -12,16 +12,28 @@ namespace LanesOfVietnam.View
     /// takes and draws fewer pixels when they come too slowly: a step down, from all of them to half in each
     /// direction (a quarter of the pixels), the shadows' reach shortened toward the bottom. When frames come at the
     /// screen's own pace for a while, it tries a step up again; a step that was too much is not tried again for a
-    /// time. The picture the camera frames is the same at every step; it is only sharper or softer.
+    /// time. The picture the camera frames is the same at every step; it is only sharper or softer. Further down it gives
+    /// up SMAA, a share of the far plants, some smoke, the far men's every frame and the shadows (PLAN §12.82).
     ///
     /// Manual LOW, MEDIUM and HIGH stay as they are and are never changed by it.
     /// </summary>
     public sealed class AutoQuality : MonoBehaviour
     {
-        /// <summary>The steps: the share of the screen's resolution drawn, and shadow distance in metres. Step 0 is the top.</summary>
-        public static readonly (float scale, float shadows)[] Levels =
+        /// <summary>
+        /// The steps, step 0 the top: each gives up one thing more (PLAN §12.82). The resolution first, then SMAA, the far
+        /// plants, the smoke and the far men, the shadows' reach and then the shadows, and the resolution again.
+        /// </summary>
+        public static readonly Detail[] Levels =
         {
-            (1.00f, 110f), (0.90f, 110f), (0.80f, 90f), (0.70f, 75f), (0.60f, 60f), (0.50f, 45f),
+            new Detail(1.00f, 110f),
+            new Detail(0.90f, 110f),
+            new Detail(0.80f, 90f),
+            new Detail(0.80f, 90f, smaa: false),
+            new Detail(0.80f, 90f, smaa: false, thin: 0.45f),
+            new Detail(0.75f, 75f, smaa: false, thin: 0.45f, thrifty: true),
+            new Detail(0.70f, 0f, smaa: false, thin: 0.45f, thrifty: true),
+            new Detail(0.60f, 0f, smaa: false, thin: 0.6f, thrifty: true),
+            new Detail(0.50f, 0f, smaa: false, thin: 0.6f, thrifty: true),
         };
         public const int Top = 0;
 
@@ -35,7 +47,7 @@ namespace LanesOfVietnam.View
 
         public static int Level { get; private set; }
         /// <summary>The share of the screen's resolution drawn now, for the settings' button.</summary>
-        public static float Scale => Levels[Level].scale;
+        public static float Scale => Levels[Level].Scale;
 
         private static float _ema = 16.7f, _slow, _easy;
         private static readonly float[] _failedAt = new float[Levels.Length];
@@ -79,7 +91,9 @@ namespace LanesOfVietnam.View
             GameSettings.SetLevel(to);
             _slow = _easy = 0f;
             _ema = 16.7f;
-            Debug.Log($"[LOV] auto quality: {Levels[to].scale * 100:F0}% of the screen's resolution, shadows {Levels[to].shadows:F0} m");
+            var d = Levels[to];
+            Debug.Log($"[LOV] auto quality: step {to}, {d.Scale * 100:F0}% of the screen's resolution, shadows {d.Shadows:F0} m, "
+                      + $"SMAA {(d.Smaa ? "on" : "off")}, far plants {(1f - d.Thin) * 100:F0}%, {(d.Thrifty ? "thrifty" : "full")} smoke and men");
         }
     }
 }

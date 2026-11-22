@@ -964,7 +964,10 @@ namespace LanesOfVietnam.View
                     var vp = _cam.WorldToViewportPoint(at + Vector3.up);
                     float px = vp.z > 0.1f ? 1.8f * FigureSize * pxPerMetre / vp.z : 0f;
                     bool seen = vp.z > 0.1f && vp.x > -0.08f && vp.x < 1.08f && vp.y > -0.1f && vp.y < 1.2f;
-                    every = StepAll ? 1 : !seen ? 4 : px < NearPixels && brisk ? 2 : 1;
+                    // (Thrifty, QUALITY LOW and AUTO's lower steps: every third frame when small, whatever the pace, and every
+                    // sixth off the screen. PLAN §12.82.)
+                    bool thrifty = GameSettings.Now.Thrifty;
+                    every = StepAll ? 1 : !seen ? (thrifty ? 6 : 4) : px < NearPixels && (brisk || thrifty) ? (thrifty ? 3 : 2) : 1;
                     f.Body.quality = px >= NearPixels || StepAll ? SkinQuality.Bone4 : SkinQuality.Bone2;
                 }
                 bool step = (frame + i) % every == 0 || tumbling >= 0f;

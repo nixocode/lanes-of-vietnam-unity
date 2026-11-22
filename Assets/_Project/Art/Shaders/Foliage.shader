@@ -65,6 +65,20 @@ Shader "LOV/Foliage"
             half _FieldOcclusion;
         CBUFFER_END
 
+        // QUALITY LOW and AUTO's lower steps (GameSettings.Detail, PLAN §12.82): a share of the plants far off left out, for a
+        // graphics chip that cannot fill them all. By depth from the camera, which every card faces, so a plant's four
+        // corners agree; the share grows from nothing at _LovThinAt.x metres to all of _LovThin over _LovThinAt.y more; and
+        // which plants go is each plant's own number (its vertex colour's alpha, its sway's phase), so there is no line
+        // where they stop. A prop placed by name has the number 0 and always stays.
+        float _LovThin;
+        float4 _LovThinAt;
+        bool Thinned(float3 p, half number)
+        {
+            if (_LovThin <= 0 || number <= 0) return false;
+            float depth = p.z - _WorldSpaceCameraPos.z;
+            return number > 1 - _LovThin * saturate((depth - _LovThinAt.x) / max(1, _LovThinAt.y));
+        }
+
         // What of a burned plant is left: its leaves (the green of it, dark or light) gone with the fire, its bark and its
         // branches (brown and grey: as red as they are green) not.
         half Leafy(half3 albedo) { return saturate((albedo.g - 0.92 * albedo.r) * 14) * saturate((albedo.g - albedo.b) * 10); }
@@ -153,6 +167,8 @@ Shader "LOV/Foliage"
             o.height = h;
             o.across = i.across.x;
             o.fog = ComputeFogFactor(o.positionCS.z);
+            // (Left out: its triangles drawn to a point, which draws nothing.)
+            if (Thinned(p, i.color.a)) o.positionCS = float4(0, 0, 0, 1);
             return o;
         }
 
@@ -249,6 +265,7 @@ Shader "LOV/Foliage"
                 // The card faces the camera, not the sun; pushing it along the
                 // light keeps its own face from shadowing itself.
                 o.positionCS = LOV_ShadowPositionCS(o.positionWS, float3(0, 0, -1));
+                if (Thinned(o.positionWS, i.color.a)) o.positionCS = float4(0, 0, 0, 1);
                 return o;
             }
             half4 ShadowFrag(Varyings i) : SV_Target

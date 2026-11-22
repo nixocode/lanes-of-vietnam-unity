@@ -152,6 +152,13 @@ namespace LanesOfVietnam.Tools
             data.renderingMode = RenderingMode.Forward;
             data.depthPrimingMode = DepthPrimingMode.Disabled;
             if (data.postProcessData == null) Missing.Add("renderer postProcessData is null");
+            // The film grain's ten textures were 2.5 MB of the download, and the game has no grain (PLAN §12.82). In Unity 6
+            // they are kept in URP's global settings, and the build leaves them out only when it strips the
+            // post-processing no volume in the build uses. The game adds no effect to a volume at run
+            // time; the captures' lift-gamma-gain is baked into the grading's table, which has no variants.)
+            if (GraphicsSettings.TryGetRenderPipelineSettings<URPShaderStrippingSetting>(out var stripping))
+                stripping.stripUnusedPostProcessingVariants = true;
+            else Missing.Add("URPShaderStrippingSetting");
             EditorUtility.SetDirty(data);
         }
 
@@ -258,6 +265,11 @@ namespace LanesOfVietnam.Tools
             PlayerSettings.WebGL.maximumMemorySize = 1024;
             PlayerSettings.WebGL.memoryGrowthMode = WebGLMemoryGrowthMode.Geometric;
             PlayerSettings.runInBackground = false;
+
+            // No Unity splash (PLAN §12.82): its logo was 2.7 MB of the download, and the page's own cover, the game's
+            // title over a bar, is up until the game has drawn once. Unity 6 lets a Personal licence turn it off.
+            PlayerSettings.SplashScreen.show = false;
+            PlayerSettings.SplashScreen.showUnityLogo = false;
         }
 
         /// <summary>

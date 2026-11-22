@@ -111,7 +111,36 @@ namespace LanesOfVietnam.Tools
             {
                 Fail($"build {s.result}: {s.totalErrors} errors — see the log");
             }
+            Bundles(outDir);
             Report(outDir, scene, s);
+        }
+
+        /// <summary>
+        /// Each theatre's own art in a bundle beside the build, StreamingAssets/Theatres/&lt;name&gt;, fetched when one of its
+        /// maps is chosen (PLAN §12.82; SceneBuilder makes the TheatreArt, View/Theatre.cs fetches it). LZMA, the smallest
+        /// to fetch: it is unpacked once as it loads.
+        /// </summary>
+        private static void Bundles(string outDir)
+        {
+            var arts = AssetDatabase.FindAssets("t:TheatreArt", new[] { "Assets/_Project/Art/Theatres" }).Select(AssetDatabase.GUIDToAssetPath).ToArray();
+            if (arts.Length == 0) return;
+            var builds = arts.Select(p => new AssetBundleBuild
+            {
+                assetBundleName = Path.GetFileNameWithoutExtension(p),
+                assetNames = new[] { p },
+                addressableNames = new[] { LanesOfVietnam.View.TheatreArt.AssetName },
+            }).ToArray();
+            const string tmp = "Library/LovBundles";
+            Directory.CreateDirectory(tmp);
+            var manifest = BuildPipeline.BuildAssetBundles(tmp, builds, BuildAssetBundleOptions.None, BuildTarget.WebGL);
+            if (manifest == null) Fail("the theatres' bundles did not build");
+            string dest = Path.Combine(outDir, "StreamingAssets", LanesOfVietnam.View.TheatreArt.Folder);
+            Directory.CreateDirectory(dest);
+            foreach (var b in builds)
+            {
+                File.Copy(Path.Combine(tmp, b.assetBundleName), Path.Combine(dest, b.assetBundleName), true);
+                Debug.Log($"[LOV] build   bundle {b.assetBundleName}: {new FileInfo(Path.Combine(dest, b.assetBundleName)).Length / 1048576.0:F2} MB");
+            }
         }
 
         /// <summary>Print and save every file's size. Compressed, because that is the download.</summary>

@@ -324,6 +324,7 @@ namespace LanesOfVietnam.Tools
             if (t2.Count == v2.Count) mesh.SetTangents(t2);
             mesh.SetTriangles(tris, 0);
             mesh.RecalculateBounds();
+            MeshUtility.SetMeshCompression(mesh, ArtImport.Compression);          // stored quantised, as the models are (PLAN §12.82)
             string path = $"{Dir}/{man}_{bone}.asset";
             AssetDatabase.DeleteAsset(path);
             AssetDatabase.CreateAsset(mesh, path);

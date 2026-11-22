@@ -258,6 +258,89 @@ namespace LanesOfVietnam.View
         private int _programs;
         private int _programsInPlay;
 
+        /// <summary>
+        /// memory=1 (PLAN §12.82, Day 2): what memory a session keeps, through five changes of operation and then a whole
+        /// campaign. Each match is played to its end, fast (the simulation run ahead two seconds a frame and the view
+        /// drawing what came of it), both sides the computer's as always under the probe; then back to the start screen
+        /// (or the campaign's), a collection, and the heap and what is alive said. The campaign's battles in order, a
+        /// battle lost fought again (twelve matches at most), its merit spent on whatever it buys. The browser's saved
+        /// campaign is put back as it was. Flat is the gate: what one match leaves, the next takes away.
+        /// </summary>
+        private IEnumerator Memory(GameRoot root, Screens screens)
+        {
+            while (!Warmup.Done) yield return null;
+            string saved = PlayerPrefs.HasKey(CampaignStore.Key) ? PlayerPrefs.GetString(CampaignStore.Key) : null;
+            long first = 0;
+            var t0 = Time.realtimeSinceStartup;
+            IEnumerator Said(string what)
+            {
+                for (int k = 0; k < 3; k++) yield return null;
+                System.GC.Collect();
+                yield return Resources.UnloadUnusedAssets();
+                System.GC.Collect();
+                yield return null;
+                long heap = UnityEngine.Profiling.Profiler.GetTotalAllocatedMemoryLong();
+                if (first == 0) first = heap;
+                Debug.Log($"[LOV] memory: {what}: heap {heap / 1048576.0:F1} MB ({(heap - first) / 1048576.0:+0.0;-0.0} since the start screen), " +
+                          $"managed {UnityEngine.Profiling.Profiler.GetMonoUsedSizeLong() / 1048576.0:F1}, reserved {UnityEngine.Profiling.Profiler.GetTotalReservedMemoryLong() / 1048576.0:F0}; " +
+                          $"meshes {Resources.FindObjectsOfTypeAll<Mesh>().Length}, textures {Resources.FindObjectsOfTypeAll<Texture>().Length}, " +
+                          $"materials {Resources.FindObjectsOfTypeAll<Material>().Length}, objects {Resources.FindObjectsOfTypeAll<GameObject>().Length}; " +
+                          $"{Time.realtimeSinceStartup - t0:F0} s");
+            }
+            IEnumerator Fight(System.Action deploy)
+            {
+                deploy();
+                while (screens.Preparing || screens.State == FlowState.Start || screens.State == FlowState.Campaign) yield return null;
+                if (screens.State == FlowState.Opening) screens.Skip();
+                float from = Time.realtimeSinceStartup;
+                while (screens.State != FlowState.Over && Time.realtimeSinceStartup - from < 300f)
+                {
+                    if (!root.Driver.State.Over) root.Driver.FastForward(40);
+                    yield return null;
+                }
+            }
+            string How()
+            {
+                var st = root.Driver.State;
+                return $"{st.Tick} ticks, {(st.Winner == null ? "no winner" : st.Winner == root.PlayerSide ? "won" : "lost")}";
+            }
+
+            yield return Said("the start screen");
+            // Three changes of map among the five.
+            var ops = new[] { "rice-fields", "the-wire", "rice-fields", "first-light", "earth-fights" };
+            for (int k = 0; k < ops.Length; k++)
+            {
+                var sc = Scenarios.ById(ops[k]);
+                yield return Fight(() => { screens.ChooseScenario(sc); screens.ChooseSide(Side.Us); screens.Deploy(); });
+                string how = How();
+                screens.Again();
+                while (screens.Preparing || screens.State != FlowState.Start) yield return null;
+                yield return Said($"change {k + 1}, {sc.Id} played out ({how})");
+            }
+
+            screens.OpenCampaign();
+            screens.NewCampaign();
+            int fought = 0;
+            while (!screens.Campaign.Over && fought < 12)
+            {
+                var c = screens.Campaign;
+                var me = Sim.Campaign.Playing(c);
+                foreach (var perk in Doctrine.For(me).ToList()) screens.BuyPerk(perk.Id);
+                string id = Sim.Campaign.Next(c).Id;
+                yield return Fight(screens.FightCampaign);
+                fought++;
+                string how = How();
+                screens.Again();
+                while (screens.Preparing || screens.State != FlowState.Campaign) yield return null;
+                yield return Said($"campaign battle {fought}, {id} as {me} ({how}); next battle {screens.Campaign.Battle + 1} of {Sim.Campaign.Run.Length}, " +
+                                  $"perks {screens.Campaign.Perks(me).Count}, veterans {screens.Campaign.Veterans(me).Count}");
+            }
+            screens.ToStart();
+            if (saved != null) PlayerPrefs.SetString(CampaignStore.Key, saved); else PlayerPrefs.DeleteKey(CampaignStore.Key);
+            PlayerPrefs.Save();
+            yield return Said($"done: five changes of operation and {fought} campaign battles, the campaign {(screens.Campaign.Over ? "won" : "not won")}");
+        }
+
         private IEnumerator Stress(GameRoot root, Screens screens)
         {
             _combat = FindAnyObjectByType<CombatView>();
@@ -573,6 +656,8 @@ namespace LanesOfVietnam.View
             // stress=1 (PLAN §12.80, Day 1): the heavy moments of a match on a timetable, each measured on its own, from
             // the start screen on, as a player meets them.
             if (Param("stress") != null && screens != null) { yield return StartCoroutine(Stress(root, screens)); yield break; }
+            // memory=1 (PLAN §12.82, Day 2): the heap through five changes of operation and a whole campaign.
+            if (Param("memory") != null && screens != null) { yield return StartCoroutine(Memory(root, screens)); yield break; }
             // (The scenario the address named, if it named one: `?perf=1&scenario=first-light`.)
             if (screens != null)
             {

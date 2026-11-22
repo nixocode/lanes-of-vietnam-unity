@@ -67,6 +67,41 @@ namespace LanesOfVietnam.Tests
             Assert.AreEqual(AutoQuality.Levels.Length - 1, AutoQuality.Level, "at 16 frames a second it did not go to its last step");
             Assert.AreEqual(0.5f, AutoQuality.Scale, 1e-6f);
             AutoQuality.Reset();
+            GameSettings.Apply(Detail.High);
+        }
+
+        /// <summary>
+        /// QUALITY LOW and AUTO's lower steps (PLAN §12.82): LOW gives up SMAA, the shadows, a share of the far plants and
+        /// the smoke and far men's every frame; each step of AUTO gives up at least what the step above it did, one thing
+        /// more, and says what it has given up; HIGH gives up nothing.
+        /// </summary>
+        [Test, Category("Shots")]
+        public void Low_and_auto_give_up_one_thing_at_a_time_and_say_what()
+        {
+            var low = Detail.Low;
+            Assert.IsFalse(low.Smaa, "LOW keeps SMAA");
+            Assert.AreEqual(0f, low.Shadows, "LOW keeps shadows");
+            Assert.Greater(low.Thin, 0f, "LOW draws every far plant");
+            Assert.IsTrue(low.Thrifty, "LOW draws all the smoke and steps the far men as often");
+            Assert.AreEqual("", Detail.High.GivenUp());
+            Assert.AreEqual("", AutoQuality.Levels[AutoQuality.Top].GivenUp());
+            var L = AutoQuality.Levels;
+            for (int k = 1; k < L.Length; k++)
+            {
+                var a = L[k - 1]; var b = L[k];
+                Assert.LessOrEqual(b.Scale, a.Scale, $"step {k} draws more of the screen");
+                Assert.LessOrEqual(b.Shadows, a.Shadows, $"step {k} casts shadows farther");
+                Assert.IsFalse(b.Smaa && !a.Smaa, $"step {k} takes SMAA back");
+                Assert.GreaterOrEqual(b.Thin, a.Thin, $"step {k} draws more far plants");
+                Assert.IsFalse(a.Thrifty && !b.Thrifty, $"step {k} takes the smoke back");
+                bool same = b.Scale == a.Scale && b.Shadows == a.Shadows && b.Smaa == a.Smaa && b.Thin == a.Thin && b.Thrifty == a.Thrifty;
+                Assert.IsFalse(same, $"step {k} gives up nothing");
+            }
+            Assert.AreEqual("NO SHADOWS", L[L.Length - 1].GivenUp());
+            GameSettings.Apply(Detail.Low);
+            Assert.AreEqual(0.45f, Shader.GetGlobalFloat("_LovThin"), 1e-6f, "the foliage was not told to thin the far plants");
+            GameSettings.Apply(Detail.High);
+            Assert.AreEqual(0f, Shader.GetGlobalFloat("_LovThin"), "HIGH left the far plants thinned");
         }
 
         /// <summary>

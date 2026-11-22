@@ -1,0 +1,4 @@
+[
+  {"waitFor": "\\[LOV\\] memory: done", "timeout": 1500},
+  {"grep": "\\[LOV\\] memory|rror|xception"}
+]

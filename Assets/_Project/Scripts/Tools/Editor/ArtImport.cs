@@ -216,7 +216,7 @@ namespace LanesOfVietnam.Tools
                 mi.importVisibility = false;
                 mi.optimizeGameObjects = false;
                 mi.isReadable = true;
-                mi.meshCompression = ModelImporterMeshCompression.Off;
+                mi.meshCompression = Compression;
                 mi.importNormals = ModelImporterNormals.Import;
                 mi.importTangents = ModelImporterTangents.CalculateMikk;
                 mi.skinWeights = ModelImporterSkinWeights.Standard;
@@ -224,13 +224,16 @@ namespace LanesOfVietnam.Tools
             else if (p.StartsWith("Assets/_Project/Art/Weapons/"))
             {
                 // The weapons: plain meshes with their marker empties; SoldierBuilder makes the material.
+                // (Their material has no normal map, so no tangents: a third of every vertex.)
                 mi.animationType = ModelImporterAnimationType.None;
                 mi.importAnimation = false;
                 mi.materialImportMode = ModelImporterMaterialImportMode.None;
+                mi.importBlendShapes = false;
                 mi.importCameras = false;
                 mi.importLights = false;
-                mi.meshCompression = ModelImporterMeshCompression.Off;
+                mi.meshCompression = Compression;
                 mi.importNormals = ModelImporterNormals.Import;
+                mi.importTangents = ModelImporterTangents.None;
             }
             else if (p.StartsWith("Assets/_Project/Art/Structures/"))
             {
@@ -243,7 +246,7 @@ namespace LanesOfVietnam.Tools
                 mi.importCameras = false;
                 mi.importLights = false;
                 mi.isReadable = true;
-                mi.meshCompression = ModelImporterMeshCompression.Off;
+                mi.meshCompression = Compression;
                 mi.importNormals = ModelImporterNormals.Import;
                 mi.importTangents = ModelImporterTangents.CalculateMikk;
             }
@@ -259,7 +262,51 @@ namespace LanesOfVietnam.Tools
                 mi.materialImportMode = ModelImporterMaterialImportMode.None;
                 mi.importCameras = false;
                 mi.importLights = false;
+                // Unity's own choice of keys and their packing, at the same errors as before (PLAN §12.82: 5.1 MB of
+                // clips with keyframe reduction alone).
+                mi.animationCompression = ModelImporterAnimationCompression.Optimal;
             }
+        }
+
+        /// <summary>
+        /// The meshes are stored quantised in the build and unpacked as it loads (PLAN §12.82: they were 19.8 MB of the
+        /// download, stored as floats). Medium keeps a position to well under a millimetre across the firebase's set.
+        /// </summary>
+        public const ModelImporterMeshCompression Compression = ModelImporterMeshCompression.Medium;
+
+        /// <summary>
+        /// Import again every model these rules cover, after a rule has changed (a rule alone touches only what is
+        /// imported after it).
+        /// <code>tools/unity.sh -nographics -executeMethod LanesOfVietnam.Tools.ArtImport.Reimport</code>
+        /// </summary>
+        public static void Reimport()
+        {
+            var dirs = new[] { "Assets/_Project/Art/Soldiers3D", "Assets/_Project/Art/Weapons", "Assets/_Project/Art/Structures", "Assets/_Licensed/Mixamo" };
+            int n = 0;
+            AssetDatabase.StartAssetEditing();
+            try
+            {
+                foreach (var guid in AssetDatabase.FindAssets("t:Model", dirs))
+                {
+                    AssetDatabase.ImportAsset(AssetDatabase.GUIDToAssetPath(guid), ImportAssetOptions.ForceUpdate);
+                    n++;
+                }
+            }
+            finally { AssetDatabase.StopAssetEditing(); }
+            // And the limbs SoldierBuilder cut from the bodies, which are meshes of their own, not models.
+            int limbs = 0;
+            foreach (var guid in AssetDatabase.FindAssets("t:Mesh", new[] { "Assets/_Project/Art/Soldiers3D" }))
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guid);
+                if (!path.EndsWith(".asset")) continue;
+                var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+                if (mesh == null || MeshUtility.GetMeshCompression(mesh) == Compression) continue;
+                MeshUtility.SetMeshCompression(mesh, Compression);
+                EditorUtility.SetDirty(mesh);
+                limbs++;
+            }
+            AssetDatabase.SaveAssets();
+            Debug.Log($"[LOV] reimported {n} models; {limbs} limbs compressed");
         }
     }
 }

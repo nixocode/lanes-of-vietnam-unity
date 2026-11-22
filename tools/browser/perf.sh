@@ -4,7 +4,7 @@
 # For each map, the stress match (PerfProbe, ?perf=1&stress=1) twice: at the owner's screen (2592 x 1370), and at
 # 1920 x 1080 with the CPU slowed four times (a slower machine). Each opens on the firebase's start screen, as the game
 # does (from=firebase), so another map is a change of map at DEPLOY. Then the load: the game shown, from a cold cache on
-# a 25 Mbit/s line. Every console line is kept under Logs/perf/<when>/; the [LOV] stress and start-screen lines are printed.
+# a 25 Mbit/s line; then the memory run (PerfProbe, ?perf=1&memory=1). Every console line is kept under Logs/perf/<when>/; the [LOV] stress and start-screen lines are printed.
 # Audio is muted (Chrome's --mute-audio, and the probe turns SND and MUS off).
 set -e
 cd "${0:A:h}/../.."
@@ -23,4 +23,7 @@ for map in $maps; do
 done
 echo "== the load: a cold cache, 25 Mbit/s"
 NET=25 node "$here/drive.mjs" "$URL" "$here/load.json" "$OUT/load"
+# (No seed: each match its own, or a campaign battle lost would be lost the same way every time it is fought again.)
+echo "== memory: five changes of operation and a whole campaign"
+WIN=${WIN_FULL:-1728,1000} node "$here/drive.mjs" "${URL}?perf=1&memory=1&from=firebase" "$here/memory.json" "$OUT/memory" | grep -v '^ *[0-9.]* waitFor'
 echo "(all of it in $OUT)"

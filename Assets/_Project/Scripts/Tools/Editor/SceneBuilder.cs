@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using LanesOfVietnam.View;
@@ -213,6 +214,12 @@ namespace LanesOfVietnam.Tools
             planks.EnableKeyword("_NORMALMAP");
             lowlands.BridgeTimber = planks;
             if (_lowlandSet.Ready) lowlands.Structures = _lowlandSet;
+            // What only the lowlands draw goes in a bundle beside the build, fetched when Rice Fields is chosen (PLAN §12.82):
+            // their own meshes, and the textures of what wears them (their atlas, the bridge's planks, the rice).
+            var rice = dress.Plants.FirstOrDefault(p => p.Name == "rice_grass").Material;
+            // (-lovNoBundles on the command line: everything in the download, as before, to measure against.)
+            if (!System.Environment.GetCommandLineArgs().Contains("-lovNoBundles")) Fetched(lowlands, "lowlands", _lowlandOwn, _lowlandSet.Lowlands, planks, rice);
+            else if (AssetDatabase.LoadAssetAtPath<TheatreArt>(TheatreArt.ProjectPath("lowlands")) != null) AssetDatabase.DeleteAsset(TheatreArt.ProjectPath("lowlands"));
             root.Theatres = new[]
             {
                 Highlands("highlands"),
@@ -526,6 +533,7 @@ namespace LanesOfVietnam.Tools
             {
                 AssetDatabase.ImportAsset($"{dir}/lowlands.fbx", ImportAssetOptions.ForceUpdate);
                 var own = AssetDatabase.LoadAllAssetsAtPath($"{dir}/lowlands.fbx").OfType<Mesh>().OrderBy(x => x.name).ToArray();
+                _lowlandOwn = own;
                 var deck = JsonUtility.FromJson<LowlandLayout>(json.text).deck;
                 _lowlandSet = new StructureSet
                 {
@@ -538,8 +546,43 @@ namespace LanesOfVietnam.Tools
             return set;
         }
 
-        /// <summary>The lowlands' built things (Structures() makes it beside the firebase's).</summary>
+        /// <summary>The lowlands' built things (Structures() makes it beside the firebase's); and of its meshes, its own.</summary>
         private static StructureSet _lowlandSet;
+        private static Mesh[] _lowlandOwn = new Mesh[0];
+
+        /// <summary>
+        /// Put what only a theatre's maps draw in its TheatreArt (TheatreArt.ProjectPath), for Build to bundle: these meshes,
+        /// out of its StructureSet, and the project's textures these materials wear, off them. The materials stay in the
+        /// game, so their shaders are the game's own; the theatre gives copies of them the textures when it has fetched them
+        /// (Theatre.Take). Nothing in the scene then points at what is in the bundle, so none of it is in the download.
+        /// </summary>
+        private static void Fetched(Theatre t, string bundle, Mesh[] meshes, params Material[] materials)
+        {
+            string path = TheatreArt.ProjectPath(bundle);
+            Directory.CreateDirectory(Path.GetDirectoryName(path));
+            var art = AssetDatabase.LoadAssetAtPath<TheatreArt>(path);
+            if (art == null) { art = ScriptableObject.CreateInstance<TheatreArt>(); AssetDatabase.CreateAsset(art, path); }
+            var binds = new List<TheatreArt.Binding>();
+            foreach (var m in materials.Where(x => x != null).Distinct())
+            {
+                foreach (var prop in m.GetTexturePropertyNames())
+                {
+                    if (!(m.GetTexture(prop) is Texture2D tex) || !AssetDatabase.GetAssetPath(tex).StartsWith("Assets/_Project/Art/")) continue;
+                    binds.Add(new TheatreArt.Binding { Material = m.name, Property = prop, Texture = tex });
+                    m.SetTexture(prop, null);
+                }
+                EditorUtility.SetDirty(m);
+            }
+            art.Meshes = meshes ?? new Mesh[0];
+            art.Textures = binds.ToArray();
+            EditorUtility.SetDirty(art);
+            var own = new HashSet<Mesh>(art.Meshes);
+            var set = t.Structures;
+            if (set.Meshes != null) set.Meshes = set.Meshes.Where(x => !own.Contains(x)).ToArray();
+            t.Structures = set;
+            t.Bundle = bundle;
+            Debug.Log($"[LOV] theatre {t.Id}: {art.Meshes.Length} meshes and {binds.Count} textures ({string.Join(", ", binds.Select(b => b.Texture.name).Distinct())}) to the bundle {bundle}");
+        }
 
         [System.Serializable] private class LowlandLayout { public float deck; }
 

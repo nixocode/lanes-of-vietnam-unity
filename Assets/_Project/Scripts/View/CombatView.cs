@@ -181,6 +181,13 @@ namespace LanesOfVietnam.View
 
         /// <summary>Below this a puff cannot be seen and is not drawn (its alpha, of 1).</summary>
         public const float FaintBelow = 0.02f;
+        /// <summary>
+        /// Thrifty (QUALITY LOW, AUTO's lower steps; GameSettings.Detail): a puff fainter than this is not drawn, and of more
+        /// than <see cref="ThriftyPuffs"/> the farthest are left out. Smoke is drawn over everything behind it, the most of
+        /// what a weak graphics chip fills (PLAN §12.82). Chosen, not measured: headless Chrome draws on this Mac's chip.
+        /// </summary>
+        public const float ThriftyFaint = 0.05f;
+        public const int ThriftyPuffs = 150;
 
         private void Awake()
         {
@@ -2742,7 +2749,7 @@ namespace LanesOfVietnam.View
         /// </summary>
         private void AddPuff(Sheet sheet, float frame, Vector3 pos, float wide, float tall, Color col, float rot, bool flip, float soft)
         {
-            if (col.a < FaintBelow) { Faint++; return; }
+            if (col.a < (GameSettings.Now.Thrifty ? ThriftyFaint : FaintBelow)) { Faint++; return; }
             _puffs.Add(new Puff { Pos = pos, Wide = wide, Tall = tall, Rot = rot, Soft = soft, Sheet = sheet, Frame = frame, Flip = flip, Col = col,
                                   Dist = (pos - _camPos).sqrMagnitude });
         }
@@ -2913,8 +2920,10 @@ namespace LanesOfVietnam.View
             // Smoke far to near, so each puff blends over what is behind it.
             _puffs.Sort((x, y) => y.Dist.CompareTo(x.Dist));
             _sp.Clear(); _sc.Clear(); _suv.Clear(); _suv2.Clear(); _si.Clear();
-            foreach (var p in _puffs)
+            int from = GameSettings.Now.Thrifty ? Mathf.Max(0, _puffs.Count - ThriftyPuffs) : 0;
+            for (int n = from; n < _puffs.Count; n++)
             {
+                var p = _puffs[n];
                 float cos = Mathf.Cos(p.Rot), sin = Mathf.Sin(p.Rot);
                 var r = (_right * cos + _up * sin) * (p.Wide * 0.5f);
                 var u = (-_right * sin + _up * cos) * (p.Tall * 0.5f);
@@ -2932,7 +2941,7 @@ namespace LanesOfVietnam.View
                 _suv2.Add(new Vector4(next.z, next.w, p.Soft)); _suv2.Add(new Vector4(next.x, next.w, p.Soft));
                 _si.Add(i); _si.Add(i + 1); _si.Add(i + 2); _si.Add(i); _si.Add(i + 2); _si.Add(i + 3);
             }
-            Puffs = _puffs.Count;
+            Puffs = _puffs.Count - from;
             Set(_glowMesh, _gp, _gc, _guv, _guv2, _gi);
             Set(_smokeMesh, _sp, _sc, _suv, _suv2, _si);
         }

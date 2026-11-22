@@ -14,6 +14,35 @@ namespace LanesOfVietnam.View
     /// on a best-effort basis: the game works the same when storage is empty,
     /// blocked or throws.
     /// </summary>
+    /// <summary>
+    /// What a quality draws (PLAN §12.82). Each costs the graphics chip or the processor something a slow machine may
+    /// not have: the share of the screen's resolution drawn; how far shadows reach (0: none); SMAA, the edges'
+    /// smoothing; the share of plants left out far off (by depth, each plant by its own number, so there is no line
+    /// where they stop); and Thrifty: smoke drawn only where it can be seen well (a faint puff and the farthest of
+    /// many left out), and the men far off or off the screen animated less often.
+    /// </summary>
+    public readonly struct Detail
+    {
+        public readonly float Scale, Shadows;
+        public readonly bool Smaa;
+        public readonly float Thin;
+        public readonly bool Thrifty;
+
+        public Detail(float scale, float shadows, bool smaa = true, float thin = 0f, bool thrifty = false)
+        { Scale = scale; Shadows = shadows; Smaa = smaa; Thin = thin; Thrifty = thrifty; }
+
+        /// <summary>Metres of depth from the camera beyond which plants begin to be left out, and over which the share grows to all of <see cref="Thin"/>.</summary>
+        public const float ThinFrom = 70f, ThinOver = 60f;
+
+        public static readonly Detail High = new Detail(1f, 110f);
+        public static readonly Detail Medium = new Detail(0.86f, 80f);
+        public static readonly Detail Low = new Detail(0.72f, 0f, smaa: false, thin: 0.45f, thrifty: true);
+
+        /// <summary>What it has given up, for the settings' AUTO button: the last thing it turned off, or nothing.</summary>
+        public string GivenUp()
+            => Shadows <= 0f ? "NO SHADOWS" : Thrifty ? "LESS SMOKE" : Thin > 0f ? "FEWER FAR PLANTS" : !Smaa ? "NO SMAA" : "";
+    }
+
     [Serializable]
     public sealed class GameSettings
     {
@@ -77,29 +106,40 @@ namespace LanesOfVietnam.View
                     AutoQuality.Reset();
                     SetLevel(AutoQuality.Top);
                     break;
-                case QualityTier.Low:
-                    _runtimePipeline.renderScale = 0.72f;
-                    _runtimePipeline.shadowDistance = 55f;
-                    break;
-                case QualityTier.Medium:
-                    _runtimePipeline.renderScale = 0.86f;
-                    _runtimePipeline.shadowDistance = 80f;
-                    break;
-                default:
-                    _runtimePipeline.renderScale = 1f;
-                    _runtimePipeline.shadowDistance = 110f;
-                    break;
+                case QualityTier.Low: Apply(Detail.Low); break;
+                case QualityTier.Medium: Apply(Detail.Medium); break;
+                default: Apply(Detail.High); break;
             }
         }
 
-        /// <summary>One of AutoQuality's steps: the share of the screen's pixels drawn, and how far shadows reach.</summary>
-        public static void SetLevel(int level)
+        /// <summary>One of AutoQuality's steps.</summary>
+        public static void SetLevel(int level) => Apply(AutoQuality.Levels[Mathf.Clamp(level, 0, AutoQuality.Levels.Length - 1)]);
+
+        /// <summary>What is drawn now (the last <see cref="Apply"/>).</summary>
+        public static Detail Now { get; private set; } = Detail.High;
+
+        /// <summary>
+        /// Draw at this detail: the pipeline's resolution and shadows, the camera's SMAA, the far plants (the foliage's
+        /// shader), and what CombatView and ArmyView read from <see cref="Now"/> (the smoke, the far men).
+        /// </summary>
+        public static void Apply(Detail d)
         {
-            if (_runtimePipeline == null) return;
-            var (scale, shadows) = AutoQuality.Levels[Mathf.Clamp(level, 0, AutoQuality.Levels.Length - 1)];
-            _runtimePipeline.renderScale = scale;
-            _runtimePipeline.shadowDistance = shadows;
+            Now = d;
+            if (_runtimePipeline != null)
+            {
+                _runtimePipeline.renderScale = d.Scale;
+                _runtimePipeline.shadowDistance = d.Shadows;
+            }
+            var cam = Camera.main;
+            var data = cam != null ? cam.GetComponent<UniversalAdditionalCameraData>() : null;
+            // (Not under a capture, which sets its own.)
+            if (data != null && CaptureSettings.Active == null)
+                data.antialiasing = d.Smaa ? AntialiasingMode.SubpixelMorphologicalAntiAliasing : AntialiasingMode.None;
+            Shader.SetGlobalFloat(ThinId, d.Thin);
+            Shader.SetGlobalVector(ThinAtId, new Vector4(Detail.ThinFrom, Detail.ThinOver));
         }
+
+        private static readonly int ThinId = Shader.PropertyToID("_LovThin"), ThinAtId = Shader.PropertyToID("_LovThinAt");
 
         /// <summary>The render scale the current tier asks for, for the audit.</summary>
         public static float RuntimeRenderScale => _runtimePipeline != null ? _runtimePipeline.renderScale : 1f;

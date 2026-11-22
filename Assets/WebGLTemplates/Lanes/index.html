@@ -17,11 +17,17 @@
       #status { margin-top: 14px; font-size: 11px; letter-spacing: 0.28em; color: #6f6544; min-height: 1em; }
       #bar { width: min(340px, 60vw); height: 3px; margin-top: 18px; background: #2a2c22; }
       #fill { width: 0; height: 100%; background: #b9a56a; transition: width 0.15s linear; }
+      /* What the game needs, said instead of a load that cannot work (a phone, a browser without WebGL 2). */
+      #needs { display: none; max-width: min(520px, 86vw); margin-top: 22px; font: 400 15px/1.6 Georgia, serif;
+               letter-spacing: 0.02em; color: #a59a78; text-align: center; pointer-events: auto; }
+      #needs a { color: #b9a56a; }
+      #loading.cannot #bar, #loading.cannot #status { display: none; }
+      #loading.cannot #needs { display: block; }
     </style>
   </head>
   <body>
     <canvas id="unity-canvas" tabindex="-1"></canvas>
-    <div id="loading"><div>LANES OF VIETNAM &rsquo;65</div><div id="bar"><div id="fill"></div></div><div id="status"></div></div>
+    <div id="loading"><div>LANES OF VIETNAM &rsquo;65</div><div id="bar"><div id="fill"></div></div><div id="status"></div><div id="needs"></div></div>
     <script src="Build/{{{ LOADER_FILENAME }}}"></script>
     <script>
       var canvas = document.querySelector("#unity-canvas");
@@ -35,6 +41,28 @@
         canvas.focus();
       }
       window.lovReady = reveal;
+      // A phone or a tablet, or a browser without WebGL 2 or WebAssembly: say what the game needs, and fetch nothing
+      // (PLAN §12.82). ?anyway=1 tries regardless.
+      function cannot() {
+        if (/[?&]anyway=1/.test(location.search)) return null;
+        var ua = navigator.userAgent || "";
+        var touchMac = /Macintosh/.test(ua) && navigator.maxTouchPoints > 1;          // an iPad asks for the desktop page
+        if (/Android|iPhone|iPad|iPod|Mobile|Silk|Kindle|BlackBerry|Opera Mini/i.test(ua) || touchMac)
+          return "This game needs a computer: a desktop or laptop browser, a mouse or trackpad and a keyboard. "
+               + "It does not run on a phone or a tablet.";
+        var gl = null;
+        try { gl = document.createElement("canvas").getContext("webgl2"); } catch (e) { gl = null; }
+        if (!gl || typeof WebAssembly !== "object")
+          return "This browser cannot run the game: it needs WebGL 2 and WebAssembly. "
+               + "A current Chrome, Edge, Firefox or Safari has both; if yours is current, check that hardware "
+               + "acceleration is on in its settings.";
+        return null;
+      }
+      var why = cannot();
+      if (why) {
+        cover.classList.add("cannot");
+        document.querySelector("#needs").textContent = why;
+      }
       var config = {
         arguments: [],
         dataUrl: "Build/{{{ DATA_FILENAME }}}",
@@ -56,7 +84,7 @@
         // 1.5x is sharp enough for the type and half the work.
         devicePixelRatio: Math.min(window.devicePixelRatio || 1, 1.5),
       };
-      createUnityInstance(canvas, config, function (progress) {
+      if (!why) createUnityInstance(canvas, config, function (progress) {
         document.querySelector("#fill").style.width = Math.round(progress * 100) + "%";
       }).then(function (instance) {
         window.unityInstance = instance;
