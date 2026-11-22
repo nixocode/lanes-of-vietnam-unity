@@ -59,6 +59,11 @@ namespace LanesOfVietnam.View
         /// Take what the bundle brought: its meshes among the built things, and its textures on copies of the materials
         /// they belong to (the game's own have none of them, so that they are not in its download). Once.
         /// </summary>
+        /// <summary>What was taken from the bundle: its meshes, and the materials given its textures. The card a match is
+        /// made under draws each once (<see cref="Warmup.Fetched"/>), or the first look at a place with them in it waits.</summary>
+        [NonSerialized] public Mesh[] TakenMeshes = new Mesh[0];
+        [NonSerialized] public Material[] TakenMaterials = new Material[0];
+
         public void Take(TheatreArt art)
         {
             if (_taken || art == null) return;
@@ -80,6 +85,8 @@ namespace LanesOfVietnam.View
             Props = Props.Select(p => { p.Material = Own(p.Material); return p; }).ToArray();
             foreach (var b in art.Textures)
                 if (copies.TryGetValue(b.Material, out var c)) c.SetTexture(b.Property, b.Texture);
+            TakenMeshes = art.Meshes;
+            TakenMaterials = copies.Values.ToArray();
             Debug.Log($"[LOV] theatre {Id}: {art.Meshes.Length} meshes and {art.Textures.Length} textures taken from its bundle, on {copies.Count} materials");
         }
 

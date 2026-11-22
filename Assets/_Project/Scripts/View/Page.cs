@@ -13,6 +13,7 @@ namespace LanesOfVietnam.View
 #if UNITY_WEBGL && !UNITY_EDITOR
         [DllImport("__Internal")] private static extern void LovInput_Ready();
         [DllImport("__Internal")] private static extern int LovInput_Programs();
+        [DllImport("__Internal")] private static extern int LovInput_HeapMb();
 #endif
 
         /// <summary>
@@ -35,6 +36,17 @@ namespace LanesOfVietnam.View
         {
 #if UNITY_WEBGL && !UNITY_EDITOR
             return LovInput_Programs();
+#else
+            return -1;
+#endif
+        }
+
+        /// <summary>The game's memory as the browser holds it, in MB: it only grows, and a frame it grows in can wait
+        /// while the browser copies it. -1 outside a browser.</summary>
+        public static int HeapMb()
+        {
+#if UNITY_WEBGL && !UNITY_EDITOR
+            return LovInput_HeapMb();
 #else
             return -1;
 #endif

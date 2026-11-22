@@ -99,5 +99,11 @@ mergeInto(LibraryManager.library, {
       gl.linkProgram = function (p) { gl.lovLinks.n++; return link.call(gl, p); };
     }
     return GLctx.lovLinks.n;
+  },
+  // The game's memory as the browser holds it, in MB (the frame-time probe): when it grows, the browser may copy all of
+  // it, and the frame it grows in waits. -1 if it cannot be read.
+  LovInput_HeapMb: function () {
+    var b = (typeof HEAPU8 !== 'undefined' && HEAPU8) ? HEAPU8.buffer : (typeof wasmMemory !== 'undefined' ? wasmMemory.buffer : null);
+    return b ? Math.round(b.byteLength / 1048576) : -1;
   }
 });

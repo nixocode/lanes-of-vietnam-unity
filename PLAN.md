@@ -7260,3 +7260,158 @@ tower tests (the heap) pass.
 
 **Left for Day 2:** the download (42 MB, 18.1 s), slower machines (LOW and AUTO), memory over five changes of
 operation, a page for phones; §12.80 has the list.
+
+### 12.82 Day 2: the download and slower machines (2026-11-22)
+
+Day 2 of §12.80. View/, the editor's tools, the page and tools/ only: nothing in Sim/ moved (`git diff main --
+Assets/_Project/Scripts/Sim` is empty), so determinism and every pin are as they were.
+
+**The download.** Each step measured in the build's own report (`[LOV] build initial …`, `Builds/web/size.json`).
+Sizes in MiB (1,048,576 bytes), as the report gives them; §12.81's "42 MB" was in millions of bytes, the same build.
+
+| | before the start screen |
+|---|---|
+| Day 1 | 40.8 MiB (42.8 million bytes) |
+| the Unity splash off, meshes and clips compressed | 34.3 |
+| the soldiers' limbs compressed as well | 33.3 |
+| the film grain's textures left out | 30.4 |
+| Rice Fields' own art fetched when it is chosen | **28.6 MiB (29.98 million bytes)** |
+
+- **The splash.** `PlayerSettings.SplashScreen.show` off (`ProjectSetup.ConfigurePlayer`): 2.7 MB of logo gone. The
+  page's own cover (the title and its bar) is what shows while the game loads.
+- **Meshes.** Mesh compression Medium on the soldiers, the weapons and the structures (`ArtImport.Compression`), and on
+  the limbs `SoldierBuilder` writes. The weapons lose blend shapes and tangents they never used. Meshes in the build,
+  unpacked: 19.8 MB to 6.0.
+- **Clips.** The 71 Mixamo clips at `Optimal` compression: 5.1 MB to 2.5.
+- **Film grain.** URP keeps its grain textures in the project's global settings and drops them only when told to strip
+  post-processing nobody uses (`URPShaderStrippingSetting.stripUnusedPostProcessingVariants`). The game adds no volume
+  effect at run time, so nothing is lost: 2.5 MB.
+- **A theatre's art, fetched** (`TheatreArt.cs`, `Theatre.Fetch`, `Build.Bundles`). The lowlands' bamboo tower, sluice
+  gates and cart, their atlas, the bridge's planks and the rice: 8 meshes and 8 textures in a bundle of 2.08 MB beside
+  the build (`StreamingAssets/Theatres/lowlands`; `deploy.sh`'s list takes it). The bundle holds meshes and textures
+  only. A material would bring a copy of its shader with it, built apart from the game's and never warmed up. So the
+  materials stay in the game, and the theatre gives copies of them the textures when they come (`Theatre.Take`).
+  Choosing Rice Fields fetches it under the card the match is made under (`Screens.Prepared`). On this Mac, from the
+  local server, it took 40 ms. Then each of its meshes is drawn once with each of its materials before the lens
+  (`Warmup.Fetched`). Without that, the camera's first look at the bridge was a 43–45 ms frame of drawing (3 runs of
+  3), and the first look at the tower 40–49.
+  - `-lovNoBundles` on the build's command line builds everything into the download, as before, to measure against.
+  - The firebase's own set (4.7 MB) is not in a bundle: the start screen is the firebase, so it is needed before
+    anything is chosen.
+- **Not done: thinning the radio, the guns, the firebase's set and the aircraft in Blender.** The target was met
+  without it, and thinning is a change to how they look, for your eye; it is left until something needs the room.
+- **The load** (`tools/browser/perf.sh`'s cold load at 25 Mbit/s): the game shown **11.0 s** after the page was
+  asked for, against 18.1 on Day 1 (target 12). The start screen is up 0.6 s after the player starts (2.6 on Day 1).
+  The warm-up is 268 ms.
+
+**Slower machines.**
+- **LOW** (`GameSettings.Detail`): drawing at 72%, no shadows, no SMAA, fewer plants far off, fewer smoke sheets, and the
+  men far away updated less often.
+  - Fewer plants far off: in `Foliage.shader`, beyond 70 m a share of the plants (45% by 130 m) is dropped in the
+    vertex stage, each plant chosen by its own number, so the same ones go and none flickers. Its shadow goes with it.
+  - Fewer smoke sheets (`CombatView`): the faintest are left out, and at most 150 are drawn, the nearest. A big
+    moment on the firebase reached 251.
+  - The men far away (`ArmyView`): a man off the screen is stepped every 6th frame instead of every 4th, and a man
+    small on the screen every 3rd, at any pace.
+  - The 150 and the thresholds were chosen, not measured. A weak graphics chip is what LOW is for, and headless Chrome
+    cannot be made one.
+- **AUTO** (`AutoQuality.Levels`) steps down nine steps, one thing at a time: the drawing scale to 90 and 80%; shadows
+  nearer; SMAA off; the far plants thinned; the smoke and the far men thrifty; shadows off; then the scale to 60 and
+  50% with the plants thinner still. The settings' AUTO button says where it settled, as "AUTO / DRAWING 80%, NO SMAA".
+  The log names each step and every setting in it.
+- **The gate** (batch D, `tools/browser/perf.sh`, seed 3; `Logs/perf/20261122-175635`, against Day 1's `20261121-232645`):
+
+| | p95 | p99 | longest | over 50 ms | Day 1: p99, longest |
+|---|---|---|---|---|---|
+| the firebase, 2592×1370 | 9 | 11 | 18 ms | 0 | 11, 41 ms |
+| Rice Fields, 2592×1370 | 8 | 11 | 28 ms | 0 | 10, 32 ms |
+| the firebase, 1920×1080, CPU 4× | **15** | 17 | 37 ms (the first post brought down) | 0 | 19, 32 ms |
+| Rice Fields, 1920×1080, CPU 4× | **16** | 18 | 54 ms (the bamboo tower's heap, 34 ms, and a collection) | 1 | 19, 52 ms (the same) |
+
+**Gate: met.** 95th percentile 15 and 16 ms with the CPU slowed 4× at 1920×1080 (≤ 33), at HIGH. The probe holds AUTO at
+its top step, which is HIGH, so this is the most AUTO ever draws: the gate is met before it would step down at all.
+How AUTO steps on a slow machine is in the test below, not measured in the browser. On this Mac at HIGH a frame is 5 ms at the median
+and 9 at the 95th percentile: 60 fps with room. The stress match runs with the frame rate unlimited, so these are the
+frames' own times.
+
+**Memory** (`?perf=1&memory=1`, `PerfProbe.Memory`, now the last step of `perf.sh`). After each match it collects,
+unloads what nothing uses, and logs the heap, the memory the browser holds for the game and the count of meshes,
+textures, materials and objects. Five changes of operation (Rice Fields, The Wire, Rice Fields, First Light, The Earth
+Fights), then a whole campaign from its first battle. Each battle buys every perk it can afford, and the computer plays
+both sides (a fix in `GameRoot`: under the probe a campaign's battle had been given a player nobody was, and was lost
+the same way twelve times).
+
+| after | heap | the browser holds | meshes | textures | materials | objects |
+|---|---|---|---|---|---|---|
+| the start screen | 90.6 MB | 138 MB | 277 | 199 | 114 | 1196 |
+| Rice Fields | 121.6 | 170 | 316 | 207 | 133 | 1553 |
+| The Wire | 126.6 | 202 | 293 | 207 | 146 | 2049 |
+| Rice Fields again | 123.9 | 202 | 316 | 207 | 146 | 1553 |
+| First Light | 125.9 | 202 | 294 | 207 | 147 | 2113 |
+| The Earth Fights | 124.7 | 202 | 294 | 207 | 150 | 1511 |
+| campaign battle 1, the firebase (won) | 191.0 | 234 | 352 | 207 | 150 | 7408 |
+| 2, The Wire (lost) | 197.1 | 234 | 358 | 207 | 150 | 8500 |
+| 3, The Wire again (won) | 192.6 | 234 | 357 | 207 | 150 | 8730 |
+| 4, First Light (won) | 184.1 | 234 | 348 | 207 | 150 | 6684 |
+| 5, The Earth Fights, as the VC (won) | 173.1 | 234 | 332 | 207 | 150 | 5646 |
+| 6, Rice Fields, as the VC (won: the campaign won) | 150.8 | 234 | 326 | 207 | 150 | 2829 |
+
+**Flat.** The heap comes back to the same place after each change of operation (122 to 127 MB). The textures and
+materials stop growing once every map has been seen, and the browser's hold stops at 234 MB. A campaign battle ends
+with more in the heap than a single operation (its world holds what the battle left lying: the objects column), and
+it goes down again as the battles are smaller. An earlier run of the same, before the fix in `GameRoot`, fought the
+same lost battle twelve times and held at 135.6 MB from the second to the twelfth.
+
+**Hitches.**
+- **The air strike on Rice Fields: an old one, still there.** In some runs, the frame the strike is called in is 60 to
+  94 ms, almost all of it in `UpdateAllSkinnedMeshes`. Day 1's own build does it as well (94 ms in one run of two,
+  rebuilt today from `main`). Its batch D run in §12.81 happened to miss it, so Day 1's gate was met by that run, not
+  for certain. It comes with the match's path: the stress match is not the same twice, and the strike landed at -45,
+  -12 or -15. It came at -45 and -12, never at -15.
+  - Ruled out, each by a measurement (`?skins=1` writes, beside a long frame, the skinned bodies drawn and enabled and
+    how many are new; every long frame now says if the browser grew the game's memory in it):
+    - more bodies on the screen: 4 or 5 drawn, none new;
+    - the browser growing the memory: it grew twice in a run, in frames of 4 and 6 ms;
+    - the radio man's handset layer (the warm-up made to talk changed nothing; artillery's call raises it first anyway).
+  - Not found. WebGL runs Unity's animation work inside the skinning stage, so the time may be animation, or the
+    browser's own, billed to whatever stage was running. Left for a later day with a browser trace (Chrome's
+    profiler, by the driver).
+- **The bamboo tower falling, CPU slowed 4×:** 54 ms, of which 34 is the heap's own work and the rest a collection;
+  52 on Day 1. At full speed the same moment is 16 ms.
+- **The sounds** (`LovAudio.jslib`). In 2 runs of about 20, a burst of sounds failed to load together ("Failed to
+  fetch") and was silent for the rest of the match. That is the local server's listen queue (Python's, 5 deep)
+  overflowing as the game asks for its sounds at once; `tools/serve.py` now keeps 128. The game now tries a dropped
+  connection twice more, 0.4 and 0.8 s later, as a real network can drop one too. A missing or broken file is not
+  tried again. The firebase's stress match after it: no sound failed, longest frame 29 ms.
+
+**Tests:** EditMode 157/157 (`tools/editrun/run.sh`). PlayMode 56 passed, 0 failed (`tools/unity.sh -runTests
+-testPlatform PlayMode`), among them `ShotTests.Low_and_auto_give_up_one_thing_at_a_time_and_say_what`: LOW's four
+settings, AUTO's steps each giving up something and none taking it back, the last one "NO SHADOWS", and the shader's
+thinning on under LOW and off under HIGH. RiverTests and StructureTests build Rice Fields from the project's art (the
+editor reads the bundle's asset at once).
+
+**The phone page** (the page's `index.html`). A phone or a tablet (by its browser's name, and an iPad that calls itself
+a Mac by its touch screen) is told "This game needs a computer…". A browser without WebGL 2 or WebAssembly is told what
+it lacks. Neither downloads anything. `?anyway=1` tries regardless. Checked as an iPhone (`UA=… tools/browser/drive.mjs`, the driver's new
+setting): the title and the sentence, and nothing fetched but the page and Unity's small loader script.
+
+**Switches for measuring:** `quality=low|medium|high` on the stress match (applied, not saved); `skins=1` (above);
+`UA=` for the driver; `-lovNoBundles` for the build.
+
+**LOW, seen** (`?perf=1&stress=1&seed=3&from=firebase&scenario=rice-fields&quality=low`, beside `quality=high`): the
+same picture, softer for being drawn at 72%, the men and walls without shadows. Nothing broken.
+
+**New files:** `View/TheatreArt.cs` (its `.meta` made by Unity), `Art/Theatres/lowlands.asset` (made by SceneBuilder),
+`tools/browser/memory.json`.
+
+**For your batch** (§12.80's Day 2 list):
+1. Load the page. Right: the game's title and a bar that moves, no black screen, no Unity logo.
+2. The firebase, then back to the start and Rice Fields. Is the wait for the map acceptable? (The card stays up while
+   its art comes: 2 MB, 40 ms here; on the internet, about a second the first time, nothing after.)
+3. QUALITY LOW for a minute. Right: it still looks like the game. (No shadows is the big change; the far plants thin
+   past 70 m.)
+4. AUTO. Where does the settings line say it settled?
+5. The address on your phone. Right: the page saying it needs a computer.
+6. On another computer, if you have one: load it and play a minute.
+
+**Left:** the air strike's long frame on Rice Fields (above); the Blender thinning, if the room is ever wanted.

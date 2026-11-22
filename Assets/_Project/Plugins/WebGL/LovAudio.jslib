@@ -86,10 +86,20 @@ mergeInto(LibraryManager.library, {
   LovAudio_Load: function (namePtr, urlPtr) {
     var A = window.LovAudio; if (!A) return;
     var name = UTF8ToString(namePtr), url = UTF8ToString(urlPtr);
-    fetch(url).then(function (r) { return r.arrayBuffer(); })
-      .then(function (b) { return A.ctx.decodeAudioData(b); })
-      .then(function (buf) { A.buffers[name] = buf; })
-      .catch(function (e) { console.warn('[LOV] audio: could not load ' + url + ': ' + e); });
+    // Tried again twice, a moment apart, if the connection drops (fetch's TypeError; not a missing or broken file): a
+    // sound not loaded is silent the whole session.
+    var tries = 0;
+    var get = function () {
+      tries++;
+      fetch(url).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); })
+        .then(function (b) { return A.ctx.decodeAudioData(b); })
+        .then(function (buf) { A.buffers[name] = buf; })
+        .catch(function (e) {
+          if (tries < 3 && e instanceof TypeError) setTimeout(get, 400 * tries);    // the connection, not the file
+          else console.warn('[LOV] audio: could not load ' + url + ' (' + tries + ' tries): ' + e);
+        });
+    };
+    get();
   },
 
   LovAudio_Loaded: function (namePtr) {

@@ -139,11 +139,36 @@ namespace LanesOfVietnam.View
         // --- the stress match ---------------------------------------------------------------------
 
         /// <summary>One frame of a part of the stress match: how long it took, and what happened in it.</summary>
-        private struct Frame { public float Ms, Sim, Men, Fx, Ui, Tower, Before, Draw, After; public int Ticks, Programs; public bool Gc, Covered; public string Firsts, Most; }
+        private struct Frame { public float Ms, Sim, Men, Fx, Ui, Tower, Before, Draw, After; public int Ticks, Programs, Grew; public bool Gc, Covered; public string Firsts, Most, Skins, Events; }
+
+        /// <summary>
+        /// ?skins=1: each frame, the skinned bodies enabled and drawn, their vertices, and how many of them were not the
+        /// frame before; and every event in it by kind. Written beside a long frame. It costs a search of the scene a
+        /// frame, so it is for finding a hitch, not for the numbers.
+        /// </summary>
+        private static readonly bool Skins = Param("skins") == "1";
+        private readonly HashSet<SkinnedMeshRenderer> _skinned = new HashSet<SkinnedMeshRenderer>();
+
+        private string SkinCensus()
+        {
+            int n = 0, verts = 0, fresh = 0, on = 0, onVerts = 0, offscreen = 0;
+            var now = new HashSet<SkinnedMeshRenderer>();
+            foreach (var r in Object.FindObjectsByType<SkinnedMeshRenderer>(FindObjectsSortMode.None))
+            {
+                if (!r.enabled || !r.gameObject.activeInHierarchy || r.sharedMesh == null) continue;
+                on++; onVerts += r.sharedMesh.vertexCount; now.Add(r);
+                if (r.updateWhenOffscreen) offscreen++;
+                if (!_skinned.Contains(r)) fresh++;
+                if (r.isVisible) { n++; verts += r.sharedMesh.vertexCount; }
+            }
+            _skinned.Clear(); _skinned.UnionWith(now);
+            return $"skinned {n} seen ({verts / 1000}k vertices) of {on} enabled ({onVerts / 1000}k), {offscreen} kept up off the screen, {fresh} newly enabled";
+        }
+
 
         /// <summary>The kinds of event the match has had so far: the first of a kind is drawn for the first time.</summary>
         private readonly HashSet<EventKind> _kinds = new HashSet<EventKind>();
-        private int _events;
+        private int _events, _eventsWere, _heapMb;
         private readonly List<float> _all = new List<float>();
         private readonly List<string> _worst = new List<string>();
 
@@ -350,6 +375,13 @@ namespace LanesOfVietnam.View
             // The page's cover is off when the warm-up is done: from there on, everything is what a player sees.
             while (!Warmup.Done) yield return null;
             _programs = Page.Programs();
+            // quality=low|medium|high: the stress match at that detail, as the settings' QUALITY gives it (not saved).
+            switch (Param("quality"))
+            {
+                case "low": GameSettings.Apply(Detail.Low); break;
+                case "medium": GameSettings.Apply(Detail.Medium); break;
+                case "high": GameSettings.Apply(Detail.High); break;
+            }
             var asked = Scenarios.ById(Param("scenario") ?? "") ?? root.Scenario;
             Debug.Log($"[LOV] stress: {asked.Id}, the start screen on {root.WorldMap.Id}, seed {root.Seed}; {SystemInfo.graphicsDeviceName}, {Screen.width}x{Screen.height}");
             yield return StartCoroutine(Measure(root, "the start screen", 4f, skipFirst: false));
@@ -547,12 +579,13 @@ namespace LanesOfVietnam.View
                 if (!open.Over) { open.Morale[0] = System.Math.Max(open.Morale[0], 0.35); open.Morale[1] = System.Math.Max(open.Morale[1], 0.35); }
                 yield return null;
                 // The frame just over.
-                int programs = Page.Programs(), gc = System.GC.CollectionCount(0);
+                int programs = Page.Programs(), gc = System.GC.CollectionCount(0), heap = Page.HeapMb();
                 if (have)
                 {
                     cur.Ms = Time.unscaledDeltaTime * 1000f;
                     cur.Programs = programs >= 0 && _programs >= 0 ? programs - _programs : 0;
                     cur.Gc = gc != gcs;
+                    cur.Grew = heap > _heapMb && _heapMb > 0 ? heap : 0;
                     cur.Fx = _combat != null ? _combat.LastMs : 0f;
                     cur.Tower = TowerView.LastMs;
                     cur.Before = (float)(1000 * (FrameParts.DrawFrom - _began));
@@ -569,12 +602,14 @@ namespace LanesOfVietnam.View
                 }
                 _began = FrameParts.Began;
                 _programs = programs;
+                _heapMb = heap;
                 gcs = gc;
                 if (Time.realtimeSinceStartup - t0 >= seconds || (until != null && until())) break;
                 if (skip-- > 0) { tick = root.Driver.State.Tick; _events = root.Driver.State.Events.Count; continue; }
                 // The frame begun: what its Update did.
                 st = root.Driver.State;
                 firsts.Clear();
+                _eventsWere = _events;
                 for (int i = _events; i < st.Events.Count; i++)
                     if (_kinds.Add(st.Events[i].Kind)) firsts.Add(st.Events[i].Kind.ToString());
                 _events = st.Events.Count;
@@ -583,6 +618,8 @@ namespace LanesOfVietnam.View
                     Ticks = st.Tick - tick, Firsts = firsts.Count > 0 ? "first " + string.Join(", ", firsts) : null,
                     Sim = root.LastSimMs, Men = root.ArmyView.LastDrawMs, Ui = _hud != null ? _hud.LastMs : 0f,
                     Covered = _screens != null && _screens.Preparing,
+                    Skins = Skins ? SkinCensus() : null,
+                    Events = Skins ? string.Join(" ", st.Events.Skip(_eventsWere).GroupBy(e => e.Kind).Select(g => $"{g.Key}x{g.Count()}")) : null,
                 };
                 have = true;
                 tick = st.Tick;
@@ -605,10 +642,13 @@ namespace LanesOfVietnam.View
                     var why = new List<string> { $"to the drawing {f.Before:F0}, drawing {f.Draw:F0}, after {f.After:F0}; sim {f.Sim:F1}, men {f.Men:F1}, effects {f.Fx:F1}, hud {f.Ui:F1}{(f.Tower >= 0.5f ? $", tower {f.Tower:F1}" : "")}" };
                     if (f.Programs > 0) why.Add($"{f.Programs} shader programs built");
                     if (f.Gc) why.Add("a collection");
+                    if (f.Grew > 0) why.Add($"the memory grown to {f.Grew} MB");
                     if (f.Ticks > 1) why.Add($"{f.Ticks} ticks");
                     if (f.Firsts != null) why.Add(f.Firsts);
                     else if (i > 0 && frames[i - 1].Firsts != null) why.Add("after " + frames[i - 1].Firsts);
                     if (!string.IsNullOrEmpty(f.Most)) why.Add("the most: " + f.Most);
+                    if (f.Skins != null) why.Add(f.Skins + (i > 0 ? $" (the frame before: {frames[i - 1].Skins})" : ""));
+                    if (!string.IsNullOrEmpty(f.Events)) why.Add("events " + f.Events);
                     return $"{f.Ms:F0} ms ({string.Join("; ", why)})";
                 }).ToList();
             float p99 = sorted[System.Math.Min(n - 1, (int)(n * 0.99f))];
@@ -616,6 +656,7 @@ namespace LanesOfVietnam.View
             var men = root.Driver.State.Men;
             Debug.Log($"[LOV] stress: {name}: {n} frames, mean {ms0.Average():F1}, p95 {sorted[(int)(n * 0.95f)]:F1}, p99 {p99:F1}, max {sorted[n - 1]:F0} ms; " +
                       $"over 33 ms {sorted.Count(f => f > 33f)}, over 50 ms {sorted.Count(f => f > 50f)}; shader programs built {built}; collections {frames.Count(f => f.Gc)}{Collected(frames)}; " +
+                      (frames.Any(f => f.Grew > 0) ? $"the memory grown {frames.Count(f => f.Grew > 0)} times, to {frames.Max(f => f.Grew)} MB (those frames {string.Join(", ", frames.Where(f => f.Grew > 0).Select(f => f.Ms.ToString("F0")))} ms); " : "") +
                       $"heap {UnityEngine.Profiling.Profiler.GetTotalAllocatedMemoryLong() / 1048576.0:F0} MB (managed {UnityEngine.Profiling.Profiler.GetMonoUsedSizeLong() / 1048576.0:F0}); " +
                       $"men {men.Count(m => m.Alive)} alive{(root.Driver.State.Over ? ", THE MATCH IS OVER" : "")}; a frame: to the drawing {frames.Average(f => f.Before):F1} ms, drawing {frames.Average(f => f.Draw):F1}, after {frames.Average(f => f.After):F1}; sim {frames.Average(f => f.Sim):F2}, men {frames.Average(f => f.Men):F2}, effects {frames.Average(f => f.Fx):F2}, hud {frames.Average(f => f.Ui):F2}" +
                       $"; where a frame goes: {FrameParts.Most(spent, 6, 1.0 / n)}" +

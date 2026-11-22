@@ -1,0 +1,48 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 806684ef4b39046f39e6f71a267852f4, type: 3}
+  m_Name: lowlands
+  m_EditorClassIdentifier: LanesOfVietnam.View::LanesOfVietnam.View.TheatreArt
+  Meshes:
+  - {fileID: 8624401376934991666, guid: 1606f1f018de048749aec74f19373469, type: 3}
+  - {fileID: 2738054922845405690, guid: 1606f1f018de048749aec74f19373469, type: 3}
+  - {fileID: 7966950457471148231, guid: 1606f1f018de048749aec74f19373469, type: 3}
+  - {fileID: -6662854443941473091, guid: 1606f1f018de048749aec74f19373469, type: 3}
+  - {fileID: 4831419583879667649, guid: 1606f1f018de048749aec74f19373469, type: 3}
+  - {fileID: -5255822595974345436, guid: 1606f1f018de048749aec74f19373469, type: 3}
+  - {fileID: -7975038288835410005, guid: 1606f1f018de048749aec74f19373469, type: 3}
+  - {fileID: 5114998545831828216, guid: 1606f1f018de048749aec74f19373469, type: 3}
+  Textures:
+  - Material: Lowlands
+    Property: _BumpMap
+    Texture: {fileID: 2800000, guid: 37f1c74ed07c44ea7857baa761874fa1, type: 3}
+  - Material: Lowlands
+    Property: _BaseMap
+    Texture: {fileID: 2800000, guid: 722580acb402148f191957d32886df60, type: 3}
+  - Material: Lowlands
+    Property: _MetallicGlossMap
+    Texture: {fileID: 2800000, guid: 53c7ff57b7d3e4446b315d33601fa8bf, type: 3}
+  - Material: Lowlands
+    Property: _OcclusionMap
+    Texture: {fileID: 2800000, guid: 53c7ff57b7d3e4446b315d33601fa8bf, type: 3}
+  - Material: Bridge Timber
+    Property: _BumpMap
+    Texture: {fileID: 2800000, guid: cac13dc5b9f44450fa987247265d9f4b, type: 3}
+  - Material: Bridge Timber
+    Property: _BaseMap
+    Texture: {fileID: 2800000, guid: 25f0045084425456793e86a95616b6f8, type: 3}
+  - Material: Plant rice_grass
+    Property: _Albedo
+    Texture: {fileID: 2800000, guid: b22b01a9c8b654780a8195e332c5ac4a, type: 3}
+  - Material: Plant rice_grass
+    Property: _Normal
+    Texture: {fileID: 2800000, guid: 4097a95ffd4d9454da20babec02caf02, type: 3}

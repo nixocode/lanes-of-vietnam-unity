@@ -372,6 +372,7 @@ namespace LanesOfVietnam.View.UI
             {
                 yield return theatre.Fetch();
                 if (map == Root.WorldMap) Root.BuildWorld(map);
+                yield return Warmup.Fetched(theatre, Root.CameraRig != null ? Root.CameraRig.Camera : Camera.main);
             }
             start();
             Enter(then);

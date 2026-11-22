@@ -139,5 +139,34 @@ namespace LanesOfVietnam.View
             Debug.Log($"[LOV] ready: the game shown {Time.realtimeSinceStartup:F1} s after the player began");
             Page.Ready();
         }
+
+        /// <summary>
+        /// A theatre's art fetched as its map is chosen (§12.82), drawn once under the card the match is made under: each
+        /// mesh with each material it was given, small, before the lens, for two frames. Without it the camera's first look
+        /// at Rice Fields' bridge was a 45 ms frame of drawing, as the browser met the bundle's textures and meshes there.
+        /// </summary>
+        public static IEnumerator Fetched(Theatre theatre, Camera cam)
+        {
+            if (theatre == null || cam == null || theatre.TakenMeshes.Length == 0) yield break;
+            var made = new List<GameObject>();
+            var t = cam.transform;
+            int k = 0, n = theatre.TakenMeshes.Length * Mathf.Max(1, theatre.TakenMaterials.Length);
+            foreach (var mesh in theatre.TakenMeshes)
+                foreach (var mat in theatre.TakenMaterials)
+                {
+                    if (mesh == null || mat == null) continue;
+                    var go = new GameObject("warm-up theatre");
+                    float across = (k++ / (float)Mathf.Max(1, n - 1) - 0.5f) * 0.4f;
+                    go.transform.position = t.position + t.forward * (cam.nearClipPlane + 0.6f) + t.right * across;
+                    float size = Mathf.Max(0.01f, mesh.bounds.extents.magnitude);
+                    go.transform.localScale = Vector3.one * (0.03f / size);
+                    go.AddComponent<MeshFilter>().sharedMesh = mesh;
+                    go.AddComponent<MeshRenderer>().sharedMaterial = mat;
+                    made.Add(go);
+                }
+            yield return null;
+            yield return null;
+            foreach (var go in made) Destroy(go);
+        }
     }
 }

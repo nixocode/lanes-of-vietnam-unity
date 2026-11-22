@@ -60,6 +60,8 @@ def main():
     if not os.path.isfile(os.path.join(a.dir, "index.html")):
         sys.exit(f"serve.py: no index.html in {a.dir} — build first (tools/unity.sh -nographics -executeMethod LanesOfVietnam.Tools.Build.WebGL)")
     handler = functools.partial(Handler, directory=a.dir)
+    # (A listen queue of 5, Python's own, drops connections when the game asks for its sounds all at once.)
+    http.server.ThreadingHTTPServer.request_queue_size = 128
     httpd = http.server.ThreadingHTTPServer(("127.0.0.1", a.port), handler)
     print(f"serving {a.dir} on http://127.0.0.1:{a.port}/  (Ctrl-C to stop)", flush=True)
     try:

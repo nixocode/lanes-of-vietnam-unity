@@ -74,6 +74,8 @@ async function main() {
   await send('Emulation.setFocusEmulationEnabled', { enabled: true });
   const cpu = Number(process.env.CPU ?? 0);
   if (cpu > 1) await send('Emulation.setCPUThrottlingRate', { rate: cpu });
+  // UA='…': the page as another browser sees it (a phone's, for the page that says the game needs a computer).
+  if (process.env.UA) await send('Network.setUserAgentOverride', { userAgent: process.env.UA });
   const net = Number(process.env.NET ?? 0);
   if (net > 0) await send('Network.emulateNetworkConditions', { offline: false, latency: 40,
     downloadThroughput: net * 125000, uploadThroughput: Math.min(net, 10) * 125000 });
