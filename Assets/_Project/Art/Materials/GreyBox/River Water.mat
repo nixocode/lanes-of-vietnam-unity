@@ -32,10 +32,12 @@ Material:
     - _Ripple: 0.32
     - _RippleScale: 2.2
     - _Smooth: 0.62
+    - _TreeLine: 0.14
     m_Colors:
     - _Blood: {r: 0.33999997, g: 0.049999982, b: 0.03, a: 1}
     - _Deep: {r: 0.23, g: 0.19, b: 0.12, a: 1}
     - _Flow: {r: 0, g: -0.45, b: 0, a: 0}
     - _Shallow: {r: 0.4, g: 0.34, b: 0.23, a: 1}
+    - _Trees: {r: 0.06999998, g: 0.089999996, b: 0.049999982, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

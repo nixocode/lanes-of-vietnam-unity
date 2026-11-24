@@ -1,0 +1,42 @@
+{
+ "wire_run": 4.8,
+ "wire_short": 2.4,
+ "meshes": {
+  "clutter_cans": {
+   "length": 1.256,
+   "width": 0.493,
+   "height": 0.392,
+   "triangles": 1584
+  },
+  "clutter_crates": {
+   "length": 2.246,
+   "width": 1.279,
+   "height": 0.608,
+   "triangles": 3744
+  },
+  "clutter_jerrycans": {
+   "length": 1.17,
+   "width": 0.758,
+   "height": 0.506,
+   "triangles": 2208
+  },
+  "clutter_drums": {
+   "length": 1.229,
+   "width": 1.359,
+   "height": 0.892,
+   "triangles": 1800
+  },
+  "wire_coil": {
+   "length": 5.046,
+   "width": 0.874,
+   "height": 1.148,
+   "triangles": 3696
+  },
+  "wire_coil_short": {
+   "length": 2.694,
+   "width": 0.87,
+   "height": 1.148,
+   "triangles": 1936
+  }
+ }
+}

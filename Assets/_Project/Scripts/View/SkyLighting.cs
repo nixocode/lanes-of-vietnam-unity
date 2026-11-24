@@ -45,8 +45,31 @@ namespace LanesOfVietnam.View
         /// the greens teal. Set by measurement (see the commit that added it).
         /// </summary>
         [Range(0, 1)] public float WhiteBalance = 0.6f;
+        /// <summary>
+        /// The sun warmer than the photograph's (PLAN §12.83): 0 is the photograph, 1 about the colour of a sun two hours
+        /// from setting. The grey card the white balance aims at is taken under the photograph's own sun, so the balance
+        /// does not take the warmth away again.
+        /// </summary>
+        [Range(-1, 1)] public float Warmth = 0f;
+        /// <summary>
+        /// The haze beyond the lanes (LOVHaze.hlsl): where it begins (m from the camera, which stands 44 m from the near
+        /// lane: the far lane is clear), how fast it thickens (per m), the most it reaches, and how much thinner it is
+        /// 30 m up. In the horizon's colour, as the fog is.
+        /// </summary>
+        public float HazeFrom = 65f, HazeDensity = 0.003f;
+        [Range(0, 1)] public float HazeMost = 0.6f, HazeHigher = 0.3f;
         /// <summary>The post-processing volume whose colour filter carries the white balance.</summary>
         public Volume Post;
+        /// <summary>
+        /// The sky in what every lit surface reflects (PLAN §12.83): the same photograph as the light, at the ambient's
+        /// share. With no probe baked, URP reflected Unity's own flat blue, which belongs to no sky, and under the lighter
+        /// ambient of Day 3 every face in shade that looks up went navy with it (Rice Fields' bridge). The water holds its
+        /// own sky (Water.shader) and does not read this.
+        /// </summary>
+        public bool ReflectSky = true;
+        /// <summary>For tools/capture.sh's refltest=1: the cube's upper half red and its lower half green, to see which way up it went.</summary>
+        public static bool ReflectionTest;
+        private Cubemap _reflection;
 
         [Serializable] private class Win { public float az0, az1, el0, el1; }
         [Serializable] private class SunInfo { public float azimuth, elevation; public float[] dir_to_sun; public float[] irradiance_rgb; }
@@ -62,6 +85,8 @@ namespace LanesOfVietnam.View
         public Color GreyCard { get; private set; }
 
         private void Awake() => Apply();
+        // (The cube is the scene's own, made at run time and kept out of the scene file: it goes with it.)
+        private void OnDestroy() { if (_reflection != null) Destroy(_reflection); }
 
         public void Apply()
         {
@@ -89,7 +114,9 @@ namespace LanesOfVietnam.View
                 // is handed over gamma-encoded. Uncorrected, the sun was 29%
                 // too red and had half its blue. No colour temperature on top.
                 Sun.useColorTemperature = false;
-                Sun.color = new Color(E[0] / lumE, E[1] / lumE, E[2] / lumE).gamma;
+                var warm = new Color(E[0] / lumE * (1f + 0.22f * Warmth), E[1] / lumE * (1f + 0.02f * Warmth), E[2] / lumE * (1f - 0.30f * Warmth));
+                float lw = 0.2126f * warm.r + 0.7152f * warm.g + 0.0722f * warm.b;
+                Sun.color = (warm / lw).gamma;
                 SunIntensity = lumE / Mathf.PI * Scale * SunShare;
                 Sun.intensity = SunIntensity;
                 RenderSettings.sun = Sun;
@@ -119,6 +146,7 @@ namespace LanesOfVietnam.View
             }
             RenderSettings.ambientMode = AmbientMode.Custom;
             RenderSettings.ambientProbe = sh;
+            if (ReflectSky) Reflection(g, Scale * AmbientShare);
 
             // The grey card: the ambient an upward face samples, plus the sun on it.
             var up = new Color[1];
@@ -136,6 +164,8 @@ namespace LanesOfVietnam.View
             // Fog takes the colour of the horizon it is fading toward.
             HorizonLinear = Horizon(g, info.window) * Scale;
             RenderSettings.fogColor = HorizonLinear.gamma;
+            Shader.SetGlobalVector("_LovHaze", new Vector4(HazeFrom, HazeDensity, HazeMost, HazeHigher));
+            Shader.SetGlobalColor("_LovHazeColor", HorizonLinear);   // linear: the shader mixes in linear
 
             var win = SkyMaterial != null ? SkyMaterial.GetTexture("_Window") : null;
             Debug.Log($"[LOV] sky light: window {(win != null ? $"{win.width}x{win.height} {win.graphicsFormat}" : "none")}, sun {SunIntensity:F2} from az {info.sun.azimuth:F0} el {info.sun.elevation:F0}, "
@@ -173,6 +203,58 @@ namespace LanesOfVietnam.View
             var one = new Color[1];
             uniform.Evaluate(new[] { Vector3.up }, one);
             ShCalibration = one[0].r > 1e-6f ? 1f / one[0].r : 1f;
+        }
+
+        /// <summary>
+        /// The sky's reflection as a cube, 32 texels a face, its mips box-filtered: a dull surface reads the smallest of
+        /// them, which is near enough the blur of the sky a rough surface sees.
+        /// </summary>
+        private void Reflection(Grid g, float gain)
+        {
+            // (The test's cube larger, so that a dull surface's mip still has an upper half and a lower one.)
+            int size = ReflectionTest ? 128 : 32;
+            if (_reflection != null && _reflection.width != size) { Destroy(_reflection); _reflection = null; }
+            if (_reflection == null)
+                _reflection = new Cubemap(size, TextureFormat.RGBAHalf, true) { name = "LOV sky reflection", hideFlags = HideFlags.DontSave };
+            var px = new Color[size * size];
+            for (int f = 0; f < 6; f++)
+            {
+                for (int y = 0; y < size; y++)
+                    for (int x = 0; x < size; x++)
+                    {
+                        // (The faces as the GPU lays them out, u across a face and v down it; SetPixels takes its rows from
+                        // the bottom up, as a Texture2D's, which refltest=1 showed: up-facing roofs reflected the ground.)
+                        float u = (x + 0.5f) / size * 2f - 1f, v = 1f - (y + 0.5f) / size * 2f;
+                        var d = f switch
+                        {
+                            0 => new Vector3(1f, -v, -u),
+                            1 => new Vector3(-1f, -v, u),
+                            2 => new Vector3(u, 1f, v),
+                            3 => new Vector3(u, -1f, -v),
+                            4 => new Vector3(u, -v, 1f),
+                            _ => new Vector3(-u, -v, -1f),
+                        };
+                        var c = ReflectionTest ? (d.y > 0f ? Color.red : Color.green) : Radiance(g, d.normalized) * gain;
+                        c.a = 1f;
+                        px[y * size + x] = c;
+                    }
+                _reflection.SetPixels(px, (CubemapFace)f);
+            }
+            _reflection.Apply(true);
+            RenderSettings.defaultReflectionMode = DefaultReflectionMode.Custom;
+            RenderSettings.customReflectionTexture = _reflection;
+        }
+
+        /// <summary>The photograph's radiance toward a direction, bilinear in its grid.</summary>
+        private static Color Radiance(Grid g, Vector3 d)
+        {
+            float el = Mathf.Asin(Mathf.Clamp(d.y, -1f, 1f)) * Mathf.Rad2Deg, az = Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg;
+            float fy = Mathf.Clamp((90f - el) * g.height / 180f - 0.5f, 0f, g.height - 1f), fx = (az + 180f) * g.width / 360f - 0.5f;
+            int y0 = (int)fy, y1 = Mathf.Min(y0 + 1, g.height - 1), x0 = Mathf.FloorToInt(fx);
+            float tx = fx - x0, ty = fy - y0;
+            int xa = ((x0 % g.width) + g.width) % g.width, xb = (xa + 1) % g.width;
+            Color At(int x, int y) { int i = (y * g.width + x) * 3; return new Color(g.rgb[i], g.rgb[i + 1], g.rgb[i + 2]); }
+            return Color.Lerp(Color.Lerp(At(xa, y0), At(xb, y0), tx), Color.Lerp(At(xa, y1), At(xb, y1), tx), ty);
         }
 
         /// <summary>Mean radiance of the band just above the horizon, across the window.</summary>

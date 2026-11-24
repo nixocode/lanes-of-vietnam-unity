@@ -931,6 +931,27 @@ namespace LanesOfVietnam.Tools
                     });
                 }
                 Debug.Log($"[LOV] sourced weapons: {string.Join(", ", guns.GetComponentsInChildren<MeshFilter>(true).Select(x => x.name))}");
+                // Where the wrists go, as guns.json has them (fitted to each model, PLAN §12.83): in the weapon's own
+                // side-on frame, metres along the bore from its butt and up from the bore, which the file's butt,
+                // muzzle and up markers give. (guns.fbx's own wrist markers are where the guns built here had them.)
+                var json = AssetDatabase.LoadAssetAtPath<TextAsset>($"{WeaponDir}/guns.json")?.text ?? "";
+                for (int i = 0; i < list.Count; i++)
+                {
+                    var a = list[i];
+                    var w = guns.GetComponentsInChildren<MeshFilter>(true).FirstOrDefault(x => x.name == a.Name)?.transform;
+                    var m = System.Text.RegularExpressions.Regex.Match(json, $@"""{a.Name}"":\s*\{{[^}}]*?""length"":\s*(-?[\d.]+)[^}}]*?""hold_r"":\s*\[\s*(-?[\d.]+)\s*,\s*(-?[\d.]+)\s*\][^}}]*?""hold_l"":\s*\[\s*(-?[\d.]+)\s*,\s*(-?[\d.]+)\s*\]");
+                    if (w == null || !m.Success) continue;
+                    float F(int g) => float.Parse(m.Groups[g].Value, System.Globalization.CultureInfo.InvariantCulture);
+                    Vector3 At(string key) => Vector3.Scale(w.Find($"{w.name}.{key}").localPosition, w.localScale);
+                    Vector3 butt = At("butt"), bore = At("muzzle") - butt, up = (At("up") - butt).normalized;
+                    float s = bore.magnitude / F(1);
+                    var r = butt + (bore.normalized * F(2) + up * F(3)) * s;
+                    var l = butt + (bore.normalized * F(4) + up * F(5)) * s;
+                    Debug.Log($"[LOV] {a.Name}: wrists from guns.json, {Vector3.Distance(a.GripR, r) / s * 100:F1} and {Vector3.Distance(a.GripL, l) / s * 100:F1} cm from the file's markers");
+                    a.GripR = r;
+                    a.GripL = l;
+                    list[i] = a;
+                }
             }
             if (list.Count == 0)
                 Debug.LogWarning("[LOV] weapons.fbx holds no meshes: " + string.Join(", ", model.GetComponentsInChildren<Transform>(true).Select(x => x.name).Take(12)));
@@ -1024,6 +1045,9 @@ namespace LanesOfVietnam.Tools
             var pos = hand.position - rot * Vector3.Scale(fig.RifleGripR, rifle.lossyScale);
             fig.RifleInHandRot = Quaternion.Inverse(hand.rotation) * rot;
             fig.RifleInHandPos = hand.InverseTransformPoint(pos);
+            // And how his support hand is turned on that line (SoldierFigure.ReachLeft holds it so at rest).
+            fig.LeftOnLine = Quaternion.Inverse(Quaternion.LookRotation(along, up)) * t["hand_l"].rotation;
+            fig.LeftLearned = true;
             // The same for every weapon he can be given: each by its own two holds.
             for (int i = 0; i < fig.Arms.Length; i++)
             {
@@ -1125,6 +1149,7 @@ namespace LanesOfVietnam.Tools
                 // His face, in the head bone's own space: the bind pose looks along the body's forward.
                 fig.Head = t["head"]; fig.Neck = t["neck_01"];
                 fig.HeadForward = Quaternion.Inverse(fig.Head.rotation) * body.transform.forward;
+                fig.HeadUp = Quaternion.Inverse(fig.Head.rotation) * body.transform.up;
                 // The bind pose does not hold the rifle (it floats at his chest, 38
                 // cm from either wrist; the earlier build posed the arms onto it),
                 // so where the hands go comes from the rifle's own shape.

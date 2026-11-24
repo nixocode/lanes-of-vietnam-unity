@@ -32,16 +32,18 @@ Shader "LOV/FX Glow"
             #pragma fragment Frag
             #pragma multi_compile_fog
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "LOVHaze.hlsl"
 
             TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
 
             struct A { float4 positionOS : POSITION; half4 color : COLOR; float4 uv : TEXCOORD0; float4 uv2 : TEXCOORD1; };
-            struct V { float4 positionCS : SV_POSITION; half4 color : COLOR; float4 uv : TEXCOORD0; float4 uv2 : TEXCOORD1; half fog : TEXCOORD2; };
+            struct V { float4 positionCS : SV_POSITION; half4 color : COLOR; float4 uv : TEXCOORD0; float4 uv2 : TEXCOORD1; half fog : TEXCOORD2; half haze : TEXCOORD3; };
 
             V Vert(A i)
             {
                 V o;
                 o.positionCS = TransformWorldToHClip(i.positionOS.xyz);
+                o.haze = LOV_HazeAt(i.positionOS.xyz);
                 o.color = i.color;
                 o.uv = i.uv;
                 o.uv2 = i.uv2;
@@ -87,6 +89,7 @@ Shader "LOV/FX Glow"
                     c = i.color.rgb * shape * i.color.a;
                 }
                 c = MixFogColor(c, half3(0, 0, 0), i.fog);      // light fades into the haze, never lifts it
+                c *= 1.0 - i.haze;
                 return half4(c, 0);
             }
             ENDHLSL

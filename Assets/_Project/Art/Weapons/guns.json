@@ -3,57 +3,145 @@
   "m16": {
    "length": 0.986,
    "triangles": 5000,
-   "source_triangles": 24618
+   "source_triangles": 24618,
+   "hold_r": [
+    0.268,
+    -0.1
+   ],
+   "hold_l": [
+    0.585,
+    -0.081
+   ]
   },
   "ak": {
    "length": 0.88,
    "triangles": 5000,
-   "source_triangles": 9152
+   "source_triangles": 9152,
+   "hold_r": [
+    0.25,
+    -0.104
+   ],
+   "hold_l": [
+    0.535,
+    -0.0869
+   ]
   },
   "sks": {
    "length": 1.02,
    "triangles": 5000,
-   "source_triangles": 26458
+   "source_triangles": 26458,
+   "hold_r": [
+    0.24,
+    -0.086
+   ],
+   "hold_l": [
+    0.56,
+    -0.0668
+   ]
   },
   "m60": {
    "length": 1.105,
    "triangles": 7000,
-   "source_triangles": 113594
+   "source_triangles": 113594,
+   "hold_r": [
+    0.27,
+    -0.1
+   ],
+   "hold_l": [
+    0.64,
+    -0.0778
+   ]
   },
   "rpd": {
    "length": 1.037,
    "triangles": 6500,
-   "source_triangles": 35656
+   "source_triangles": 35656,
+   "hold_r": [
+    0.236,
+    -0.1
+   ],
+   "hold_l": [
+    0.64,
+    -0.0758
+   ]
   },
   "ppsh": {
    "length": 0.843,
    "triangles": 5000,
-   "source_triangles": 13503
+   "source_triangles": 13503,
+   "hold_r": [
+    0.24,
+    -0.088
+   ],
+   "hold_l": [
+    0.5,
+    -0.0724
+   ]
   },
   "m3": {
    "length": 0.757,
    "triangles": 4999,
-   "source_triangles": 19183
+   "source_triangles": 19183,
+   "hold_r": [
+    0.12,
+    -0.1
+   ],
+   "hold_l": [
+    0.45,
+    -0.0802
+   ]
   },
   "m40": {
    "length": 1.117,
    "triangles": 4999,
-   "source_triangles": 14860
+   "source_triangles": 14860,
+   "hold_r": [
+    0.276,
+    -0.092
+   ],
+   "hold_l": [
+    0.6,
+    -0.0726
+   ]
   },
   "mosin": {
    "length": 1.232,
    "triangles": 4999,
-   "source_triangles": 17718
+   "source_triangles": 17718,
+   "hold_r": [
+    0.244,
+    -0.086
+   ],
+   "hold_l": [
+    0.62,
+    -0.0634
+   ]
   },
   "m79": {
    "length": 0.731,
    "triangles": 5000,
-   "source_triangles": 8451
+   "source_triangles": 8451,
+   "hold_r": [
+    0.268,
+    -0.09
+   ],
+   "hold_l": [
+    0.5,
+    -0.0761
+   ]
   },
   "rpg": {
    "length": 0.95,
    "triangles": 5000,
-   "source_triangles": 10294
+   "source_triangles": 10294,
+   "hold_r": [
+    0.578,
+    -0.105
+   ],
+   "hold_l": [
+    0.748,
+    -0.0948
+   ]
   }
  }
 }

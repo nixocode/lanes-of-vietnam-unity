@@ -89,6 +89,23 @@ namespace LanesOfVietnam.View
                         if (cap.GroundGrad > 0) r.material.SetFloat("_GradScale", cap.GroundGrad);
                     }
             }
+            if (cap.SunShare.HasValue || cap.AmbShare.HasValue || cap.Warm.HasValue || cap.Haze != null || cap.NoSkyReflection || SkyLighting.ReflectionTest)
+            {
+                var light = FindAnyObjectByType<SkyLighting>();
+                if (light != null)
+                {
+                    if (cap.SunShare.HasValue) light.SunShare = cap.SunShare.Value;
+                    if (cap.AmbShare.HasValue) light.AmbientShare = cap.AmbShare.Value;
+                    if (cap.Warm.HasValue) light.Warmth = cap.Warm.Value;
+                    if (cap.NoSkyReflection)
+                    {
+                        light.ReflectSky = false;
+                        RenderSettings.defaultReflectionMode = DefaultReflectionMode.Skybox;
+                    }
+                    if (cap.Haze != null) { light.HazeFrom = cap.Haze[0]; light.HazeDensity = cap.Haze[1]; light.HazeMost = cap.Haze[2]; }
+                    light.Apply();
+                }
+            }
             if (cap.Lgg != null)
             {
                 var vol = FindAnyObjectByType<Volume>();
@@ -102,6 +119,12 @@ namespace LanesOfVietnam.View
             }
             ArmyView.WearKit = cap.Wear;
             if (cap.Fog.HasValue) RenderSettings.fogDensity = cap.Fog.Value;
+            if (cap.FogFrom.HasValue && cap.FogTo.HasValue)
+            {
+                RenderSettings.fogMode = FogMode.Linear;
+                RenderSettings.fogStartDistance = cap.FogFrom.Value;
+                RenderSettings.fogEndDistance = cap.FogTo.Value;
+            }
             if (cap.SkyEv.HasValue && RenderSettings.skybox != null)
             {
                 // RenderSettings.skybox is the scene's material asset: copy it, never write the asset.
@@ -130,6 +153,17 @@ namespace LanesOfVietnam.View
             if (!RenderPipeline.SupportsRenderRequest(cam, request))
             {
                 Error = "the render pipeline refuses a StandardRequest for this camera";
+                Done = true;
+                yield break;
+            }
+            if (!string.IsNullOrEmpty(cap.Portraits) || !string.IsNullOrEmpty(cap.Grips) || !string.IsNullOrEmpty(cap.Reloads))
+            {
+                if (!string.IsNullOrEmpty(cap.Portraits)) yield return Portraiture.Render(FindAnyObjectByType<ArmyView>(), cam, cap.Portraits);
+                else if (!string.IsNullOrEmpty(cap.Grips)) yield return Portraiture.Grips(FindAnyObjectByType<ArmyView>(), cam, cap.Grips);
+                else yield return Portraiture.Reloads(FindAnyObjectByType<ArmyView>(), cam, cap.Reloads);
+                cam.targetTexture = null;
+                cam.enabled = true;
+                rt.Release();
                 Done = true;
                 yield break;
             }
@@ -369,10 +403,16 @@ namespace LanesOfVietnam.View
             }
 
             var st = root.Driver.State;
+            // Who is in the middle of a reload as it was taken, and where (x:z in the field), to aim a closer look at one.
+            var reloading = new System.Text.StringBuilder();
+            foreach (var m in st.Men)
+                if (m.Alive && root.ArmyView.FigureOf(m.Id) is SoldierFigure rf && rf.Reloading)
+                    reloading.Append(reloading.Length > 0 ? " " : "").Append($"{m.Id}@{m.X.ToString("F1", CultureInfo.InvariantCulture)}:{m.Z.ToString("F1", CultureInfo.InvariantCulture)}");
             string json = "{\n"
                 + $"  \"capture\": \"{cap}\",\n"
                 + $"  \"tick\": {st.Tick},\n"
                 + $"  \"menAlive\": {Sim.Match.AliveCount(st, Sim.Side.Us) + Sim.Match.AliveCount(st, Sim.Side.Vc)},\n"
+                + $"  \"reloading\": \"{reloading}\",\n"
                 + $"  \"renderCounters\": {(stats.Available ? "true" : "false")},\n"
                 + $"  \"drawCalls\": {stats.DrawCalls},\n"
                 + $"  \"srpBatcherDraws\": {stats.SrpBatcherDraws},\n"

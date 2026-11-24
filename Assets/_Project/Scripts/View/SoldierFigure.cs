@@ -51,10 +51,21 @@ namespace LanesOfVietnam.View
         /// <summary>The set's middle behind his chest bone, and above it, metres: high on his back, between the shoulder blades, as on its frame.</summary>
         public const float RadioBehind = 0.16f, RadioUp = 0.2f;
         public Vector3 HeadForward = Vector3.forward;
+        /// <summary>Which way is up the head, in the head's own space (SoldierBuilder, from the bind pose): his skull's middle is HeadMiddle up it from the joint.</summary>
+        public Vector3 HeadUp = Vector3.up;
+        /// <summary>How far his skull's middle is above the head's joint, at the top of his neck (metres at the clips' own size).</summary>
+        public const float HeadMiddle = 0.09f;
         /// <summary>Where his body is (his hips), which a fall can carry a metre or two from where the sim has him.</summary>
         public Vector3 Centre { get; private set; }
         /// <summary>In the rifle's own space, from the bind pose: where each wrist holds it, and which way is up.</summary>
         public Vector3 RifleGripR, RifleGripL, RifleUp = Vector3.up;
+        /// <summary>
+        /// How his left hand is turned on the line from his right wrist to his left when he aims (learned by
+        /// SoldierBuilder from the aiming clip, in the frame of that line and the world's up): at rest it is held so
+        /// on his gun's fore-end (ReachLeft).
+        /// </summary>
+        public Quaternion LeftOnLine = Quaternion.identity;
+        public bool LeftLearned;
         /// <summary>The rifle's place in the right hand in Mixamo's clips (learned by SoldierBuilder).</summary>
         public Vector3 RifleInHandPos;
         public Quaternion RifleInHandRot = Quaternion.identity;
@@ -427,6 +438,11 @@ namespace LanesOfVietnam.View
             // Not through a reload, a throw, a blow or a climb: those clips have his eyes on what his hands are doing.
             bool busy = _reactLayer >= 0 && !Animator.GetCurrentAnimatorStateInfo(_reactLayer).IsName("Calm");
             _look = Mathf.MoveTowards(_look, dead || busy ? 0f : _lookWant, dt / 0.3f);
+            // His support hand on his gun's fore-end (ReachLeft): not through those clips either, nor a fall, the radio's
+            // handset, the crawl (the rifle cradled), nor the mortar's tube, which is carried, not held out.
+            bool reach = !dead && !busy && _held == Held.None && !_talking && !_onLadder && !(posture == 2 && speed > 0.05f)
+                         && Carrying != "mortar" && Rifle != null && Rifle.transform.parent != transform && LowerArmL != null && HandL != null && !Climbing;
+            _reach = dt <= 0 ? (reach ? 1f : 0f) : Mathf.MoveTowards(_reach, reach ? 1f : 0f, dt / ReachSeconds);
             Animator.transform.localPosition = dead ? Vector3.zero : Vector3.forward * (LungeReach * Mathf.Sin(Mathf.PI * (1f - _lunge)) * (_lunge > 0 ? 1f : 0f));
             // Thrown by a burst: carried away from it, up and over, in the first half second of his fall.
             if (_deadFor >= 0 && _blown != default)
@@ -867,7 +883,9 @@ namespace LanesOfVietnam.View
         /// <summary>Rounds close by: he flinches, ducks, is knocked (the React layer, where the clips exist).</summary>
         public void React()
         {
-            if (_deadFor >= 0 || _baked) return;
+            // (Not in the middle of a reload: a flinch cut it short, and under fire most were. The owner, 2026-10-13: "we
+            // need reloads, haven't seen any as of yet".)
+            if (_deadFor >= 0 || _baked || Reloading) return;
             // Not the same flinch every time: on his feet he dodges every other time, on a knee he has two.
             _flinches++;
             if (_flinches % 2 == 0 && ((_posture == 0 && Act(Dodge)) || (_posture == 1 && Act(KneelFlinch)))) return;
@@ -885,6 +903,8 @@ namespace LanesOfVietnam.View
             if (_deadFor >= 0 || _baked || _reactLayer < 0 || _held != Held.None || System.Array.IndexOf(Acts, act) < 0) return false;
             var now = Animator.GetCurrentAnimatorStateInfo(_reactLayer);
             if (now.shortNameHash == ClimbInState || now.shortNameHash == ClimbOutState || now.IsName("Melee 0") || now.IsName("Melee 1")) return false;
+            // Nor across a reload, but for a burst throwing him down or a dive to the ground.
+            if (act != BlastFall && act != Dive && Reloading) return false;
             Animator.CrossFadeInFixedTime(act, blend, _reactLayer, from);
             _act = act; _actFor = 0f;
             return true;
@@ -1076,6 +1096,19 @@ namespace LanesOfVietnam.View
             }
         }
 
+        private static readonly int[] ReloadStates = { Animator.StringToHash("Reload 0"), Animator.StringToHash("Reload 1"), Animator.StringToHash("Reload 2") };
+
+        /// <summary>In the middle of a reload, or going into one.</summary>
+        public bool Reloading
+        {
+            get
+            {
+                if (_reactLayer < 0) return false;
+                if (System.Array.IndexOf(ReloadStates, Animator.GetCurrentAnimatorStateInfo(_reactLayer).shortNameHash) >= 0) return true;
+                return Animator.IsInTransition(_reactLayer) && System.Array.IndexOf(ReloadStates, Animator.GetNextAnimatorStateInfo(_reactLayer).shortNameHash) >= 0;
+            }
+        }
+
         /// <summary>A lull after shooting: a fresh magazine (where the posture has a reload clip).</summary>
         public void Reload()
         {
@@ -1157,7 +1190,63 @@ namespace LanesOfVietnam.View
             if (_lunge > 0f && _lean && Chest != null)
                 Chest.rotation = Quaternion.AngleAxis(24f * Mathf.Sin(Mathf.PI * (1f - _lunge)), transform.right) * Chest.rotation;
             HoldRifle(aimed, wantBore);
-            ClearOfHead();
+            // His firing hand goes with his gun where it is moved off his head (lying down and aiming, the clip's hand
+            // was left below the grip). The gun hangs from that hand: kept where it was put while the hand comes to it.
+            var pushed = ClearOfHead();
+            if (pushed.sqrMagnitude > 1e-8f && LowerArmR != null && HandR != null)
+            {
+                var g = Rifle.transform;
+                var (gunAt, gunTurn) = (g.position, g.rotation);
+                Reach(LowerArmR, HandR, HandR.position + pushed);
+                g.SetPositionAndRotation(gunAt, gunTurn);
+            }
+            ReachLeft(_reach);
+        }
+
+        /// <summary>How long his support hand takes to go to his gun or come off it, seconds.</summary>
+        public const float ReachSeconds = 0.2f;
+        private float _reach;
+
+        /// <summary>
+        /// His left hand on his gun's fore-end, where the gun says it goes (its GripL; §12.46 no. 20, PLAN §12.83). The clips
+        /// put it where they had it: at rest it hung open at his chest, the gun in his right hand alone, and aimed it was
+        /// on the line of the gun where the clip's two hands are a span apart, on a long gun's magazine or its receiver.
+        /// His arm is bent and swung to it, his elbow staying in the plane it was in, as far as his arm reaches and no
+        /// further; and his hand turned on the gun as the aiming clip has it there (LeftOnLine), the palm under the
+        /// fore-end and the fingers round it (at rest the clip's hand hung open, its fingers out to the side).
+        /// </summary>
+        private void ReachLeft(float weight)
+        {
+            if (weight < 0.01f || Rifle == null || LowerArmL == null || HandL == null) return;
+            var hand = HandL.rotation;
+            var r = Rifle.transform;
+            Reach(LowerArmL, HandL, Vector3.Lerp(HandL.position, r.TransformPoint(RifleGripL), weight));
+            Vector3 line = r.rotation * (RifleGripL - RifleGripR), up = Vector3.ProjectOnPlane(Vector3.up, line);
+            HandL.rotation = LeftLearned && line.sqrMagnitude > 1e-8f && up.sqrMagnitude > 1e-6f
+                ? Quaternion.Slerp(hand, Quaternion.LookRotation(line, up) * LeftOnLine, weight) : hand;
+        }
+
+        /// <summary>
+        /// An arm bent and swung so that its wrist is at the goal, as far as it reaches and no further: the elbow opened
+        /// or closed until shoulder to wrist is shoulder to goal, staying in the plane it was in, then the whole arm
+        /// turned about the shoulder to point there. The hand keeps its turn.
+        /// </summary>
+        private void Reach(Transform lower, Transform hand, Vector3 goal)
+        {
+            var upper = lower.parent;
+            if (upper == null) return;
+            var turn = hand.rotation;
+            Vector3 a = upper.position, b = lower.position, c = hand.position;
+            float ab = (b - a).magnitude, bc = (c - b).magnitude;
+            if (ab < 1e-4f || bc < 1e-4f) return;
+            float want = Mathf.Clamp((goal - a).magnitude, Mathf.Abs(ab - bc) + 0.002f, (ab + bc) * 0.995f);
+            float cos = Mathf.Clamp((ab * ab + bc * bc - want * want) / (2f * ab * bc), -1f, 1f);
+            float now = Vector3.Angle(a - b, c - b);
+            var bend = Vector3.Cross(a - b, c - b);
+            if (bend.sqrMagnitude < 1e-8f) bend = -transform.up;
+            lower.rotation = Quaternion.AngleAxis(Mathf.Acos(cos) * Mathf.Rad2Deg - now, bend.normalized) * lower.rotation;
+            upper.rotation = Quaternion.FromToRotation(hand.position - a, goal - a) * upper.rotation;
+            hand.rotation = turn;
         }
 
         /// <summary>
@@ -1166,27 +1255,31 @@ namespace LanesOfVietnam.View
         /// it went through his face: the crawl's forearm swung it there, the standing grip held it there, and laid along
         /// his hands to aim, its butt ran through his cheek.
         /// </summary>
-        private void ClearOfHead()
+        private Vector3 ClearOfHead()
         {
-            if (Rifle == null || Muzzle == null || Head == null || Rifle.transform.parent == transform) return;
+            if (Rifle == null || Muzzle == null || Head == null || Rifle.transform.parent == transform) return Vector3.zero;
             var r = Rifle.transform;
             Vector3 tip = Muzzle.position, heel = r.TransformPoint(HeelLocal);
             Vector3 seg = tip - heel;
-            if (seg.sqrMagnitude < 1e-6f) return;
-            Vector3 h = Head.position;
+            if (seg.sqrMagnitude < 1e-6f) return Vector3.zero;
+            // (From the middle of his skull, not the joint at the top of his neck: lying down and aiming, measured from
+            // the joint, the gun cleared his neck and ran through his helmet.)
+            Vector3 h = Head.position + Head.rotation * HeadUp * (HeadMiddle * transform.lossyScale.y);
             Vector3 near = heel + seg * Mathf.Clamp01(Vector3.Dot(h - heel, seg) / seg.sqrMagnitude);
             Vector3 away = near - h;
             float d = away.magnitude, clear = HeadClear * transform.lossyScale.y;
-            if (d >= clear) return;
+            if (d >= clear) return Vector3.zero;
             var line = seg.normalized;
             // (Off to his right, if it runs through the middle of his head.)
             var push = d > 1e-4f ? away / d : transform.right;
             push -= line * Vector3.Dot(push, line);
             if (push.sqrMagnitude < 1e-6f) push = transform.right;
-            r.position += push.normalized * (clear - d);
+            var by = push.normalized * (clear - d);
+            r.position += by;
+            return by;
         }
 
-        /// <summary>How near his head's middle his rifle may come (metres at the clips' own size: a head's half and a stock's).</summary>
+        /// <summary>How near his skull's middle his rifle may come (metres at the clips' own size: a helmet's half and a stock's).</summary>
         public const float HeadClear = 0.16f;
 
         /// <summary>The rifle's butt in its own space: of its mesh, the point furthest back from its muzzle (worked out for each weapon he is given).</summary>

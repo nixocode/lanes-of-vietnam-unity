@@ -37,16 +37,18 @@ Shader "LOV/FX Smoke"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
+            #include "LOVHaze.hlsl"
 
             TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
 
             struct A { float4 positionOS : POSITION; half4 color : COLOR; float4 uv : TEXCOORD0; float4 uv2 : TEXCOORD1; };
-            struct V { float4 positionCS : SV_POSITION; half4 color : COLOR; float4 uv : TEXCOORD0; float4 uv2 : TEXCOORD1; half fog : TEXCOORD2; };
+            struct V { float4 positionCS : SV_POSITION; half4 color : COLOR; float4 uv : TEXCOORD0; float4 uv2 : TEXCOORD1; half fog : TEXCOORD2; half haze : TEXCOORD3; };
 
             V Vert(A i)
             {
                 V o;
                 o.positionCS = TransformWorldToHClip(i.positionOS.xyz);
+                o.haze = LOV_HazeAt(i.positionOS.xyz);    // (its corners are already in the world)
                 // Lit once a corner, not once a pixel: the sky from above and the sun. (The light and
                 // shade across a puff is in the sheet.)
                 Light sun = GetMainLight();
@@ -76,6 +78,7 @@ Shader "LOV/FX Smoke"
                 half a = t.a * k;
                 half3 c = t.rgb * i.color.rgb * k;
                 c = MixFogColor(c, unity_FogColor.rgb * a, i.fog);
+                c = lerp(c, _LovHazeColor * a, i.haze);
                 return half4(c, a);
             }
             ENDHLSL

@@ -118,10 +118,26 @@ namespace LanesOfVietnam.View
         public float Movie;
         /// <summary>Lift, gamma, gain (their w: -1..1) for the grade, replacing the profile's; null keeps it.</summary>
         public float[] Lgg;
+        /// <summary>The sky's reflection (SkyLighting.ReflectSky) off: Unity's own flat one, as before §12.83.</summary>
+        public bool NoSkyReflection;
         /// <summary>Grade saturation (-100..100), replacing the profile's; null keeps it.</summary>
         public float? Sat;
         /// <summary>Fog density (exponential squared), replacing the scene's; null keeps it.</summary>
         public float? Fog;
+        /// <summary>The light's levers (SkyLighting): the sun's share, the sky's share, the sun's warmth; null keeps each.</summary>
+        public float? SunShare, AmbShare, Warm;
+        /// <summary>Linear fog from and to these distances (m) in place of the scene's; null keeps it.</summary>
+        public float? FogFrom, FogTo;
+        /// <summary>The haze (SkyLighting.HazeFrom, HazeDensity, HazeMost) in place of the scene's; null keeps it.</summary>
+        public float[] Haze;
+        /// <summary>The cards' portraits (Portraiture) written to this folder, and nothing else captured.</summary>
+        public string Portraits;
+        /// <summary>The hands on each gun (Portraiture.Grips) written to this folder, and nothing else captured.</summary>
+        public string Grips;
+        /// <summary>A reload drawn as it plays (Portraiture.Reloads) written to this folder, and nothing else captured.</summary>
+        public string Reloads;
+        /// <summary>The side the player has (side=vc: the VC's deck on the HUD); null: the Americans.</summary>
+        public string Side;
         /// <summary>Extra stops on the sky alone (a graduated filter), on top of the scene's; null keeps it.</summary>
         public float? SkyEv;
         /// <summary>Squad smoke on or off for the capture's match; null keeps the game's (on).</summary>
@@ -206,6 +222,10 @@ namespace LanesOfVietnam.View
                     case "warmup": c.Warmup = int.Parse(v, inv); break;
                     case "time": c.ViewTime = float.Parse(v, inv); break;
                     case "out": c.Out = v; break;
+                    case "portraits": c.Portraits = v; break;
+                    case "grips": c.Grips = v; break;
+                    case "reloads": c.Reloads = v; break;
+                    case "side": c.Side = v; break;
                     case "frames": c.Frames = int.Parse(v, inv); break;
                     case "ev": c.Ev = float.Parse(v, inv); break;
                     case "ground": c.GroundDebug = int.Parse(v, inv); break;
@@ -217,7 +237,20 @@ namespace LanesOfVietnam.View
                     case "movie": c.Movie = float.Parse(v, inv); break;
                     case "sat": c.Sat = float.Parse(v, inv); break;
                     case "fog": c.Fog = float.Parse(v, inv); break;
+                    case "sun": c.SunShare = float.Parse(v, inv); break;
+                    case "amb": c.AmbShare = float.Parse(v, inv); break;
+                    case "warm": c.Warm = float.Parse(v, inv); break;
+                    case "fogfrom": c.FogFrom = float.Parse(v, inv); break;
+                    case "fogto": c.FogTo = float.Parse(v, inv); break;
+                    case "haze":
+                        {
+                            var hz = v.Split(':');
+                            c.Haze = new[] { float.Parse(hz[0], inv), float.Parse(hz[1], inv), float.Parse(hz[2], inv) };
+                            break;
+                        }
                     case "skyev": c.SkyEv = float.Parse(v, inv); break;
+                    case "skyrefl": c.NoSkyReflection = v == "0" || v == "false"; break;
+                    case "refltest": SkyLighting.ReflectionTest = v == "1" || v == "true"; break;
                     case "lgg":
                         var lg = v.Split(':');
                         c.Lgg = new[] { float.Parse(lg[0], inv), float.Parse(lg[1], inv), float.Parse(lg[2], inv) };

@@ -255,9 +255,12 @@ MonoBehaviour:
   RadioMaterial: {fileID: 2100000, guid: 483e28bec92f94c8d831597de31478d6, type: 2}
   Radios: 1
   HeadForward: {x: 0.000000059463254, y: -0.06883749, z: 0.9976279}
+  HeadUp: {x: 0.0000000041030273, y: 0.9976279, z: 0.06883749}
   RifleGripR: {x: -0.25, y: -0.104, z: 0}
   RifleGripL: {x: -0.535, y: -0.0869, z: 0}
   RifleUp: {x: 0, y: 1, z: 0}
+  LeftOnLine: {x: 0.45025426, y: 0.8840466, z: -0.12160987, w: 0.030733326}
+  LeftLearned: 1
   RifleInHandPos: {x: -0.22076882, y: -0.14361481, z: 0.06286437}
   RifleInHandRot: {x: -0.44465116, y: 0.87747616, z: 0.12643236, w: -0.1278133}
   Arms:
@@ -274,47 +277,47 @@ MonoBehaviour:
     Mesh: {fileID: -3658404682748835264, guid: d4feb0f5390814adb9234fcd2e63c4eb, type: 3}
     Material: {fileID: 2100000, guid: c1131a95866ec4778b47dd38e9543964, type: 2}
     GripR: {x: -0.268, y: -0.1, z: 0}
-    GripL: {x: -0.585, y: -0.08098, z: 0}
+    GripL: {x: -0.585, y: -0.081, z: 0}
     Up: {x: 0, y: 1, z: 0}
     Muzzle: {x: -0.986, y: 0, z: 0}
-    InHandPos: {x: -0.22807099, y: -0.16053315, z: 0.063535795}
-    InHandRot: {x: -0.44465116, y: 0.87747616, z: 0.12643236, w: -0.1278133}
+    InHandPos: {x: -0.22806183, y: -0.16054796, z: 0.0635308}
+    InHandRot: {x: -0.44467872, y: 0.87746215, z: 0.12643637, w: -0.12780933}
   - Name: m3
     Mesh: {fileID: 2754585627051190158, guid: d4feb0f5390814adb9234fcd2e63c4eb, type: 3}
     Material: {fileID: 2100000, guid: c1131a95866ec4778b47dd38e9543964, type: 2}
-    GripR: {x: -0.286, y: -0.086, z: 0}
-    GripL: {x: -0.45, y: -0.07616, z: 0}
+    GripR: {x: -0.12, y: -0.1, z: 0}
+    GripL: {x: -0.45, y: -0.0802, z: 0}
     Up: {x: 0, y: 1, z: 0}
     Muzzle: {x: -0.757, y: 0, z: 0}
-    InHandPos: {x: -0.22789288, y: -0.18317737, z: 0.060851812}
-    InHandRot: {x: -0.44465113, y: 0.87747616, z: 0.12643236, w: -0.1278133}
+    InHandPos: {x: -0.14342995, y: -0.040259235, z: 0.04697909}
+    InHandRot: {x: -0.44465116, y: 0.87747616, z: 0.12643236, w: -0.1278133}
   - Name: m40
     Mesh: {fileID: -7707210830492641638, guid: d4feb0f5390814adb9234fcd2e63c4eb, type: 3}
     Material: {fileID: 2100000, guid: c1131a95866ec4778b47dd38e9543964, type: 2}
     GripR: {x: -0.276, y: -0.092, z: 0}
-    GripL: {x: -0.6, y: -0.07256, z: 0}
+    GripL: {x: -0.6, y: -0.0726, z: 0}
     Up: {x: 0, y: 1, z: 0}
     Muzzle: {x: -1.117, y: 0, z: 0}
-    InHandPos: {x: -0.22666188, y: -0.17161521, z: 0.061746333}
-    InHandRot: {x: -0.44465116, y: 0.87747616, z: 0.12643236, w: -0.1278133}
+    InHandPos: {x: -0.22664306, y: -0.17164381, z: 0.06173618}
+    InHandRot: {x: -0.4447051, y: 0.8774488, z: 0.12644023, w: -0.1278055}
   - Name: m60
     Mesh: {fileID: 4319440526440242126, guid: d4feb0f5390814adb9234fcd2e63c4eb, type: 3}
     Material: {fileID: 2100000, guid: c1131a95866ec4778b47dd38e9543964, type: 2}
-    GripR: {x: -0.222, y: -0.104, z: 0}
-    GripL: {x: -0.64, y: -0.07892, z: 0}
+    GripR: {x: -0.27, y: -0.1, z: 0}
+    GripL: {x: -0.64, y: -0.0778, z: 0}
     Up: {x: 0, y: 1, z: 0}
     Muzzle: {x: -1.105, y: 0, z: 0}
-    InHandPos: {x: -0.20475563, y: -0.1208604, z: 0.0597319}
+    InHandPos: {x: -0.22921479, y: -0.16215843, z: 0.063759506}
     InHandRot: {x: -0.44465116, y: 0.87747616, z: 0.12643236, w: -0.1278133}
   - Name: m79
     Mesh: {fileID: 8779036877458597403, guid: d4feb0f5390814adb9234fcd2e63c4eb, type: 3}
     Material: {fileID: 2100000, guid: c1131a95866ec4778b47dd38e9543964, type: 2}
     GripR: {x: -0.268, y: -0.09, z: 0}
-    GripL: {x: -0.5, y: -0.07608, z: 0}
+    GripL: {x: -0.5, y: -0.0761, z: 0}
     Up: {x: 0, y: 1, z: 0}
     Muzzle: {x: -0.731, y: 0, z: 0}
-    InHandPos: {x: -0.22059074, y: -0.16625918, z: 0.060180336}
-    InHandRot: {x: -0.44465116, y: 0.87747616, z: 0.12643236, w: -0.1278133}
+    InHandPos: {x: -0.22057787, y: -0.16627863, z: 0.060173336}
+    InHandRot: {x: -0.4446888, y: 0.877457, z: 0.12643786, w: -0.12780781}
   - Name: mortar
     Mesh: {fileID: -4927902933930157329, guid: 24387a6b4768b47eaaf47c4f6ffe821a, type: 3}
     Material: {fileID: 0}
@@ -328,11 +331,11 @@ MonoBehaviour:
     Mesh: {fileID: 3166402890799535854, guid: d4feb0f5390814adb9234fcd2e63c4eb, type: 3}
     Material: {fileID: 2100000, guid: c1131a95866ec4778b47dd38e9543964, type: 2}
     GripR: {x: -0.244, y: -0.086, z: 0}
-    GripL: {x: -0.62, y: -0.06344, z: 0}
+    GripL: {x: -0.62, y: -0.0634, z: 0}
     Up: {x: 0, y: 1, z: 0}
     Muzzle: {x: -1.232, y: 0, z: 0}
-    InHandPos: {x: -0.20387295, y: -0.14904575, z: 0.056153238}
-    InHandRot: {x: -0.44465116, y: 0.87747616, z: 0.12643236, w: -0.1278133}
+    InHandPos: {x: -0.20388715, y: -0.14902343, z: 0.05616084}
+    InHandRot: {x: -0.4446046, y: 0.8774997, z: 0.1264256, w: -0.12781996}
   - Name: ppsh
     Mesh: {fileID: -3311819593020789841, guid: d4feb0f5390814adb9234fcd2e63c4eb, type: 3}
     Material: {fileID: 2100000, guid: c1131a95866ec4778b47dd38e9543964, type: 2}
@@ -346,19 +349,19 @@ MonoBehaviour:
     Mesh: {fileID: 528491375982451074, guid: d4feb0f5390814adb9234fcd2e63c4eb, type: 3}
     Material: {fileID: 2100000, guid: c1131a95866ec4778b47dd38e9543964, type: 2}
     GripR: {x: -0.236, y: -0.1, z: 0}
-    GripL: {x: -0.64, y: -0.07576, z: 0}
+    GripL: {x: -0.64, y: -0.0758, z: 0}
     Up: {x: 0, y: 1, z: 0}
     Muzzle: {x: -1.037, y: 0, z: 0}
-    InHandPos: {x: -0.20977011, y: -0.13452794, z: 0.059955966}
-    InHandRot: {x: -0.44465116, y: 0.87747616, z: 0.12643236, w: -0.1278133}
+    InHandPos: {x: -0.20975839, y: -0.13454926, z: 0.05994924}
+    InHandRot: {x: -0.4446944, y: 0.87745416, z: 0.12643865, w: -0.12780707}
   - Name: rpg
     Mesh: {fileID: -9101383393770162903, guid: d4feb0f5390814adb9234fcd2e63c4eb, type: 3}
     Material: {fileID: 2100000, guid: c1131a95866ec4778b47dd38e9543964, type: 2}
-    GripR: {x: -0.462, y: -0.072, z: 0}
-    GripL: {x: -0.63, y: -0.06192, z: 0}
+    GripR: {x: -0.578, y: -0.105, z: 0}
+    GripL: {x: -0.748, y: -0.0948, z: 0}
     Up: {x: 0, y: 1, z: 0}
     Muzzle: {x: -0.95, y: 0, z: 0}
-    InHandPos: {x: -0.31807464, y: -0.33422223, z: 0.0758432}
+    InHandPos: {x: -0.40909946, y: -0.4095951, z: 0.09989315}
     InHandRot: {x: -0.44465116, y: 0.87747616, z: 0.12643236, w: -0.1278133}
   - Name: sks
     Mesh: {fileID: -2862743625792731552, guid: d4feb0f5390814adb9234fcd2e63c4eb, type: 3}
@@ -373,7 +376,7 @@ MonoBehaviour:
   MixamoStand: 1
   MixamoCrouch: 1
   MixamoProne: 1
-  AimTurn: {x: 24.493591, y: 43.496243, z: 27.803251}
+  AimTurn: {x: 24.493591, y: 43.495354, z: 27.803186}
   WalkSpeed: 1.8008937
   RunSpeed: 4.5027556
   CrouchSpeed: 1.9532301
@@ -398,20 +401,20 @@ MonoBehaviour:
   CrouchDeath2: 1
   Falls:
   - -0.21622121
-  - -0.5034763
+  - -0.5034762
   - 0.8831999
   - 1.0103501
   - 0.9391131
   - 0.87197155
-  - -0.8276845
+  - -0.82768446
   - -0.8098437
   - 0.29489845
   - -0.12309843
   - 0.9657096
   - -0.21531689
-  - -0.5033649
+  - -0.50336486
   - 0.88333106
-  - 1.0100856
+  - 1.0100853
   - 0.93907475
   - 0.87007976
   - -0.82554275

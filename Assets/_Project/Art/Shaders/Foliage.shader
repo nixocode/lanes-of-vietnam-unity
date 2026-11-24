@@ -244,6 +244,7 @@ Shader "LOV/Foliage"
                 half flick = 0.65 + 0.35 * sin(_LovTime * (6 + 4 * cell) + cell * 6.2832);
                 c += half3(0.75, 0.26, 0.05) * burning * flick * (1.0 - 0.75 * i.height) * (0.15 + 1.8 * lum * lum);
                 c = MixFog(c, i.fog);
+                c = LOV_Haze(c, i.positionWS);
                 return half4(c, 1);
             }
             ENDHLSL

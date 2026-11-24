@@ -30,7 +30,7 @@ wrists go), at the places weapons.py had them.
 Outputs, in Assets/_Project/Art/Weapons/:
     guns.fbx           m16, ak, sks, m60, rpd, ppsh, m3, m40, mosin, m79, rpg
     guns_albedo.png    2048
-    guns.json          each weapon's length, triangles, source
+    guns.json          each weapon's length, triangles, source, and where the wrists go (the game reads these)
 The mortar's tube stays weapons.py's (nobody models an M19 for nothing).
 """
 import json
@@ -50,7 +50,8 @@ OUT = os.path.join(ROOT, "Assets", "_Project", "Art", "Weapons")
 ATLAS = 2048
 TRIS = 5000
 
-# name: its real length (m) and where the wrists go (weapons.py's own numbers), then what to do with the file:
+# name: its real length (m) and where the wrists go (weapons.py's own numbers, fitted to each model where they were
+# off it: PLAN §12.83), then what to do with the file:
 #   keep / drop   parts of object names; flip: the muzzle is at the other end from where it was guessed;
 #   over: its top was guessed wrong; pitch: degrees its muzzle is to be raised (it came resting on its bipod);
 #   tris: its own budget
@@ -58,16 +59,17 @@ GUNS = {
     "m16": dict(length=0.986, hold_r=(0.268, -0.100), hold_l=(0.585, -0.062), keep=["Upper_low.003"]),
     "ak": dict(length=0.880, hold_r=(0.250, -0.104), hold_l=(0.535, -0.058)),
     "sks": dict(length=1.020, hold_r=(0.240, -0.086), hold_l=(0.560, -0.060)),
-    "m60": dict(length=1.105, hold_r=(0.222, -0.104), hold_l=(0.640, -0.066), drop=["Bullet"], tris=7000),
+    "m60": dict(length=1.105, hold_r=(0.270, -0.100), hold_l=(0.640, -0.066), drop=["Bullet"], tris=7000),
     "rpd": dict(length=1.037, hold_r=(0.236, -0.100), hold_l=(0.640, -0.062), tris=6500, flip=True, over=True, pitch=9.0),
     "ppsh": dict(length=0.843, hold_r=(0.240, -0.088), hold_l=(0.500, -0.050)),
-    "m3": dict(length=0.757, hold_r=(0.286, -0.086), hold_l=(0.450, -0.150)),
+    # (Its right hand on its pistol grip, at the back of the receiver; its left on the magazine's housing, as it was held.)
+    "m3": dict(length=0.757, hold_r=(0.120, -0.100), hold_l=(0.450, -0.150)),
     "m40": dict(length=1.117, hold_r=(0.276, -0.092), hold_l=(0.600, -0.060), over=True),
     "mosin": dict(length=1.232, hold_r=(0.244, -0.086), hold_l=(0.620, -0.056), over=True),
     "m79": dict(length=0.731, hold_r=(0.268, -0.090), hold_l=(0.500, -0.066)),
-    # (The launcher alone, 95 cm: its rocket comes in the file lying beside it, and is left out. The men's hands
-    # are where they were on the one built here, which was drawn loaded.)
-    "rpg": dict(length=0.950, hold_r=(0.462, -0.072), hold_l=(0.630, -0.086), drop=["rocket"], flip=True),
+    # (The launcher alone, 95 cm: its rocket comes in the file lying beside it, and is left out. A hand on each of
+    # its two grips, the right on the rear one: the clips hold a rifle, the support hand ahead of the firing hand.)
+    "rpg": dict(length=0.950, hold_r=(0.578, -0.105), hold_l=(0.748, -0.086), drop=["rocket"], flip=True),
 }
 
 
@@ -267,7 +269,9 @@ def main():
                             mat.node_tree.links.remove(l)
                         n.inputs["Metallic"].default_value = 0.0
         objs.append(obj)
-        info[name] = dict(length=cfg["length"], triangles=sum(len(p.vertices) - 2 for p in obj.data.polygons), source_triangles=was)
+        (rx, rz), lx = cfg["hold_r"], cfg["hold_l"][0]
+        info[name] = dict(length=cfg["length"], triangles=sum(len(p.vertices) - 2 for p in obj.data.polygons), source_triangles=was,
+                          hold_r=[rx, rz], hold_l=[lx, round(rz + 0.06 * (lx - rx), 4)])
     bpy.context.view_layer.update()
 
     img = bpy.data.images.new("guns", ATLAS, ATLAS, alpha=True, float_buffer=True)

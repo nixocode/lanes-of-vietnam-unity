@@ -20,6 +20,7 @@ Shader "LOV/Mountain"
         Tags { "RenderType" = "Opaque" "RenderPipeline" = "UniversalPipeline" "Queue" = "Geometry+10" }
 
         HLSLINCLUDE
+        #define LOV_NO_HAZE
         #include "LOVLit.hlsl"
         CBUFFER_START(UnityPerMaterial)
             half4 _Forest;

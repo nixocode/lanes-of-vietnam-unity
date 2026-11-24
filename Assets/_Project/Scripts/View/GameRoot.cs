@@ -91,7 +91,7 @@ namespace LanesOfVietnam.View
             Settings.ApplyQuality();
 
             if (marked != null) NewMatch(marked.Player ?? Side.Us, marked.Length, marked.Seed, marked.Log, marked.Level, opening, marked: marked);
-            else NewMatch(PlayerSide, MatchLength.Standard, cap?.Seed, scenario: opening);
+            else NewMatch(cap?.Side == "vc" ? Side.Vc : PlayerSide, MatchLength.Standard, cap?.Seed, scenario: opening);
             // What a match will draw, drawn once while the page still covers the game (PLAN §12.81).
             Warmup.Begin(this, draw: cap == null && Application.platform == RuntimePlatform.WebGLPlayer);
 

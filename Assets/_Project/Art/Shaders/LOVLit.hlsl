@@ -12,6 +12,7 @@
 
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+#include "LOVHaze.hlsl"
 
 // The view's own clock, set by the game (Shader.SetGlobalFloat), not _Time.
 // A frozen capture fixes it, so wind and anything else animated are the same
@@ -51,6 +52,9 @@ half4 LOV_Shade(float3 positionWS, float3 normalWS, float4 positionCS, half fogF
     s.alpha = 1;
     half4 c = UniversalFragmentPBR(d, s);
     c.rgb = MixFog(c.rgb, fogFactor);
+#ifndef LOV_NO_HAZE
+    c.rgb = LOV_Haze(c.rgb, positionWS);
+#endif
     return c;
 }
 

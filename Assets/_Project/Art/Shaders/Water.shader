@@ -5,6 +5,11 @@
 //             metres a second along the world's x and z) and barely moving on a paddy
 //   depth     against the ground under it (the camera's depth texture): clear at its edge, muddy as it deepens, so a
 //             bank runs down into it and a paddy's mud shows through a hand of water
+//   held      what its surface holds (PLAN §12.83): the sky by the reflected ray, and toward that sky's foot the dark of
+//             the trees and banks standing round the water, a ragged line of crowns; more of it the flatter it is seen
+//             (Fresnel), and the sun's glint; seen more steeply, the mud and the rice's feet through it. Not URP's own
+//             reflection: with no probe baked it was one flat colour, and the paddies were flat blue (SkyLighting has
+//             since given that reflection the sky, ReflectSky; the water keeps its own, with the trees in it)
 //   the dead  up to sixteen stains (_LOV_Stains: x, z, radius, how red; set by RiverView from the men killed in the
 //             water), each reddening the water round it, ragged at its edge, drifting down with the current and fading
 //             over minutes (the owner: "tint of water changes to red if many bodies pile up")
@@ -20,6 +25,8 @@ Shader "LOV/Water"
         _Opacity ("Opacity at depth", Range(0, 1)) = 0.93
         _Smooth ("Smoothness", Range(0, 1)) = 0.88
         _Murk ("Murk: how much of its own colour shows through the sky in it", Range(0, 1)) = 0.5
+        _Trees ("The trees and banks seen in it (sRGB)", Color) = (0.07, 0.09, 0.05, 1)
+        _TreeLine ("How high the trees stand in it (the reflected ray's height)", Range(0, 0.5)) = 0.14
         _Ripple ("Ripple strength", Range(0, 2)) = 0.55
         _RippleScale ("Ripple size (1/m)", Range(0.1, 8)) = 1.6
         _Flow ("Current (m/s along world x, z)", Vector) = (0, -0.45, 0, 0)
@@ -48,7 +55,8 @@ Shader "LOV/Water"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
 
             CBUFFER_START(UnityPerMaterial)
-                half4 _Shallow, _Deep, _Blood;
+                half4 _Shallow, _Deep, _Blood, _Trees;
+                half _TreeLine;
                 half _FadeDepth, _Edge, _Opacity, _Smooth, _Murk, _Ripple, _RippleScale;
                 float4 _Flow;
             CBUFFER_END
@@ -129,13 +137,31 @@ Shader "LOV/Water"
                 half3 albedo = lerp(SRGBToLinear(_Shallow.rgb), SRGBToLinear(_Deep.rgb), saturate(thick / _FadeDepth));
                 float red = Red(w, t);
                 albedo = lerp(albedo, SRGBToLinear(_Blood.rgb), red);
-                // Its surface holding the sky, and its own colour, the mud carried in it, showing through that (a lowland river
-                // seen from low down is brown, not the sky's blue); blood in it is a film on it, dull, seen and not the sky.
-                half4 gloss = LOV_Shade(i.positionWS, n, i.positionCS, i.fog, albedo, _Smooth * (1 - 0.7 * red), 1, 0);
-                half4 dull = LOV_Shade(i.positionWS, n, i.positionCS, i.fog, albedo, 0.1, 1, 0);
-                half4 c = lerp(gloss, dull, saturate(_Murk + 0.6 * red));
-                // Clear at its very edge, its colour as it deepens; blood is opaque in it sooner.
-                c.a = saturate(thick / _Edge) * lerp(_Opacity, 1, red * 0.6);
+                // Its own colour, the mud carried in it, lit as the ground is (a lowland river seen from low down is brown,
+                // not the sky's blue); blood in it is a film on it, dull, seen and not the sky.
+                half4 c = LOV_Shade(i.positionWS, n, i.positionCS, i.fog, albedo, 0.1, 1, 0);
+
+                // What its surface holds: the sky by the reflected ray (its horizon in the haze's colour), and below a ragged
+                // line of crowns the trees and banks round it, dark, lit only from above.
+                float3 V = normalize(GetCameraPositionWS() - i.positionWS);
+                // (Through the ripples at a third of their slope: at their full slope the line between tree and sky flipped
+                // from wave to wave, and the river was striped.)
+                float3 R = reflect(-V, normalize(lerp(float3(0, 1, 0), n, 0.33)));
+                float crowns = _TreeLine * (0.7 + 0.6 * Noise(float2(atan2(R.z, R.x) * 9.0, 3.7)));
+                half skyward = smoothstep(crowns * 0.7, crowns * 1.3, R.y);
+                Light sun = GetMainLight(TransformWorldToShadowCoord(i.positionWS));
+                half3 sky = lerp(_LovHazeColor, max(half3(0, 0, 0), SampleSH(R)), saturate(R.y * 2.5));
+                half3 trees = SRGBToLinear(_Trees.rgb) * (SampleSH(half3(0, 1, 0)) + sun.color * sun.shadowAttenuation * 0.3);
+                half3 held = LOV_Haze(MixFog(lerp(trees, sky, skyward), i.fog), i.positionWS);
+                // More of it the flatter it is seen; less where it is murky or red.
+                half F = (0.02 + 0.98 * pow(1.0 - saturate(dot(n, V)), 5.0)) * _Smooth * (1.0 - 0.5 * _Murk) * (1.0 - 0.8 * red);
+                c.rgb = lerp(c.rgb, held, F);
+                // The sun's glint, out of the shade.
+                float3 H = normalize(sun.direction + V);
+                c.rgb += sun.color * sun.shadowAttenuation * pow(saturate(dot(n, H)), 300.0) * 4.0 * _Smooth * (1.0 - red);
+                // Clear at its very edge, its colour as it deepens, the bed through it where it is seen steeply; blood is
+                // opaque in it sooner.
+                c.a = saturate(thick / _Edge) * lerp(_Opacity, 1, max(F, red * 0.6));
                 return c;
             }
             ENDHLSL

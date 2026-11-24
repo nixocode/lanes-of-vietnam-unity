@@ -4467,9 +4467,11 @@ for it.
 
 **Stage 2, the firebase (`firebase`, §12.43)**
 
-11. The clutter: ammunition boxes, crates, jerrycans, barrels, a radio, tyres,
-    a spade, from Poly Haven. Not begun.
-12. The wire coil. Not begun; the wire is still grey hoops.
+11. ~~The clutter: ammunition boxes, crates, jerrycans, barrels, a radio, tyres,
+    a spade, from Poly Haven. Not begun.~~ Cans, crates, jerrycans, drums and
+    piles of sandbags, built by script (§12.83); the radio, tyres and spade not.
+12. ~~The wire coil. Not begun; the wire is still grey hoops.~~ Concertina,
+    coiled, on every run (§12.83).
 13. The step off the ladder onto the deck (`ladder_top`, already fetched).
     Not wired.
 14. Men standing on the deck among the bags: never captured or looked at.
@@ -4483,8 +4485,9 @@ for it.
 
 19. Ten of the eleven were never looked at in a man's hands in the game; none
     was looked at lying flat or firing.
-20. The grips are where the old built guns had them, not fitted to each
-    model: a left hand may be off the fore-end. Not checked.
+20. ~~The grips are where the old built guns had them, not fitted to each
+    model: a left hand may be off the fore-end. Not checked.~~ Fitted to each
+    gun and measured (§12.83).
 21. The plan said a far, lighter copy of each gun. Not made.
 22. Only colour was baked. No normal map, no mask for what is steel and what
     is wood: every gun has one flat shine.
@@ -4532,8 +4535,8 @@ built, measured, on `main`.
     fails now and then because it plays an unfixed seed. Seen, not fixed.
 42. Part of a temporary signed Sketchfab download address was printed into
     the session log on 2026-10-13. Short-lived, but it happened.
-43. Asked for later and only written down: reloads that are seen; the
-    soldiers' faces; the tower that comes down.
+43. Asked for later and only written down: ~~reloads that are seen~~ (§12.83); the
+    soldiers' faces (after the week, §12.83); the tower that comes down.
 44. The owner, 2026-10-18 (not a priority): "the mortar team makes a really
     annoying sound, same for the granade launcher- remove or limit these
     sounds". Both come from `AudioView`'s `Launch` event: every round of the
@@ -7415,3 +7418,191 @@ same picture, softer for being drawn at 72%, the men and walls without shadows. 
 6. On another computer, if you have one: load it and play a minute.
 
 **Left:** the air strike's long frame on Rice Fields (above); the Blender thinning, if the room is ever wanted.
+
+### 12.83 Day 3: the look (2026-11-24)
+
+Day 3 of §12.80. View/, the shaders, the editor's tools, the art and tools/ only: nothing in Sim/ moved (`git diff main --
+Assets/_Project/Scripts/Sim` is empty), so determinism and every pin are as they were.
+
+**1. The air and the light.** Found with `tools/capture.sh`'s new levers against `TARGET.jpg`'s bands (LookMeter) and by
+eye on batch E's eight shots.
+- **Haze** (`LOVHaze.hlsl`, new, in every lit shader: LOVLit, Mountain, Foliage, the smoke and the fire, the water). It
+  begins 65 m from the camera, which stands 44 m from the near lane, so the far lane is clear. It thickens 0.003 a
+  metre to at most 0.6, is 30% thinner 30 m up, and takes the horizon's colour, as the fog does
+  (`SkyLighting.HazeFrom`, `HazeDensity`, `HazeMost`, `HazeHigher`).
+- **The sun warmer** (`SkyLighting.Warmth` 0.4: 1 would be a sun two hours from setting). The grey card the white
+  balance aims at is taken under the photograph's own sun, so the balance does not take the warmth back.
+- **The shade with weight in it:** the sky's share of the light 0.55 (was 1), and the sky as the lens sees it lifted
+  1.1 stops (was 0.6). The lighting keeps the photograph's units.
+- **The grade** (SceneBuilder): the blacks down (lift −0.04, gamma −0.06, gain +0.1) and less colour taken out
+  (saturation −10, was −20). The frame had no blacks at all: its darkest 2% sat at L* 29, against `TARGET.jpg`'s 4.
+- **The sky in what everything reflects** (`SkyLighting.ReflectSky`, found by batch E). With no probe baked, URP gave
+  every lit surface Unity's own flat blue to reflect, which belongs to no sky. Under the lighter ambient, faces in
+  shade that look up went navy with it: Rice Fields' bridge read as painted. The reflection is now a cube made from
+  the same photograph as the light, at the ambient's share (32 texels a face; its smallest mips are what a dull
+  surface sees). Its rail was RGB 55, 67, 79 and is 70, 80, 87, weathered grey. The usual view's numbers barely move.
+  `refltest=1` paints the cube red above and green below: up-facing roofs came out green the first time, so `Cubemap.SetPixels` takes its rows
+  from the bottom up, as a Texture2D's do.
+
+LookMeter on the usual view (`tools/look.sh`, shot 1; L* and saturation):
+
+| | Day 2 | Day 3 | `TARGET.jpg` |
+|---|---|---|---|
+| sky and mountains | 63.2 / 12.2 | 62.0 / 15.3 | 69.7 / 11.1 |
+| treeline | 43.8 / 12.7 | **40.2** / 18.4 | 40.2 / 16.7 |
+| far lane | 52.1 / 14.3 | 46.6 / 20.0 | 32.8 / 21.8 |
+| near lane | 49.7 / 20.3 | 41.9 / 38.2 | 31.2 / 33.8 |
+| darkest 2% | 28.6 | 14.0 | 4.0 |
+| median | 46.7 | **41.4** | 41.0 |
+| brightest 2% | 87.5 | 85.5 | 93.0 |
+| spread | 17.5 | 19.9 | 24.7 |
+| dark (under 20) | 0.1% | 4.0% | 17.8% |
+| saturation | 15.2 | 24.0 | 21.4 |
+
+The four bands are 47.9 L* from the reference in all, now 32.2. The lanes are still lighter than the photograph's,
+and the colour of the near one stronger: left for your eye, with the pairs.
+
+**2. Rice Fields' paddies** (`Water.shader`). What the water holds:
+- the sky, by the reflected ray, with the dark of the trees and banks standing round the water at its foot, a ragged
+  line of crowns;
+- more of it the flatter it is seen, and the sun's glint;
+- seen more steeply, the mud and the rice's feet through it (the paddy's opacity 0.65, was 0.88).
+
+Before, it was URP's own reflection: one flat blue.
+
+**3. The firebase dressed** (§12.46 nos. 11 and 12). `tools/blender/clutter_mesh.py` builds them to their real
+measurements, painted and weathered as the trucks are, on one atlas of their own (colour 1024, normal and mask 512):
+- M2A1 ammunition cans;
+- wooden ammunition crates;
+- jerrycans;
+- 55-gallon drums;
+- the concertina: two coils of barbed wire wound opposite ways and clipped where they cross, which makes the diamonds,
+  between steel pickets, in a 4.8 m run and a 2.4 m one.
+
+Six meshes, 14,968 triangles. `WorldDressing.Stores` lays the stores at twelve places by the trucks and round the tower's
+foot, and two piles of sandbags, wherever the ground is clear: 9 placed on the firebase, 4 on Rice Fields' smaller base.
+`WorldDressing.Coils` strings every run of the wire as coils, broken where the bank is cut, each stretch drawn out or
+squeezed to its length as concertina is. Batched: the usual view is 145 draws before and after, the base 275. The
+triangles drawn rise by 93,000 on the usual view (797k to 890k) and by 102,000 on the base.
+
+**4. The cards** (`View/Portraiture.cs`, new; `HudElements`, `.card-photo`). Each unit card has a portrait of its man,
+rendered once from the game's own soldiers: his body, his kit, the gun the unit is known by. Head and shoulders, three
+quarters, lit by the game's sun and sky and through its grade, against his side's card. Eleven (six American, five VC),
+416×224, in `Resources/Portraits`. `tools/capture.sh "…,portraits=Assets/_Project/Resources/Portraits"` makes them
+again; a card without one draws its old stand-in. They were rendered last, after the hands and the reflection.
+
+**5. The men close up.**
+- **Each hand on its gun** (§12.46 no. 20).
+  - Every gun in `guns.json` now carries where each wrist goes (`hold_r`, `hold_l`, from the model's own markers;
+    `weapons_import.py` writes them). `SoldierBuilder` puts the grips there.
+  - The left hand reaches the fore-end (`SoldierFigure.ReachLeft`, a two-bone reach over a fifth of a second), turned on the gun as the aim clip holds it
+    (`LeftOnLine`, learned from the clip).
+  - The right hand is put back on its grip after the gun is pushed clear of the head.
+  - The M3's, the M60's and the RPG's grips are fitted again: the M3's right hand was on its wire stock, and the RPG's
+    sat at its back end.
+  - Lying down and aiming, the gun went through the helmet. `ClearOfHead` now measures from the skull's middle
+    (`HeadUp`, `HeadMiddle`), not the neck.
+  - Measured in a studio of all eleven guns (`grips=`), standing, kneeling and prone, at rest and aiming:
+    - standing and kneeling: both wrists within 0.5 cm of their grips, except at rest, where the arm's reach runs
+      out: the RPD's left 4.4 and 5.6 cm off, the Mosin's 2.6 and 3.8, the M60's kneeling 1.2;
+    - prone: the right on its grip for every gun; the left up to 11.2 cm off (the RPD, aiming) and 9.2 (the Mosin),
+      still on the gun to the eye.
+- **The faces** (no. 43): moved to after the week, as the plan says for a long day.
+- **Reloads seen** (no. 43).
+  - The clips were there all along, a reload for each posture. A man under fire flinches, and every second flinch
+    played a dodge (standing) or a kneeling flinch through `Act()`, which cuts across whatever is playing, a reload
+    included. Under fire most were cut short.
+  - Now a reload is not interrupted, by a flinch or by anything else, but for a burst throwing him down or a dive to
+    the ground (`SoldierFigure.Reloading`).
+  - Firing ends it, as before. The simulation lets a rifleman fire again after 2.5 s, before the kneeling and prone
+    clips are through.
+  - In the studio (`reloads=`), a reload shot at twice in the middle holds.
+  - In the firebase's fight (seed 3, to tick 2400), the simulation asked for 6 reloads in two minutes among some 25
+    men, and the capture caught two men in the middle of one. Reloads are not frequent: a magazine lasts.
+  - The capture's report now lists who is reloading and where (`"reloading"` in its `.json`). A reload asked for during
+    a capture's fast-forward is dropped by design, as everything is that a jump settles.
+  - The new Mixamo reload clips were not fetched: they need you signed in to Mixamo in Chrome, and the three existing
+    ones now play.
+
+**The gate.**
+- **Batch E** (`tools/look.sh before|after`, `tools/pairs.py before after`; the page is `captures/e/pairs.html`, opened
+  from `captures/e/`). My reading of the eight:
+  1. the usual view: better. The light has weight, the mountains are hazed, the cards have faces. It is darker than
+     Day 2: its median is now `TARGET.jpg`'s.
+  2. from high up: better, warmer, the ground and the trench line clearer.
+  3. the base: better. Stores by the jeep and at the tower's foot.
+  4. the fight: about the same, a little richer.
+  5. Rice Fields: better. The water holds the sky, and the bridge is weathered grey.
+  6. the paddies: better. Water, with the mud and the rice's feet in it, not flat blue.
+  7. close up: better for the wire (coils, not hoops) and the hands; the shade darker.
+  8. low, toward the mountains: better, the far trees hazed; darker.
+- **Flicker** (worst pair of three frames, mean |dL*|, ≤ 1.30): the firebase 0.000 to 0.000, Rice Fields 0.009 to
+  0.019. Met, but a weak test here: SMAA does not jitter from frame to frame, and the capture draws its frames with
+  the match's time stopped, so only something that shimmers by itself could show.
+- **Batch D** (`tools/browser/perf.sh`, seed 3; `Logs/perf/20261124-162607`, against Day 2's `20261122-175635`):
+
+| | p95 | p99 | longest | over 50 ms | Day 2: p95, p99, longest |
+|---|---|---|---|---|---|
+| the firebase, 2592×1370 | 9 | 11 | 20 ms | 0 | 9, 11, 18 ms |
+| Rice Fields, 2592×1370 | 9 | 12 | 33 ms (the camera turning to the tower) | 0 | 8, 11, 28 ms |
+| the firebase, 1920×1080, CPU 4× | 14 | 17 | 36 ms (the first post brought down) | 0 | 15, 17, 37 ms |
+| Rice Fields, 1920×1080, CPU 4× | 16 | 19 | 52 ms (the bamboo tower's heap) | 1 | 16, 18, 54 ms (the same) |
+
+  **No worse than Day 2 at the gate's numbers:** the 95th and 99th percentiles within a millisecond each way. What
+  the day costs shows in the means: at full size each section's mean frame is 0.0 to 0.7 ms longer (0.24 on average,
+  on both maps), and one section's 95th percentile went up 4 ms (Rice Fields' fight at 3×, 6 to 10 ms, its mean 5.2
+  to 5.5). With the CPU slowed the sections move both ways, −1.6 to +2.5 ms, as the match's path does from run to
+  run. One frame is new: 33 ms on Rice Fields at full size as the camera turned to the tower, 27 of it in the drawing, no
+  shader built. The same moment was 20 ms in the slowed run, 10 on the firebase, and 12 on Day 2. One run cannot say
+  whether it is the stores and the wire drawn there for the first time or the browser: to watch.
+  - **The load:** the game shown 11.3 s after the page was asked for (Day 2: 11.0; the target 12); the start screen
+    up 0.6 s after the player starts (0.6); the warm-up 279 ms (268).
+  - **Memory:** flat. The heap after each change of operation is 122 to 136 MB (Day 2: 122 to 127), and the browser
+    holds 234 MB at the end (234). Textures stop at 222 (207). The 15 more are what was added: the 11 portraits (the
+    VC's 5 come in when their deck first shows), the stores' 3 textures and the reflection's cube.
+
+**The download** (`Builds/web/size.json`): **29.4 MiB** before the start screen (30.8 million bytes), up 0.8 from Day 2's
+28.6, under the 30 of §12.80. Uncompressed in the build, the new art is:
+- the portraits, 940 KB (85.5 KB each);
+- the stores' and the wire's meshes, 349 KB;
+- their textures, 420 KB.
+
+**Tests:** EditMode 157/157 (`tools/editrun/run.sh`). PlayMode 56 passed, 0 failed (`tools/unity.sh -runTests
+-testPlatform PlayMode`; the 57th, `CaptureTests.Capture`, runs only under a capture). Run after batch D, with the cube
+freed when its SkyLighting goes (`OnDestroy`, added after the build that was measured; it runs only when the scene
+goes, never in a match).
+
+**Switches for measuring** (`tools/capture.sh`):
+- the light: `sun=`, `amb=`, `warm=` (SkyLighting's shares and warmth); `haze=from:density:most`;
+  `fogfrom=`/`fogto=`; `skyrefl=0` (Unity's flat reflection, as before); `refltest=1`;
+- the side: `side=vc` (the match as the VC, for their cards);
+- the studios: `portraits=<dir>`, `grips=<dir>` (six views of each gun in a man's hands), `reloads=<dir>` (a reload
+  in each posture, shot at twice, drawn every 0.3 s).
+
+**To know:** `SceneBuilder.BuildMain` does not rebuild the soldiers. After a change to `guns.json` or the grips, run
+`SoldierBuilder.Build`. Then put back what it rewrites without changing: the limbs' `.asset` meshes, 1e-5 apart, and
+`soldier.controller`'s new ids. Keep only the six prefabs.
+
+**New files** (their `.meta` made by Unity):
+- `Art/Shaders/LOVHaze.hlsl`;
+- `Scripts/View/Portraiture.cs`;
+- `Resources/Portraits/*.png` (11);
+- `Art/Structures/clutter.fbx`, `clutter.json`, `clutter_albedo.png`, `clutter_normal.png`, `clutter_mask.png`;
+- `Art/Materials/GreyBox/Clutter.mat`;
+- `tools/blender/clutter_mesh.py`, `tools/look.sh`, `tools/pairs.py`.
+
+**For your batch** (§12.80's Day 3 list):
+1. The eight pairs, on one page (`captures/e/pairs.html`). For each: better or worse?
+2. The firebase for three minutes at the usual view. Are the light and the haze right? (It is darker than Day 2's.)
+3. Rice Fields: the water, and the bridge.
+4. Zoom to a man firing, and to one reloading. A rifleman's reload is 2.5 s and a machine gunner's belt 7, and they
+   are not frequent: watch a squad that has been firing a while.
+5. The cards. Right: the right faces for each side.
+
+**Left:**
+- the faces (no. 43), after the week;
+- the new Mixamo reload clips, if wanted;
+- no. 11's radio, tyres and spade: not made (the day's list was the boxes, crates, jerrycans, sandbags and the coil;
+  the drums came with them);
+- the 33 ms frame on Rice Fields as the camera turns to the tower (batch D, above), to watch;
+- the air strike's long frame on Rice Fields (§12.82).

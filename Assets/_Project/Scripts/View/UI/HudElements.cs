@@ -234,11 +234,19 @@ namespace LanesOfVietnam.View.UI
 
             _art = new VisualElement();
             _art.AddToClassList("card-art");
-            _art.generateVisualContent += ctx =>
+            // A unit's portrait, rendered from its own man (View.Portraiture), where there is one; else the stand-in.
+            var portrait = call ? null : Portraits.Photo(card.Id);
+            if (portrait != null)
             {
-                if (call) Icons.Draw(ctx.painter2D, card.Id, _art.contentRect);
-                else Portraits.Draw(ctx.painter2D, card.Id, side, _art.contentRect);
-            };
+                _art.AddToClassList("card-photo");
+                _art.style.backgroundImage = portrait;
+            }
+            else
+                _art.generateVisualContent += ctx =>
+                {
+                    if (call) Icons.Draw(ctx.painter2D, card.Id, _art.contentRect);
+                    else Portraits.Draw(ctx.painter2D, card.Id, side, _art.contentRect);
+                };
             Add(_art);
 
             var name = new Label(card.Name);
@@ -413,6 +421,15 @@ namespace LanesOfVietnam.View.UI
     /// </summary>
     public static class Portraits
     {
+        private static readonly System.Collections.Generic.Dictionary<string, Texture2D> _photos = new System.Collections.Generic.Dictionary<string, Texture2D>();
+
+        /// <summary>The unit's portrait rendered from its man (Resources/Portraits, View.Portraiture), or null.</summary>
+        public static Texture2D Photo(string id)
+        {
+            if (!_photos.TryGetValue(id, out var t)) _photos[id] = t = Resources.Load<Texture2D>("Portraits/" + id);
+            return t;
+        }
+
         public static void Draw(Painter2D p, string id, Side side, Rect r)
         {
             var c = r.center;

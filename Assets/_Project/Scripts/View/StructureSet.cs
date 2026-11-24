@@ -26,6 +26,8 @@ namespace LanesOfVietnam.View
         /// and the height of that tower's deck (0: the timber tower's, WorldDressing.TowerDeck).
         /// </summary>
         public Material Lowlands;
+        /// <summary>What the stores lying about a base and the concertina wear (tools/blender/clutter_mesh.py, PLAN §12.83): clutter_*, wire_*.</summary>
+        public Material Clutter;
         public string TowerPrefix;
         public float TowerDeck;
 
@@ -64,7 +66,8 @@ namespace LanesOfVietnam.View
             go.transform.localScale = scale ?? Vector3.one;
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
             var r = go.AddComponent<MeshRenderer>();
-            r.sharedMaterial = name.StartsWith("m35") || name.StartsWith("jeep") ? Vehicles
+            r.sharedMaterial = Clutter != null && (name.StartsWith("clutter_") || name.StartsWith("wire_")) ? Clutter
+                             : name.StartsWith("m35") || name.StartsWith("jeep") ? Vehicles
                              : Lowlands != null && (name.StartsWith("bamboo_") || name.StartsWith("sluice") || name.StartsWith("ox_cart")) ? Lowlands : Timber;
             built.Add(r);
             return r;

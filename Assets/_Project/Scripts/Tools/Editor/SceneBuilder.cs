@@ -62,6 +62,12 @@ namespace LanesOfVietnam.Tools
             skyLight.SkyMaterial = RenderSettings.skybox;
             skyLight.SkyJson = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/_Project/Art/Sky/sky.json");
             if (skyLight.SkyJson == null) throw new System.Exception("sky.json missing — run tools/blender/sky_bake.py");
+            // The air and the light (PLAN §12.83), found with tools/capture.sh's levers against TARGET.jpg's bands and by
+            // eye on batch E's eight shots: the sky's share down (shade with weight in it), the sun warmer, the visible
+            // sky half a stop up; the haze beyond the lanes is SkyLighting's own (its defaults).
+            skyLight.AmbientShare = 0.55f;
+            skyLight.Warmth = 0.4f;
+            skyLight.SkyStops = 1.1f;
             // Edit-mode stand-ins only; SkyLighting replaces all four at load.
             RenderSettings.ambientMode = AmbientMode.Trilight;
             RenderSettings.ambientSkyColor = new Color(0.62f, 0.70f, 0.78f);
@@ -183,7 +189,7 @@ namespace LanesOfVietnam.Tools
             river.SetVector("_Flow", new Vector4(0f, -0.45f, 0f, 0f));
             var paddy = Mat("Paddy Water", Shader.Find("LOV/Water"), null);
             paddy.SetColor("_Shallow", new Color(0.30f, 0.29f, 0.20f)); paddy.SetColor("_Deep", new Color(0.13f, 0.14f, 0.10f));
-            paddy.SetFloat("_FadeDepth", 0.5f); paddy.SetFloat("_Edge", 0.05f); paddy.SetFloat("_Opacity", 0.88f);
+            paddy.SetFloat("_FadeDepth", 0.5f); paddy.SetFloat("_Edge", 0.05f); paddy.SetFloat("_Opacity", 0.65f);   // (§12.83: the mud seen through it, looked at steeply)
             paddy.SetFloat("_Smooth", 0.9f); paddy.SetFloat("_Murk", 0.2f); paddy.SetFloat("_Ripple", 0.12f); paddy.SetFloat("_RippleScale", 2.4f);
             paddy.SetVector("_Flow", new Vector4(0.02f, 0.01f, 0f, 0f));
             Theatre Highlands(string id) => new Theatre
@@ -525,7 +531,18 @@ namespace LanesOfVietnam.Tools
             }
             var meshes = AssetDatabase.LoadAllAssetsAtPath($"{dir}/firebase.fbx").OfType<Mesh>().OrderBy(x => x.name).ToArray();
             Debug.Log($"[LOV] firebase: {meshes.Length} meshes, {meshes.Sum(x => x.triangles.Length / 3)} triangles ({string.Join(", ", meshes.Select(x => x.name))})");
-            var set = new StructureSet { Meshes = meshes, Vehicles = Worn("Vehicles", "vehicles"), Timber = Worn("Structure Timber", "timber") };
+            // The stores lying about a base and the concertina (clutter_mesh.py, PLAN §12.83), on both maps' bases.
+            Material clutter = null;
+            if (AssetDatabase.LoadAssetAtPath<TextAsset>($"{dir}/clutter.json") != null)
+            {
+                AssetDatabase.ImportAsset($"{dir}/clutter.fbx", ImportAssetOptions.ForceUpdate);
+                var stores = AssetDatabase.LoadAllAssetsAtPath($"{dir}/clutter.fbx").OfType<Mesh>().OrderBy(x => x.name).ToArray();
+                meshes = meshes.Concat(stores).ToArray();
+                clutter = Worn("Clutter", "clutter");
+                Debug.Log($"[LOV] clutter: {stores.Length} meshes, {stores.Sum(x => x.triangles.Length / 3)} triangles ({string.Join(", ", stores.Select(x => x.name))})");
+            }
+            else Debug.LogWarning("[LOV] no clutter meshes: the wire is hoops and nothing lies about (run tools/blender/clutter_mesh.py)");
+            var set = new StructureSet { Meshes = meshes, Vehicles = Worn("Vehicles", "vehicles"), Timber = Worn("Structure Timber", "timber"), Clutter = clutter };
             _lowlandSet = set;
             // The lowlands' (tools/blender/lowlands_mesh.py, Rice Fields): the firebase's trucks and bunker timbers, and its own
             // bamboo tower, sluice gates and cart.
@@ -537,7 +554,7 @@ namespace LanesOfVietnam.Tools
                 var deck = JsonUtility.FromJson<LowlandLayout>(json.text).deck;
                 _lowlandSet = new StructureSet
                 {
-                    Meshes = meshes.Concat(own).ToArray(), Vehicles = set.Vehicles, Timber = set.Timber,
+                    Meshes = meshes.Concat(own).ToArray(), Vehicles = set.Vehicles, Timber = set.Timber, Clutter = clutter,
                     Lowlands = Worn("Lowlands", "lowlands"), TowerPrefix = "bamboo_", TowerDeck = deck,
                 };
                 Debug.Log($"[LOV] lowlands: {own.Length} meshes, {own.Sum(x => x.triangles.Length / 3)} triangles, its tower's deck at {deck} m");
@@ -701,13 +718,16 @@ namespace LanesOfVietnam.Tools
             // the sky held up on its own (SkyLighting.SkyStops, a graduated
             // filter): the reference's sky is far brighter than its ground, more
             // than one physical exposure gives. Sum of band |dL*| 52.4 -> 29.9.
+            // §12.83: the blacks taken down (the frame had none: its darkest 2% at L* 29 against the reference's 4), the
+            // highs up and less colour taken out, with the light above. On the usual view the bands' |dL*| 47.8 -> 31.8,
+            // the treeline 43.9 -> 40.3 (40.2), the median 46.8 -> 41.3 (41.0).
             col.postExposure.Override(0.4f);
             col.contrast.Override(8f);
-            col.saturation.Override(-20f);
+            col.saturation.Override(-10f);
             var lgg = p.Add<LiftGammaGain>(true);
-            lgg.lift.Override(new Vector4(1, 1, 1, 0f));
-            lgg.gamma.Override(new Vector4(1, 1, 1, -0.1f));
-            lgg.gain.Override(new Vector4(1, 1, 1, 0.05f));
+            lgg.lift.Override(new Vector4(1, 1, 1, -0.04f));
+            lgg.gamma.Override(new Vector4(1, 1, 1, -0.06f));
+            lgg.gain.Override(new Vector4(1, 1, 1, 0.1f));
             foreach (var c in p.components) AssetDatabase.AddObjectToAsset(c, p);
             EditorUtility.SetDirty(p);
             AssetDatabase.SaveAssets();

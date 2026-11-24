@@ -592,6 +592,13 @@ namespace LanesOfVietnam.View
             }
             // (The lowlands: strung in front of the base alone, not across the paddies.)
             if (_lowlands) { runs.Clear(); runs.Add((-52, BaseEdge - 1)); }
+            // The concertina, where it was built (clutter_mesh.py): each stretch of a run between the gaps a coil or
+            // more, drawn out or squeezed to the stretch's length as concertina is, between its pickets.
+            if (Structures.Clutter != null && Structures.Of("wire_coil") is Mesh coil)
+            {
+                foreach (var (from, to) in runs) Coils(g, rng, from, to, coil, Structures.Of("wire_coil_short"));
+                return;
+            }
             foreach (var (from, to) in runs)
             {
                 for (double fx = from; fx < to; fx += 0.55)
@@ -611,6 +618,106 @@ namespace LanesOfVietnam.View
                     _built.Add(r);
                 }
             }
+        }
+
+        /// <summary>A run of the wire as coils: broken where the bank is cut, each stretch in lengths of about one coil.</summary>
+        private void Coils(Ground g, Rng rng, double from, double to, Mesh coil, Mesh shortCoil)
+        {
+            const double step = 0.25;
+            var stretches = new List<(double start, double end)>();
+            double start = double.NaN;
+            int steps = (int)System.Math.Floor((to - from) / step);
+            for (int i = 0; i <= steps + 1; i++)
+            {
+                double fx = System.Math.Min(to, from + i * step);
+                bool open = i <= steps && g.BermGate(F(fx)) >= 0.35;
+                if (open && double.IsNaN(start)) start = fx;
+                if (open || double.IsNaN(start)) continue;
+                stretches.Add((start, fx));
+                start = double.NaN;
+            }
+            foreach (var (s0, end) in stretches)
+            {
+                double len = end - s0;
+                if (len < 1.2) continue;
+                bool brief = len < 3.6 && shortCoil != null;
+                var mesh = brief ? shortCoil : coil;
+                float built = brief ? 2.4f : 4.8f;
+                int n = System.Math.Max(1, (int)System.Math.Round(len / built));
+                for (int k = 0; k < n; k++)
+                {
+                    double a = end - len + len * k / n, b = end - len + len * (k + 1) / n;
+                    double xa = F(a + 0.1), xb = F(b - 0.1);
+                    double za = WireZ + System.Math.Sin(xa * 0.3) * 0.25, zb = WireZ + System.Math.Sin(xb * 0.3) * 0.25;
+                    var pa = Coords.World(xa, za, (float)g.HeightAt(xa, za));
+                    var pb = Coords.World(xb, zb, (float)g.HeightAt(xb, zb));
+                    double xm = (xa + xb) * 0.5, zm = (za + zb) * 0.5;
+                    var mid = (pa + pb) * 0.5f;
+                    mid.y = Mathf.Min(mid.y, (float)g.HeightAt(xm, zm)) - 0.04f;
+                    var along = pb - pa;
+                    // (A little its own: each coil sits a hair higher or lower and leans a degree or two.)
+                    float size = (float)rng.Range(0.92, 1.06);
+                    var tilt = Quaternion.FromToRotation(Vector3.right, along.normalized) * Quaternion.Euler((float)rng.Range(-4, 4), 0, 0);
+                    Structures.Place(transform, _built, mesh.name, mid, 0f, new Vector3(along.magnitude / (built + 0.14f), size, size), tilt);
+                }
+            }
+        }
+
+        /// <summary>
+        /// The stores lying about a base (clutter_mesh.py): ammunition cans, crates, jerrycans and drums by the trucks
+        /// and round the tower's foot, and a pile of sandbags or two. A place is used only if nothing else stands there:
+        /// no vehicle, not the tower's legs, not a lane (men form up in them), not water, and inside the wall.
+        /// </summary>
+        private void Stores(Ground g, double tx, double tz)
+        {
+            var spots = new (double x, double z, float yaw, string key, float length, float width)[]
+            {
+                (-39.8, 0.9, 20f, "clutter_cans", 1.26f, 0.49f), (-41.6, -0.4, -8f, "clutter_crates", 2.25f, 1.28f),
+                (-47.8, 0.7, 85f, "clutter_jerrycans", 1.17f, 0.76f), (-49.8, -2.0, 0f, "clutter_drums", 1.23f, 1.36f),
+                (-30.6, 1.3, 172f, "clutter_jerrycans", 1.17f, 0.76f), (-22.8, -2.6, 64f, "clutter_cans", 1.26f, 0.49f),
+                (-35.4, -12.6, 95f, "clutter_crates", 2.25f, 1.28f), (-42.6, -10.4, 160f, "clutter_cans", 1.26f, 0.49f),
+                (-44.8, -13.2, 30f, "clutter_drums", 1.23f, 1.36f), (-37.2, -9.8, -20f, "clutter_jerrycans", 1.17f, 0.76f),
+                (-50.2, -11.0, 110f, "clutter_crates", 2.25f, 1.28f), (-27.8, -11.8, 12f, "clutter_drums", 1.23f, 1.36f),
+            };
+            int placed = 0;
+            foreach (var (fx, z, fyaw, key, length, width) in spots)
+            {
+                if (fx > BaseEdge - 4.0) continue;
+                double x = F(fx);
+                if (!Clear(g, x, z, 0.5 * Mathf.Max(length, width) + 0.3, tx, tz)) continue;
+                float yaw = _east ? 180f - fyaw : fyaw;
+                if (Structures.Park(transform, _built, g, key, x, z, yaw, length, width) != null) placed++;
+            }
+            // Sandbags piled ready to be filled into a wall: two short low runs, one on the other.
+            if (Bags.Ready)
+                foreach (var (fx, z, along) in new[] { (-46.6, -10.2, 0.0), (-24.6, 0.6, 1.0) })
+                {
+                    double x = F(fx);
+                    if (fx > BaseEdge - 4.0 || !Clear(g, x, z, 1.4, tx, tz)) continue;
+                    double dx = along > 0.5 ? 0 : 0.9, dz = along > 0.5 ? 0.9 : 0;
+                    Bags.Wall(transform, _built, g, x - dx, z - dz, x + dx, z + dz, 0.32f, true, 3000 + placed);
+                    Bags.Wall(transform, _built, g, x - dx * 0.6, z - dz * 0.6, x + dx * 0.6, z + dz * 0.6, 0.3f, true, 3101 + placed, 0.26f);
+                    placed++;
+                }
+            Debug.Log($"[LOV] stores: {placed} placed");
+        }
+
+        /// <summary>Is a round place of that radius free of vehicles, the tower's legs, the lanes and water?</summary>
+        private bool Clear(Ground g, double x, double z, double r, double tx, double tz)
+        {
+            if (Coords.LaneDistance(z, Lanes) < 2.6 + r) return false;
+            if (System.Math.Sqrt((x - tx) * (x - tx) + (z - tz) * (z - tz)) < 2.8 + r) return false;
+            if (Wet(x, z) || Wet(x + r, z) || Wet(x - r, z) || Wet(x, z + r) || Wet(x, z - r)) return false;
+            var p = Coords.World(x, z, 0f);
+            foreach (var (at, along, length, width, _) in Parked)
+            {
+                var d = p - at;
+                d.y = 0;
+                var a = new Vector3(along.x, 0, along.z).normalized;
+                var across = Vector3.Cross(Vector3.up, a);
+                if (Mathf.Abs(Vector3.Dot(d, a)) < length * 0.5f + r + 0.3f && Mathf.Abs(Vector3.Dot(d, across)) < width * 0.5f + r + 0.3f) return false;
+            }
+            return true;
         }
 
         /// <summary>A thin torus: one loop of a concertina coil.</summary>
@@ -742,6 +849,7 @@ namespace LanesOfVietnam.View
                 if (Structures.Ready && Structures.Park(transform, _built, g, key, vx, vz, yaw, len, wide) != null) continue;
                 Prim(PrimitiveType.Cube, Coords.World(vx, vz, vy + h * 0.5f), new Vector3(len, h, wide), Vehicle, "vehicle");
             }
+            if (Structures.Ready && Structures.Clutter != null) Stores(g, tx, tz);
         }
 
         /// <summary>The bays of the tower's bracing, one above the other between its girts, on each of its faces.</summary>
