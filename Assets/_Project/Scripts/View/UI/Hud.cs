@@ -169,6 +169,7 @@ namespace LanesOfVietnam.View.UI
             _widthFitted = -1f; _fitDirty = true; _narrow = false;
             HoveredCard = null;
             Build(_container);
+            foreach (var part in OffParts) TakeOut(part);
         }
 
         /// <summary>Show or hide the whole HUD (the start screen, the settings' "hide HUD").</summary>
@@ -180,6 +181,21 @@ namespace LanesOfVietnam.View.UI
 
         /// <summary>The probe's <c>off=hud</c> (PerfProbe): hidden whatever the screens say, so a run measures the frame without it.</summary>
         public static bool Off;
+
+        /// <summary>
+        /// The probe's <c>off=ui:</c> for a part of the HUD by its element's name (roster, strip, radio, deck, plates,
+        /// squad-tags): taken out of the panel as each HUD is built, so a run measures the frame without that part's layout
+        /// and drawing. Its script still runs on the part taken out (<see cref="LastMs"/> counts it).
+        /// </summary>
+        public static readonly HashSet<string> OffParts = new HashSet<string>();
+
+        /// <summary>Takes the part of this HUD by that name out of its panel (<see cref="OffParts"/>).</summary>
+        public void TakeOut(string part)
+        {
+            if (_container == null) return;
+            var tree = _container.panel?.visualTree ?? _container;
+            foreach (var e in UQueryExtensions.Query(tree, part).ToList()) e.RemoveFromHierarchy();
+        }
 
         public bool Visible => _container != null && _container.style.display != DisplayStyle.None;
 

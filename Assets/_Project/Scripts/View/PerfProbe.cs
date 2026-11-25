@@ -118,11 +118,15 @@ namespace LanesOfVietnam.View
                     default:
                         if (what.StartsWith("ui:"))
                         {
-                            // One part of the interface, by its element's name: ui:strip, ui:plates, ui:squad-tags, ui:topbar, ui:bottombar.
+                            // One part of the interface, by its element's name: ui:strip, ui:plates, ui:squad-tags, ui:roster, ui:radio,
+                            // ui:deck, ui:topbar, ui:bottombar. Taken out of the panel, and out of each HUD built after it
+                            // (Hud.OffParts): the HUD is built again as a match begins, and a part only hidden came back with it.
+                            string element = what.Substring(3);
+                            Hud.OffParts.Add(element);
                             int hidden = 0;
                             foreach (var doc in FindObjectsByType<UnityEngine.UIElements.UIDocument>())
-                                foreach (var el in UnityEngine.UIElements.UQueryExtensions.Query(doc.rootVisualElement, what.Substring(3)).ToList())
-                                { el.style.display = UnityEngine.UIElements.DisplayStyle.None; hidden++; }
+                                foreach (var el in UnityEngine.UIElements.UQueryExtensions.Query(doc.rootVisualElement, element).ToList())
+                                { el.RemoveFromHierarchy(); hidden++; }
                             done.Add($"{what} ({hidden} elements)");
                             continue;
                         }
@@ -152,6 +156,13 @@ namespace LanesOfVietnam.View
         /// of the interface a frame, so it is for finding a hitch, not for the numbers.
         /// </summary>
         private static readonly bool UiWatch = Param("uiwatch") == "1";
+
+        /// <summary>
+        /// ?slow=1: each part's slowest twentieth of frames set against all its frames, stage by stage: where the time goes
+        /// that makes a frame one of the slow ones (the 95th percentile), which a part's means cannot show. Each frame's
+        /// stages are kept for the part, in one buffer.
+        /// </summary>
+        private static readonly bool SlowWatch = Param("slow") == "1";
         private readonly Dictionary<UnityEngine.UIElements.VisualElement, (bool shown, string text)> _uiWas = new Dictionary<UnityEngine.UIElements.VisualElement, (bool, string)>();
         private UnityEngine.UIElements.VisualElement _uiTree;
 
@@ -623,6 +634,10 @@ namespace LanesOfVietnam.View
             var covered = new List<float>();
             // (Each stage's seconds over the part's frames: where its frames go.)
             var spent = new double[FrameParts.Names.Length];
+            // (With slow=1, each frame's seconds in each stage, a row a frame, for its slowest twentieth.)
+            int stageCount = FrameParts.Names.Length;
+            float[] stages = SlowWatch && stageCount > 0 ? new float[2048 * stageCount] : null;
+            int kept = 0;
             var firsts = new List<string>();
             var st = root.Driver.State;
             int tick = st.Tick, gcs = System.GC.CollectionCount(0);
@@ -661,6 +676,12 @@ namespace LanesOfVietnam.View
                         frames.Add(cur);
                         var last = FrameParts.Last;
                         for (int i = 0; i < spent.Length && i < last.Length; i++) spent[i] += last[i];
+                        if (stages != null)
+                        {
+                            if ((kept + 1) * stageCount > stages.Length) System.Array.Resize(ref stages, stages.Length * 2);
+                            for (int i = 0; i < stageCount && i < last.Length; i++) stages[kept * stageCount + i] = (float)last[i];
+                            kept++;
+                        }
                     }
                 }
                 _began = FrameParts.Began;
@@ -719,6 +740,7 @@ namespace LanesOfVietnam.View
                     return $"{f.Ms:F0} ms ({string.Join("; ", why)})";
                 }).ToList();
             float p99 = sorted[System.Math.Min(n - 1, (int)(n * 0.99f))];
+            string slow = stages != null && kept == n && n >= 40 ? Slowest(frames, stages, stageCount, sorted[(int)(n * 0.95f)], ms0.Average()) : "";
             if (sorted[n - 1] > 33f) _worst.Add($"{name}: {sorted[n - 1]:F0} ms");
             var men = root.Driver.State.Men;
             Debug.Log($"[LOV] stress: {name}: {n} frames, mean {ms0.Average():F1}, p95 {sorted[(int)(n * 0.95f)]:F1}, p99 {p99:F1}, max {sorted[n - 1]:F0} ms; " +
@@ -727,7 +749,38 @@ namespace LanesOfVietnam.View
                       $"heap {UnityEngine.Profiling.Profiler.GetTotalAllocatedMemoryLong() / 1048576.0:F0} MB (managed {UnityEngine.Profiling.Profiler.GetMonoUsedSizeLong() / 1048576.0:F0}); " +
                       $"men {men.Count(m => m.Alive)} alive{(root.Driver.State.Over ? ", THE MATCH IS OVER" : "")}; a frame: to the drawing {frames.Average(f => f.Before):F1} ms, drawing {frames.Average(f => f.Draw):F1}, after {frames.Average(f => f.After):F1}; sim {frames.Average(f => f.Sim):F2}, men {frames.Average(f => f.Men):F2}, effects {frames.Average(f => f.Fx):F2}, hud {frames.Average(f => f.Ui):F2}" +
                       $"; where a frame goes: {FrameParts.Most(spent, 6, 1.0 / n)}" +
-                      card + (longest.Count > 0 ? "; longest: " + string.Join(", ", longest) : ""));
+                      card + slow + (longest.Count > 0 ? "; longest: " + string.Join(", ", longest) : ""));
+        }
+
+        /// <summary>
+        /// slow=1: the frames at or over the part's 95th percentile against all its frames: their mean, their parts, and the
+        /// stages whose time rises most in them (ms a frame more than the part's mean in that stage).
+        /// </summary>
+        private static string Slowest(List<Frame> frames, float[] stages, int k, float cut, double mean)
+        {
+            var slowSum = new double[k];
+            var allSum = new double[k];
+            int ns = 0;
+            double ms = 0, before = 0, draw = 0, after = 0, ui = 0, men = 0, fx = 0;
+            double aBefore = 0, aDraw = 0, aAfter = 0, aUi = 0;
+            for (int j = 0; j < frames.Count; j++)
+            {
+                var f = frames[j];
+                for (int i = 0; i < k; i++) allSum[i] += stages[j * k + i];
+                aBefore += f.Before; aDraw += f.Draw; aAfter += f.After; aUi += f.Ui;
+                if (f.Ms < cut) continue;
+                ns++;
+                for (int i = 0; i < k; i++) slowSum[i] += stages[j * k + i];
+                ms += f.Ms; before += f.Before; draw += f.Draw; after += f.After; ui += f.Ui; men += f.Men; fx += f.Fx;
+            }
+            if (ns == 0) return "";
+            int n = frames.Count;
+            var rises = Enumerable.Range(0, k).Select(i => (i, d: 1000 * (slowSum[i] / ns - allSum[i] / n)))
+                .OrderByDescending(x => x.d).Take(5).Where(x => x.d >= 0.1)
+                .Select(x => $"{FrameParts.Names[x.i]} +{x.d:F1}");
+            return $"; its slowest frames (at or over {cut:F0} ms, {ns} of {n}): {ms / ns:F1} ms against {mean:F1}: to the drawing " +
+                   $"{before / ns:F1} ({aBefore / n:F1}), drawing {draw / ns:F1} ({aDraw / n:F1}), after {after / ns:F1} ({aAfter / n:F1}); " +
+                   $"hud {ui / ns:F2} ({aUi / n:F2}), men {men / ns:F2}, effects {fx / ns:F2}; the stages that rise: {string.Join(", ", rises)}";
         }
 
         private IEnumerator Posted(GameRoot root)

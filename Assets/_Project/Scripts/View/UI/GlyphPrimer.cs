@@ -29,16 +29,17 @@ namespace LanesOfVietnam.View.UI
 
         /// <summary>
         /// A line of every character in each text style found under <paramref name="tree"/>, added to <paramref name="under"/>
-        /// (which the card covers). Returns what was added, for <see cref="Clear"/>; null if there was nothing to lay.
+        /// (which the card covers), leaving out the elements named in <paramref name="skip"/> and all under them. Returns what
+        /// was added, for <see cref="Clear"/>; null if there was nothing to lay.
         /// </summary>
-        public static VisualElement Lay(VisualElement tree, VisualElement under)
+        public static VisualElement Lay(VisualElement tree, VisualElement under, params string[] skip)
         {
             if (tree == null || under == null) return null;
             var seen = new HashSet<(Object, Object, int, FontStyle)>();
             var lines = new VisualElement { name = "glyph-primer", pickingMode = PickingMode.Ignore };
             lines.style.position = Position.Absolute;
             lines.style.left = 0; lines.style.top = 0;
-            Collect(tree, seen, lines);
+            Collect(tree, seen, lines, skip ?? new string[0]);
             Styles = lines.childCount;
             if (Styles == 0) return null;
             under.Add(lines);
@@ -47,8 +48,9 @@ namespace LanesOfVietnam.View.UI
 
         public static void Clear(VisualElement lines) => lines?.RemoveFromHierarchy();
 
-        private static void Collect(VisualElement e, HashSet<(Object, Object, int, FontStyle)> seen, VisualElement lines)
+        private static void Collect(VisualElement e, HashSet<(Object, Object, int, FontStyle)> seen, VisualElement lines, string[] skip)
         {
+            if (System.Array.IndexOf(skip, e.name) >= 0) return;
             if (e is TextElement t && e.name != "glyph-primer")
             {
                 var rs = t.resolvedStyle;
@@ -72,7 +74,7 @@ namespace LanesOfVietnam.View.UI
                     }
                 }
             }
-            for (int i = 0; i < e.childCount; i++) Collect(e[i], seen, lines);
+            for (int i = 0; i < e.childCount; i++) Collect(e[i], seen, lines, skip);
         }
     }
 }

@@ -407,8 +407,14 @@ namespace LanesOfVietnam.View.UI
             // (And drawn where the screen begins.)
             rig.Focus(back, instant: true);
             // Every character the interface writes, in each of its styles, drawn under the card (GlyphPrimer, PLAN §12.84).
-            // (&prime=0 leaves it out, for the probe.)
-            var primed = PerfProbe.Param("prime") == "0" ? null : GlyphPrimer.Lay(_preparing.panel?.visualTree, _preparing.parent);
+            // (For the probe: &prime=0 leaves it out; &prime=hud lays only the HUD's styles in play, not the screens' nor the
+            // keys sheet's, to measure whether fewer styles cost less memory and still keep the opening smooth. Not yet
+            // built or measured.)
+            string prime = PerfProbe.Param("prime");
+            var tree = _preparing.panel?.visualTree;
+            VisualElement primed = null;
+            if (prime == "hud") primed = GlyphPrimer.Lay(tree != null ? UQueryExtensions.Q(tree, "hud") : null, _preparing.parent, "keys-sheet");
+            else if (prime != "0") primed = GlyphPrimer.Lay(tree, _preparing.parent);
             if (primed != null && !_primedSaid)
             {
                 _primedSaid = true;
