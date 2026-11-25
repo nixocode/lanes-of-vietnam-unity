@@ -117,7 +117,7 @@ namespace LanesOfVietnam.View
             if (Input.GetKeyDown(KeyCode.Tab)) Cycle(Input.GetKey(KeyCode.LeftShift) ? -1 : 1);
             var rig = Root.CameraRig;
             // Escape puts an armed card away first, then glasses kept up; only then does a press clear the selection.
-            if (Input.GetKeyDown(KeyCode.Escape) && !cardInHand)
+            if (Input.GetKeyDown(KeyCode.Escape) && !cardInHand && UI.Hud.EscapeTakenFrame != Time.frameCount)
             {
                 if (_glassesByKey && rig.FieldGlasses) { LowerGlasses(); GlassesDownFrame = Time.frameCount; }
                 else Clear();
@@ -258,6 +258,9 @@ namespace LanesOfVietnam.View
 
         private void SetSelected(int id, string why)
         {
+            // (A squad selected is one of this match's: one selected before the Commander's first frame of a match, as a
+            // capture's sel= is, is not cleared as the last match's.)
+            if (id >= 0 && Root != null && Root.Driver != null) _selectedOf = State;
             if (id == Selected) return;
             Selected = id;
             Log.Add(why);

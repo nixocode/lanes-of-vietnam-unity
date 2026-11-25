@@ -22,6 +22,11 @@ namespace LanesOfVietnam.View
         public float CameraX;
         /// <summary>The zoom: 0..1 the dolly, past 1 the lens alone (to 2: CameraRig.SetZoom).</summary>
         public float Dolly;
+        /// <summary>
+        /// Degrees the battle view looks further down than the authored one, in place of the map's (MapDef.CameraDrop):
+        /// `drop=0` is the firebase as it was framed before PLAN §12.84. NaN: the map's own.
+        /// </summary>
+        public float Drop = float.NaN;
         /// <summary>The camera's view (CameraRig.Look: battle, high, ground, along), or null for the battle view.</summary>
         public string Look;
         /// <summary>Reference aspect: TARGET.jpg is 2772 x 1504.</summary>
@@ -45,6 +50,12 @@ namespace LanesOfVietnam.View
         public string Aa = "smaa";
         /// <summary>Select this squad (id) before rendering, to see its rings; -1 for none, -2 for Tab's first pick.</summary>
         public int Select = -1;
+        /// <summary>The HUD's sheet of the keys open (H), for a picture of it.</summary>
+        public bool Keys;
+        /// <summary>A card under the pointer (its id): its tip over it, for a picture of it.</summary>
+        public string HoverCard;
+        /// <summary>The pointer at a point of the picture (0..1 across, 0..1 down): the plates and the tags near it open.</summary>
+        public float[] Pointer;
         /// <summary>Raise the field glasses toward this viewport point (x,y in 0..1); null for none.</summary>
         public float[] Glasses;
         /// <summary>Find the machine gunner who fired last and raise the field glasses on him (gunner=1): to look at a burst close.</summary>
@@ -216,6 +227,7 @@ namespace LanesOfVietnam.View
                     case "tick": c.Tick = int.Parse(v, inv); break;
                     case "x": c.CameraX = float.Parse(v, inv); break;
                     case "dolly": c.Dolly = float.Parse(v, inv); break;
+                    case "drop": c.Drop = float.Parse(v, inv); break;
                     case "look": c.Look = v; break;
                     case "w": c.Width = int.Parse(v, inv); break;
                     case "h": c.Height = int.Parse(v, inv); break;
@@ -309,6 +321,12 @@ namespace LanesOfVietnam.View
                     case "nopost": c.NoPost = v == "1" || v == "true"; break;
                     case "ui": c.NoUi = !(v == "1" || v == "true"); break;
                     case "sel": c.Select = v == "tab" ? -2 : int.Parse(v, inv); break;
+                    case "keys": c.Keys = v == "1" || v == "true"; break;
+                    case "hovercard": c.HoverCard = v; break;
+                    case "pointer":
+                        var pt = v.Split(':');
+                        c.Pointer = new[] { float.Parse(pt[0], inv), float.Parse(pt[1], inv) };
+                        break;
                     case "gunner": c.Gunner = v == "1" || v == "true"; break;
                     case "radioman": c.RadioMan = v == "1" || v == "true"; break;
                     case "mortar": c.Mortar = v == "1" || v == "true"; break;

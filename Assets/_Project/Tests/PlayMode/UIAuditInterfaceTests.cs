@@ -343,42 +343,63 @@ namespace LanesOfVietnam.Tests
                 var plate = hud.Positions.Of(c.Id);
                 Assert.IsNotNull(plate, $"cover {c.Id} ({c.Kind}) has no plate");
                 Assert.AreEqual(Lever.Auto, c.LeverUs);
-                Press(plate.LeverButton);
+                Assert.IsTrue(plate.AutoButton.ClassListContains("on"), $"cover {c.Id}'s plate does not show its lever on AUTO");
+                // (Day 4: a button for each setting, on the plate the position's mark opens into.)
+                Press(plate.HoldButton);
                 yield return Ticks(2);
-                Assert.AreEqual(Lever.Hold, c.LeverUs, $"pressing the lever on cover {c.Id} did not hold it");
-                Assert.AreEqual("HOLD", plate.LeverButton.text);
-                Assert.IsTrue(plate.LeverButton.ClassListContains("hold"));
-                Press(plate.LeverButton);
+                Assert.AreEqual(Lever.Hold, c.LeverUs, $"pressing HOLD on cover {c.Id} did not hold it");
+                Assert.AreEqual(Lever.Hold, plate.Shown);
+                Assert.IsTrue(plate.HoldButton.ClassListContains("on") && !plate.AutoButton.ClassListContains("on"), "HOLD pressed and not shown");
+                Press(plate.GoButton);
                 yield return Ticks(2);
-                Assert.AreEqual(Lever.Go, c.LeverUs, $"pressing the lever on cover {c.Id} again did not send it");
-                Assert.IsTrue(plate.LeverButton.ClassListContains("go"));
-                hud.Positions.Pull(c.Id, Lever.Auto);
+                Assert.AreEqual(Lever.Go, c.LeverUs, $"pressing GO on cover {c.Id} did not send it");
+                Assert.IsTrue(plate.GoButton.ClassListContains("on") && !plate.HoldButton.ClassListContains("on"));
+                Press(plate.AutoButton);
                 yield return Ticks(2);
-                Assert.AreEqual(Lever.Auto, c.LeverUs);
+                Assert.AreEqual(Lever.Auto, c.LeverUs, $"pressing AUTO on cover {c.Id} did not give it back");
                 Assert.AreEqual(Lever.Auto, c.LeverVc, "the US player's lever moved the VC's");
             }
             Assert.AreEqual(positions.Count * 3, Root.Driver.Match.Log.Count(l => l.Command.Kind == CommandKind.Lever && l.Accepted),
                             "a lever pulled is not in the match's command log");
 
-            // The plates keep out of the way: faint until the pointer is on one, and a crater or a bank
-            // shows none at all unless it holds his men, has a lever set, or is pointed at.
+            // The plates keep out of the way (Day 4, PLAN §12.80): a position shows its mark only near the pointer, near
+            // the selected squad, with a lever pulled, or when an assault is for it; under the pointer the mark opens.
             var bank = positions.First(c => c.Kind == CoverKind.Berm && c.Z > 0);
+            hud.Commander.Clear();
             Root.CameraRig.Focus((float)bank.X - 5f, instant: true);       // the bank and the listening post's wall both in frame
             hud.Positions.Pointer = new Vector2(-5000, -5000);
             yield return null; yield return null;
-            var built = hud.Positions.Plates.First(p => Fieldcraft.Built(st.Cover[p.Cover]) && p.style.display.value == UnityEngine.UIElements.DisplayStyle.Flex);
-            Assert.AreEqual(PositionPlates.Faded, built.style.opacity.value, 0.01f, "a plate nobody is pointing at is not faded");
+            var flex = UnityEngine.UIElements.DisplayStyle.Flex;
+            foreach (var p in hud.Positions.Plates)
+                if (p.style.display.value == flex)
+                    Assert.IsTrue(p.Objective || st.Cover[p.Cover].LeverUs != Lever.Auto, $"cover {p.Cover}'s mark is shown with the pointer away, no squad selected and no lever pulled");
             var natural = hud.Positions.Of(bank.Id);
             Assert.AreEqual(0, st.Men.Count(m => m.Alive && m.Side == Side.Us && m.Cover == bank.Id), "the test's bank has men in it");
             Assert.AreEqual(UnityEngine.UIElements.DisplayStyle.None, natural.style.display.value, "an empty bank with no lever set shows a plate");
+            // Near the pointer: its mark, closed.
+            hud.Positions.Pointer = natural.Centre + new Vector2(PositionPlates.OpenRadius + 40f, 0);
+            yield return null; yield return null;
+            Assert.AreEqual(flex, natural.style.display.value, "a position near the pointer shows no mark");
+            Assert.IsFalse(natural.Open, "a position the pointer is only near has opened");
+            // On it: open, its levers there to press.
             hud.Positions.Pointer = natural.Centre;
             yield return null; yield return null;
             Assert.IsTrue(natural.Hovered);
-            Assert.AreEqual(UnityEngine.UIElements.DisplayStyle.Flex, natural.style.display.value, "pointing at a bank did not show its plate");
-            Assert.AreEqual(1f, natural.style.opacity.value, 0.01f, "a plate under the pointer is not solid");
-            hud.Positions.Pointer = built.Centre;
+            Assert.IsTrue(natural.Open, "pointing at a bank did not open its plate");
+            Assert.AreSame(natural, hud.Positions.OpenPlate);
+            Assert.AreEqual(flex, natural.Card.style.display.value);
+            Assert.AreEqual(UnityEngine.UIElements.DisplayStyle.None, natural.Mark.style.display.value, "the mark is drawn under its open plate");
+            // A lever pulled: shown wherever the pointer is, the mark saying which.
+            hud.Positions.Pull(bank.Id, Lever.Hold);
+            yield return Ticks(2);
+            hud.Positions.Pointer = new Vector2(-5000, -5000);
             yield return null; yield return null;
-            Assert.AreEqual(1f, built.style.opacity.value, 0.01f);
+            Assert.AreEqual(flex, natural.style.display.value, "a position with its lever pulled is not shown");
+            Assert.IsFalse(natural.Open);
+            Assert.AreEqual(Lever.Hold, natural.Shown);
+            hud.Positions.Pull(bank.Id, Lever.Auto);
+            yield return Ticks(2);
+            Assert.AreEqual(Lever.Auto, bank.LeverUs);
             hud.Positions.Pointer = null;
 
             // Held, a position fills with men and they stay; the plate counts them. (With Senses the
@@ -608,10 +629,13 @@ namespace LanesOfVietnam.Tests
                 e.target = b;
                 b.SendEvent(e);
             }
-            // As it was: the firebase, no clock.
+            // As it was: the firebase. Its objective and the time left before the men's will decides it (Day 4: the
+            // objective and the clock in every operation).
             Assert.AreSame(Scenarios.Firebase, Root.Scenario);
             yield return null;
-            Assert.AreEqual(UnityEngine.UIElements.DisplayStyle.None, HudOf.ClockLine.style.display.value, "a standard match has a clock on its HUD");
+            Assert.AreNotEqual(UnityEngine.UIElements.DisplayStyle.None, HudOf.ClockLine.style.display.value, "a standard match has no objective on its HUD");
+            StringAssert.StartsWith("BREAK THEIR WILL · ", HudOf.ClockLine.text);
+            Assert.AreEqual("BREAK THEIR WILL · 11:58 LEFT", Hud.StandardText(718));
 
             screens.ToMenu();
             yield return null;
@@ -690,7 +714,7 @@ namespace LanesOfVietnam.Tests
             yield return null;
             Assert.AreSame(Scenarios.Firebase, Root.Scenario);
             Assert.AreEqual(MatchMode.Standard, Root.Options.Mode);
-            Assert.AreEqual(UnityEngine.UIElements.DisplayStyle.None, HudOf.ClockLine.style.display.value);
+            StringAssert.StartsWith("BREAK THEIR WILL · ", HudOf.ClockLine.text);
         }
 
         /// <summary>

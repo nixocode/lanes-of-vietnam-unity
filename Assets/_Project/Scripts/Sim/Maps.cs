@@ -271,6 +271,9 @@ namespace LanesOfVietnam.Sim
         public static readonly MapDef Firebase = new MapDef
         {
             Id = "firebase", Name = "THE FIREBASE",
+            // The near lane's ground was at the cards' top edge, and under it at the lane's ends (PLAN §12.84: 11% of the
+            // screen up at its lowest, the cards' bar 14 to 14.5%): looking 1.4 degrees further down puts it 3.8% clear.
+            CameraDrop = 1.4,
             Pieces = new[]
             {
             // --- near lane: the firebase and the ground in front of it --------
@@ -315,7 +318,11 @@ namespace LanesOfVietnam.Sim
         /// </summary>
         public static readonly MapDef RiceFields = new MapDef
         {
-            Id = "ricefields", Name = "RICE FIELDS", Theatre = "lowlands", UsEast = true, CameraRides = true, CameraDrop = 3.6,
+            Id = "ricefields", Name = "RICE FIELDS", Theatre = "lowlands", UsEast = true, CameraRides = true,
+            // (3.6 until PLAN §12.84, which took the lanes' rule at 16:9 with the camera every 2 m: on the terraces, the
+            // camera risen with them, the lower paddies at the view's left edge were 4.0% of the screen under the cards at
+            // 2592 x 1370, and 1.5% at 1920 x 1080. At 5.1 they are 3.9% and 6.3% over them.)
+            CameraDrop = 5.1,
             // Three lanes (W2, the owner 2026-10-17: "a third lane for this map ... behind, second bridge"): the near lane over
             // the first bridge, the far lane through the water, and the back lane, 13 m behind it, over a second bridge.
             Lanes = new[] { 7.0, -6.0, -19.0 },

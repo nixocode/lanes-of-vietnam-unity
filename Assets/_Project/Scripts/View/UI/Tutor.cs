@@ -16,9 +16,18 @@ namespace LanesOfVietnam.View.UI
     /// </summary>
     public sealed class Tutor
     {
+        /// <summary>
+        /// The lessons, rewritten for the HUD of Day 4 (PLAN §12.80): everything the keys do has a place on the screen
+        /// to click, and each lesson says where it is as well as the key.
+        /// </summary>
         public static readonly Dictionary<string, string> Lines = new Dictionary<string, string>
         {
-            ["select"] = "SELECTED: ITS TAG SAYS WHAT IT IS DOING. 1 ADVANCE · 2 HOLD · 3 FALL BACK · 0 LET THEM DECIDE",
+            ["keys"] = "H: EVERY KEY ON ONE SHEET · EVERYTHING ON IT CAN ALSO BE DONE WITH THE MOUSE",
+            ["roster"] = "YOUR SQUADS ARE LISTED AT THE LEFT: CLICK ONE TO GO TO IT, TWICE TO FOLLOW IT",
+            ["select"] = "SELECTED: ITS ORDERS ARE UNDER ITS ROW AT THE LEFT · ADVANCE 1 · HOLD 2 · FALL BACK 3 · AUTO 0",
+            ["follow"] = "FOLLOWING IT: THE CAMERA STAYS WITH THE SQUAD · SPACE, A PAN OR A CLICK ON THE STRIP LETS GO",
+            ["strip"] = "THE STRIP AT THE TOP IS THE WHOLE LINE: CLICK OR DRAG ALONG IT TO LOOK THERE",
+            ["radio"] = "THE RADIO, TOP LEFT, KEEPS ITS LAST FOUR CALLS: CLICK ONE TO LOOK WHERE IT HAPPENED",
             ["cover"] = "IN COVER. PACK IT PAST ITS ROOM AND EVERY MAN IN IT IS WORSE OFF",
             ["pinned"] = "PINNED: MEN UNDER FIRE GO FLAT AND STOP. SUPPRESS BACK, SMOKE THEM OUT, OR SEND HELP",
             ["ranged"] = "THAT POSITION IS RANGED IN. MOVE, OR THE NEXT ROUNDS LAND ON YOU",
@@ -28,12 +37,12 @@ namespace LanesOfVietnam.View.UI
             ["contact"] = "CONTACT: A SQUAD THAT SEES THE ENEMY GOES TO GROUND AND TAKES THE NEAREST COVER",
             ["lanes"] = "MEN FIRE FROM A KNEE OR FLAT, NEVER ON THE MOVE; ACROSS THE LANES ONLY AT WHAT THEY CAN SEE OVER THE BANK",
             ["trap"] = "A TRAP HAS SPRUNG. EVERYONE NEAR IT GOES FLAT",
-            ["glasses"] = "F: FIELD GLASSES, WHERE THE POINTER IS (TAP TO KEEP THEM UP) · L: ANOTHER VIEW · SPACE: FOLLOW THE SQUAD",
-            ["lever"] = "HOLD KEEPS A SQUAD IN A STRONGPOINT · GO SENDS IT ON · RIGHT CLICK: ITS OWN JUDGEMENT · NOT EVERYONE FITS",
-            ["armed"] = "POINT AT A LANE, OR A SQUAD IN IT · UP AND DOWN KEYS: THE OTHER LANE · CLICK TO PLACE · RIGHT CLICK OR ESC TO CANCEL",
+            ["glasses"] = "F: FIELD GLASSES, WHERE THE POINTER IS (TAP TO KEEP THEM UP) · L OR VIEW: ANOTHER VIEW · SPACE: FOLLOW THE SQUAD",
+            ["lever"] = "POINT AT A POSITION AND ITS PLATE OPENS: HOLD KEEPS A SQUAD IN IT · GO SENDS IT ON · AUTO: ITS OWN JUDGEMENT · J AND G",
+            ["armed"] = "POINT AT A LANE, OR A SQUAD IN IT · THE LANE'S TAG AT THE RIGHT, OR UP AND DOWN: ANOTHER LANE · CLICK TO PLACE · RIGHT CLICK OR ESC TO CANCEL",
             // The watchtower (MatchOptions.Vantage; the owner, 2026-10-10): taught the first time a squad it takes is in hand.
-            ["post"] = "THE WATCHTOWER TAKES A SNIPER TEAM, AN M60 TEAM OR A RIFLE SQUAD: POINT AT IT. FROM UP THERE THEY SEE AND SHOOT FAR FURTHER",
-            ["posted"] = "UP THE TOWER. A SNIPER OR A ROCKET CAN STILL REACH THEM · 1 OR 3 BRINGS THEM DOWN",
+            ["post"] = "THE WATCHTOWER TAKES A SNIPER TEAM, AN M60 TEAM OR A RIFLE SQUAD: POINT AT IT, OR ITS TAG. FROM UP THERE THEY SEE AND SHOOT FAR FURTHER",
+            ["posted"] = "UP THE TOWER. A SNIPER OR A ROCKET CAN STILL REACH THEM · ADVANCE OR FALL BACK BRINGS THEM DOWN",
         };
 
         private const string Key = "lov_taught";

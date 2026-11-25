@@ -119,7 +119,7 @@ namespace LanesOfVietnam.View
                     // The other lane, by hand: up and down. It stands until the pointer is moved.
                     if (Input.GetKeyDown(KeyCode.UpArrow) || Input.GetKeyDown(KeyCode.DownArrow)) Switch(Input.GetKeyDown(KeyCode.UpArrow) ? 1 : -1);
                     Aim(Input.mousePosition);
-                    if (Input.GetMouseButtonDown(1) || Input.GetKeyDown(KeyCode.Escape)) Disarm();
+                    if (Input.GetMouseButtonDown(1) || Input.GetKeyDown(KeyCode.Escape) && UI.Hud.EscapeTakenFrame != Time.frameCount) Disarm();
                     else if (Input.GetMouseButtonDown(0) && !HudHasPointer()) PlaceAt(Input.mousePosition);
                 }
             }

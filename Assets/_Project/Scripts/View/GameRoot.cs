@@ -147,6 +147,7 @@ namespace LanesOfVietnam.View
                 if (cap.Tick > at) Driver.FastForward(cap.Tick - at);
                 ViewTime = cap.ViewTime;
                 if (CameraRig.LookNamed(cap.Look) is CameraRig.Look look) CameraRig.SetLook(look, instant: true);
+                if (!float.IsNaN(cap.Drop)) CameraRig.FrameDrop = cap.Drop;
                 CameraRig.Focus(cap.CameraX, instant: true);
                 CameraRig.SetZoom(cap.Dolly, instant: true);
                 if (cap.Arm != null)

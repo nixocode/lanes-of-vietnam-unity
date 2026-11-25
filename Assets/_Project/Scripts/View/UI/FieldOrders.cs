@@ -20,7 +20,9 @@ namespace LanesOfVietnam.View.UI
     /// player who calls artillery early is not asked to again later.</item>
     /// </list>
     ///
-    /// The bracketed key is the hotkey of the card that does the thing.
+    /// The bracketed key is the hotkey of the card that does the thing. (A position's lever is pulled on its plate,
+    /// which opens under the pointer, or with J and G: H held a position until Day 4, PLAN §12.80, and is the sheet of
+    /// the keys now.)
     /// </summary>
     public sealed class FieldOrders
     {
@@ -47,7 +49,7 @@ namespace LanesOfVietnam.View.UI
         private static readonly Step[] Wire =
         {
             new Step { Text = "DEPLOY A RIFLE SQUAD INTO A LANE [Z]", Mark = "deployed" },
-            new Step { Text = "HOLD A STRONGPOINT — PULL ITS LEVER [H]", Mark = "lever:hold" },
+            new Step { Text = "HOLD A STRONGPOINT: HOLD ON ITS PLATE [J]", Mark = "lever:hold" },
             new Step { Text = "CALL A FIRE MISSION ON THEIR ADVANCE [Q]", Mark = "call:us-arty" },
             new Step { Text = "PUT A TEAM UP THE WATCHTOWER", Done = st => Any(st, m => m.Side == Side.Us && m.High > 0) },
             new Step { Text = "ONE MINUTE MORE", Done = st => st.ClockTicks > 0 && Match.ClockLeft(st) <= 60 },
@@ -60,7 +62,7 @@ namespace LanesOfVietnam.View.UI
             new Step { Text = "DEPLOY A RIFLE SQUAD INTO A LANE [Z]", Mark = "deployed" },
             new Step { Text = "PUT FIRE ON THEIR LINE", Done = st => Any(st, m => m.Side == Side.Vc && m.Pin >= Tune.PinDrop) },
             new Step { Text = "SMOKE THE GROUND IN FRONT OF IT [W]", Mark = "call:us-smoke" },
-            new Step { Text = "SEND THEM OVER THE TOP [G]", Mark = "lever:go" },
+            new Step { Text = "OVER THE TOP: GO ON THEIR PLATE [G]", Mark = "lever:go" },
             new Step { Text = "TAKE ONE END OF THE LINE", Done = st => Held(st) >= 1 },
             new Step { Text = "TAKE BOTH — AND HOLD BOTH", Done = st => Match.Taken(st) },
         };
@@ -76,10 +78,10 @@ namespace LanesOfVietnam.View.UI
         private static readonly Step[] Us =
         {
             new Step { Text = "DEPLOY A RIFLE SQUAD INTO A LANE [Z]", Mark = "deployed" },
-            new Step { Text = "HOLD A STRONGPOINT — PULL ITS LEVER [H]", Mark = "lever:hold" },
+            new Step { Text = "HOLD A STRONGPOINT: HOLD ON ITS PLATE [J]", Mark = "lever:hold" },
             new Step { Text = "PUT FIRE ON THEIR LEAD ELEMENT", Done = st => Any(st, m => m.Side == Side.Vc && m.Pin >= Tune.PinDrop) },
             new Step { Text = "CALL A FIRE MISSION ON THEIR ADVANCE [Q]", Mark = "call:us-arty" },
-            new Step { Text = "SEND THEM OVER THE TOP [G]", Mark = "lever:go" },
+            new Step { Text = "OVER THE TOP: GO ON THEIR PLATE [G]", Mark = "lever:go" },
             new Step { Text = "BREAK THEM", Done = st => st.Morale[(int)Side.Vc] < 0.4 },
         };
 

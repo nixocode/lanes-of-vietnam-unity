@@ -66,6 +66,12 @@ namespace LanesOfVietnam.View.UI
             _lines.style.left = 0; _lines.style.right = 0; _lines.style.top = 0; _lines.style.bottom = 0;
             _lines.generateVisualContent += DrawLines;
             _layer.Add(_lines);
+            // (A tag made now and kept hidden: its text style is in the tree for GlyphPrimer at a match's start, before any
+            // squad has a tag of its own.)
+            var model = new Label { name = "squad-tag-model", pickingMode = PickingMode.Ignore };
+            model.AddToClassList("squad-tag");
+            model.style.display = DisplayStyle.None;
+            _layer.Add(model);
         }
 
         private void DrawLines(MeshGenerationContext ctx)

@@ -125,6 +125,9 @@ namespace LanesOfVietnam.View
 
         /// <summary>In a browser: the pointer is dragging the camera (so the release is not a click).</summary>
         public bool BrowserDragging { get; private set; }
+        /// <summary>Set by the HUD: is the pointer on a part of it that takes clicks? (No edge pan there, and no drag begun there.)</summary>
+        public System.Func<bool> HudHasPointer = () => false;
+        private bool _pressOnHud;
 
         /// <summary>
         /// Field glasses (PLAN §12.7): up, the lens narrows to about 7 degrees (half the lens at most, however far in
@@ -328,24 +331,29 @@ namespace LanesOfVietnam.View
             else if (zoom != 0) ZoomToward(Mathf.Clamp(zoom, -0.6f, 0.6f), px, py);
             float mpp = MetresPerPixel() * cssToScreen;
             if (sideways != 0) { StopFollow(); PanBy(sideways * mpp); }
-            if (drag != 0) { StopFollow(); PanBy(-drag * mpp); }                 // the ground follows the finger
+            // A press that began on the HUD (a card, the strip, a row of the squads' column, a plate) is the HUD's: in the
+            // browser a left drag pans the line (LovInput), and one begun on the strip moved the camera twice.
+            if ((Input.GetMouseButtonDown(0) || Input.GetMouseButtonDown(1) || Input.GetMouseButtonDown(2)) && HudHasPointer()) _pressOnHud = true;
+            else if (!(Input.GetMouseButton(0) || Input.GetMouseButton(1) || Input.GetMouseButton(2)) && !BrowserDragging) _pressOnHud = false;
+            if (drag != 0 && !_pressOnHud) { StopFollow(); PanBy(-drag * mpp); }  // the ground follows the finger
             // Option (or Cmd) held: the mouse steers where the zoom points, along the line and up and down.
             if (steering)
             {
                 if (steerX != 0) { StopFollow(); PanBy(steerX * mpp); }
                 if (steerY != 0) _targetAimUp -= steerY * cssToScreen * SteerDegreesPerPixel;
             }
-            // (Not while the glasses are up: they look where the pointer is, and a look to the side is not a pan.)
+            // (Not while the glasses are up: they look where the pointer is, and a look to the side is not a pan. Nor with the
+            // pointer on the HUD: the squads' column is at the left edge, Day 4.)
             if (EdgePan && !steering && Zoom <= 0f && !FieldGlasses && px >= 0 && py > EdgeBottom && py < EdgeTop
                 && !_dragging && !BrowserDragging && !Input.GetMouseButton(0))
             {
                 float push = px < EdgeZone ? -(1f - px / EdgeZone) : px > 1f - EdgeZone ? (px - (1f - EdgeZone)) / EdgeZone : 0f;
-                if (push != 0) { StopFollow(); _targetX = Mathf.Clamp(_targetX + push * pace * 1.4f * dt, -PanLimit, PanLimit); }
+                if (push != 0 && !HudHasPointer()) { StopFollow(); _targetX = Mathf.Clamp(_targetX + push * pace * 1.4f * dt, -PanLimit, PanLimit); }
             }
 
             // Drag with the right or middle button (the left is Commander's: it
-            // starts a drag only when the press was not a click on a man).
-            if (Input.GetMouseButtonDown(1) || Input.GetMouseButtonDown(2)) BeginDrag(Input.mousePosition);
+            // starts a drag only when the press was not a click on a man). Not one that began on the HUD.
+            if ((Input.GetMouseButtonDown(1) || Input.GetMouseButtonDown(2)) && !_pressOnHud) BeginDrag(Input.mousePosition);
             if (_dragging && !(Input.GetMouseButton(0) || Input.GetMouseButton(1) || Input.GetMouseButton(2))) _dragging = false;
             if (_dragging) DragTo(Input.mousePosition);
         }

@@ -50,6 +50,8 @@ namespace LanesOfVietnam.View.UI
         public Label EndReason { get; private set; }
         public Label EndVerdict { get; private set; }
         public Label Report { get; private set; }
+        /// <summary>The end screen's figures, by id (losses, ground, squad, veterans, merit): the box, its figure, the line under it.</summary>
+        public readonly Dictionary<string, (VisualElement box, Label value, Label sub)> EndFigures = new Dictionary<string, (VisualElement, Label, Label)>();
         public Label ReplayBanner { get; private set; }
         public readonly Dictionary<string, Button> Buttons = new Dictionary<string, Button>();
 
@@ -254,9 +256,9 @@ namespace LanesOfVietnam.View.UI
             Btn(toggles, "full", "FULL SCREEN", FullScreen.Toggle, "choice");
 
             Text(SettingsPanel,
-                "KEYS   A/D or drag: pan · wheel: zoom · L: view · F: field glasses (tap to keep) · click: select · Tab: next squad · Space: follow it\n" +
-                "1 advance · 2 hold · 3 fall back · 0 auto · Q W E R: call-ins · Z X C V B: units\n" +
-                "P: pause · Esc: cancel / deselect / this menu · Alt+Enter: full screen",
+                "KEYS   H in a match: every key on one sheet · A/D or drag: pan · wheel: zoom · L: view · F: field glasses (tap to keep)\n" +
+                "click a man or his squad's row: select · twice on the row, or Space: follow · Tab: next squad · 1 advance · 2 hold · 3 fall back · 0 auto\n" +
+                "J hold · G go: the position under the pointer · Q W E R T Y: call-ins · Z X C V B N: units · P: pause · Esc: cancel / deselect / this menu · Alt+Enter: full screen",
                 "keys");
             // The credit its licence asks for, where its author asks for it: with the settings. And the rest
             // of what the game is made from: nothing else in it requires a credit, and all of it is owed one.
@@ -277,6 +279,21 @@ namespace LanesOfVietnam.View.UI
             EndTitle = Text(EndPanel, "", "end-title");
             EndReason = Text(EndPanel, "", "kicker");
             EndVerdict = Text(EndPanel, "", "verdict");
+            // The match in five figures (PLAN §12.80, Day 4): the losses, the ground taken, the squad of the match, the
+            // veterans, the merit (a campaign's alone).
+            var figures = new VisualElement { name = "end-figures" };
+            figures.AddToClassList("end-figures");
+            EndPanel.Add(figures);
+            foreach (var (id, caption) in new[] { ("losses", "LOSSES"), ("ground", "GROUND"), ("squad", "SQUAD OF THE MATCH"), ("veterans", "VETERANS"), ("merit", "MERIT") })
+            {
+                var box = new VisualElement { name = $"end-{id}" };
+                box.AddToClassList("end-figure");
+                Text(box, caption, "end-figure-caption");
+                var value = Text(box, "", "end-figure-value");
+                var sub = Text(box, "", "end-figure-sub");
+                figures.Add(box);
+                EndFigures[id] = (box, value, sub);
+            }
             Report = Text(EndPanel, "", "report");
             var row = new VisualElement(); row.AddToClassList("choice-row"); EndPanel.Add(row);
             Btn(row, "replay", "WATCH THE REPLAY", WatchReplay, "choice");
@@ -354,6 +371,9 @@ namespace LanesOfVietnam.View.UI
         /// </summary>
         private const int Sweep = 5;
 
+        /// <summary>The glyphs' line said once in the log.</summary>
+        private static bool _primedSaid;
+
         private System.Collections.IEnumerator Prepared(Action start, FlowState then, bool building, MapDef map = null, Theatre theatre = null)
         {
             Preparing = true;
@@ -386,9 +406,18 @@ namespace LanesOfVietnam.View.UI
             }
             // (And drawn where the screen begins.)
             rig.Focus(back, instant: true);
+            // Every character the interface writes, in each of its styles, drawn under the card (GlyphPrimer, PLAN §12.84).
+            // (&prime=0 leaves it out, for the probe.)
+            var primed = PerfProbe.Param("prime") == "0" ? null : GlyphPrimer.Lay(_preparing.panel?.visualTree, _preparing.parent);
+            if (primed != null && !_primedSaid)
+            {
+                _primedSaid = true;
+                Debug.Log($"[LOV] glyphs: {GlyphPrimer.Styles} text styles, {GlyphPrimer.Characters.Length} characters each, drawn under the card");
+            }
             _preparing.BringToFront();
             yield return null;
             yield return null;
+            GlyphPrimer.Clear(primed);
             Preparing = false;
             _preparing.pickingMode = PickingMode.Ignore;
             _preparing.AddToClassList("gone");
@@ -492,6 +521,7 @@ namespace LanesOfVietnam.View.UI
             Deployer.enabled = play && !replay;
             if (!play) Deployer.Disarm();
             Hud.SetVisible(s != FlowState.Start && s != FlowState.Campaign && s != FlowState.Requisition && !Root.Settings.HideHud);
+            Hud.SetScreen(s == FlowState.Paused || s == FlowState.Over);
             ReplayBanner.style.display = replay && play ? DisplayStyle.Flex : DisplayStyle.None;
             _openingT = 0;
             _overT = 0;
@@ -613,7 +643,7 @@ namespace LanesOfVietnam.View.UI
                     if (Input.GetKeyDown(KeyCode.P)) Hud.TogglePause();
                     if (Input.GetKeyDown(KeyCode.Escape) && Commander.Selected < 0 && Deployer.Armed == null
                         && Deployer.DisarmedFrame != Time.frameCount && !Root.CameraRig.FieldGlasses
-                        && Commander.GlassesDownFrame != Time.frameCount) OpenSettings();
+                        && Commander.GlassesDownFrame != Time.frameCount && Hud.EscapeTakenFrame != Time.frameCount) OpenSettings();
                     if (st != null && st.Over)
                     {
                         _overT += dt;
@@ -685,8 +715,90 @@ namespace LanesOfVietnam.View.UI
                 _campaignLine = CampaignAfter(st);
             }
             if (_campaignEnding) Report.text += "\n\n" + _campaignLine;
+            ShowFigures(st);
             Buttons["again"].text = !_campaignEnding ? "PLAY AGAIN" : Campaign.Over ? "THE CAMPAIGN" : st.Winner == Root.PlayerSide ? "NEXT OPERATION" : "FIGHT AGAIN";
             Enter(FlowState.Over);
+        }
+
+        /// <summary>What the end screen's figures are made of, for a side: counted off the match as it ended.</summary>
+        public struct Tally
+        {
+            public int Lost, Killed, Held, TheirsHeld, Lanes, LanesHeld, Standing, Squad, SquadKills;
+        }
+
+        /// <summary>
+        /// The match counted for the side: men lost and men killed; the positions each side holds at the end and the lanes;
+        /// the squads still standing; and the squad of the match, the one of his that killed most (by the shot that killed
+        /// each man: a Kill follows the Fire, Stray or Melee event that caused it, in the same tick), -1 if none killed.
+        /// </summary>
+        public static Tally Count(SimState st, Side me)
+        {
+            var t = new Tally { Squad = -1 };
+            foreach (var m in st.Men)
+            {
+                if (m.Alive) continue;
+                if (m.Side == me) t.Lost++; else t.Killed++;
+            }
+            foreach (var c in st.Cover)
+            {
+                if (c.Owner == me) t.Held++;
+                else if (c.Owner.HasValue) t.TheirsHeld++;
+            }
+            var control = Match.LaneControl(st);
+            t.Lanes = st.Lanes.Length;
+            for (int i = 0; i < t.Lanes && i < control.Length; i++) if (control[i].side == me) t.LanesHeld++;
+            foreach (var sq in st.Squads) if (sq.Side == me && Squads.AnyAlive(st, sq.Id)) t.Standing++;
+
+            var shooter = new Dictionary<int, (int man, int tick)>();
+            var kills = new Dictionary<int, int>();
+            foreach (var e in st.Events)
+            {
+                if ((e.Kind == EventKind.Fire || e.Kind == EventKind.Stray || e.Kind == EventKind.Melee) && e.Target.HasValue)
+                    shooter[e.Target.Value] = (e.Id, e.Tick);
+                else if (e.Kind == EventKind.Kill && shooter.TryGetValue(e.Id, out var by) && by.tick == e.Tick
+                         && by.man >= 0 && by.man < st.Men.Count)
+                {
+                    var a = st.Men[by.man];
+                    if (a.Side != me || e.Id < 0 || e.Id >= st.Men.Count || st.Men[e.Id].Side == me) continue;
+                    kills.TryGetValue(a.Squad, out int k);
+                    kills[a.Squad] = k + 1;
+                }
+            }
+            foreach (var kv in kills)
+                if (kv.Value > t.SquadKills || kv.Value == t.SquadKills && kv.Key < t.Squad) { t.Squad = kv.Key; t.SquadKills = kv.Value; }
+            return t;
+        }
+
+        /// <summary>The end screen's five figures, from the match as it ended (and, in a campaign, what it paid).</summary>
+        private void ShowFigures(SimState st)
+        {
+            var me = Root.PlayerSide;
+            var t = Count(st, me);
+            void Set(string id, string value, string sub, bool shown = true)
+            {
+                var (box, v, s) = EndFigures[id];
+                box.style.display = shown ? DisplayStyle.Flex : DisplayStyle.None;
+                v.text = value;
+                s.text = sub;
+            }
+            Set("losses", $"{t.Lost} / {t.Killed}", "YOURS LOST / THEIRS KILLED");
+            string line = st.Mode == MatchMode.Assault ? $" · THE LINE {FieldOrders.Held(st)}/{st.Objectives.Length}" : "";
+            Set("ground", $"{t.Held} / {t.TheirsHeld}", $"POSITIONS HELD: YOURS / THEIRS · LANES {t.LanesHeld} OF {t.Lanes}{line}");
+            Set("squad", t.Squad >= 0 ? t.SquadKills.ToString() : "—",
+                t.Squad >= 0 ? $"{CardText.SquadTitle(st, st.Squads[t.Squad])} · KILLED" : "NONE OF YOURS KILLED A MAN");
+            if (_campaignEnding)
+            {
+                var side = Sim.Campaign.Playing(Campaign);
+                bool won = st.Winner == side;
+                int carried = Campaign.Veterans(side).Count;
+                Set("veterans", carried.ToString(), won ? (carried == 1 ? "SQUAD CARRIES ON" : "SQUADS CARRY ON") : "WAITING, AS BEFORE: FIGHT IT AGAIN");
+                Set("merit", $"+{(won ? Sim.Campaign.WinMerit : Sim.Campaign.LossMerit)}", $"{Campaign.Merit[(int)side]} TO SPEND");
+            }
+            else
+            {
+                Set("veterans", t.Standing.ToString(), t.Standing == 1 ? "SQUAD CAME THROUGH" : "SQUADS CAME THROUGH");
+                Set("merit", "", "", shown: false);
+            }
         }
 
         /// <summary>The after-action report: losses, what survived, how steady, what was called, how long.</summary>

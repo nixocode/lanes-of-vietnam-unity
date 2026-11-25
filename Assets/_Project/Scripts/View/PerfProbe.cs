@@ -31,7 +31,9 @@ namespace LanesOfVietnam.View
     /// how the ground was found to be most of the frame). <c>&amp;scale=0.8</c>
     /// sets the render scale, <c>&amp;speed=3</c> the match's, and
     /// <c>&amp;card=us-arty</c> holds a card, as a player choosing where to
-    /// put it does.
+    /// put it does. The stress match (<c>&amp;stress=1</c>) takes <c>off=</c> too, and
+    /// <c>&amp;drop=1.4</c> (the battle view's drop in place of the map's) and
+    /// <c>&amp;uiwatch=1</c> (what the interface changed, beside each long frame).
     /// </summary>
     public sealed class PerfProbe : MonoBehaviour
     {
@@ -88,7 +90,8 @@ namespace LanesOfVietnam.View
                     case "aniso": QualitySettings.anisotropicFiltering = AnisotropicFiltering.Disable; break;
                     case "anisotex": QualitySettings.anisotropicFiltering = AnisotropicFiltering.Enable; break;
                     case "anisoforce": QualitySettings.anisotropicFiltering = AnisotropicFiltering.ForceEnable; break;
-                    case "hud": foreach (var h in FindObjectsByType<Hud>()) h.SetVisible(false); break;
+                    // (Held hidden: every change of screen shows the HUD again, so the switch is the HUD's own.)
+                    case "hud": Hud.Off = true; foreach (var h in FindObjectsByType<Hud>()) h.SetVisible(false); break;
                     // The fighting's effects, a part at a time: the camera's shake at a blast, a blast's light on the
                     // ground, the smoke and dust, the flashes and tracers, the marks left on the ground.
                     case "shake": if (root.CameraRig != null) root.CameraRig.NoShake = true; break;
@@ -139,7 +142,59 @@ namespace LanesOfVietnam.View
         // --- the stress match ---------------------------------------------------------------------
 
         /// <summary>One frame of a part of the stress match: how long it took, and what happened in it.</summary>
-        private struct Frame { public float Ms, Sim, Men, Fx, Ui, Tower, Before, Draw, After; public int Ticks, Programs, Grew; public bool Gc, Covered; public string Firsts, Most, Skins, Events; }
+        private struct Frame { public float Ms, Sim, Men, Fx, Ui, Tower, Before, Draw, After, T; public int Ticks, Programs, Grew; public bool Gc, Covered; public string Firsts, Most, Skins, Events, Flow, Changed; }
+
+        // --- what the interface changed ---------------------------------------------------------------
+        /// <summary>
+        /// ?uiwatch=1: each frame, every element of the interface walked, and what changed since the frame before: what was
+        /// shown or hidden, a text that changed, what was made. Written beside a long frame, with the frame after's (a change
+        /// made after the probe looks is drawn in the frame it was made in, and seen by the probe in the next). It costs a walk
+        /// of the interface a frame, so it is for finding a hitch, not for the numbers.
+        /// </summary>
+        private static readonly bool UiWatch = Param("uiwatch") == "1";
+        private readonly Dictionary<UnityEngine.UIElements.VisualElement, (bool shown, string text)> _uiWas = new Dictionary<UnityEngine.UIElements.VisualElement, (bool, string)>();
+        private UnityEngine.UIElements.VisualElement _uiTree;
+
+        private string UiChanged()
+        {
+            if (_uiTree == null)
+            {
+                var doc = _hud != null ? _hud.GetComponent<UnityEngine.UIElements.UIDocument>() : null;
+                _uiTree = doc != null && doc.rootVisualElement != null && doc.rootVisualElement.panel != null ? doc.rootVisualElement.panel.visualTree : null;
+                if (_uiTree == null) return null;
+            }
+            var changed = new List<string>();
+            UiWalk(_uiTree, true, false, changed);
+            return changed.Count == 0 ? null : string.Join(" | ", changed.Take(10)) + (changed.Count > 10 ? $" | and {changed.Count - 10} more" : "");
+        }
+
+        /// <summary>One element and those under it. Only the top of what changed is said: a row made is one line, not its labels.</summary>
+        private void UiWalk(UnityEngine.UIElements.VisualElement e, bool parentShown, bool said, List<string> changed)
+        {
+            bool shown = parentShown && e.resolvedStyle.display != UnityEngine.UIElements.DisplayStyle.None
+                         && e.style.display != UnityEngine.UIElements.DisplayStyle.None;
+            string text = (e as UnityEngine.UIElements.TextElement)?.text;
+            bool known = _uiWas.TryGetValue(e, out var was);
+            _uiWas[e] = (shown, text);
+            if (!said)
+            {
+                string what = null;
+                if (!known) { if (shown) what = "made"; }
+                else if (shown != was.shown) what = shown ? "shown" : "hidden";
+                else if (shown && text != was.text) what = "text";
+                if (what != null)
+                {
+                    string name = !string.IsNullOrEmpty(e.name) ? e.name : e.GetClasses().FirstOrDefault() ?? e.GetType().Name;
+                    string words = text ?? UnityEngine.UIElements.UQueryExtensions.Q<UnityEngine.UIElements.TextElement>(e)?.text;
+                    if (words != null && words.Length > 40) words = words.Substring(0, 40) + "…";
+                    int under = 0;
+                    if (what == "made" || what == "shown") UnityEngine.UIElements.UQueryExtensions.Query<UnityEngine.UIElements.VisualElement>(e).ForEach(_ => under++);
+                    changed.Add($"{what} {name}{(under > 1 ? $" ({under})" : "")}{(words != null ? $" \"{words}\"" : "")}");
+                    said = what != "text";
+                }
+            }
+            for (int i = 0; i < e.childCount; i++) UiWalk(e[i], shown, said, changed);
+        }
 
         /// <summary>
         /// ?skins=1: each frame, the skinned bodies enabled and drawn, their vertices, and how many of them were not the
@@ -375,6 +430,14 @@ namespace LanesOfVietnam.View
             // The page's cover is off when the warm-up is done: from there on, everything is what a player sees.
             while (!Warmup.Done) yield return null;
             _programs = Page.Programs();
+            // off=hud,...: as in the plain probe, from the start screen on. drop=1.4: the battle view's drop in degrees in
+            // place of the map's (MapDef.CameraDrop), for the start screen's map.
+            string off = SwitchOff(root, Param("off"));
+            float drop = Number("drop", float.NaN);
+            if (!float.IsNaN(drop) && root.CameraRig != null) { root.CameraRig.FrameDrop = drop; off += $" the view's drop {drop:F1};"; }
+            if (off.Trim().Length > 0) Debug.Log($"[LOV] stress: switched off or changed: {off.Trim()}");
+            // (The interface as it stands, so the first frame watched says what changed in it, not all of it.)
+            if (UiWatch) UiChanged();
             // quality=low|medium|high: the stress match at that detail, as the settings' QUALITY gives it (not saved).
             switch (Param("quality"))
             {
@@ -564,7 +627,7 @@ namespace LanesOfVietnam.View
             var st = root.Driver.State;
             int tick = st.Tick, gcs = System.GC.CollectionCount(0);
             _programs = Page.Programs();
-            var cur = new Frame { Firsts = skipFirst ? null : "as it began" };
+            var cur = new Frame { Firsts = skipFirst ? null : "as it began", Flow = _screens != null ? _screens.State.ToString() : null };
             bool have = !skipFirst;
             // (After a fast-forward, the frame it was made in and the next, in which the view meets everything it did at
             // once: every man it raised made in one frame, as no player sees.)
@@ -616,6 +679,8 @@ namespace LanesOfVietnam.View
                 cur = new Frame
                 {
                     Ticks = st.Tick - tick, Firsts = firsts.Count > 0 ? "first " + string.Join(", ", firsts) : null,
+                    T = Time.realtimeSinceStartup - t0, Flow = _screens != null ? _screens.State.ToString() : null,
+                    Changed = UiWatch ? UiChanged() : null,
                     Sim = root.LastSimMs, Men = root.ArmyView.LastDrawMs, Ui = _hud != null ? _hud.LastMs : 0f,
                     Covered = _screens != null && _screens.Preparing,
                     Skins = Skins ? SkinCensus() : null,
@@ -640,6 +705,8 @@ namespace LanesOfVietnam.View
                 {
                     var f = frames[i];
                     var why = new List<string> { $"to the drawing {f.Before:F0}, drawing {f.Draw:F0}, after {f.After:F0}; sim {f.Sim:F1}, men {f.Men:F1}, effects {f.Fx:F1}, hud {f.Ui:F1}{(f.Tower >= 0.5f ? $", tower {f.Tower:F1}" : "")}" };
+                    why.Add($"at {f.T:F1} s{(f.Flow != null ? ", " + f.Flow : "")}");
+                    if (UiWatch) why.Add($"the interface: {f.Changed ?? "nothing"}; then {(i + 1 < n ? frames[i + 1].Changed ?? "nothing" : "-")}");
                     if (f.Programs > 0) why.Add($"{f.Programs} shader programs built");
                     if (f.Gc) why.Add("a collection");
                     if (f.Grew > 0) why.Add($"the memory grown to {f.Grew} MB");

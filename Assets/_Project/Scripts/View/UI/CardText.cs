@@ -61,5 +61,24 @@ namespace LanesOfVietnam.View.UI
             var card = sq.Card != null ? Deck.Find(sq.Side, sq.Card) : null;
             return card != null ? card.Name : sq.Side == Side.Us ? "SQUAD" : "CELL";
         }
+
+        /// <summary>
+        /// A squad's name among its side's, as a company would number them: "2ND RIFLE SQUAD", the second raised with that
+        /// card (the squad list and the end screen, PLAN §12.80 Day 4: two rows both called RIFLE SQUAD are no use).
+        /// </summary>
+        public static string SquadTitle(SimState st, Squad sq)
+        {
+            int n = 1;
+            for (int i = 0; i < sq.Id && i < st.Squads.Count; i++)
+                if (st.Squads[i].Side == sq.Side && st.Squads[i].Card == sq.Card) n++;
+            return $"{Ordinal(n)} {SquadName(sq)}";
+        }
+
+        public static string Ordinal(int n)
+        {
+            int teen = n % 100;
+            string suffix = teen >= 11 && teen <= 13 ? "TH" : (n % 10) switch { 1 => "ST", 2 => "ND", 3 => "RD", _ => "TH" };
+            return n + suffix;
+        }
     }
 }
