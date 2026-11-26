@@ -229,8 +229,9 @@ namespace LanesOfVietnam.Sim
         /// 132: the mountain helps the North Vietnamese more than the knoll helps the Americans.
         /// With Air Cav (MatchOptions.AirCav, Day 6: the Americans' squads come in by helicopter) the player's Americans
         /// held 155 of 192 at 0.56: a squad off a helicopter is on the knoll's back slope in a knot, not filing on from the
-        /// map's end. Their will is 0.66: at 0.66, 119; at 0.72, 94; at 0.78, 67 (and 118 at 0.66 once a lift brought down
-        /// came down on the map, not past its end).
+        /// map's end. At 0.66, 119; at 0.72, 94; at 0.78, 67 (and 118 at 0.66 once a lift brought down came down on the
+        /// map, not past its end). Measured again for Day 6's batch B (PLAN §12.86) on the rules as committed: 128 at 0.66,
+        /// 123 at 0.67, 115 at 0.68, 107 at 0.7; their will is 0.675, 119.
         /// </summary>
         public static readonly Scenario LzXRay = new Scenario
         {
@@ -239,7 +240,7 @@ namespace LanesOfVietnam.Sim
             Orders = new[] { "Hold until the clock runs out", "If your will breaks first, X-Ray is overrun", "The knoll's crest sees both ways: men going up it are slow" },
             Map = Maps.LzXRay,
             Mode = MatchMode.Siege, ClockSeconds = 300, Attacker = Side.Vc, Plays = Side.Us, Length = MatchLength.Standard,
-            Us = new Means { Opening = 4, Will = 0.66 },
+            Us = new Means { Opening = 4, Will = 0.675 },
             Vc = new Means { Opening = 12, Income = 1.5, Will = 0.6 },
         };
 
@@ -272,6 +273,7 @@ namespace LanesOfVietnam.Sim
         /// seeds against a Veteran (2026-11-26): with the Americans' income 1.6 and twice the points to open with, he won
         /// 184, the air breaking the North Vietnamese in 183; their will at 0.35 or 0.25 changed little (179, 179). With
         /// theirs at 0.3 it is the Americans' income: at 1.2, 128; 1.15, 107; 1.1, 114 (one block of seeds is ten off another).
+        /// Day 6's batch B on the rules as committed (PLAN §12.86): 118 at 1.2, the band's low end, where it stays.
         /// </summary>
         public static readonly Scenario BrokenArrow = new Scenario
         {

@@ -137,6 +137,7 @@ namespace LanesOfVietnam.View
                 WireLine(g, rng.Fork("wire"));
                 Firebase(g);
             }
+            else LandingZone(g, cover, rng.Fork("landing zone"));
             CombineByMaterial();
             _built.AddRange(_plants.Build(transform));
             if (_plants.Count > 0) Debug.Log($"[LOV] plants: {_plants.Count:N0} of {_species.Count} species");
@@ -422,8 +423,11 @@ namespace LanesOfVietnam.View
                     double px = x + rng.Range(0, cell), pz = z + rng.Range(0, cell);
                     var m = GroundView.Masks(g, px, pz);
                     int bandI = pz > 11 ? 0 : Coords.LaneDistance(pz, Lanes) < 3.5 ? 1 : pz > -10.5 ? 2 : 3;
+                    // (A worn ground's mud is mostly patches the plants grow through: only its deepest, the paths' middles,
+                    // standing water and the dug earth by the positions are bare.)
+                    bool worn = g.Params.Wear > 0;
                     if (m.r > 90) { why[bandI, 1]++; continue; }             // the track
-                    if (m.g > 100) { why[bandI, 2]++; continue; }            // fresh earth
+                    if (m.g > (worn ? 200 : 100) || (worn && m.b > 110)) { why[bandI, 2]++; continue; }   // fresh earth
                     if (NearCover(cover, px, pz, 0.6)) continue;
                     double patch = 0.5 + 0.5 * System.Math.Sin(px * 0.13 + System.Math.Sin(pz * 0.29) * 2.1)
                                              * System.Math.Cos(pz * 0.17 - px * 0.05);
@@ -447,8 +451,24 @@ namespace LanesOfVietnam.View
                     bool dikes = _lowlands && !double.IsNaN(g.Params.PaddyX0) && g.Terrace(px, pz) >= 0 && px < g.Params.PaddyX1
                                  && System.Math.Abs(pz - g.Params.PaddyMidZ) < g.Params.PaddyHalfZ + 1.5;
                     if (dikes) { density *= 0.3; hi = Mathf.Min(hi, 0.55f); lo = Mathf.Min(lo, 0.3f); }
-                    if (clearing) { hi = Mathf.Min(hi, 0.5f); lo = Mathf.Min(lo, 0.25f); }
+                    // (A worn ground, GroundParams.Wear: LZ X-Ray since the owner's pictures of 2026-11-26. Its grass is thinner
+                    // and the broad leaves take its place, below; nothing flattened by the rotors.)
+                    bool lush = g.Params.Wear > 0;
+                    if (clearing && !lush) { hi = Mathf.Min(hi, 0.5f); lo = Mathf.Min(lo, 0.25f); }
+                    // (In front, where the broad leaves are fewest, the grass is most of what grows: it costs little.)
+                    if (lush) density *= pz > 11 ? 0.9 : 0.6;
                     density *= 0.45 + 0.9 * patch;
+                    // Lush: the broad leaves, most of what grows, knee to waist high, waist to chest away from the lanes
+                    // (between them, where nobody's sight line runs low), and the odd aroid; whether or not grass is here.
+                    // (Measured, PLAN §12.86: at the owner's screen they were most of a frame's drawing, the nearest the
+                    // most, a leaf near the lens covering the most of the screen; so fewer in front, and none higher
+                    // than a man's chest.)
+                    if (lush && _plantRng.Next() < (pz > 11 ? 0.16 + 0.12 * patch : 0.32 + 0.24 * patch))
+                    {
+                        float top = pz > 11 ? 0.9f : lane < 2.2 ? 0.8f : lane < 4.2 ? 1.1f : 1.35f;
+                        Plant(g, px + _plantRng.Range(-0.3, 0.3), pz + _plantRng.Range(-0.3, 0.3), (float)_plantRng.Range(0.45, top),
+                              "fern", "fern", "calathea", "anthurium", _plantRng.Next() < 0.15 ? "aroid" : "calathea");
+                    }
                     if (rng.Next() > density) { why[bandI, 3]++; continue; }
                     why[bandI, 0]++;
                     bool tall = pz < -10.5 && !clearing && rng.Next() < 0.1 + 0.25 * patch;
@@ -456,7 +476,7 @@ namespace LanesOfVietnam.View
                     else Plant(g, px, pz, (float)rng.Range(lo, hi), "grass_tuft");
                     // Low broadleaf through the grass, under knee height: never
                     // above the sight lines the simulation assumes.
-                    if (!tall && pz < 11 && _plantRng.Next() < 0.14 + 0.12 * patch)
+                    if (!tall && !lush && pz < 11 && _plantRng.Next() < 0.14 + 0.12 * patch)
                         Plant(g, px + _plantRng.Range(-0.3, 0.3), pz + _plantRng.Range(-0.3, 0.3),
                               (float)_plantRng.Range(0.35, 0.75), "fern", "calathea", "anthurium");
                 }
@@ -675,6 +695,51 @@ namespace LanesOfVietnam.View
                     Structures.Place(transform, _built, mesh.name, mid, 0f, new Vector3(along.magnitude / (built + 0.14f), size, size), tilt);
                 }
             }
+        }
+
+        /// <summary>
+        /// A landing zone's ground between its positions (LZ X-Ray; the owner's pictures, 2026-11-26): the clearing's
+        /// termite mounds of red laterite standing about, off the lanes and clear of the positions, some higher than a
+        /// man; ammunition cans, crates and jerrycans behind the Americans' positions, where they were brought up; and the
+        /// odd pile of sandbags. Placement from its own fork, so the plants stand where they stood.
+        /// </summary>
+        private void LandingZone(Ground g, IReadOnlyList<Cover> cover, Rng rng)
+        {
+            if (!Structures.Ready) return;
+            int mounds = 0, stores = 0;
+            if (Structures.Of("termite_a") != null)
+            {
+                var names = new[] { "termite_a", "termite_b", "termite_a", "termite_c" };
+                for (int i = 0; i < 60 && mounds < 16; i++)
+                {
+                    double x = rng.Range(-44, 34), z = rng.Range(-17, 16);
+                    if (Coords.LaneDistance(z, Lanes) < 3.6 || NearCover(cover, x, z, 2.2)) continue;
+                    // (Not in front of the near lane, where the biggest would stand between the lens and the fight.)
+                    string name = names[rng.Int(0, z > Lanes[0] ? 2 : names.Length)];
+                    float s = (float)rng.Range(0.7, z > Lanes[0] ? 0.9 : 1.2);
+                    float y = Mathf.Min((float)g.HeightAt(x - 1, z), (float)g.HeightAt(x + 1, z)) - 0.1f;
+                    if (Structures.Place(transform, _built, name, Coords.World(x, z, y), (float)rng.Range(0, 360), new Vector3(s, s, s)) != null) mounds++;
+                }
+            }
+            if (Structures.Clutter != null)
+            {
+                var kinds = new (string key, float length, float width)[]
+                {
+                    ("clutter_cans", 1.26f, 0.49f), ("clutter_crates", 2.25f, 1.28f), ("clutter_jerrycans", 1.17f, 0.76f), ("clutter_cans", 1.26f, 0.49f),
+                };
+                // (Which way is the Americans' end: the west, or the east where a map has them there.)
+                double us = _east ? 1 : -1;
+                foreach (var c in cover)
+                {
+                    // Behind the Americans' positions: the half of the map that is theirs.
+                    if (c.X * us < 4) continue;
+                    var (key, length, width) = kinds[rng.Int(0, kinds.Length)];
+                    double x = c.X + us * (c.Length * 0.5 + rng.Range(1.2, 2.8)), z = c.Z + (rng.Next() < 0.5 ? -1 : 1) * rng.Range(2.4, 3.6);
+                    if (Coords.LaneDistance(z, Lanes) < 2.0 || NearCover(cover, x, z, 0.3)) continue;
+                    if (Structures.Park(transform, _built, g, key, x, z, (float)rng.Range(0, 360), length, width) != null) stores++;
+                }
+            }
+            Debug.Log($"[LOV] landing zone: {mounds} termite mounds, {stores} stores");
         }
 
         /// <summary>

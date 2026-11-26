@@ -248,7 +248,10 @@ namespace LanesOfVietnam.View
             GroundView.Build(Ground);
             var cover = map.Cover();
             // (A landing zone has no base: its positions are termite mounds and holes, not sandbags.)
-            CoverView.LandingZone = !map.Base;
+            // (LZ X-Ray's positions were termite mounds and thrown-up earth, PLAN §12.85; since the owner's pictures of
+            // 2026-11-26 they are dug in as the firebase's are, sandbags and a log bunker, and the termite mounds stand
+            // about the ground between them, WorldDressing.LandingZone.)
+            CoverView.LandingZone = false;
             CoverView.Build(cover, Ground);
             if (Mountains != null) Mountains.Build();
             if (Dressing != null)

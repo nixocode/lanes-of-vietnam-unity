@@ -200,12 +200,19 @@ Shader "LOV/Ground"
 
                 // Large-scale brightness, so a field is not one flat tone.
                 albedo *= 1 + (macro - 0.5) * 2 * _Macro.y;
+                // A steep face (a trench's cut, a crater's lip): the textures are laid flat across the ground and run in
+                // streaks down a wall, so a wall is darker, as a cut in the earth is in its own shade.
+                half steep = saturate((0.8 - N.y) * 3.0);
+                albedo *= lerp(1, 0.58, steep);
 
                 // Wet ruts: water settles in the low texels first; wet earth is
                 // darker and glossier.
                 half puddle = saturate(wet * 1.6 - height * 0.8);
                 albedo *= lerp(1, 0.55, puddle);
-                smooth = lerp(smooth, 0.62, puddle);
+                // Standing water where it is deepest: darker still and a mirror, the sky and the trees in it.
+                half pool = saturate(puddle * 2.2 - 1.2);
+                albedo *= lerp(1, 0.45, pool);
+                smooth = lerp(smooth, lerp(0.62, 0.94, pool), puddle);
 
                 // Burned (napalm on the forest, LOVLit's LOV_Burn): the forest floor black with ash, a little of the
                 // earth's own light and dark through it.

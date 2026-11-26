@@ -171,7 +171,7 @@ namespace LanesOfVietnam.View
         public static Color32 Masks(Ground g, double x, double z)
         {
             double track = g.TrackMask(x, z) * g.Params.TrackPaint;
-            double disturbed = 0;
+            double disturbed = 0, cut = 0;
             foreach (var c in g.Craters)
             {
                 double d = JsMath.Hypot(x - c.X, z - c.Z) / c.R;
@@ -183,6 +183,7 @@ namespace LanesOfVietnam.View
                 double d = Math.Abs(z - t.Z) / t.Width;
                 // The cut and the spoil thrown up behind it are bare earth.
                 if (d < 2.2) disturbed = Math.Max(disturbed, 1 - Math.Max(0, d - 1.2));
+                if (d < 2.4) cut = 1;
             }
             foreach (var m in g.Mounds)
             {
@@ -200,7 +201,67 @@ namespace LanesOfVietnam.View
                 disturbed = Math.Max(disturbed, under);
                 wet = Math.Max(wet, under);
             }
-            return new Color32((byte)(track * 255), (byte)(disturbed * 255), (byte)(Math.Max(0, wet) * 255), 255);
+            // A worn ground (GroundParams.Wear: LZ X-Ray): trodden paths, leaf litter, churned mud and standing water.
+            if (g.Params.Wear > 0) Worn(g, x, z, cut > 0, ref track, ref disturbed, ref wet);
+            return new Color32((byte)(Math.Min(1, track) * 255), (byte)(Math.Min(1, disturbed) * 255), (byte)(Math.Min(1, Math.Max(0, wet)) * 255), 255);
+        }
+
+        /// <summary>
+        /// The masks of a worn ground (the owner, 2026-11-26: "make it come to life"). In the track's channel, the paths men
+        /// have trodden to bare earth along the lanes (wandering, wider and narrower), and the forest floor's leaf litter in
+        /// patches through the grass (a little of the track's weight, which the shader draws as its verge); in the earth's,
+        /// mud where they have churned it; in the wet, puddles standing in the mud and the paths, and in every hollow.
+        /// </summary>
+        private static void Worn(Ground g, double x, double z, bool trench, ref double track, ref double disturbed, ref double wet)
+        {
+            double wear = g.Params.Wear;
+            double path = 0;
+            foreach (double pz in g.Params.PathZ)
+            {
+                double centre = pz + 0.9 * Math.Sin(x * 0.17 + pz) + 0.5 * Math.Sin(x * 0.051 + 1.7);
+                double half = 0.9 + 0.7 * Noise(x * 0.21 + pz * 3.1, 4.2);
+                double d = Math.Abs(z - centre);
+                path = Math.Max(path, Smooth(half + 0.9, half - 0.3, d));
+            }
+            double litter = Smooth(0.3, 0.58, Noise(x / 5.5, z / 5.5));
+            double mud = Smooth(0.6, 0.74, Noise(x / 8.0 + 31.7, z / 8.0 + 17.3)) * 0.9;
+            // A path is trodden to mud, dark and churned, not the track's dry earth; broken here and there by the leaf
+            // litter at its edges.
+            mud = Math.Max(mud, path * (0.62 + 0.3 * Noise(x / 3.0 + 9.1, z / 3.0 + 2.3)));
+            // (Most of what is not grass is mud, dark and wet; the leaf litter's lighter floor only at the patches' edges.)
+            mud = Math.Max(mud, litter * 0.62);
+            track = Math.Max(track, wear * Math.Max(path * 0.28, litter * (1 - litter) * 0.9));
+            disturbed = Math.Max(disturbed, wear * mud);
+            // Puddles: blobs in the mud and the paths, and wherever the ground is lower than round about it.
+            double blob = Smooth(0.6, 0.72, Noise(x / 2.1 + 7.7, z / 2.1 + 3.3));
+            double h = g.HeightAt(x, z);
+            double hollow = (g.HeightAt(x + 1.5, z) + g.HeightAt(x - 1.5, z) + g.HeightAt(x, z + 1.5) + g.HeightAt(x, z - 1.5)) * 0.25 - h;
+            double pool = Math.Max(blob * Math.Max(mud, path * 0.8), Smooth(0.04, 0.12, hollow) * Math.Max(mud, 0.5));
+            // (Not in a trench or its spoil: a fighting position is dug where it drains, and its floor is dry earth.)
+            if (!trench) wet = Math.Max(wet, wear * pool);
+            // The mud damp all through: darker, and a little of the sky's light on it.
+            wet = Math.Max(wet, wear * mud * 0.62);
+        }
+
+        private static double Smooth(double e0, double e1, double v)
+        {
+            double t = Math.Max(0, Math.Min(1, (v - e0) / (e1 - e0)));
+            return t * t * (3 - 2 * t);
+        }
+
+        /// <summary>Value noise on a hashed lattice, smooth-stepped, 0 to 1 (as the ground shader's own).</summary>
+        private static double Noise(double x, double z)
+        {
+            double ix = Math.Floor(x), iz = Math.Floor(z), fx = x - ix, fz = z - iz;
+            double ux = fx * fx * (3 - 2 * fx), uz = fz * fz * (3 - 2 * fz);
+            double a = Hash(ix, iz), b = Hash(ix + 1, iz), c = Hash(ix, iz + 1), d = Hash(ix + 1, iz + 1);
+            return (a + (b - a) * ux) + ((c + (d - c) * ux) - (a + (b - a) * ux)) * uz;
+        }
+
+        private static double Hash(double x, double z)
+        {
+            double h = Math.Sin(x * 127.1 + z * 311.7) * 43758.5453;
+            return h - Math.Floor(h);
         }
     }
 }

@@ -472,6 +472,8 @@ namespace LanesOfVietnam.Sim
             {
                 Seed = 19651114, FoldHeight = 0.7, TrackCut = 0, TrackPaint = 0, RutDepth = 0, TrackWander = 1.0, BermHeight = 0.7,
                 FarRise = 2.0, FarRiseScale = 60, Hills = XRayHills,
+                // Worn: paths trodden to mud along the lanes, leaf litter, mud and puddles (the view's).
+                Wear = 1, PathZ = Tune.Lanes,
             },
             Hills = XRayHills,
             OldCraters = 5, OldCraterBandsZ = new[] { 13.5, -14.0 },

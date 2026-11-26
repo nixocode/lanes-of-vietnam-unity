@@ -3408,7 +3408,7 @@ namespace LanesOfVietnam.Tests
         [TestCase("first-light", 15, 3135, 1348288447u, 825891357u, 2914944588u, "us took the line")]
         [TestCase("earth-fights", 1, 8241, 4136679930u, 1266862912u, 1357472542u, "vc morale broke")]
         // (Ia Drang's three, Day 6 of PLAN §12.80, with MatchOptions.AirCav: `simcs scenario hash 1`.)
-        [TestCase("lz-x-ray", 1, 3855, 4148636533u, 110804927u, 3580884944u, "us morale broke")]
+        [TestCase("lz-x-ray", 1, 3794, 4148636533u, 4286752859u, 2845835949u, "us morale broke")]
         [TestCase("creek-bed", 1, 4848, 2638138110u, 1728410580u, 2958443235u, "us morale broke")]
         [TestCase("broken-arrow", 1, 6000, 90641054u, 2679627100u, 2341637465u, "us held out")]
         public void A_scenario_is_pinned_and_still_a_pure_function_of_its_seed(
@@ -4747,9 +4747,9 @@ namespace LanesOfVietnam.Tests
         private const int RiceTicks = 1743;
         private const uint RiceFinal = 4017562159u;
         // `simcs scenario lz-x-ray hash 1` (PLAN §12.85).
-        // (With MatchOptions.AirCav since Day 6: 5125 and 2532023065u before it.)
-        private const int XRayTicks = 3855;
-        private const uint XRayFinal = 3580884944u;
+        // (With MatchOptions.AirCav since Day 6: 5125 and 2532023065u before it; 3855 and 3580884944u at the Americans' will 0.66.)
+        private const int XRayTicks = 3794;
+        private const uint XRayFinal = 2845835949u;
 
         /// <summary>
         /// Shootdown (MatchOptions.Shootdown; the owner, 2026-10-15: "have the chopper have a chance to be knocked down

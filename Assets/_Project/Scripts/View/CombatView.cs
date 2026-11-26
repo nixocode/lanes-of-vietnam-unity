@@ -326,6 +326,7 @@ namespace LanesOfVietnam.View
             if (_root.River != null && _root.River.Wet) Splashes((float)now);
             if (st.Water) Smouldering(st, (float)now);
             Forests(st, (float)now);
+            if (_root.Ground.Params.Wear > 0) Atmosphere((float)now);
             DrawWrecks((float)now);
             if (st.Satchel) Breaches(st, now);
             if (_markMesh != null) GroundMarks(st, now);
@@ -2158,6 +2159,46 @@ namespace LanesOfVietnam.View
                 }
             }
         }
+
+        // --- a living ground's air (GroundParams.Wear: LZ X-Ray) ------------------------------
+
+        /// <summary>
+        /// The air over a worn ground (the owner's pictures, 2026-11-26: "make it come to life"): mist lying low in the
+        /// trees behind the far lane and along the treeline, drifting, thinning and coming again; and the smoke of fires
+        /// beyond, two or three grey columns standing up over the jungle and leaning away downwind. The view's alone,
+        /// from the clock: nothing of the match.
+        /// </summary>
+        private void Atmosphere(float now)
+        {
+            var g = _root.Ground;
+            // Mist: banks of it in the trees behind the far lane (the simulation's z -16 to -40), drifting slowly along.
+            for (int k = 0; k < MistBanks; k++)
+            {
+                const float life = 40f;
+                float s = (now + life * H(k, 300)) % life;
+                double x = -120 + 240 * Hash(k, 301) + 0.35 * s;
+                double z = -18 - 22 * Hash(k, 302);
+                float y = (float)g.HeightAt(x, z) + 0.8f + 2.2f * H(k, 303);
+                float a = 0.24f * Mathf.Sin(Mathf.PI * s / life);
+                Hang(Coords.World(x, z, y), 9f + 7f * H(k, 304), new Color(0.78f, 0.8f, 0.76f, a), H(k, 305), s * 0.25f);
+            }
+            // The fires' smoke: columns beyond the far treeline, rising and leaning downwind.
+            for (int c = 0; c < SmokeColumns; c++)
+            {
+                double cx = -70 + 140 * Hash(c, 310), cz = -55 - 15 * Hash(c, 311);
+                float foot = (float)g.HeightAt(cx, cz) + 4f;
+                for (int k = 0; k < 10; k++)
+                {
+                    float phase = Mathf.Repeat(now * 0.035f + k / 10f + 0.05f * H(c * 10 + k, 312), 1f);
+                    var at = Coords.World(cx, cz, foot) + new Vector3(9f * phase * phase, 26f * phase, 0f);
+                    float a = 0.5f * (1 - phase) * Mathf.Clamp01(phase / 0.1f);
+                    Hang(at, 4f + 12f * phase, new Color(0.3f, 0.3f, 0.29f, a), H(c * 10 + k, 313), now + 9f * k);
+                }
+            }
+        }
+
+        /// <summary>How many banks of mist lie in the trees, and how many fires' columns of smoke stand beyond (a worn ground's).</summary>
+        private const int MistBanks = 18, SmokeColumns = 3;
 
         // --- the air strike's napalm (MatchOptions.Strike) ------------------------------------
 

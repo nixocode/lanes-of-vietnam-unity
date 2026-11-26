@@ -58,6 +58,14 @@ namespace LanesOfVietnam.Sim
 
         /// <summary>Hills (LZ X-Ray; none on the firebase or Rice Fields): the same as the map's own (MapDef.Hills, Slopes.At).</summary>
         public Hill[] Hills = new Hill[0];
+        /// <summary>
+        /// The view's alone (nothing here reads it, so no match moves): how worn the ground is, 0 to 1 (LZ X-Ray: the owner,
+        /// 2026-11-26, "right now it looks dead and unalive. Make it come to life"). Paths trodden to mud along PathZ (the
+        /// lanes), the forest floor's leaf litter in patches through the grass, mud where men have churned it, and
+        /// puddles standing in the mud and the low places, holding the sky. GroundView.Masks paints it.
+        /// </summary>
+        public double Wear;
+        public double[] PathZ = new double[0];
     }
 
     /// <summary>A bridge's deck, for whoever walks on it: along x from X0 to X1, its middle at Z, Width across, level at Y.</summary>

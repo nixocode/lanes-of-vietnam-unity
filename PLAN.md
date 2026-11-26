@@ -8138,3 +8138,163 @@ PlayMode: `HudTests.Nothing_of_the_hud_overlaps...` now takes LZ X-Ray beside th
 - Rice Fields' air strike (72 ms) and p99 13, as before (§12.82, §12.84).
 - A fallen tree for the berms in the saddle and on the mountain (they are banks of earth, as on the firebase).
 - Day 6: Air Cav, The Creek Bed and Broken Arrow, LZ X-Ray in the campaign.
+
+### 12.86 Day 6: Ia Drang's Air Cav, its two operations, the campaign; and LZ X-Ray brought to life (2026-11-26)
+
+**What was asked.** Day 6 of §12.80: the rule Air Cav, The Creek Bed and Broken Arrow, the campaign in date order with
+Ia Drang's three. Then, with four pictures of a battlefield like X-Ray's: "make the map look more like this. Right now it
+looks dead and unalive. Make it come to life", and "go ahead and finish this map make it pretty".
+
+#### Air Cav (`MatchOptions.AirCav`, `Sim/AirCav.cs`)
+
+On a map with a landing zone (`MapDef.Lz`: LZ X-Ray's is x −34, the clearing; a mirrored map's is turned with it) a squad
+the Americans raise after the opening does not walk on from their end:
+
+- **The lift.** It is a call on the radio (`Inbound.Lift`, an `Area` of kind Relief over the LZ in its lane), `LiftWait`
+  (6 s) on its way. The squad is not on the ground until it is in: nobody sees it, nobody hits it, but its men count
+  against the side's cap (`AirCav.Aboard`). In, it jumps off at the LZ, `LiftSpread` (2 m) forward, in a knot.
+- **Shot at.** Coming in it is the medevac's helicopter (`Shootdown`): the enemy's rocket men in reach fire. Brought down,
+  it comes down short of the LZ with the squad aboard; the men are where it falls (inside the map: its x is kept within
+  the map's ends) and its burst falls on them. Limping home (`Airframe`), it takes them back and they come again on the
+  next lift (`AirCav.Again`).
+- **A hot LZ.** With an enemy within `HotLz` (18 m) of where it would land, a lift still further out than the rockets'
+  reach holds off (its wait does not run down) until the LZ is quiet or it has held `LiftHoldMax` (6 s). A new event,
+  `LzHot` (at the end of the enum), says so once a lift; the radio reads it.
+- The squad's draws come from a stream of its own (`st.LiftRng`, a fork), and the lifts are hashed only when the rule is
+  on. It is on only where a map has an LZ: the firebase's four operations and Rice Fields are the same to the bit.
+- A fix found on the way: when a medevac was hit, the card's cooldown was halved by looking at the call after it had been
+  changed to Limp; it is now looked at before (`Shootdown.Hit`).
+- `simcs lifts <id> <seed> [seeds=N]` prints each lift: called, held, shot at, in or down, and where.
+
+Measured at 25 m and 10 s first, the computer's Americans lost their lifts one after another to an LZ that was always
+hot; at 18 m and 6 s they come in.
+
+#### The operations
+
+- **The Creek Bed** (`creek-bed`): an assault as the North Vietnamese, the morning after, up the dry creek bed and onto
+  the knoll. Seven minutes to take the line on its crest in both lanes; the Americans open dug in and come in by air.
+- **Broken Arrow** (`broken-arrow`): a siege as the Americans on the 15th, when C Company's line was overrun. Five
+  minutes, more men against them than The Wire's, and the air: the strike, napalm, the guns, and points enough to call
+  them. `simcs scenario` plays it with a stand-in who calls the air on the seen enemy nearest his own line and never
+  within 12 m of his own men (`Calls`; on for this operation, or with the word `calls`).
+- **The campaign** (`Campaign.Run`): eight battles in date order: the firebase, The Wire, First Light, LZ X-Ray (as the
+  Americans), The Creek Bed (as the North Vietnamese), Broken Arrow (as the Americans), The Earth Fights, Rice Fields.
+  Its store's key is `lov.campaign.2`, so a campaign saved with six battles starts again; its screen's kicker reads
+  EIGHT OPERATIONS.
+
+#### LZ X-Ray brought to life
+
+Before (`Captures/alive/before-lz.png`): an even green lawn of short grass, the same tufts repeated, termite mounds for
+cover, the trenches' walls streaked, no air. The pictures: mud, trodden paths with water standing in them, broad-leaved
+undergrowth to the positions, sandbags, stores lying about, mist and smoke in the trees. All of it is the view's; the
+simulation does not read any of it, and every pin but the one retaken below for the balance is unmoved.
+
+- **The ground** (`GroundParams.Wear`, `PathZ`; `GroundView.Worn`). Paths trodden to mud along the lanes, wandering and
+  wider and narrower; mud in patches, damp all through (a little of the sky on it); the leaf litter's lighter floor at
+  their edges; puddles in the paths and the mud and in every hollow, but not in a trench or its spoil. In the ground
+  shader, standing water where it is deepest is darker and a mirror (smoothness to 0.94), and a steep face (a trench's
+  cut, a crater's lip) is darker, as a cut in the earth is in its own shade: that one is every map's, and the firebase
+  was looked at after it (`Captures/alive/after-fb.png`).
+- **The positions** are dug in as the firebase's are: sandbags (`CoverView.LandingZone` is off). The termite mounds
+  stand about the ground between them as scenery, sixteen, off the lanes and clear of the positions, none of the big
+  ones in front of the near lane; ammunition cans, crates and jerrycans behind the Americans' positions
+  (`WorldDressing.LandingZone`, from its own fork, so the plants stand where they stood).
+- **The undergrowth.** Fern, calathea, anthurium and the odd aroid through the grass and between the positions: knee
+  high by the lanes, to the chest between them, fewer in front of the lens. The grass thinner where they grow.
+- **The air** (`CombatView.Atmosphere`): eighteen banks of mist lying low in the trees behind the far lane, drifting
+  and thinning and coming again; and three grey columns of smoke from fires beyond the far treeline, rising and leaning
+  downwind. From the clock, not the match.
+- The Creek Bed and Broken Arrow are on the same map and have the same look.
+
+Shots: `Captures/alive/` (before, and each step), `Captures/day6/lz-x-ray-{battle,high,ground,along}.png` (seed 3, tick
+1500, x −14, 1920×1080 with the HUD).
+
+**What the broad leaves cost.** At the owner's screen the first version of the look took LZ X-Ray's stress match from
+p95 10, p99 14, longest 22 ms (the build before it, two runs) to p95 11 to 13, p99 13 to 16, with a frame of 77 to 100 ms
+in every run, as the view comes back out from the zoom to one man. Switched off one at a time (`&off=`, one run each):
+the sandbags, 26 renderers, changed nothing (p99 16, 100 ms); the smoke, p99 13 and 83 ms; the shadows, p99 11 and still
+94 ms; **the broad leaves, p99 13 and 44 ms**. They are the cost, and the long frame grows with them: it is §12.85's
+stall, the first frame of the zoom back out waiting on the drawing (`UpdateAllSkinnedMeshes`), which the build before
+had at 21 ms. They were thinned, most in front of the lens where one leaf covers the most of the screen, and none above
+a man's chest; the grass, which costs little, given back in front. 17,804 plants against the lawn's 29,435.
+
+**Batch D** on the final build (`tools/browser/perf.sh lz-x-ray firebase rice-fields`, seed 3,
+`Logs/perf/20261126-211715`; the extra runs of the switches beside it in `Logs/perf/alive-*`):
+
+| | p95 | p99 | longest | over 50 ms |
+|---|---|---|---|---|
+| LZ X-Ray, 2592×1370 | 11 | 13 | 47 ms (the zoom to one man and back) | 0 |
+| the firebase, 2592×1370 | 10 | 12 | 27 ms | 0 |
+| Rice Fields, 2592×1370 | 10 | 13 | 64 ms (the air strike at −12) | 1 |
+| LZ X-Ray, 1920×1080, CPU 4× | 19 | 21 | 36 ms (squads raised, one a second) | 0 |
+| the firebase, 1920×1080, CPU 4× | 14 | 16 | 39 ms (the first post brought down) | 0 |
+| Rice Fields, 1920×1080, CPU 4× | 21 | 24 | 55 ms (the first post brought down) | 1 |
+
+- LZ X-Ray against Day 5's (p95 9, p99 12 with the bag walls; 13 with the mounds): p95 two higher, p99 as it was with
+  the mounds; the zoom's frame 47 ms in this run, 77 and 84 in the two runs of the thinned build before the grass was
+  given back, 21 in the build before the look. Day 1's gate (no frame over 50 ms, p99 ≤ 12) is met by the firebase, not
+  by LZ X-Ray (p99 13) or Rice Fields (p99 13 and its air strike), as on Day 5.
+- The download: 29.64 MiB before the start screen (Day 5's 29.63), 41.65 in all; no new art.
+- The load: the start screen up 0.6 s after the player starts, the warm-up 281 ms.
+- Memory: five changes of operation and twelve campaign battles (the probe lost some and fought them again): the heap
+  rises and falls with what is alive at a battle's end (174 to 242 MB across the last five) and is 188.9 MB at the end,
+  +92.8 since the start screen.
+
+#### The balance (batch B)
+
+Every operation at 192 seeds against a Veteran (`simcs scenario <id> 192 [side=] level=veteran`), the band 112 to 160,
+the American player at its low end (the owner, 2026-11-18):
+
+| | wins of 192 |
+|---|---|
+| the firebase, as the Americans / as the North Vietnamese | 122 / 130 |
+| The Wire | 119 |
+| First Light | 115 |
+| The Earth Fights | 149 |
+| Rice Fields, as the Americans / as the North Vietnamese | 123 / 139 |
+| **LZ X-Ray** | **119** (the Americans' will 0.675) |
+| **The Creek Bed** | **139** |
+| **Broken Arrow** | **118** |
+
+LZ X-Ray came out at 128 at its will of 0.66, against the 118 written beside it when it was set: that number was taken
+before the last of the day's fixes to the rule (the crash kept on the map, the medevac's card). On the rules as
+committed: 123 at 0.67, 115 at 0.68, 107 at 0.7; at 0.675, 119. Broken Arrow, likewise, 118 against the 128 written
+beside it, and left where it is, at the band's low end.
+
+**Pins** (`simcs scenario hash 1`): lz-x-ray 3794 ticks, final `2845835949u` (its will moved it; 3855 `3580884944u`
+before); creek-bed 4848 `2958443235u`; broken-arrow 6000 `2341637465u`. The other five unmoved: the firebase 3969
+`1078453695u`, The Wire 4830 `3054509907u`, First Light 3790 `85097931u`, The Earth Fights 8241 `1357472542u`,
+rice-fields 1743 `4017562159u`. `simcs mirror 12 lz-x-ray` and `creek-bed`: a mirror throughout, 12/12. `simcs
+determinism` ok.
+
+#### Tests
+
+- EditMode 164/164 (`tools/editrun/run.sh`). New: `The_Americans_come_in_by_helicopter_to_the_lz` (a squad raised is a
+  lift, not men on the ground, until it is in, then at the LZ in its lane; a hot LZ holds a lift off, announced once,
+  never longer than `LiftHoldMax` and not once it is near; brought down, the squad is where it came down, under its
+  burst; limping home, called again with the squad aboard; on a map without an LZ nothing changes, and the North
+  Vietnamese walk on) and `The_campaign_runs_in_date_order_with_ia_drang`; the three new pins.
+- PlayMode: `UIAuditInterfaceTests.A_whole_campaign_is_played_through` (new: each of the eight in its order, fought as
+  its side on its own map, won, paid and sent on to the next, and the campaign won; the editor's own saved campaign put
+  back after). `HudTests` waits for LZ X-Ray's lifts before looking at the squads (they are in the air).
+  **Not yet run on the last of it** (the look and the will of 0.675): the session stopped on the owner's word while
+  they played. The last full run, on 2ab8927, was 59 passed and 1 failed (that HUD test, fixed since; 2/2 on its own).
+
+**New files**: `Scripts/Sim/AirCav.cs` (its `.meta` made by Unity here).
+
+**For your batch** (§12.80's Day 6 list, and the look):
+1. LZ X-Ray: watch one lift come in under fire.
+2. The Creek Bed once, as the North Vietnamese.
+3. A new campaign: the first battle, its end, the requisition, the second battle's start.
+4. Mine: LZ X-Ray against your pictures. Is it alive now? Too much mud, too little green, the mist too much or too
+   little?
+
+**Left:**
+- The zoom's long frame on LZ X-Ray (above): a Chrome trace of that second, and whether the broad leaves can be drawn
+  more cheaply (fewer quads a plant, or no shadow from the smallest).
+- Rice Fields' air strike and p99, as before (§12.82, §12.84).
+- Only one Huey is drawn at a time: two lifts in the air at once show as one.
+- Broken Arrow's napalm falls on the forest only, as napalm does everywhere (§12.62); "napalm close in" is the strike's.
+- A fallen tree for the berms, as §12.85 left it.
+- PlayMode in full on this commit, and the campaign screen's eight rows looked at; then merge into `main`.
+- Day 7: the release candidate.
