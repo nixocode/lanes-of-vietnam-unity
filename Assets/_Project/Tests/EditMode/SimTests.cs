@@ -3407,6 +3407,10 @@ namespace LanesOfVietnam.Tests
         [TestCase("first-light", 1, 3790, 1015965536u, 2197022072u, 85097931u, "vc morale broke")]
         [TestCase("first-light", 15, 3135, 1348288447u, 825891357u, 2914944588u, "us took the line")]
         [TestCase("earth-fights", 1, 8241, 4136679930u, 1266862912u, 1357472542u, "vc morale broke")]
+        // (Ia Drang's three, Day 6 of PLAN §12.80, with MatchOptions.AirCav: `simcs scenario hash 1`.)
+        [TestCase("lz-x-ray", 1, 3855, 4148636533u, 110804927u, 3580884944u, "us morale broke")]
+        [TestCase("creek-bed", 1, 4848, 2638138110u, 1728410580u, 2958443235u, "us morale broke")]
+        [TestCase("broken-arrow", 1, 6000, 90641054u, 2679627100u, 2341637465u, "us held out")]
         public void A_scenario_is_pinned_and_still_a_pure_function_of_its_seed(
             string id, int seed, int ticks, uint at100, uint at1000, uint final, string reason)
         {
@@ -3801,6 +3805,115 @@ namespace LanesOfVietnam.Tests
                 var (without, _) = Played(o);
                 Assert.AreEqual(without[without.Count - 1], with[with.Count - 1], $"{sc.Id} moved with Slopes on");
             }
+        }
+
+        /// <summary>
+        /// Air Cav (MatchOptions.AirCav, Day 6 of PLAN §12.80): on LZ X-Ray a squad the Americans raise is a helicopter on
+        /// its way, not men on the ground, until it is in; then it is at the LZ, in its lane. A hot LZ holds a lift off, once
+        /// announced and never for longer than LiftHoldMax, and not once it is near. Brought down, the squad is where it
+        /// came down, under its burst; limping home, it is called again with the squad still aboard. On a map without an
+        /// LZ the rule does nothing, to the bit; and the VC walk on, as they always have.
+        /// </summary>
+        [Test]
+        public void The_Americans_come_in_by_helicopter_to_the_lz()
+        {
+            var m = new LiveMatch(Scenarios.LzXRay.Options(2, Side.Us, Difficulty.Veteran));
+            var st = m.State;
+            Assert.IsTrue(st.AirCav, "the game plays LZ X-Ray with the rule");
+            Assert.AreEqual(Maps.LzXRay.Lz, st.LzX);
+            m.Step();
+            var rifle = Deck.Find(Side.Us, "us-rifle");
+            st.Cp[(int)Side.Us] = 500;
+            st.Shootdown = false;
+
+            // The lift: on its way, and then on the ground at the LZ.
+            int squads = st.Squads.Count, t0 = st.Tick;
+            Assert.IsTrue(Deck.Buy(st, Side.Us, rifle, 1, null, 0));
+            Assert.AreEqual(squads, st.Squads.Count, "the squad was on the ground before its helicopter was in");
+            var a = st.Areas.Last();
+            Assert.AreEqual(Inbound.Lift, a.Call);
+            Assert.AreEqual(Inbound.Lift, st.Events.Last(e => e.Kind == EventKind.CallIn).Rounds);
+            while (st.Areas.Any(x => x.Id == a.Id)) m.Step();
+            Assert.LessOrEqual(Math.Abs(st.Tick - t0 - Tune.LiftWait), 1, "it was not LiftWait on its way");
+            var sq = st.Squads.Last(s => s.Side == Side.Us);
+            Assert.AreEqual(1, sq.Lane);
+            Assert.AreEqual("us-rifle", sq.Card);
+            foreach (var man in st.Men.Where(x => x.Squad == sq.Id))
+                Assert.Less(Math.Abs(man.X - st.LzX), 10, "a man off the helicopter far from the LZ");
+
+            // A hot LZ: held, announced once, never longer than LiftHoldMax, and not once it is near.
+            st.CardCooldown[(int)Side.Us][rifle.Index] = 0;
+            Assert.IsTrue(Deck.Buy(st, Side.Us, rifle, 0, null, 0));
+            var b = st.Areas.Last();
+            Assert.IsFalse(AirCav.Hold(st, b), "held off a quiet LZ");
+            var vc = st.Men.First(x => x.Alive && x.Side == Side.Vc);
+            vc.X = st.LzX + 6; vc.Z = b.Z;
+            int hot = st.Events.Count(e => e.Kind == EventKind.LzHot);
+            for (int i = 0; i < Tune.LiftHoldMax; i++) Assert.IsTrue(AirCav.Hold(st, b), $"not held off a hot LZ at {i}");
+            Assert.IsFalse(AirCav.Hold(st, b), "held off longer than LiftHoldMax");
+            Assert.AreEqual(hot + 1, st.Events.Count(e => e.Kind == EventKind.LzHot), "a hot LZ not announced once");
+            AirCav.Of(st, b).Held = 0;
+            b.Wait = Tune.ShootdownAt + 1;
+            Assert.IsFalse(AirCav.Hold(st, b), "held off once it was over the clearing");
+            AirCav.Of(st, b).Held = Tune.LiftHoldMax;
+
+            // Brought down: the squad is where it came down, under its burst.
+            st.Shootdown = true; st.Airframe = false;
+            while (b.Wait > Tune.ShootdownAt + 1) m.Step();
+            Assert.IsTrue(Shootdown.Force(st, b), "there was nobody to bring it down");
+            var shot = st.Events.Last(e => e.Kind == EventKind.ShotDown);
+            int crash = shot.Tick + (int)shot.Amount.Value, before = st.Squads.Count;
+            while (st.Tick <= crash && !st.Over) m.Step();
+            var down = st.Squads.Skip(before).First(s => s.Side == Side.Us);
+            Assert.AreEqual(0, down.Lane);
+            Assert.IsTrue(st.Events.Any(e => e.Kind == EventKind.Shell && e.Tick == crash && e.X == shot.X), "it did not burst where it came down");
+            foreach (var man in st.Men.Where(x => x.Squad == down.Id))
+                Assert.Less(Math.Abs(man.X - shot.X.Value), 10, "a man of the squad aboard far from where it came down");
+
+            // Limping home: called again, the squad still to come.
+            st.Airframe = true;
+            st.CardCooldown[(int)Side.Us][rifle.Index] = 0;
+            Assert.IsTrue(Deck.Buy(st, Side.Us, rifle, 1, null, 0));
+            var c = st.Areas.Last();
+            int medevac = Deck.Find(Side.Us, "us-medevac").Index;
+            while (c.Wait > Tune.ShootdownAt + 1) m.Step();
+            st.CardCooldown[(int)Side.Us][medevac] = 1000;
+            Assert.IsTrue(Shootdown.Force(st, c, limp: true));
+            Assert.AreEqual(1000, st.CardCooldown[(int)Side.Us][medevac], "a lift limping home hurried the medevac");
+            while (st.Areas.Any(x => x.Id == c.Id)) m.Step();
+            Assert.AreEqual(1, st.Lifts.Count(l => l.Lane == 1 && l.Card == "us-rifle"), "the squad was not called in again");
+            Assert.AreEqual(Inbound.Lift, st.Events.Last(e => e.Kind == EventKind.CallIn).Rounds);
+
+            // The VC walk on; and without an LZ the rule does nothing.
+            st.Cp[(int)Side.Vc] = 500;
+            int vcSquads = st.Squads.Count(s => s.Side == Side.Vc);
+            Assert.IsTrue(Deck.Buy(st, Side.Vc, Deck.Find(Side.Vc, "vc-cell"), 0, new Rng(3), 0));
+            Assert.AreEqual(vcSquads + 1, st.Squads.Count(s => s.Side == Side.Vc), "the VC came by air");
+            foreach (var sc in new[] { Scenarios.Firebase, Scenarios.TheWire, Scenarios.RiceFields })
+            {
+                var on = sc.Options(1, null, Difficulty.Veteran);
+                Assert.IsTrue(on.AirCav);
+                var off = sc.Options(1, null, Difficulty.Veteran);
+                off.AirCav = false;
+                Assert.AreEqual(Played(off).hashes.Last(), Played(on).hashes.Last(), $"{sc.Id} moved with AirCav on");
+            }
+        }
+
+        /// <summary>
+        /// The campaign (PLAN §12.76; Ia Drang's three in it since Day 6): its eight operations in the order they were
+        /// fought, each one there is, its side one it offers.
+        /// </summary>
+        [Test]
+        public void The_campaign_runs_in_date_order_with_ia_drang()
+        {
+            CollectionAssert.AreEqual(new[] { "firebase", "the-wire", "first-light", "lz-x-ray", "creek-bed", "broken-arrow", "earth-fights", "rice-fields" },
+                Campaign.Run.Select(r => r.Scenario).ToArray());
+            foreach (var (id, side) in Campaign.Run)
+            {
+                Assert.IsNotNull(Scenarios.ById(id), $"no operation {id}");
+                Assert.IsTrue(Scenarios.ById(id).Offers(side), $"{id} is not played as {side}");
+            }
+            Assert.AreEqual(Side.Vc, Campaign.Run[4].Side, "the creek bed is the North Vietnamese'");
         }
 
         /// <summary>
@@ -4634,8 +4747,9 @@ namespace LanesOfVietnam.Tests
         private const int RiceTicks = 1743;
         private const uint RiceFinal = 4017562159u;
         // `simcs scenario lz-x-ray hash 1` (PLAN §12.85).
-        private const int XRayTicks = 5125;
-        private const uint XRayFinal = 2532023065u;
+        // (With MatchOptions.AirCav since Day 6: 5125 and 2532023065u before it.)
+        private const int XRayTicks = 3855;
+        private const uint XRayFinal = 3580884944u;
 
         /// <summary>
         /// Shootdown (MatchOptions.Shootdown; the owner, 2026-10-15: "have the chopper have a chance to be knocked down

@@ -688,6 +688,12 @@ namespace LanesOfVietnam.Sim
         /// <summary>Airframe: the share of hits on a medevac that do not bring it down (it limps home), and the ticks it is seen going.</summary>
         public const double LimpChance = 0.5;
         public const int LimpTicks = TickHz * 5;
+        /// <summary>
+        /// MatchOptions.AirCav: ticks a lift is on its way; how near the LZ an enemy makes it hot (m); the most a lift holds
+        /// off a hot LZ, all told; how far ahead of the LZ the lead man of a squad off a helicopter is (m).
+        /// </summary>
+        public const int LiftWait = TickHz * 6, LiftHoldMax = TickHz * 6;
+        public const double HotLz = 18, LiftSpread = 2.0;
 
         /// <summary>Doctrine's Hug the Belt: within this of the enemy, his own guns' shells and bombs are less to be feared (metres).</summary>
         public const double HugBelt = 10;

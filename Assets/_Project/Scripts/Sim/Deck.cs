@@ -166,6 +166,8 @@ namespace LanesOfVietnam.Sim
             if (card.Pips > 0)
             {
                 double x = Combat.Advance(st, side) == 1 ? -Tune.HalfLength * 0.92 : Tune.HalfLength * 0.92;
+                // AirCav: by helicopter, to the LZ (a squad sent up a post walks to it).
+                if (post < 0 && AirCav.Flies(st, side)) { AirCav.Call(st, side, lane, card.Id); return true; }
                 var raised = Match.SpawnSquad(st, side, lane, x, rng, card: card.Id);
                 if (post >= 0) Vantage.Send(st, raised, post);
                 return true;

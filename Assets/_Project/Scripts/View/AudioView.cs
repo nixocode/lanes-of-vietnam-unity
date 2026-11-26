@@ -467,7 +467,7 @@ namespace LanesOfVietnam.View
                         }
                         // The helicopter: coming in, its recording loudest eight seconds in, as it sets down; on the ground, its
                         // rotor turning steady for as long as it stands there; and lifting, loud, and going away.
-                        else if (e.Rounds == Inbound.Dustoff)
+                        else if (e.Rounds == Inbound.Dustoff || e.Rounds == Inbound.Lift)
                         {
                             float x = (float)e.X.Value, z = (float)e.Z.Value;
                             string rotor = Pick("rotor"), idle = Pick("rotor_idle"), away = Pick("rotor_away");

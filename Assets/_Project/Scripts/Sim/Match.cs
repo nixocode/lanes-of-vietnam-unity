@@ -175,6 +175,8 @@ namespace LanesOfVietnam.Sim
         public bool Shock;
         /// <summary>Part 2: half the rockets that hit a medevac do not bring it down: it limps home (<see cref="Sim.Shootdown"/>; with Shootdown). Off is the baseline.</summary>
         public bool Airframe;
+        /// <summary>Part 2 rule: the Americans' squads come in by helicopter to the map's LZ (<see cref="Sim.AirCav"/>; with Inbound, on a map with an LZ). Off is the baseline.</summary>
+        public bool AirCav;
         /// <summary>Part 2: a hill is climbed slower, its top sees further, and its crest hides what is behind it (<see cref="Sim.Slopes"/>). Nothing on a map without hills.</summary>
         public bool Slopes;
         /// <summary>Each side's doctrine: the ids of its perks (<see cref="Sim.Doctrine"/>), bought in a campaign. None is the match as it was.</summary>
@@ -378,6 +380,8 @@ namespace LanesOfVietnam.Sim
                     : new[] { new List<Veteran>(opts.UsVeterans ?? new List<Veteran>()), new List<Veteran>(opts.VcVeterans ?? new List<Veteran>()) },
                 Airframe = opts.Airframe && opts.Shootdown && opts.Inbound,
                 Slopes = opts.Slopes,
+                AirCav = opts.AirCav && opts.Inbound && !double.IsNaN((opts.Map ?? Maps.Firebase).Lz),
+                LzX = (opts.Map ?? Maps.Firebase).Lz,
                 Mind = opts.Mind && opts.Senses && opts.Fieldcraft,
                 ComputerPosts = opts.Vantage && opts.ComputerPosts,
                 CpRate = opts.CpRate, MusterCost = opts.MusterCost, Player = opts.Player,
@@ -406,6 +410,7 @@ namespace LanesOfVietnam.Sim
             if (opts.Fortune) st.LuckRng = rng.Fork("fortune");
             if (opts.Commander) st.CommandRng = rng.Fork("commander");
             if (opts.Shootdown && opts.Inbound) st.ShootRng = rng.Fork("shootdown");
+            if (st.AirCav) st.LiftRng = rng.Fork("aircav");
             var map = opts.Map ?? Maps.Firebase;
             (st.BankZ, st.BankHeight, st.BankPhase) = map.Bank();
             // Its lanes, and the banks between them beyond the first (a map of three lanes has two).
@@ -1059,14 +1064,17 @@ namespace LanesOfVietnam.Sim
                 {
                     var plan = side == Side.Us ? us : vc;
                     if (!plan.Reinforce || st.Player == side || st.Cp[(int)side] < st.MusterCost) continue;
-                    if (AliveCount(st, side) >= Tune.ForceCap) continue;
+                    if (AliveCount(st, side) + (st.AirCav ? AirCav.Aboard(st, side) : 0) >= Tune.ForceCap) continue;
                     // Commander: saving its points for a strike it has a target for.
                     if (st.Commander && Captain.Saving(st, side)) continue;
                     st.Cp[(int)side] -= st.MusterCost;
                     // Commander: to the lane that is shortest of men, and the squad that lane wants.
                     int lane = st.Commander ? Captain.Lane(st, side) : rng.Int(0, st.Lanes.Length);
                     double x = Combat.Advance(st, side) == 1 ? -Tune.HalfLength * 0.92 : Tune.HalfLength * 0.92;
-                    var raised = SpawnSquad(st, side, lane, x, rng, card: st.Commander && st.Arms ? Captain.Raise(st, side, lane) : null);
+                    string card = st.Commander && st.Arms ? Captain.Raise(st, side, lane) : null;
+                    // AirCav: by helicopter, to the LZ.
+                    if (AirCav.Flies(st, side)) { AirCav.Call(st, side, lane, card); continue; }
+                    var raised = SpawnSquad(st, side, lane, x, rng, card: card);
                     // Vantage: against men up on a post, the squad brings a marksman of its own.
                     if (st.Vantage && st.Arms) Vantage.Answer(st, raised);
                     // Vantage: its machine gun or its sniper goes up its post, if nobody is on it.

@@ -119,6 +119,8 @@ namespace LanesOfVietnam.Sim
         /// the knoll and its foot went under the cards).
         /// </summary>
         public bool CameraFits;
+        /// <summary>Where its helicopters set down (x), the landing zone (MatchOptions.AirCav: LZ X-Ray); NaN: it has none, and its squads walk on.</summary>
+        public double Lz = double.NaN;
 
         /// <summary>
         /// The map's cover, in order from the Americans' end (x order on the firebase), ids assigned. A fresh copy each
@@ -439,6 +441,8 @@ namespace LanesOfVietnam.Sim
         public static readonly MapDef LzXRay = new MapDef
         {
             Id = "lzxray", Name = "LZ X-RAY", Base = false, CameraRides = true, CameraFits = true, CameraDrop = 5.8,
+            // The clearing the Hueys set down in, between the command post's termite hill and the knoll's back slope.
+            Lz = -34,
             Pieces = new[]
             {
                 // --- near lane: C Company's side, the south --------------------------
@@ -513,6 +517,7 @@ namespace LanesOfVietnam.Sim
                 Id = m.Id + "-mirrored", Name = m.Name, Theatre = m.Theatre, Pieces = pieces, GroundShape = m.GroundShape, Lanes = m.Lanes,
                 CraterSeed = m.CraterSeed, OldCraters = m.OldCraters, OldCraterBandsZ = m.OldCraterBandsZ, Posts = posts, UsEast = !m.UsEast,
                 BankMirrored = !m.BankMirrored, Bridges = bridges, Fords = fords, Steps = steps, Forests = forests, Hills = hills, Base = m.Base,
+                Lz = -m.Lz,
             };
         }
 

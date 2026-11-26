@@ -67,14 +67,17 @@ namespace LanesOfVietnam.Sim
             if (st.Airframe && (limp ?? rng.Next() < Tune.LimpChance))
             {
                 st.Events.Add(new SimEvent { Kind = EventKind.LimpHome, Tick = st.Tick, Side = a.Side, Id = by.Id, Target = a.Id, X = a.X, Z = a.Z, Amount = Tune.LimpTicks });
+                // (A lift's is no medevac: the card's wait is the medevac's alone.)
+                var card = a.Call == Inbound.Dustoff ? Deck.Find(a.Side, "us-medevac") : null;
                 a.Call = Inbound.Limp;
                 a.Wait = Tune.LimpTicks;
-                var card = Deck.Find(a.Side, "us-medevac");
                 if (card != null) st.CardCooldown[(int)a.Side][card.Index] /= 2;
                 return;
             }
             double dir = Combat.Advance(st, a.Side);
             double cx = a.X - dir * (4 + 14 * rng.Next()), cz = a.Z + (rng.Next() - 0.5) * 16;
+            // AirCav: a lift comes in over the map's end, where an LZ is: it comes down on the map, its squad with it.
+            if (a.Call == Inbound.Lift) cx = Math.Max(-Tune.HalfLength + 1, Math.Min(Tune.HalfLength - 1, cx));
             cz = Math.Max(Combat.LaneMin(st) - 8, Math.Min(Combat.LaneMax(st) + 8, cz));
             int seed = (int)(rng.Next() * 1000000);
             st.Events.Add(new SimEvent { Kind = EventKind.ShotDown, Tick = st.Tick, Side = a.Side, Id = by.Id, Target = a.Id, X = cx, Z = cz, Amount = Tune.CrashTicks, Rounds = seed });
@@ -94,7 +97,7 @@ namespace LanesOfVietnam.Sim
         /// limps home, false it falls.</remarks>
         public static bool Force(SimState st, Area a, bool? limp = null)
         {
-            if (st.ShootRng == null || a.Kind != AreaKind.Relief || a.Call != Inbound.Dustoff || a.Wait <= 0) return false;
+            if (st.ShootRng == null || a.Kind != AreaKind.Relief || (a.Call != Inbound.Dustoff && a.Call != Inbound.Lift) || a.Wait <= 0) return false;
             Man best = null;
             double bestD = double.MaxValue;
             foreach (var m in st.Men)

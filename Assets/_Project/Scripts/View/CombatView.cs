@@ -1408,7 +1408,8 @@ namespace LanesOfVietnam.View
             if (t < 0) return;
             // (Strike: the jet that brings napalm for the forest comes in as the strike's does, and drops no bombs.)
             if (e.Rounds == Inbound.Jet || e.Rounds == Inbound.Napalm) JetPass(e, t, lands);
-            else if (e.Rounds == Inbound.Dustoff) Dustoff(e, t, lands);
+            // (AirCav: a lift is the same helicopter, setting a squad down where it sets down.)
+            else if (e.Rounds == Inbound.Dustoff || e.Rounds == Inbound.Lift) Dustoff(e, t, lands);
         }
 
         /// <summary>Coloured smoke on the ground where something is wanted: a column of it, a few puffs each rising and thinning and begun again.</summary>
@@ -1802,7 +1803,7 @@ namespace LanesOfVietnam.View
                 if (shot.Kind != EventKind.ShotDown || shot.Target == null || shot.X == null) continue;
                 // Its call: the last call-in of a medevac by that number before it.
                 int c = _shotCursor - 1;
-                while (c >= 0 && !(st.Events[c].Kind == EventKind.CallIn && st.Events[c].Id == shot.Target.Value && st.Events[c].Rounds == Inbound.Dustoff)) c--;
+                while (c >= 0 && !(st.Events[c].Kind == EventKind.CallIn && st.Events[c].Id == shot.Target.Value && (st.Events[c].Rounds == Inbound.Dustoff || st.Events[c].Rounds == Inbound.Lift))) c--;
                 if (c < 0) continue;
                 var call = st.Events[c];
                 _downed[shot.Target.Value] = shot;

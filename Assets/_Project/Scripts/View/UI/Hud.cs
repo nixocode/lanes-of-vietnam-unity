@@ -998,6 +998,8 @@ namespace LanesOfVietnam.View.UI
                 case EventKind.NetDown: return mine ? "RADIO — RTO DOWN. CALLS DELAYED" : "RADIO — THEIR RADIO MAN IS DOWN";
                 case EventKind.LimpHome: return mine ? "RADIO — DUSTOFF HIT. SHE'S LIMPING HOME" : "RADIO — THE HELICOPTER IS HIT. IT TURNS BACK";
                 case EventKind.VeteransJoin when mine: return "RADIO — VETERANS. THEY HAVE DONE THIS BEFORE";
+                // AirCav (Day 6): a lift holding off a hot LZ.
+                case EventKind.LzHot: return mine ? "RADIO — LZ IS HOT. THE LIFT IS HOLDING OFF" : "RADIO — THEIR LZ IS UNDER OUR GUNS. THE HELICOPTERS HOLD OFF";
             }
             return null;
         }
@@ -1049,9 +1051,12 @@ namespace LanesOfVietnam.View.UI
                 case EventKind.CallIn when mine && e.Rounds != Inbound.Ranging:
                 {
                     int s = Mathf.CeilToInt((float)((e.Amount ?? 0) * Tune.Dt));
-                    string what = e.Rounds == Inbound.Guns ? "THE GUNS" : e.Rounds == Inbound.Jet ? "THE AIR STRIKE" : e.Rounds == Inbound.SmokeShells ? "SMOKE" : "THE DUSTOFF";
+                    string what = e.Rounds == Inbound.Guns ? "THE GUNS" : e.Rounds == Inbound.Jet ? "THE AIR STRIKE" : e.Rounds == Inbound.SmokeShells ? "SMOKE"
+                        : e.Rounds == Inbound.Napalm ? "NAPALM" : e.Rounds == Inbound.Lift ? "THE LIFT" : "THE DUSTOFF";
                     return $"{what} ON THE WAY · {s} SECONDS";
                 }
+                // AirCav: the enemy's helicopters coming in, for the side with the rockets.
+                case EventKind.CallIn when e.Rounds == Inbound.Lift: return "HELICOPTERS COMING IN TO THEIR LZ";
                 case EventKind.ShotDown: return mine ? "THE HELICOPTER IS DOWN" : "WE BROUGHT THEIR HELICOPTER DOWN";
                 case EventKind.Collapsed: return "THE WATCHTOWER IS DOWN";
                 case EventKind.BridgeFell: return "A BRIDGE IS DOWN";

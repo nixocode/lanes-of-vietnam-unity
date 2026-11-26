@@ -39,6 +39,8 @@ namespace LanesOfVietnam.Sim
         public const int Napalm = 6;
         /// <summary>A medevac hit and limping home (MatchOptions.Airframe): it lands nowhere, steadies nobody, and is gone when its wait is out.</summary>
         public const int Limp = 7;
+        /// <summary>A squad on its way in by helicopter (MatchOptions.AirCav): a medevac's helicopter, with men aboard.</summary>
+        public const int Lift = 8;
 
         public static int Ticks(int call)
         {
@@ -50,6 +52,7 @@ namespace LanesOfVietnam.Sim
                 case Dustoff: return Tune.DustoffWait;
                 case Crash: return Tune.CrashTicks;
                 case Napalm: return Tune.JetWait;
+                case Lift: return Tune.LiftWait;
                 default: return 0;
             }
         }
@@ -69,22 +72,37 @@ namespace LanesOfVietnam.Sim
         /// <summary>One tick of a call on its way (area i of the list). When it is in, a medevac does what it does and is gone; the rest become what they are next tick.</summary>
         public static void Wait(SimState st, Area a, int i)
         {
+            // AirCav: a lift holds off a hot LZ.
+            if (a.Call == Lift && AirCav.Hold(st, a)) return;
             a.Wait--;
             if (a.Call == Guns && a.Wait == Tune.RangingAhead)
                 st.Events.Add(new SimEvent { Kind = EventKind.CallIn, Tick = st.Tick, Side = a.Side, Id = a.Id, X = a.X, Z = a.Z, Amount = a.Wait, Rounds = Ranging });
             // Shootdown: low and slow as it comes in, the medevac is in reach of the enemy's rockets.
-            if (st.Shootdown && a.Kind == AreaKind.Relief && a.Call == Dustoff && a.Wait == Tune.ShootdownAt) Shootdown.Try(st, a);
+            // (AirCav: and a lift's, with men aboard.)
+            if (st.Shootdown && a.Kind == AreaKind.Relief && (a.Call == Dustoff || a.Call == Lift) && a.Wait == Tune.ShootdownAt) Shootdown.Try(st, a);
             if (a.Wait > 0) return;
             // Airframe: hit and limping home, it is gone: nothing lands, nobody is steadied.
             if (a.Call == Limp)
             {
+                // AirCav: with its squad still aboard, to come in on the next lift.
+                if (st.AirCav) AirCav.Again(st, a);
                 st.Events.Add(new SimEvent { Kind = EventKind.AreaEnd, Tick = st.Tick, Side = a.Side, Id = a.Id, X = a.X, Z = a.Z });
                 st.Areas.RemoveAt(i);
                 return;
             }
             if (a.Call == Crash)
             {
+                // AirCav: a lift's squad is where it came down, and under its burst.
+                if (st.AirCav) AirCav.Land(st, a);
                 Shootdown.Crash(st, a);
+                st.Events.Add(new SimEvent { Kind = EventKind.AreaEnd, Tick = st.Tick, Side = a.Side, Id = a.Id, X = a.X, Z = a.Z });
+                st.Areas.RemoveAt(i);
+                return;
+            }
+            // AirCav: a lift is in. Its squad is on the ground, and it is gone.
+            if (a.Call == Lift)
+            {
+                AirCav.Land(st, a);
                 st.Events.Add(new SimEvent { Kind = EventKind.AreaEnd, Tick = st.Tick, Side = a.Side, Id = a.Id, X = a.X, Z = a.Z });
                 st.Areas.RemoveAt(i);
                 return;

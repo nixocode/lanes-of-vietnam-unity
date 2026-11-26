@@ -368,9 +368,11 @@ namespace LanesOfVietnam.Tests
                 var st = Root.Driver.State;
                 // A column with rows in it: five squads, the last selected (its orders under its row).
                 st.Cp[(int)Side.Us] = 1000;
+                // (AirCav: on LZ X-Ray they come in by helicopter, and the test wants them all in, none brought down.)
+                if (st.AirCav) st.Shootdown = false;
                 foreach (var id in new[] { "us-rifle", "us-weapons", "us-mg", "us-sniper", "us-mortar", "us-engineer" })
                     Root.Driver.Match.Issue(Command.Buy(Side.Us, id, 0, 0));
-                Root.Driver.FastForward(2);
+                Root.Driver.FastForward(st.AirCav ? Tune.LiftWait + Tune.LiftHoldMax + 2 : 2);
                 Root.Paused = true;
                 var hud = HudOf;
                 var cmd = Object.FindAnyObjectByType<Commander>();

@@ -532,6 +532,9 @@ namespace LanesOfVietnam.Sim
         LimpHome,
         // Campaign: squad Id of Side is raised from veterans of an earlier battle, their mean veterancy Amount.
         VeteransJoin,
+        // AirCav (MatchOptions.AirCav): the lift of call Id, Side's, holds off the LZ at X, Z: there is an enemy too near it.
+        // It comes in when the LZ is quiet, or in Amount ticks at the most.
+        LzHot,
     }
 
     public struct SimEvent
@@ -671,6 +674,13 @@ namespace LanesOfVietnam.Sim
         public bool Airframe;
         /// <summary>Part 2: a hill is climbed slower, seen from further, and hides what is behind its crest (MatchOptions.Slopes).</summary>
         public bool Slopes;
+        /// <summary>Part 2: the Americans' squads come in by helicopter to the map's LZ (MatchOptions.AirCav, with Inbound, on a map with one).</summary>
+        public bool AirCav;
+        /// <summary>AirCav: where the helicopters set down (x), and the squads on their way in.</summary>
+        public double LzX;
+        public List<Lift> Lifts = new List<Lift>();
+        /// <summary>AirCav's own random stream: the men of a squad off a helicopter (a fork: no other stream moves).</summary>
+        public Rng LiftRng;
         /// <summary>Each side's multiplier for each Doctrine Effect ([side][effect]); null when neither side has a perk.</summary>
         public double[][] Doctrine;
         /// <summary>Each side's veterans still waiting to be raised (Sim.Campaign), [side]; null when neither side had any.</summary>

@@ -181,6 +181,8 @@ namespace LanesOfVietnam.Sim
                 h = MixD(h, st.Morale[s]); h = MixD(h, st.Cp[s]); h = MixD(h, st.Front[s]);
                 h = MixD(h, st.MoraleLostToCasualties[s]); h = MixD(h, st.MoraleLostToGround[s]);
             }
+            if (st.AirCav)
+                foreach (var l in st.Lifts) { h = MixI(h, l.Area); h = MixI(h, (int)l.Side); h = MixI(h, l.Lane); h = MixI(h, l.Held); h = MixI(h, AirCav.CardHash(l.Card)); }
             h = MixI(h, st.Events.Count);
             for (int i = fromEvent; i < st.Events.Count; i++)
             {

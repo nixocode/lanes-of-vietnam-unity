@@ -91,7 +91,7 @@ namespace LanesOfVietnam.Sim
                 Seed = seed, Map = Map, Cover = Map.Cover(), Length = len,
                 Frag = true, SquadSmoke = true, Drill = true, Fieldcraft = true, Arms = true, Senses = true,
                 Gunnery = true, Ammo = true, Tactics = true, Fortune = true, FireControl = true, Ballistics = true,
-                Vantage = true, Commander = true, Cohesion = true, Bearing = true, Inbound = true, FragCard = true, Emplace = true, Satchel = true, Destruction = true, Shootdown = true, Water = true, Heights = true, Strike = true, Soldiering = true, Flank = true, Shock = true, Airframe = true, Mind = true, Slopes = true,
+                Vantage = true, Commander = true, Cohesion = true, Bearing = true, Inbound = true, FragCard = true, Emplace = true, Satchel = true, Destruction = true, Shootdown = true, Water = true, Heights = true, Strike = true, Soldiering = true, Flank = true, Shock = true, Airframe = true, Mind = true, Slopes = true, AirCav = true,
                 CpRate = CpRate, StartCp = StartCp, OpeningStrength = OpeningStrength,
                 MusterCost = CostFor(level), MoraleRate = RateFor(len),
                 Player = player,
@@ -227,6 +227,10 @@ namespace LanesOfVietnam.Sim
         /// they held 87 of 192 on the first ground, with a 6 m knoll and a steeper mountain. On this one: at 0.55, 125; at
         /// 0.56, 119; at 0.57, 115; at 0.6, 105; at 0.56 with the hill's rules off (`noheights noslopes`),
         /// 132: the mountain helps the North Vietnamese more than the knoll helps the Americans.
+        /// With Air Cav (MatchOptions.AirCav, Day 6: the Americans' squads come in by helicopter) the player's Americans
+        /// held 155 of 192 at 0.56: a squad off a helicopter is on the knoll's back slope in a knot, not filing on from the
+        /// map's end. Their will is 0.66: at 0.66, 119; at 0.72, 94; at 0.78, 67 (and 118 at 0.66 once a lift brought down
+        /// came down on the map, not past its end).
         /// </summary>
         public static readonly Scenario LzXRay = new Scenario
         {
@@ -235,11 +239,53 @@ namespace LanesOfVietnam.Sim
             Orders = new[] { "Hold until the clock runs out", "If your will breaks first, X-Ray is overrun", "The knoll's crest sees both ways: men going up it are slow" },
             Map = Maps.LzXRay,
             Mode = MatchMode.Siege, ClockSeconds = 300, Attacker = Side.Vc, Plays = Side.Us, Length = MatchLength.Standard,
-            Us = new Means { Opening = 4, Will = 0.56 },
+            Us = new Means { Opening = 4, Will = 0.66 },
             Vc = new Means { Opening = 12, Income = 1.5, Will = 0.6 },
         };
 
-        public static readonly Scenario[] All = { Firebase, TheWire, FirstLight, EarthFights, RiceFields, LzXRay };
+        /// <summary>
+        /// The Creek Bed (Day 6 of PLAN §12.80): an assault, as the North Vietnamese, on LZ X-Ray the next morning. Up the
+        /// dry creek bed and onto the knoll: seven minutes to take the Americans' line on its crest, the foxholes in the
+        /// near lane and the big termite mound in the far, and hold both. The Americans open dug in on the knoll, and their
+        /// squads come in by helicopter (AirCav): a rocket man near the LZ can bring one down with its squad aboard.
+        /// Measured at 192 seeds against a Veteran (`simcs scenario creek-bed 192 level=veteran`, 2026-11-26), a PAVN player
+        /// higher in the band than an American (the owner, 2026-11-18): with the Americans' will 0.6 and his 0.75, 110; 0.6
+        /// and 0.6, 116; 0.6 and 0.5, 125; 0.7 and 0.6, 130; 0.7 and 0.5, 141 (98 by taking the crest); 0.75 and 0.5, 144.
+        /// At 0.7 and 0.5 once a lift brought down came down on the map, not past its end: 139.
+        /// </summary>
+        public static readonly Scenario CreekBed = new Scenario
+        {
+            Id = "creek-bed", Title = "THE CREEK BED", DateLine = "IA DRANG VALLEY · 15 NOVEMBER 1965 · PLAYING: PAVN",
+            Briefing = "Before dawn the regiment came down off the mountain into the dry creek bed. It runs to the foot of the knoll, and the Americans' foxholes are on its crest, with their helicopters setting down behind it.\n\nGo up the creek bed and take the crest: the foxholes and the great termite mound beside them, and hold both. Their helicopters fly in low over the clearing: a rocket can bring one down with its squad aboard.",
+            Orders = new[] { "Take the crest: the foxholes in the near lane and the termite mound in the far: hold BOTH at once", "Or break their will", "RPG teams near their LZ fire on the helicopters coming in" },
+            Map = Maps.LzXRay,
+            Mode = MatchMode.Assault, ClockSeconds = 420, Attacker = Side.Vc, LineBack = 2, Plays = Side.Vc, Length = MatchLength.Standard,
+            Us = new Means { Opening = 8, Will = 0.7 },
+            Vc = new Means { Opening = 8, Income = 1.4, Will = 0.5 },
+        };
+
+        /// <summary>
+        /// Broken Arrow (Day 6 of PLAN §12.80): a siege, as the Americans, on LZ X-Ray on the morning of the 15th, when C
+        /// Company's line was overrun and every aircraft in the country was sent to it. Five minutes to hold against more
+        /// men than The Wire's, with the air: the strike, napalm on the mountain's forest, the guns, and the points to call
+        /// them. Measured with a player who calls them (`simcs scenario`'s stand-in calls the aircraft in this one), at 192
+        /// seeds against a Veteran (2026-11-26): with the Americans' income 1.6 and twice the points to open with, he won
+        /// 184, the air breaking the North Vietnamese in 183; their will at 0.35 or 0.25 changed little (179, 179). With
+        /// theirs at 0.3 it is the Americans' income: at 1.2, 128; 1.15, 107; 1.1, 114 (one block of seeds is ten off another).
+        /// </summary>
+        public static readonly Scenario BrokenArrow = new Scenario
+        {
+            Id = "broken-arrow", Title = "BROKEN ARROW", DateLine = "IA DRANG VALLEY · 15 NOVEMBER 1965 · PLAYING: US INFANTRY",
+            Briefing = "At first light they came through C Company's line. The battalion has sent the code word: Broken Arrow, an American unit about to be overrun. Every aircraft in Vietnam that can reach X-Ray is on its way.\n\nYou have the air. Call it close and call it often. Hold until the relief walks in.",
+            Orders = new[] { "Hold until the clock runs out", "Call the air strike [R] and napalm on the forest [Y]: your points come fast", "Danger close: bombs and napalm do not know whose men are under them" },
+            Map = Maps.LzXRay,
+            Mode = MatchMode.Siege, ClockSeconds = 300, Attacker = Side.Vc, Plays = Side.Us, Length = MatchLength.Standard,
+            UsDeck = new[] { "us-rifle", "us-weapons", "us-mg", "us-arty", "us-smoke", "us-medevac", "us-airstrike", "us-napalm", "us-frag" },
+            Us = new Means { Opening = 4, Income = 1.2, Purse = 2, Will = 0.66 },
+            Vc = new Means { Opening = 16, Income = 1.8, Will = 0.3 },
+        };
+
+        public static readonly Scenario[] All = { Firebase, TheWire, FirstLight, EarthFights, RiceFields, LzXRay, CreekBed, BrokenArrow };
 
         /// <summary>The scenario of that name, or null.</summary>
         public static Scenario ById(string id)

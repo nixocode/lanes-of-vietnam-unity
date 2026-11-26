@@ -1031,6 +1031,60 @@ namespace LanesOfVietnam.Tests
             }
         }
 
+        /// <summary>
+        /// A whole campaign played through (Day 6 of PLAN §12.80, the audit's stage E): each of its eight operations in its
+        /// order, fought as its side, on its own map, won, paid and sent on to the next, and at the end the campaign won.
+        /// The editor's own saved campaign is put back afterwards.
+        /// </summary>
+        [UnityTest, Category("UIAudit")]
+        public IEnumerator A_whole_campaign_is_played_through()
+        {
+            string kept = PlayerPrefs.HasKey(CampaignStore.Key) ? PlayerPrefs.GetString(CampaignStore.Key) : null;
+            try
+            {
+#if UNITY_EDITOR
+                yield return EditorSceneManager.LoadSceneAsyncInPlayMode(Scene, new LoadSceneParameters(LoadSceneMode.Single));
+#else
+                yield return SceneManager.LoadSceneAsync("Main");
+#endif
+                yield return null;
+                var screens = Object.FindAnyObjectByType<Screens>();
+                screens.OpenCampaign();
+                screens.NewCampaign();
+                var c = screens.Campaign;
+                for (int b = 0; b < Campaign.Run.Length; b++)
+                {
+                    var (id, side) = Campaign.Run[b];
+                    Assert.AreEqual(b, c.Battle);
+                    StringAssert.Contains(Scenarios.ById(id).Title, screens.Buttons["camp-fight"].text, $"battle {b + 1}: the button names another");
+                    screens.FightCampaign();
+                    Assert.AreEqual(FlowState.Opening, screens.State, $"{id}: no briefing");
+                    screens.Skip();
+                    yield return null;
+                    var st = Root.Driver.State;
+                    Assert.AreEqual(id, Root.Scenario.Id);
+                    Assert.AreEqual(side, Root.PlayerSide, $"{id} fought as the other side");
+                    Assert.AreSame(Scenarios.ById(id).Map.Lanes, st.Lanes, $"{id} on another map's lanes");
+                    Assert.Greater(st.Men.Count, 0, $"{id}: nobody on the field");
+                    for (int k = 0; k < 20; k++) yield return null;
+                    Assert.IsFalse(st.Over, $"{id} over before it was fought");
+                    st.Winner = side; st.Reason = side == Side.Us ? "vc morale broke" : "us morale broke";
+                    screens.ShowEnding(st);
+                    Assert.AreEqual(b + 1, c.Battle, $"{id}: won, and not sent on");
+                    screens.Again();
+                    Assert.AreEqual(FlowState.Campaign, screens.State);
+                }
+                Assert.IsTrue(c.Over);
+                Assert.AreEqual("THE CAMPAIGN IS WON", screens.Buttons["camp-fight"].text);
+                Assert.IsFalse(screens.Buttons["camp-fight"].enabledSelf, "a campaign won, and still a battle to fight");
+                Assert.AreEqual(Campaign.OpeningMerit + 3 * Campaign.WinMerit, c.Merit[1], "the VC's three battles not paid");
+            }
+            finally
+            {
+                if (kept != null) PlayerPrefs.SetString(CampaignStore.Key, kept); else PlayerPrefs.DeleteKey(CampaignStore.Key);
+            }
+        }
+
         /// <summary>The radio's line for the Warfare 1944 rules' events (PLAN §12.76), from each side.</summary>
         [Test, Category("UIAudit")]
         public void The_radio_says_what_the_new_rules_did()

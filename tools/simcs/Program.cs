@@ -66,6 +66,7 @@ namespace LanesOfVietnam.SimCs
                     "together" => TogetherTable(args),
                     "waits" => Waits(args),
                     "follow" => Follow(args),
+                    "lifts" => Lifts(args),
                     "covers" => Covers(args),
                     "replay" => ReplayMarks(args),
                     "shape" => Shape(args),
@@ -182,6 +183,47 @@ namespace LanesOfVietnam.SimCs
         }
 
         // --- matches ------------------------------------------------------------------
+
+        /// <summary>
+        /// `lifts [scenario] [seed] [side=us|vc] [flags]`: the helicopters of MatchOptions.AirCav in a scenario as the game
+        /// plays it (nobody playing, or the side named played as `scenario 192` plays it): each lift called, held off a hot LZ,
+        /// shot at, landed or brought down, and the squads on the ground. A count over `seeds=N` seeds.
+        /// </summary>
+        private static int Lifts(string[] a)
+        {
+            var sc = Scenarios.ById(a.Length > 1 && !a[1].Contains('=') ? a[1] : "lz-x-ray");
+            int seed = a.Length > 2 && int.TryParse(a[2], out int s0) ? s0 : 1;
+            int seeds = a.Where(x => x.StartsWith("seeds=")).Select(x => int.Parse(x.Substring(6))).FirstOrDefault();
+            bool quiet = seeds > 0;
+            if (seeds == 0) seeds = 1;
+            int called = 0, landed = 0, hot = 0, down = 0, limp = 0, held = 0;
+            for (int k = 0; k < seeds; k++)
+            {
+                var m = new LiveMatch(sc.Options(seed + k, null, Difficulty.Veteran).With(o => Rules(o, a)));
+                var st = m.State;
+                int seen = 0;
+                var calls = new Dictionary<int, int>();
+                while (!st.Over && st.Tick < Tune.MaxTicks)
+                {
+                    m.Step();
+                    for (; seen < st.Events.Count; seen++)
+                    {
+                        var e = st.Events[seen];
+                        string line = null;
+                        if (e.Kind == EventKind.CallIn && e.Rounds == Inbound.Lift) { called++; calls[e.Id] = e.Tick; line = $"lift {e.Id} called, {e.Amount / 20.0:F1} s out, lane z {e.Z:F0}"; }
+                        else if (e.Kind == EventKind.LzHot) { hot++; line = $"lift {e.Id} holds: the LZ is hot"; }
+                        else if (e.Kind == EventKind.ShotDown && calls.ContainsKey(e.Target ?? -1)) { down++; line = $"lift {e.Target} brought down by man {e.Id}, at {e.X:F0},{e.Z:F0}"; }
+                        else if (e.Kind == EventKind.LimpHome && calls.ContainsKey(e.Target ?? -1)) { limp++; line = $"lift {e.Target} hit, limping home with its squad"; }
+                        else if (e.Kind == EventKind.AreaEnd && calls.ContainsKey(e.Id)) { landed++; held += e.Tick - calls[e.Id]; line = $"lift {e.Id} in after {(e.Tick - calls[e.Id]) / 20.0:F1} s"; }
+                        else if (e.Kind == EventKind.SquadSpawned && e.Tick > 0) line = $"  {Match.Name(e.Side)} squad {e.Id} on the ground: {string.Join(" ", st.Men.Where(x => x.Squad == e.Id).Select(x => $"{x.X:F0},{x.Z:F0}"))}";
+                        if (line != null && !quiet) Console.WriteLine($"  {e.Tick,5} {line}");
+                    }
+                }
+                if (!quiet) Console.WriteLine($"  {sc.Id} seed {seed + k}: {st.Tick} ticks, {st.Reason}; us alive {st.Men.Count(x => x.Alive && x.Side == Side.Us)}, vc {st.Men.Count(x => x.Alive && x.Side == Side.Vc)}");
+            }
+            Console.WriteLine($"  {sc.Id}, {seeds} seeds: lifts called {called}, in {landed} (mean {(landed > 0 ? held / 20.0 / landed : 0):F1} s), held off a hot LZ {hot}, brought down {down}, limped home {limp}");
+            return 0;
+        }
 
         /// <summary>
         /// A match as the game starts one (ceiling against ceiling, the map's
@@ -764,6 +806,8 @@ namespace LanesOfVietnam.SimCs
                             while (!m.State.Over && m.State.Tick < m.Cap)
                             {
                                 if (!idle) StandIn(m, side, card, frag, towerCard, a);
+                                // `calls` (and always in Broken Arrow, which is its aircraft): he calls his side's fire too.
+                                if (!idle && (a.Contains("calls") || sc.Id == "broken-arrow")) Calls(m, side);
                                 m.Step();
                             }
                             if (m.State.Winner == side) wins++;
@@ -1136,7 +1180,7 @@ namespace LanesOfVietnam.SimCs
         }
 
         /// <summary>The rules after Soldiering, by word (and `no<word>` to take one away): `flank`, `mind`.</summary>
-        private static readonly string[] RuleWords = { "flank", "noflank", "shock", "noshock", "airframe", "noairframe", "mind", "nomind", "slopes", "noslopes", "noheights" };
+        private static readonly string[] RuleWords = { "flank", "noflank", "shock", "noshock", "airframe", "noairframe", "mind", "nomind", "slopes", "noslopes", "noheights", "aircav", "noaircav" };
 
         /// <summary>The rules after Soldiering, as the words on the command line ask: on with the word, off with `no` before it.</summary>
         private static void Rules(MatchOptions o, string[] a)
@@ -1151,6 +1195,8 @@ namespace LanesOfVietnam.SimCs
             if (a.Contains("nomind")) o.Mind = false;
             if (a.Contains("slopes")) o.Slopes = true;
             if (a.Contains("noslopes")) o.Slopes = false;
+            if (a.Contains("aircav")) o.AirCav = true;
+            if (a.Contains("noaircav")) o.AirCav = false;
             // (`noheights`: a scenario without the higher ground's rule, to measure what it does there.)
             if (a.Contains("noheights")) o.Heights = false;
             // `usperks=<id>,<id>` and `vcperks=...`: each side's doctrine (Sim.Doctrine), as a campaign gives it.
@@ -1226,6 +1272,36 @@ namespace LanesOfVietnam.SimCs
         }
 
         /// <summary>The stand-in player as `scenario` plays him: his first line squad every second it can be bought, and GRENADES at an enemy in cover one of his men could reach.</summary>
+        /// <summary>
+        /// The stand-in's fire: once a second, the first of the air strike, napalm and the guns his deck has that he can pay
+        /// for, on the enemy he sees nearest his own line, in that man's lane; never within 12 m of a man of his own (napalm
+        /// only where there is forest: anywhere else it is not laid, and nothing is spent).
+        /// </summary>
+        private static void Calls(LiveMatch m, Side side)
+        {
+            var st = m.State;
+            if (st.Tick % 20 != 10) return;
+            foreach (var id in new[] { "us-airstrike", "us-napalm", "us-arty" })
+            {
+                var c = Deck.Find(side, id);
+                if (c == null || Deck.Blocked(st, side, c) != null) continue;
+                Man near = null;
+                double best = double.MaxValue, dir = Combat.Advance(st, side);
+                foreach (var e in st.Men)
+                {
+                    if (!e.Alive || e.Side == side || !e.Seen) continue;
+                    if (id == "us-napalm" && Strike.ForestAt(st, e.X, e.Z) == null) continue;
+                    double ahead = (e.X - st.Front[(int)side]) * dir;
+                    if (ahead < best && !st.Men.Any(o => o.Alive && o.Side == side && JsMath.Hypot(o.X - e.X, o.Z - e.Z) < 12)) { best = ahead; near = e; }
+                }
+                if (near == null) continue;
+                int l = 0;
+                for (int k = 1; k < st.Lanes.Length; k++) if (Math.Abs(near.Z - st.Lanes[k]) < Math.Abs(near.Z - st.Lanes[l])) l = k;
+                m.Issue(Command.Buy(side, id, l, near.X));
+                return;
+            }
+        }
+
         private static void StandIn(LiveMatch m, Side side, string[] a)
         {
             var card = Deck.For(side).First(c => c.Group == CardGroup.Line && Deck.Has(m.State, side, c));

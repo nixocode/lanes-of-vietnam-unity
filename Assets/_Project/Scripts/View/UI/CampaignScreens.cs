@@ -12,7 +12,9 @@ namespace LanesOfVietnam.View.UI
     /// </summary>
     public static class CampaignStore
     {
-        public const string Key = "lov.campaign";
+        // (".2" since Day 6: Ia Drang's three operations came into the run at its fourth battle, and a campaign kept
+        // before then counts its battles in the old order. It is left where it was, not read as the new.)
+        public const string Key = "lov.campaign.2";
 
         public static CampaignState Load()
         {
@@ -59,7 +61,7 @@ namespace LanesOfVietnam.View.UI
             CampaignPanel.AddToClassList("screen");
             CampaignPanel.AddToClassList("start");
             Text(CampaignPanel, "CAMPAIGN", "title");
-            Text(CampaignPanel, "1965 · 1966 · FIVE OPERATIONS IN THE ORDER THEY WERE FOUGHT", "kicker");
+            Text(CampaignPanel, "1965 · 1966 · EIGHT OPERATIONS IN THE ORDER THEY WERE FOUGHT", "kicker");
             CampaignList = new VisualElement(); CampaignList.AddToClassList("camp-list"); CampaignPanel.Add(CampaignList);
             for (int b = 0; b < Sim.Campaign.Run.Length; b++)
             {
