@@ -8096,12 +8096,16 @@ Fights 8241 `1357472542u`, rice-fields 1743 `4017562159u`.
     drawing. It is the stall of the air strike's hitch on Rice Fields (§12.82) and of the HUD's slow frames (§12.84): the
     frame waits for the one before it on the GPU. The firebase's and Rice Fields' zooms never had it (at most 24 ms, today
     and on Days 3 and 4). On LZ X-Ray the match is over by then (its seed ends it) and 56 to 75 men are alive, against 27
-    and 40. Switching the plants' material off (`off=mat:foliage`) found no renderers, so it tested nothing. Not found.
+    and 40. Switching the plants' material off (`off=mat:foliage`) found no renderers, so it tested nothing.
+  - **On the final build**, with the termite mounds and the dug earth in place of the bag walls, one run had none of it
+    (`lz-x-ray-final`, the headless Chrome check): its longest frame 17 ms, the zoom's 17, p95 9, **p99 13**. Whether the
+    bag walls (a great many bags in view on a hill) were its cause, one run cannot say.
   - **Slowed**, LZ X-Ray is dearer because more men are alive: the siege opens the North Vietnamese with 12 and an income
     of 1.5, and 54 to 72 are alive against the firebase's 26 to 47. A man costs the same: the big fight is 15.2 ms a frame
     with 40 men on the firebase, 19.8 with 68 here.
-  - **Day 1's gate** (no frame over 50 ms after the start screen, p99 ≤ 12): the firebase meets it; LZ X-Ray's p99 is 12
-    but its zoom has the 71 ms frame; Rice Fields' p99 is 13 and its air strike 72 ms (§12.82, §12.84).
+  - **Day 1's gate** (no frame over 50 ms after the start screen, p99 ≤ 12): the firebase meets it. LZ X-Ray does not:
+    before the mounds its p99 was 12 with the 71 ms frame; with them, no frame over 17 ms but a p99 of 13. Rice Fields'
+    p99 is 13 and its air strike 72 ms (§12.82, §12.84).
   - **The load:** the game shown 11.6 s after the page was asked for (Day 4: 11.3; the target 12); the start screen up
     0.6 s after the player starts; the warm-up 304 ms.
   - **Memory:** the browser holds 267 MB at the end of the run (the full primer's, §12.84), the heap 175.4 MB.
@@ -8128,8 +8132,9 @@ PlayMode: `HudTests.Nothing_of_the_hud_overlaps...` now takes LZ X-Ray beside th
    pan over the knoll?
 
 **Left:**
-- LZ X-Ray's 71 ms frame as the zoom comes back out (above). Next: a performance trace in Chrome of that second, and the
-  same zoom on LZ X-Ray before the match is over.
+- LZ X-Ray's 71 ms frame as the zoom came back out, three runs of three before the mounds and none in the one after
+  (above): run the final build's stress match three times more; if it comes back, a performance trace in Chrome of that
+  second. Its p99 of 13 with the mounds, against Day 1's 12.
 - Rice Fields' air strike (72 ms) and p99 13, as before (§12.82, §12.84).
 - A fallen tree for the berms in the saddle and on the mountain (they are banks of earth, as on the firebase).
 - Day 6: Air Cav, The Creek Bed and Broken Arrow, LZ X-Ray in the campaign.
