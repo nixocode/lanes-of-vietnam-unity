@@ -7606,3 +7606,350 @@ goes, never in a match).
   the drums came with them);
 - the 33 ms frame on Rice Fields as the camera turns to the tower (batch D, above), to watch;
 - the air strike's long frame on Rice Fields (§12.82).
+
+### 12.84 Day 4: the interactive HUD (2026-11-25)
+
+Day 4 of §12.80. View/, the HUD's stylesheet, the tests, the README, and one number on each map:
+`MapDef.CameraDrop` (`Sim/Maps.cs`). Only the view reads it. `simcs scenario hash 1` gives the five pins of §12.79
+unmoved (the firebase 3969 `1078453695u`, The Wire 4830 `3054509907u`, First Light 3790 `85097931u`, The Earth
+Fights 8241 `1357472542u`, rice-fields 1743 `4017562159u`), so determinism and every pin are as they were.
+
+**What was built**, item by item as §12.80 lists them.
+
+**1. Your squads in a column on the left** (`UI/Roster.cs`, new).
+- A row for each squad with anyone left in it, in the order they were raised. Each row shows:
+  - its portrait (the card's photograph);
+  - its name as a company numbers them ("2ND RIFLE SQUAD", `CardText.SquadTitle`);
+  - its lane: NEAR or FAR; NEAR, MIDDLE or BACK on three lanes; TOWER;
+  - a pip a man, lit while he lives;
+  - what it is doing, in a word or two. Besides the plan's HOLDING, ADVANCING, PINNED and FLANKED: CONTACT, FIGHTING,
+    HOLDING · FIRING, CLOSING, GOING IN, FALLING BACK, SPENT, WAITING, CLIMBING, ON THE TOWER, COMING DOWN. Bad news is
+    in the alarm's colour;
+  - its ammunition, a bar, gold while half its men are reloading.
+- A click selects the squad and brings the camera to it. A second click within 0.4 s follows it, as Space does.
+- Under the selected row, its orders: ADVANCE 1 · HOLD 2 · FALL BACK 3 · AUTO 0, the one it is under lit.
+- In a replay, a click only looks.
+- When the rows would run into the cards (at 16:9, 14 squads, or 13 with one selected), each is drawn on one line.
+- It stands down while the menu or the end's report is up. The pause by P or the button is not a screen, and orders are
+  given in it.
+
+**2. The strip, larger** (`TacticalStrip`): 520 × 88, was 356 × 80; the top bar 176 high, was 173.
+- It shows the lanes; your squads and the enemy you can see, the selected squad's men larger; the positions as squares
+  in their holder's colour, ringed in gold where an assault is for them; the ground under fire (amber) and under smoke
+  (grey); the fronts.
+- Calls coming in are diamonds with their name and seconds (GUNS 7).
+- A press, or a drag along it, takes the camera there.
+
+**3. The plates** (`PositionPlates`, rewritten).
+- Each position has a small mark:
+  - its holder's colour;
+  - a slot a man: the player's men in his colour, the enemy he can see in theirs;
+  - HOLD or GO when its lever is pulled;
+  - a red sign when it is turned.
+- The mark is shown only:
+  - within 190 px of the pointer;
+  - near the selected squad (its target, where it is going, or within 26 m of it on its lane);
+  - with its lever pulled;
+  - or where an assault is for it.
+- Under the pointer the mark opens into the plate:
+  - what it is and how many are in it ("3/7 MEN IN IT");
+  - what is wrong with it: TURNED, WRECKED, BREACHED, RANGED IN;
+  - three buttons, HOLD, GO and AUTO. A right click on it is AUTO.
+- J (was H) and G over a position pull its lever.
+
+**4. The cards.**
+- On hover, a tip over the card says:
+  - its name and its cost;
+  - what it does (`CardText.Line`);
+  - its cool-down ("COOL-DOWN 8 S AFTER EACH USE");
+  - READY, or why not: NOT ENOUGH CP: 18 NEEDED, 12 IN HAND · COOLING DOWN: READY IN 6 S · YOUR FORCE IS FULL: 40 MEN
+    IN THE FIELD · NOT IN THIS OPERATION · A REPLAY.
+- While a card cools, a dark sweep turns off it clockwise from twelve (`Sweep`, its own triangles), with the seconds
+  left over it.
+
+**5. The radio** (`UI/RadioLog.cs`, new).
+- Its last four calls, under your morale bar. Each has the match's clock; the newest is first, lit for five seconds.
+- It says more than it did:
+  - contact ("CONTACT · 1ST RIFLE SQUAD · FAR");
+  - a squad broken ("1ST MORTAR TEAM BROKEN, FALLING BACK", "ENEMY NVA SQUAD BROKEN");
+  - a built position, or one an operation is for, taken or lost;
+  - a call on its way ("THE GUNS ON THE WAY · 7 SECONDS");
+  - what it said before: a helicopter down, the tower down, a bridge down and put back.
+- A click on a line takes the camera where it happened.
+
+**6. The objective and the clock** at the top, in every operation.
+- A standard match says BREAK THEIR WILL · 10:50 LEFT: the time to its end, where it is decided on the men's will.
+  Red in the last minute.
+- A siege and an assault as before.
+
+**7. H: the keys.**
+- One sheet (`Hud.KeyGroups`; KEYS on the top bar too): the camera, your squads, the cards, the positions, the match.
+- H or Esc closes it, and that Esc does nothing else.
+- The tutor's lines are rewritten for the new HUD: H; the column; following; the strip; the radio; the orders under
+  the row; the plates; the lane's tag at the right. The field orders say J for a hold.
+
+**8. The end screen's figures** (`Screens.ShowFigures`). Done today, not moved to Day 7.
+- The losses: yours / theirs.
+- The ground: positions held, yours / theirs; the lanes held; in an assault, the line.
+- The squad of the match: the one whose shots killed most. It is counted from the events: a Kill, and a shot at him in
+  the same tick.
+- The squads that came through. In a campaign, the veterans waiting, and the merit won and what there is to spend.
+
+**Besides:**
+- The tutor's and the camera's lines are on a dark plate, hidden while empty. The cream letters were hard to read over
+  the hazy sky since Day 3.
+- A window under 1700 panel px wide (half the owner's screen is 1400) draws the bars narrower.
+- The deck is scaled down to its bar when it is wider than the bar: 0.83 on the firebase and 0.77 on Rice Fields at half
+  the owner's screen.
+- The camera:
+  - it does not pan at the screen's edge while the pointer is over the HUD;
+  - a press that begins on the HUD is not a drag of the camera (`CameraRig.HudHasPointer`).
+- The radio's lines are square. A rounded corner on an element that clips is drawn through the stencil: a draw call
+  more, and nothing at all in a capture's texture, which has no stencil.
+- The top bar's shade is clear 70% of the way down, was 100%. The radio, the strip and the buttons have grounds of their
+  own, and with the view looking further down (below) the mountains' tops are behind the bar's foot.
+- A squad selected before the Commander's first frame of a match (a capture's `sel=`) was cleared as the last match's.
+  It is kept now.
+
+**The lanes and the bars.**
+
+The gate's overlap test takes RiverTests' rule at the gate's sizes, with the camera every 2 m along the line and the
+lane's ground every metre. Before any of today's changes it failed on both maps:
+- RiverTests runs at the batch screen's 4:3, where the cards' bar is 12% of the height. At 16:9 it is 14 to 14.5%, and
+  the view is wider, so more of each lane is in it.
+- The firebase: the near lane's ground is at 11% of the screen's height at its lowest (x 51, the lane's end), against
+  the cards' top at 14 to 14.5%.
+- Rice Fields: with the camera risen on the terraces (x 18 to 30), the lower paddies at the view's left edge (x 13)
+  were 4% under the cards.
+
+The remedy is the one the owner had for Rice Fields on 2026-10-15 ("giving proper space where needed"): the view looks
+a little further down, `MapDef.CameraDrop`. The firebase is 1.4° (was 0), Rice Fields 5.1° (was 3.6).
+
+How far the near lane's ground is over the cards' top, and the back lane's heads under the top bar or the strip, as
+shares of the screen's height (`HudTests`, the lowest and highest anywhere; before is `drop=` at the old values):
+
+| | firebase near lane, before → after | firebase back lane | Rice Fields near lane | Rice Fields back lane |
+|---|---|---|---|---|
+| 1280×720 | −3.1 → **4.3** | 45.2 → 37.9 | −1.5 → **6.4** | 17.0 → 9.2 |
+| 1920×1080 | −3.1 → **4.3** | 45.1 → 37.8 | −1.6 → **6.3** | 17.0 → 9.1 |
+| 2592×1370 | −3.6 → **3.8** | 44.6 → 37.3 | −4.0 → **3.9** | 16.5 → 8.6 |
+| 1296×1370 (half) | 0.7 → 8.1 | 48.9 → 41.6 | 8.1 → 16.0 | 25.3 → 17.5 |
+
+- The picture moves up about 7% of its height on each map: more ground in front of the near lane, less sky over the
+  mountains. The pairs are `Captures/day4/firebase-before.png`/`-after.png` and `ricefields-before.png`/`-after.png`.
+- The ground is measured round trenches and craters (`HudTests.Dug`). A man in one stands below the lane on purpose,
+  and its lip hides his legs whatever the HUD does. In the firebase's forward trench his feet are a metre below the
+  lane, 8% of the screen.
+- The deck's group titles (LINE, SUPPORT, SPECIAL) stand on the bar's top edge, 10 px over it, as they always have. The
+  rule is taken from the bar; every card is inside it.
+
+**The gate.**
+
+- **The mouse alone** (`HudTests.A_match_is_played_by_the_mouse_alone`). Passed. In order:
+  - the start screen by its buttons;
+  - a card's tip read, the card clicked and placed;
+  - the tip saying NOT ENOUGH CP;
+  - the squad's row clicked, and the camera brought to it;
+  - HOLD, ADVANCE and AUTO clicked under its row, each lit;
+  - the row clicked twice, and the squad followed;
+  - the strip clicked, then dragged, and the camera there;
+  - the guns called on the far lane, shown on the strip with their seconds and on the radio;
+  - the radio's line clicked, and the camera where the guns were called;
+  - a position's plate opened under the pointer, HOLD pressed, then a right click for AUTO;
+  - the sheet opened by its button and closed by its own;
+  - the end screen's figures.
+
+  Every click is a press and a release sent to the panel where the element is drawn, so it reaches whatever is on top
+  there. Each element is first checked to be on top.
+- **No overlap** (`HudTests.Nothing_of_the_hud_overlaps_at_three_sizes_on_every_map`). Passed; the lanes' numbers are
+  in the table above.
+  - Taken at 1280×720, 1920×1080, 2592×1370 and at half the owner's screen (1296×1370), on the firebase and Rice
+    Fields, with six squads raised, one selected, four radio lines and a card in hand.
+  - The bars are inside the screen.
+  - The radio and the buttons are apart from the strip, the objective and the orders.
+  - The cards are inside their bar.
+  - The column is between the bars and clear of the tutor's line.
+  - The card's tip is over its card and under the top bar.
+  - The keys sheet is between the bars.
+  - The lane tags are clear of the column.
+  - RiverTests' rule holds at every size.
+- **The HUD ≤ 0.5 ms a frame** (batch D on the final build, `Logs/perf/20261125-161642`). Two parts, each section's mean
+  a frame, the most of any section:
+  - the HUD's script (`Hud.LastMs`: the plates, the tags, the column, the radio, the strip, the cards and the clock);
+  - UI Toolkit's own stages, where the panel is laid out and its meshes made (`PreLateUpdate.UIElementsUpdatePanels`,
+    `PostLateUpdate.UIElementsRepaintPanels`).
+
+| | the HUD's script | and the panels | Day 3's HUD, the same |
+|---|---|---|---|
+| the firebase, 2592×1370 | 0.10 ms | 0.20 | 0.11, 0.21 |
+| Rice Fields, 2592×1370 | 0.13 | 0.23 | 0.15, 0.27 |
+| the firebase, 1920×1080, CPU 4× | 0.37 | 0.82 | 0.40, 0.79 |
+| Rice Fields, 1920×1080, CPU 4× | 0.52 | 1.10 | 0.60, 0.81 |
+
+  **Met as the gate measures it:** at your screen at most 0.23 ms against 0.5. With the CPU slowed four times the two
+  together are over 0.5, as the old HUD's were: the script is a little cheaper than Day 3's, and the panel's stages a
+  little dearer on Rice Fields (0.6 against 0.3 in its costliest section). The stages are read with the browser's clock,
+  in steps of a tenth of a millisecond, and printed to a tenth; over a section's thousands of frames the mean is good to
+  about that.
+
+  **But the measure misses the HUD's real cost.** With the HUD hidden (`off=hud`) the firebase's 95th percentile is 7 ms;
+  with it drawn, 11. A frame's mean moves by 0.2 ms or less, so neither mean above can show it: the HUD makes about one
+  frame in twenty 3 to 4 ms longer (below, *Where the HUD's cost goes*).
+
+- **Batch D** (`tools/browser/perf.sh`, seed 3; the final build, `Logs/perf/20261125-161642`, against Day 3's
+  `20261124-162607`):
+
+| | p95 | p99 | longest | over 50 ms | Day 3: p95, p99, longest |
+|---|---|---|---|---|---|
+| the firebase, 2592×1370 | 11 | 12 | 28 ms (a fight at 3x) | 0 | 9, 11, 20 ms |
+| Rice Fields, 2592×1370 | 10 | **13** | **59 ms** (the air strike at −45) | 1 | 9, 12, 33 ms |
+| the firebase, 1920×1080, CPU 4× | 15 | 17 | 43 ms (the first post brought down) | 0 | 14, 17, 36 ms |
+| Rice Fields, 1920×1080, CPU 4× | 19 | 21 | 58 ms (a collection, as the first post came down) | 1 | 16, 19, 52 ms |
+
+  - **Day 1's gate, which stands for the release** (on this Mac, no frame over 50 ms after the start screen, and the 99th
+    percentile ≤ 12 ms): the firebase meets it (12, 28 ms). Rice Fields does not: 13 and 59 ms.
+  - The 59 ms frame is the air strike's old hitch (§12.82): 28 ms of it in the skinning stage, on the one path it comes
+    on, the strike landing at −45 (§12.82: at −45 and −12, never at −15). Today's first batch, the strike at −15, had none
+    over 28 ms. In the same run the camera's next two jumps east were long in their first frame, almost all of it in the
+    drawing (`FinishFrameRendering`): smoke at −5, 46 ms, and the camera to the tower, 36 (Day 3's 33 there). The HUD is
+    0.1 ms or less in each of the three.
+  - The slowed run's 58 ms frame is a collection of the managed heap, as Day 1's 52 and Day 2's 54 there.
+  - The card a match starts under: at your screen its longest frame is as it was (the firebase 158 ms, Rice Fields 401).
+    Slowed, the firebase's is 155 ms, against 79 before the glyphs (below): their lines laid at a quarter of the speed.
+    Under the card nobody sees it.
+
+  - **Where the HUD's cost goes.** On the firebase the 95th percentile is 10 to 11 ms in most parts, against Day 3's 7 to
+    10. Two runs of the same build tell why (`Logs/perf/20261125-132317/firebase-drop0`, `firebase-hudoff`):
+    - with the view at the old drop (`drop=0`) it is still 10, so it is not the framing;
+    - with the HUD hidden (`off=hud`) it is 6 or 7 in every part but the big fight (10).
+    - In every part the mean frame is within 0.2 ms whether the HUD is drawn or not. So the HUD does not make the average
+      frame longer: it makes about one frame in twenty 3 to 4 ms longer.
+    - That is how a change to the panel's geometry costs: the frame it changes in runs 3 to 4 ms long in a browser
+      (§12.23, and why the strip is drawn again only a few times a second). Today's HUD changes far more often than
+      Day 3's: each row's words, pips and ammunition, the larger strip, the clock in every operation, the squads' tags.
+    - Every frame is still well inside 60 fps (16.7 ms), and the gate is the mean.
+    - **No one part of it.** The probe's `off=ui:<name>` takes one element of the HUD away. On the firebase at your screen,
+      the 95th and 99th percentiles of the whole stress match (`Logs/perf/20261125-slow`, `20261126-slow`):
+
+| what was taken away | p95 | p99 |
+|---|---|---|
+| nothing | 10 | 12 |
+| the whole HUD (`off=hud`) | 7 | 9 |
+| the top bar | 9 | 12 |
+| the cards' bar | 10 | 11 |
+| the radio | 10 | 12 |
+| the strip, the column, the plates and the squads' tags together | 10 | 12 |
+
+  Each alone, the strip, the column, the plates and the tags, made no difference either (`20261125-slow`). So the cost
+  is in drawing the panel at all, not in what changes in it. Where the profiler puts it is
+  `PostLateUpdate.UpdateAllSkinnedMeshes`, the men's skinning: about one frame in twenty is ~4.6 ms longer there with
+  the HUD drawn, 0.2 to 1 ms without. The likeliest reading is a wait: the panel's pass on the GPU holds the frame that
+  the skinning has to wait for. I stopped there: it would take a GPU trace in the browser, and the mean frame does not
+  move.
+
+  - **Each frame's parts against Day 3's**, the average change over a run's sections:
+    - The firebase at full size: the mean frame +0.28 ms, almost all of it in the drawing (+0.24).
+    - Rice Fields at full size: +0.17 (before the drawing −0.59, the drawing +0.73: in a browser the split between the
+      two moves from run to run; their sum is the frame).
+    - Slowed, the firebase +0.74 and Rice Fields +1.74, most of it in the sections where more men were alive than in Day
+      3's run (drawing the men +0.5 to 0.8 ms there): the stress match takes another path each run.
+    - The HUD's script: −0.01 to −0.04 ms in every run.
+  - **The load:** the game shown 11.3 s after the page was asked for (Day 3: 11.3; the target 12); the start screen up
+    0.6 s after the player starts (0.6); the warm-up 282 ms (279).
+  - **Memory:** flat through the run: the browser holds 235 MB from the second change of operation to the end (Day 3's
+    234), and textures stop at 222 (222). But the heap after each change of operation is higher, 143 to 157 MB against
+    Day 3's 122 to 136, and that is the glyphs (below). The memory run's matches are not seeded: each run's battles are
+    its own, and a long battle leaves the heap higher.
+
+**The opening's long frame, and the glyphs** (`UI/GlyphPrimer.cs`, new).
+
+Batch D's first run found a 37 ms frame on the firebase at your screen as the opening played: 29 ms of it UI Toolkit's
+repaint (`PostLateUpdate.UIElementsRepaintPanels`). Day 3's opening had none over 14. It came in all six runs, always 6.0 s
+after DEPLOY: 37, 38, 55, 37, 38 and 38 ms. The 55 is over the 50 ms of §12.80's hitches.
+- The probe now says when in its part a long frame came and what screen was up. With `uiwatch=1` it also says what the
+  interface changed in that frame and the next. It walks every element each frame, so it is for finding a hitch, not
+  for the numbers.
+- In the 38 ms frame two things changed: the tutor's first line was shown ("H: EVERY KEY ON ONE SHEET…", which waits for
+  six seconds of match, `Tutor.Quiet`), and the clock went to BREAK THEIR WILL · 11:54 LEFT.
+- Run again on a profile in which every lesson had been given, the frame was still there: 22 to 26 ms, with only the
+  clock's change in it.
+- Not the plates: with the pointer parked in the treetops, far from any position, it was 38 ms.
+- So text shown for the first time costs. What exactly it costs I cannot see: this Unity draws text in native code,
+  its font assets' tables stay empty from C#, and the probe cannot count what is added to them. The likeliest is that
+  a character is made ready for its font (and perhaps its size) the first time it is shown, in the frame it is shown.
+  At 1920×1080 (the slowed runs) and on Rice Fields the opening had no frame over 20 ms, so how much it costs depends
+  on the screen's size and on what has been written before. Why the size matters I have not found.
+- The remedy is to draw them before they are seen. Under the card a match starts under, each text style the interface
+  has (its font, its size and its weight: 41 on the firebase) is given a line of every character it writes. That is
+  the capitals (it writes no small letters), the figures and its marks: 64 characters. The lines stay for the card's
+  last two frames and are then taken away. `prime=0` leaves this out.
+- After it, the opening's longest frame was 15 ms, and no frame was over 33 ms in the whole stress match
+  (`firebase-primed`). The card is no longer: 8 frames, the longest 163 ms (164 to 189 before).
+- The switch `off=hud` measured nothing until today. Every change of screen showed the HUD again, and the stress match
+  never read `off=` at all. Both are mended: the HUD keeps itself hidden (`Hud.Off`), and the stress match reads `off=`
+  and `drop=`.
+
+**The glyphs' memory.** Under the card the primer writes every character in every style the interface has, and the
+browser keeps them. In the memory run (`Logs/perf/20261125-memprime`, unseeded) the heap after the run was 175.5 MB with it
+and 166.1 without (`prime=0`), the browser's reserve 267 MB against 235. The runs fought different campaigns (12 battles
+and 7), so the gap, 10 to 19 MB across the changes of operation, is not exact. `prime=hud` writes only the styles the
+HUD shows in play; it is in the code but not built into a run or measured, and the game uses the full primer.
+
+**The download** (`Builds/web/size.json`): **29.36 MiB** before the start screen (30,789,936 bytes), Day 3's 29.4: the
+HUD is code and a stylesheet. Under the 30 of §12.80.
+
+**Tests:** EditMode 157/157 that day (`tools/editrun/run.sh`). PlayMode 59 passed, 0 failed (`tools/unity.sh -runTests
+-testPlatform PlayMode`; the 60th, `CaptureTests.Capture`, runs only under a capture). Three are new, in `HudTests`.
+The two that read the old plates and the clock (`UIAuditInterfaceTests`) now press HOLD, GO and AUTO on a plate, and
+expect the objective in a standard match.
+
+**Switches for measuring.**
+- For a capture (`tools/capture.sh`):
+  - `keys=1`: the sheet;
+  - `hovercard=<card id>`: its tip;
+  - `pointer=x:y`: the pointer, as fractions of the screen. Without it, a capture's pointer is nowhere;
+  - `drop=<degrees>`: the view's drop in place of the map's.
+- For the stress match (`?perf=1&stress=1`):
+  - `off=`: as in the plain probe;
+  - `drop=<degrees>`: on the start screen's map;
+  - `uiwatch=1`: what the interface changed, beside each long frame;
+  - `prime=0`: no glyphs drawn under the card (read without `perf=1` too).
+
+**To know:**
+- `Build.WebGL` writes `Scenes/Main.unity` and `Settings/Post.asset` again: the same objects under new ids, in another
+  order. Compared with the ids set aside they were what was committed, and were put back.
+- `sel=tab` brings the camera to the squad it selects (`Commander.Cycle`), so a capture with it looks elsewhere than one
+  without at the same `x=`.
+- In the browser runs nothing moves the mouse, so the game's pointer is the screen's bottom-left corner
+  (`Input.mousePosition` is 0, 0). A plate's mark near that corner shows, as it would under a player's pointer.
+- Clicks in a PlayMode test are a press and a release sent to the panel (`PointerDownEvent` from an IMGUI `Event`): the
+  panel finds what is drawn there, as for a player. The layout follows a frame later, and the batch's frames are fast:
+  wait for the camera in seconds, not frames (`HudTests.UntilSeconds`).
+
+**New files** (their `.meta` made by Unity): `Scripts/View/UI/Roster.cs`, `Scripts/View/UI/RadioLog.cs`,
+`Scripts/View/UI/GlyphPrimer.cs`, `Tests/PlayMode/HudTests.cs`.
+
+**For your batch** (§12.80's Day 4 list):
+1. A match with the mouse alone. What couldn't you do?
+2. The same with keys alone. H shows them all. The hold on a position is now J: H is the sheet.
+3. The window at half the screen's width. Does anything overlap?
+4. Is there anywhere you miss the old plates?
+5. Are the cards' hover lines right?
+6. One of mine: both maps now look a little further down (the pairs in `Captures/day4/`). If you prefer the old framing,
+   it is one number each in `Maps.cs`, and the near lane is then under the cards' edge in places.
+7. Another: does anything stutter as a line of text first appears? The tutor's first line and the clock did at six
+   seconds into the first match. Under the card there should now be nothing left for the panel to draw.
+
+**Left:**
+- The HUD's slow frames: one in twenty is 3 to 4 ms longer with it than without, in drawing the panel at all (above).
+  Rice Fields' 99th percentile, 13, is over Day 1's 12; the firebase meets it. Next: a GPU trace in Chrome of a frame
+  at the 95th percentile, with the HUD drawn and hidden.
+- The glyphs' memory: measure `prime=hud` against the full primer, seeded, and keep the cheaper if the opening stays
+  under 33 ms.
+- The column covers the picture's left 13% where it has rows. On Rice Fields the back lane's heads are about 9% under
+  the top bar, so its first rows cover the back lane's left end. On the firebase that takes eight squads.
+- the faces (no. 43), after the week;
+- the new Mixamo reload clips, if wanted;
+- no. 11's radio, tyres and spade;
+- the 33 ms frame on Rice Fields as the camera turns to the tower, to watch;
+- the air strike's long frame on Rice Fields (§12.82).
