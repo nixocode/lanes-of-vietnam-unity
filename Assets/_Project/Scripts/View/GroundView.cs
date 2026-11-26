@@ -170,7 +170,7 @@ namespace LanesOfVietnam.View
         /// <summary>The ground's material masks at a point. See the class comment.</summary>
         public static Color32 Masks(Ground g, double x, double z)
         {
-            double track = g.TrackMask(x, z);
+            double track = g.TrackMask(x, z) * g.Params.TrackPaint;
             double disturbed = 0;
             foreach (var c in g.Craters)
             {

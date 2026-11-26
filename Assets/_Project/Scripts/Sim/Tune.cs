@@ -189,6 +189,13 @@ namespace LanesOfVietnam.Sim
         /// never under UphillFloor of what he would), and at one lower a little more, Downhill a metre to DownhillCap.
         /// </summary>
         public const double Uphill = 0.08, UphillFloor = 0.55, Downhill = 0.035, DownhillCap = 1.2;
+        /// <summary>
+        /// Slopes (MatchOptions.Slopes): going up a hill a man's pace is multiplied by 1 - Climb x its slope (metres up a
+        /// metre along), never under ClimbFloor; a man higher than another sees him SightPerMetre further a metre of it.
+        /// </summary>
+        public const double Climb = 1.1, ClimbFloor = 0.5, SightPerMetre = 1.5;
+        /// <summary>Slopes: what a metre of a hill's height is worth to a squad choosing cover (a position's quality counts 3).</summary>
+        public const double HighGroundWorth = 0.3;
         /// <summary>FragCard: the most men of the nearest squad who throw when GRENADES is played.</summary>
         public const int FragCardThrowers = 3;
         /// <summary>With Arms, where every distance is the frame's: a throw is 12 m, and not inside 5.</summary>

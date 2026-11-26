@@ -14,6 +14,8 @@ namespace LanesOfVietnam.Sim
 
         /// <summary>Depth of the rutted track below the verge.</summary>
         public double TrackCut = 0.42;
+        /// <summary>How much of the track's dirt the ground is painted with (the view's): none where there is no track (LZ X-Ray).</summary>
+        public double TrackPaint = 1;
 
         /// <summary>Amplitude of the broad folds of ground.</summary>
         public double FoldHeight = 1.35;
@@ -53,6 +55,9 @@ namespace LanesOfVietnam.Sim
 
         /// <summary>A bridge's deck stands DeckRise over the higher of its two banks, on earth ramps RampLength long.</summary>
         public double DeckRise = 0, RampLength = 5;
+
+        /// <summary>Hills (LZ X-Ray; none on the firebase or Rice Fields): the same as the map's own (MapDef.Hills, Slopes.At).</summary>
+        public Hill[] Hills = new Hill[0];
     }
 
     /// <summary>A bridge's deck, for whoever walks on it: along x from X0 to X1, its middle at Z, Width across, level at Y.</summary>
@@ -360,6 +365,9 @@ namespace LanesOfVietnam.Sim
             // Small surface detail: hoof prints, tufts, scuffed earth.
             h += Noise.Value2D(x * 0.55 + o[5], z * 0.55 + o[6]) * 0.045;
             h += Noise.Fbm2D(x * 0.17 + o[7], z * 0.17, 3, 2.1, 0.5) * 0.12;
+
+            // LZ X-Ray: its hills, under everything on them (the simulation's own heights: Slopes.At).
+            if (p.Hills.Length > 0) h += Slopes.At(p.Hills, x, z);
 
             // Rice Fields: the paddies levelled into their steps, and the river cut through.
             if (!double.IsNaN(p.PaddyX0)) h = Paddies(x, z, h);

@@ -3721,6 +3721,89 @@ namespace LanesOfVietnam.Tests
         }
 
         /// <summary>
+        /// LZ X-Ray's knoll (MatchOptions.Heights and Slopes, PLAN §12.85; the owner, 2026-11-26: "a hill, where you can
+        /// climb"): its ground is the simulation's height, for shooting up and down it; a man going up it is slower than on
+        /// the flat and going down it is not; its top sees further; and its crest hides each side's foot from the other.
+        /// </summary>
+        [Test]
+        public void The_knoll_is_climbed_slower_seen_from_further_and_hides_its_far_side()
+        {
+            var m = new LiveMatch(Scenarios.LzXRay.Options(2, null, Difficulty.Veteran));
+            var st = m.State;
+            Assert.IsTrue(st.Heights && st.Slopes && st.Hills.Count == 2, "the game plays LZ X-Ray with its hills");
+            for (int t = 0; t < 300; t++) m.Step();
+            var a = st.Men.First(x => x.Alive && x.High <= 0);
+            var b = st.Men.First(x => x.Alive && x.Side != a.Side && x.High <= 0);
+            a.Posture = b.Posture = Posture.Standing;
+            double z = Tune.Lanes[Map.Near];
+            // The crest is 5 m up on the far lane and 4.2 on the near lane, over its shoulder; the clearing is flat.
+            Assert.AreEqual(0, Slopes.At(st.Hills, -42, z), 1e-12);
+            Assert.Greater(Slopes.At(st.Hills, -20, z), 4.1);
+            Assert.Greater(Slopes.At(st.Hills, -20, Tune.Lanes[Map.Far]), 4.9);
+            // Shooting up the knoll and down it.
+            a.X = -2; b.X = -20; a.Z = b.Z = z;
+            double up = Combat.HitChance(st, a, b), down = Combat.HitChance(st, b, a);
+            st.Heights = false;
+            double flatUp = Combat.HitChance(st, a, b), flatDown = Combat.HitChance(st, b, a);
+            st.Heights = true;
+            Assert.Less(up, flatUp, "shooting up the knoll");
+            Assert.Greater(down, flatDown, "shooting down it");
+            // Climbing: slower going up than on the flat or going down.
+            Assert.Less(Slopes.Pace(st.Hills, -10, z, -1, 0), 0.85, "up its front slope");
+            Assert.AreEqual(1.0, Slopes.Pace(st.Hills, -10, z, 1, 0), 1e-12, "down it");
+            Assert.AreEqual(1.0, Slopes.Pace(st.Hills, -42, z, 1, 0), 1e-12, "in the clearing");
+            Assert.GreaterOrEqual(Slopes.Pace(st.Hills, -10, z, -1, 0), Tune.ClimbFloor);
+            // The top sees further down than it would on the flat; the foot sees up no further. (Each against itself: the
+            // man at the foot is in the creek bed, harder to see than the man on top whatever the hill does.)
+            double downSight = Senses.Sight(st, b, a), upSight = Senses.Sight(st, a, b);
+            st.Slopes = false;
+            double flatDownSight = Senses.Sight(st, b, a), flatUpSight = Senses.Sight(st, a, b);
+            st.Slopes = true;
+            Assert.AreEqual(flatDownSight + (Slopes.At(st.Hills, b.X, b.Z) - Slopes.At(st.Hills, a.X, a.Z)) * Tune.SightPerMetre, downSight, 1e-9, "the top sees further");
+            Assert.AreEqual(flatUpSight, upSight, 1e-12, "the foot no further");
+            // The crest: a man at either foot does not see the other over it. The top of a rounded hill sees men coming up
+            // either slope but not its foot (dead ground): the positions on the front slope do, a soldier's "military crest".
+            var c = st.Men.First(x => x.Alive && x.Side == b.Side && x != b && x.High <= 0);
+            c.Posture = Posture.Standing;
+            // (On the far lane, over the knoll's top: the near lane goes over its shoulder, from where the foot is in sight.)
+            z = Tune.Lanes[Map.Far];
+            a.X = -40; b.X = 0; c.X = -20; a.Z = b.Z = c.Z = z;
+            Assert.IsTrue(Slopes.Crest(st, a, b), "the crest between the two feet");
+            Assert.IsFalse(Senses.Sees(st, a, b), "so he does not see him");
+            // (A man down in the creek bed: one standing there is only just hidden from the top of a 5 m knoll.)
+            b.Posture = Posture.Prone;
+            Assert.IsTrue(Slopes.Crest(st, c, b), "the foot is dead ground from the top");
+            b.X = -10; b.Posture = Posture.Standing;
+            Assert.IsFalse(Slopes.Crest(st, c, b), "the top sees a man halfway up");
+            b.X = 0; b.Posture = Posture.Prone; c.X = -12;
+            Assert.IsFalse(Slopes.Crest(st, c, b), "the front slope sees the foot");
+        }
+
+        /// <summary>
+        /// LZ X-Ray as the game plays it, pinned (`simcs scenario lz-x-ray hash 1`); its map turned end for end is the same
+        /// ground turned (its hills with it); and on the maps without hills the rule does nothing, to the bit.
+        /// </summary>
+        [Test]
+        public void Lz_x_ray_is_pinned_and_the_other_maps_are_unmoved_by_slopes()
+        {
+            var (h, done) = Played(Scenarios.LzXRay.Options(1, null, Difficulty.Veteran));
+            Assert.AreEqual(XRayTicks, done.State.Tick);
+            Assert.AreEqual(XRayFinal, h[h.Count - 1]);
+            var turned = Maps.Mirrored(Maps.LzXRay);
+            Assert.AreEqual(Slopes.At(Maps.LzXRay.Hills, 12, 3), Slopes.At(turned.Hills, -12, 3), 1e-12);
+            foreach (var sc in new[] { Scenarios.Firebase, Scenarios.RiceFields })
+            {
+                var o = sc.Options(1, null, Difficulty.Veteran);
+                Assert.IsTrue(o.Slopes);
+                var (with, _) = Played(o);
+                o = sc.Options(1, null, Difficulty.Veteran);
+                o.Slopes = false;
+                var (without, _) = Played(o);
+                Assert.AreEqual(without[without.Count - 1], with[with.Count - 1], $"{sc.Id} moved with Slopes on");
+            }
+        }
+
+        /// <summary>
         /// Rice Fields as the game plays it, pinned (`simcs scenario hash 1`, and `simcs hash 1 ... water heights
         /// map=ricefields`); and with no river and no steps, the firebase is the same match with both rules on.
         /// </summary>
@@ -4550,6 +4633,9 @@ namespace LanesOfVietnam.Tests
         // MatchOptions.Soldiering, PLAN §12.64; 6942, 2233128180u with the strike and napalm on the forest, §12.61-63).
         private const int RiceTicks = 1743;
         private const uint RiceFinal = 4017562159u;
+        // `simcs scenario lz-x-ray hash 1` (PLAN §12.85).
+        private const int XRayTicks = 5125;
+        private const uint XRayFinal = 2532023065u;
 
         /// <summary>
         /// Shootdown (MatchOptions.Shootdown; the owner, 2026-10-15: "have the chopper have a chance to be knocked down

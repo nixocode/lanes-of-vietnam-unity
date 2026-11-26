@@ -542,7 +542,18 @@ namespace LanesOfVietnam.Tools
                 Debug.Log($"[LOV] clutter: {stores.Length} meshes, {stores.Sum(x => x.triangles.Length / 3)} triangles ({string.Join(", ", stores.Select(x => x.name))})");
             }
             else Debug.LogWarning("[LOV] no clutter meshes: the wire is hoops and nothing lies about (run tools/blender/clutter_mesh.py)");
-            var set = new StructureSet { Meshes = meshes, Vehicles = Worn("Vehicles", "vehicles"), Timber = Worn("Structure Timber", "timber"), Clutter = clutter };
+            // A landing zone's termite mounds and the earth thrown up along its holes (landing_zone_mesh.py, LZ X-Ray, PLAN §12.85).
+            Material landingZone = null;
+            if (AssetDatabase.LoadAssetAtPath<TextAsset>($"{dir}/landing_zone.json") != null)
+            {
+                AssetDatabase.ImportAsset($"{dir}/landing_zone.fbx", ImportAssetOptions.ForceUpdate);
+                var lz = AssetDatabase.LoadAllAssetsAtPath($"{dir}/landing_zone.fbx").OfType<Mesh>().OrderBy(x => x.name).ToArray();
+                meshes = meshes.Concat(lz).ToArray();
+                landingZone = Worn("Landing Zone", "landing_zone");
+                Debug.Log($"[LOV] landing zone: {lz.Length} meshes, {lz.Sum(x => x.triangles.Length / 3)} triangles ({string.Join(", ", lz.Select(x => x.name))})");
+            }
+            else Debug.LogWarning("[LOV] no landing zone meshes: LZ X-Ray's positions are sandbags (run tools/blender/landing_zone_mesh.py)");
+            var set = new StructureSet { Meshes = meshes, Vehicles = Worn("Vehicles", "vehicles"), Timber = Worn("Structure Timber", "timber"), Clutter = clutter, LandingZone = landingZone };
             _lowlandSet = set;
             // The lowlands' (tools/blender/lowlands_mesh.py, Rice Fields): the firebase's trucks and bunker timbers, and its own
             // bamboo tower, sluice gates and cart.
@@ -554,7 +565,7 @@ namespace LanesOfVietnam.Tools
                 var deck = JsonUtility.FromJson<LowlandLayout>(json.text).deck;
                 _lowlandSet = new StructureSet
                 {
-                    Meshes = meshes.Concat(own).ToArray(), Vehicles = set.Vehicles, Timber = set.Timber, Clutter = clutter,
+                    Meshes = meshes.Concat(own).ToArray(), Vehicles = set.Vehicles, Timber = set.Timber, Clutter = clutter, LandingZone = landingZone,
                     Lowlands = Worn("Lowlands", "lowlands"), TowerPrefix = "bamboo_", TowerDeck = deck,
                 };
                 Debug.Log($"[LOV] lowlands: {own.Length} meshes, {own.Sum(x => x.triangles.Length / 3)} triangles, its tower's deck at {deck} m");

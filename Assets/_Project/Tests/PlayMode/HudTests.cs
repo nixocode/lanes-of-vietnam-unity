@@ -356,7 +356,7 @@ namespace LanesOfVietnam.Tests
             var sizes = new[] { (1280, 720), (1920, 1080), (2592, 1370), (1296, 1370) };
             // (The lanes' rule is taken at every size and map before it is judged, so a failure says all of where.)
             var lanesFailed = new List<string>();
-            foreach (var scenario in new[] { Scenarios.Firebase, Scenarios.RiceFields })
+            foreach (var scenario in new[] { Scenarios.Firebase, Scenarios.RiceFields, Scenarios.LzXRay })
             {
                 yield return Load();
                 var screens = Object.FindAnyObjectByType<Screens>();

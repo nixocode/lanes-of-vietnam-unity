@@ -175,6 +175,8 @@ namespace LanesOfVietnam.Sim
         public bool Shock;
         /// <summary>Part 2: half the rockets that hit a medevac do not bring it down: it limps home (<see cref="Sim.Shootdown"/>; with Shootdown). Off is the baseline.</summary>
         public bool Airframe;
+        /// <summary>Part 2: a hill is climbed slower, its top sees further, and its crest hides what is behind it (<see cref="Sim.Slopes"/>). Nothing on a map without hills.</summary>
+        public bool Slopes;
         /// <summary>Each side's doctrine: the ids of its perks (<see cref="Sim.Doctrine"/>), bought in a campaign. None is the match as it was.</summary>
         public string[] UsPerks, VcPerks;
         /// <summary>Each side's veterans waiting (<see cref="Sim.Campaign"/>): the first squad raised with a veteran's card is that squad. None is the match as it was.</summary>
@@ -375,6 +377,7 @@ namespace LanesOfVietnam.Sim
                 Veterans = (opts.UsVeterans?.Count ?? 0) + (opts.VcVeterans?.Count ?? 0) == 0 ? null
                     : new[] { new List<Veteran>(opts.UsVeterans ?? new List<Veteran>()), new List<Veteran>(opts.VcVeterans ?? new List<Veteran>()) },
                 Airframe = opts.Airframe && opts.Shootdown && opts.Inbound,
+                Slopes = opts.Slopes,
                 Mind = opts.Mind && opts.Senses && opts.Fieldcraft,
                 ComputerPosts = opts.Vantage && opts.ComputerPosts,
                 CpRate = opts.CpRate, MusterCost = opts.MusterCost, Player = opts.Player,
@@ -411,6 +414,8 @@ namespace LanesOfVietnam.Sim
             if (opts.Vantage) st.Posts = map.PostList();
             if (opts.Water) Water.Lay(st, map);
             if (opts.Heights) foreach (var s in map.Steps) st.Steps.Add(s);
+            // (Its hills, for the higher ground and for climbing: none on a flat map.)
+            if (opts.Heights || opts.Slopes) foreach (var h in map.Hills) st.Hills.Add(h.Clone());
             if (st.Strike) foreach (var f in map.Forests) st.Forests.Add(new Forest { X0 = f.X0, X1 = f.X1, Z0 = f.Z0, Z1 = f.Z1 });
             // Where each side's front starts: at its own end (MapDef.UsEast: a map may have the Americans in the east).
             st.UsSign = (opts.Map ?? Maps.Firebase).UsEast ? -1 : 1;
@@ -702,6 +707,8 @@ namespace LanesOfVietnam.Sim
                 if (swim) speed = Tune.SpeedWalk * Tune.SwimPace;
                 // Strike: out of the fire at a run.
                 else if (flee) speed = Tune.SpeedRush;
+                // Slopes: up a hill, slower the steeper.
+                if (st.Slopes && !swim && st.Hills.Count > 0 && d > 1e-9) speed *= Slopes.Pace(st.Hills, m.X, m.Z, dx / d, dz / d);
                 // With drill a man close enough to his place stays put (falling back, he always moves).
                 // Fieldcraft: and once at rest he stays at rest until his place has moved a good pace off,
                 // then goes all the way to it: no shuffling a step at a time after a slot that drifts.

@@ -129,14 +129,22 @@ namespace LanesOfVietnam.View
                 Rice(g, cover);
                 Lowland(g);
             }
-            WireLine(g, rng.Fork("wire"));
-            Firebase(g);
+            // LZ X-Ray (PLAN §12.85): the forest up the mountain's foot at the North Vietnamese end.
+            else if (_map.Forests.Length > 0) Forest(g, cover, rng.Fork("forest"));
+            // (A landing zone has no base: no compound, no wire, no trucks, no tower.)
+            if (_map.Base)
+            {
+                WireLine(g, rng.Fork("wire"));
+                Firebase(g);
+            }
             CombineByMaterial();
             _built.AddRange(_plants.Build(transform));
             if (_plants.Count > 0) Debug.Log($"[LOV] plants: {_plants.Count:N0} of {_species.Count} species");
         }
 
         private Rng _plantRng;
+        /// <summary>Where a landing zone's clearing ends, from the Americans' end (LZ X-Ray: at the knoll's back slope).</summary>
+        private const double ClearingEdge = -34;
         private MapDef _map;
         /// <summary>The lanes of the map being dressed (its own; the firebase's two without one).</summary>
         private double[] Lanes => _map != null ? _map.Lanes : Tune.Lanes;
@@ -419,7 +427,9 @@ namespace LanesOfVietnam.View
                     if (NearCover(cover, px, pz, 0.6)) continue;
                     double patch = 0.5 + 0.5 * System.Math.Sin(px * 0.13 + System.Math.Sin(pz * 0.29) * 2.1)
                                              * System.Math.Cos(pz * 0.17 - px * 0.05);
-                    bool firebase = F(px) < BaseEdge && pz > 0;
+                    bool firebase = _map.Base && F(px) < BaseEdge && pz > 0;
+                    // (LZ X-Ray: the clearing the Hueys land in, short grass flattened by their rotors, PLAN §12.85.)
+                    bool clearing = !_map.Base && F(px) < ClearingEdge;
                     double lane = Coords.LaneDistance(pz, Lanes);
                     double density;
                     float lo, hi;
@@ -437,10 +447,11 @@ namespace LanesOfVietnam.View
                     bool dikes = _lowlands && !double.IsNaN(g.Params.PaddyX0) && g.Terrace(px, pz) >= 0 && px < g.Params.PaddyX1
                                  && System.Math.Abs(pz - g.Params.PaddyMidZ) < g.Params.PaddyHalfZ + 1.5;
                     if (dikes) { density *= 0.3; hi = Mathf.Min(hi, 0.55f); lo = Mathf.Min(lo, 0.3f); }
+                    if (clearing) { hi = Mathf.Min(hi, 0.5f); lo = Mathf.Min(lo, 0.25f); }
                     density *= 0.45 + 0.9 * patch;
                     if (rng.Next() > density) { why[bandI, 3]++; continue; }
                     why[bandI, 0]++;
-                    bool tall = pz < -10.5 && rng.Next() < 0.1 + 0.25 * patch;
+                    bool tall = pz < -10.5 && !clearing && rng.Next() < 0.1 + 0.25 * patch;
                     if (tall) Plant(g, px, pz, (float)rng.Range(2.0, 3.2), "elephant_grass");
                     else Plant(g, px, pz, (float)rng.Range(lo, hi), "grass_tuft");
                     // Low broadleaf through the grass, under knee height: never
@@ -473,13 +484,16 @@ namespace LanesOfVietnam.View
                 {
                     double d = d0 + rng.Range(-1.6, 1.6), pz = z + rng.Range(-1.6, 1.6), x = sign * d;
                     // Its ragged edge toward the river; and nothing tall between the lens and the near lane.
-                    var (r0, r1) = double.IsNaN(p.RiverX0) ? (-12.0, 12.0) : g.RiverAt(pz);
+                    // (Without a river, from where the map's forest begins: LZ X-Ray's, past the knoll.)
+                    double open = _map.Forests.Length > 0 ? (sign > 0 ? _map.Forests[0].X0 : -_map.Forests[0].X1) - 6.5 : 12.0;
+                    var (r0, r1) = double.IsNaN(p.RiverX0) ? (-open, open) : g.RiverAt(pz);
                     double edge = (sign < 0 ? -(r0 - 6.5) : r1 + 6.5) + System.Math.Sin(pz * 0.21) * 2.2 + rng.Range(-2, 2);
                     if (d < edge || pz > Lanes[0] - 3.4) continue;
                     double lane = Coords.LaneDistance(pz, Lanes);
                     if (lane < 3.4 || NearCover(cover, x, pz, 1.2)) continue;
                     bool between = pz > Lanes[Lanes.Length - 1] && pz < Lanes[0];
-                    if (rng.Next() > (between ? 0.45 : 0.92)) continue;
+                    // (Between the lanes thinner where there is no river to keep the trees back: LZ X-Ray's far lane in sight.)
+                    if (rng.Next() > (between ? (double.IsNaN(p.RiverX0) ? 0.12 : 0.45) : 0.92)) continue;
                     double roll = rng.Next();
                     if (roll < 0.12) { Plant(g, x, pz, (float)rng.Range(8, 12.5), "bamboo"); continue; }
                     if (roll < 0.2 && !between) { Plant(g, x, pz, (float)rng.Range(11, 15), "coconut_palm"); continue; }

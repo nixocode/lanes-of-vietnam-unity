@@ -1,0 +1,30 @@
+{
+ "spoil_run": 2.4,
+ "sink": 0.25,
+ "meshes": {
+  "termite_a": {
+   "length": 3.72,
+   "width": 1.615,
+   "height": 1.5,
+   "triangles": 3432
+  },
+  "termite_b": {
+   "length": 2.362,
+   "width": 1.518,
+   "height": 1.2,
+   "triangles": 2176
+  },
+  "termite_c": {
+   "length": 6.084,
+   "width": 2.127,
+   "height": 2.3,
+   "triangles": 3096
+  },
+  "spoil_run": {
+   "length": 2.7,
+   "width": 0.979,
+   "height": 0.389,
+   "triangles": 432
+  }
+ }
+}

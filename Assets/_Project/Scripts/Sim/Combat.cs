@@ -101,7 +101,7 @@ namespace LanesOfVietnam.Sim
             // Water: a man in the river is in the open, and slow in it.
             if (st.Water && Water.In(st, b)) p *= Tune.SwimExposed;
             // Heights: up at the higher ground, or down from it.
-            if (st.Heights && st.Steps.Count > 0) p *= Heights.Factor(st, a, b);
+            if (st.Heights && (st.Steps.Count > 0 || st.Hills.Count > 0)) p *= Heights.Factor(st, a, b);
 
             var c = CoverOf(st, b);
             // Fieldcraft: a parapet is no cover from a man standing on it.
@@ -511,6 +511,8 @@ namespace LanesOfVietnam.Sim
                 if (room < Math.Min(need, c.Capacity)) continue;
                 // Near, roomy, good and not already ranged in.
                 double score = c.Quality * 3 + room * 0.5 - reach * 0.05 - c.RangedIn * 2.5;
+                // Slopes: and high (a hill's crest over the foot of it; nothing on a flat map).
+                if (st.Slopes && st.Hills.Count > 0) score += Tune.HighGroundWorth * Slopes.At(st.Hills, c.X, c.Z);
                 if (score > bestScore) { bestScore = score; best = c.Id; }
             }
             return best;

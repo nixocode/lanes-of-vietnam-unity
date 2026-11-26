@@ -91,7 +91,7 @@ namespace LanesOfVietnam.Sim
                 Seed = seed, Map = Map, Cover = Map.Cover(), Length = len,
                 Frag = true, SquadSmoke = true, Drill = true, Fieldcraft = true, Arms = true, Senses = true,
                 Gunnery = true, Ammo = true, Tactics = true, Fortune = true, FireControl = true, Ballistics = true,
-                Vantage = true, Commander = true, Cohesion = true, Bearing = true, Inbound = true, FragCard = true, Emplace = true, Satchel = true, Destruction = true, Shootdown = true, Water = true, Heights = true, Strike = true, Soldiering = true, Flank = true, Shock = true, Airframe = true, Mind = true,
+                Vantage = true, Commander = true, Cohesion = true, Bearing = true, Inbound = true, FragCard = true, Emplace = true, Satchel = true, Destruction = true, Shootdown = true, Water = true, Heights = true, Strike = true, Soldiering = true, Flank = true, Shock = true, Airframe = true, Mind = true, Slopes = true,
                 CpRate = CpRate, StartCp = StartCp, OpeningStrength = OpeningStrength,
                 MusterCost = CostFor(level), MoraleRate = RateFor(len),
                 Player = player,
@@ -218,7 +218,28 @@ namespace LanesOfVietnam.Sim
             UsPlaying = new Means { Will = 0.8, Opening = 8 },
         };
 
-        public static readonly Scenario[] All = { Firebase, TheWire, FirstLight, EarthFights, RiceFields };
+        /// <summary>
+        /// LZ X-Ray (PLAN §12.85): a siege, as the Americans, on the map of the same name. The North Vietnamese come down
+        /// off the mountain and over the knoll; the Americans have to hold until the relief walks in. The knoll is the
+        /// fight: from its crest a side sees both slopes and shoots down them (Heights, Slopes). Its means are measured at
+        /// 192 seeds against a Veteran (`simcs scenario lz-x-ray 192 side=us level=veteran`, 2026-11-26), the American player
+        /// at the low end of the band (the owner, 2026-11-18): The Wire's means, the Americans' will 0.56. At The Wire's 0.62
+        /// they held 87 of 192 on the first ground, with a 6 m knoll and a steeper mountain. On this one: at 0.55, 125; at
+        /// 0.56, 119; at 0.57, 115; at 0.6, 105; at 0.56 with the hill's rules off (`noheights noslopes`),
+        /// 132: the mountain helps the North Vietnamese more than the knoll helps the Americans.
+        /// </summary>
+        public static readonly Scenario LzXRay = new Scenario
+        {
+            Id = "lz-x-ray", Title = "LZ X-RAY", DateLine = "IA DRANG VALLEY · NOVEMBER 1965 · PLAYING: US INFANTRY",
+            Briefing = "Eight Hueys at a time into a clearing at the foot of a mountain. By one in the afternoon the mountain is coming down on you: two North Vietnamese regiments against one battalion of the 7th Cavalry.\n\nBetween the clearing and the mountain there is a knoll. Whoever holds its crest sees both slopes. Hold the LZ until the relief walks in.",
+            Orders = new[] { "Hold until the clock runs out", "If your will breaks first, X-Ray is overrun", "The knoll's crest sees both ways: men going up it are slow" },
+            Map = Maps.LzXRay,
+            Mode = MatchMode.Siege, ClockSeconds = 300, Attacker = Side.Vc, Plays = Side.Us, Length = MatchLength.Standard,
+            Us = new Means { Opening = 4, Will = 0.56 },
+            Vc = new Means { Opening = 12, Income = 1.5, Will = 0.6 },
+        };
+
+        public static readonly Scenario[] All = { Firebase, TheWire, FirstLight, EarthFights, RiceFields, LzXRay };
 
         /// <summary>The scenario of that name, or null.</summary>
         public static Scenario ById(string id)

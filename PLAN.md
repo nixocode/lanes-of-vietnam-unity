@@ -7953,3 +7953,183 @@ expect the objective in a standard match.
 - no. 11's radio, tyres and spade;
 - the 33 ms frame on Rice Fields as the camera turns to the tower, to watch;
 - the air strike's long frame on Rice Fields (§12.82).
+
+### 12.85 Day 5: Ia Drang, LZ X-Ray: a hill men climb (2026-11-26)
+
+Day 5 of §12.80. **Asked** (the owner, 2026-11-26): "do all the days you can", and "make that new map autonomously and
+focusing on elevation (maybe a hill), where you can climb". So the morning gate (the brief and a yes) was waived; the
+brief I had made (`SourceArt/reference/ia-drang/brief/lz-x-ray-brief.html`) gave the rest: two lanes, termite mounds for
+cover, a siege like The Wire. The hill is the map's point.
+
+**What was built.**
+
+**1. A hill, as ground and as a rule.**
+- `Sim/Slopes.cs` (new): a `Hill` is a round rise, `Height` metres at (X, Z), down to nothing `HalfX` along the lanes and
+  `HalfZ` across them, a smooth step in its squared distance (no `Exp`, no `Sin`: the same sum on every machine). A map
+  lists its hills (`MapDef.Hills`); the ground the view draws (`GroundParams.Hills`, `Ground.HeightAt`) and the height
+  the simulation knows (`SimState.Hills`) are the same sum, so a man stands where he is.
+- The height is the Heights rule's (§12.55): `Heights.Level` adds the hills, so shooting up the knoll hits less often
+  and down it a little more, as on Rice Fields' terraces. With Heights on, the hit chance now reads hills as well as
+  steps.
+- **The rule `MatchOptions.Slopes`** (on in the game; `noslopes` in simcs) is what else a hill does:
+  - **climbing:** a man going up goes slower, the steeper the slower: his pace times 1 − 1.1 × the slope, never under
+    half (`Tune.Climb`, `ClimbFloor`). Going down, as on the flat.
+  - **the top:** a man higher than another sees him 1.5 m further for every metre between them (`Tune.SightPerMetre`).
+  - **the crest:** a man does not see another when the hill's ground stands between their eyes (12 points along the
+    line, `Slopes.Crest`). The far side of a hill is out of sight of its foot. Its top sees men coming up either slope,
+    but a hill is round, so the ground at its foot is dead ground from the top: the positions part way down the front
+    slope see it, a soldier's military crest.
+  - **the high ground is worth holding:** a defender choosing his cover counts its height, 0.3 a metre
+    (`Tune.HighGroundWorth`, `Combat.BestCover`).
+- A map without hills has nothing for it to do. The firebase's and Rice Fields' matches are the same to the bit with it
+  on or off (`SimTests.Lz_x_ray_is_pinned_and_the_other_maps_are_unmoved_by_slopes`), and the five pins of §12.79 are
+  unmoved.
+
+**2. The map** (`Maps.LzXRay`, "LZ X-RAY"): the clearing at the Americans' end, the knoll, the dry creek bed, a saddle,
+and the foot of the Chu Pong massif at the North Vietnamese end.
+- **The knoll**: 5 m high, its crest at x −20 where the Americans open, 22 m to its foot each way. The far lane goes over
+  its top, the near lane over its shoulder (4.2 m), the ground falling away toward the lens, so the hill does not stand
+  up in front of the near lane.
+- **The mountain**: the massif's foot rising out of the map, 3.7 m where the North Vietnamese open and 7 m at the map's
+  edge.
+- **The positions**, nine a lane, named as the battle had them: the command post's termite hill (a bunker) in the
+  clearing; termite mounds and foxholes on the knoll's back slope, its crest and its front slope; the creek bed at its
+  foot across both lanes (A Company's line on the far lane); a fallen tree and a mound in the saddle; fighting holes and
+  logs on the mountain's slope at the treeline.
+- **No base** (`MapDef.Base` off): no wire, no compound, no trucks. The clearing has short grass and no elephant grass
+  (`WorldDressing.ClearingEdge`); the forest stands on the mountain (`MapDef.Forests`).
+- **Termite mounds and dug earth** (`tools/blender/landing_zone_mesh.py`, new, built by script as the trucks and the wire
+  are; `CoverView.LandingZone`, on where the map has no base). At X-Ray the clearing was full of termite hills of the red
+  laterite, some higher than a man; they stopped bullets, and the command post was behind the largest.
+  - A sandbag position is a termite mound (`termite_a`, two humps 1.5 m high; `termite_b`, 1.2 m with a chimney), standing
+    where its wall stood, behind the men as the lens sees them, drawn out to the position's length (×0.75 to 1.3). On a
+    slope it stands on the lowest ground under it.
+  - The bunker is the command post's termite hill (`termite_c`, 2.3 m, three chimneys), without the timber roof.
+  - A trench (the foxholes and the creek bed) has the earth thrown up in front of it (`spoil_run`, 2.4 m runs laid end to
+    end, lying along the slope), not a course of bags.
+  - Their clay is Poly Haven's `brown_mud_02` (CC0, already in `SourceArt`, no download), reddened, baked pale where the
+    sun is on it, packed dark in its creases, damp at its foot; on one atlas of 512 px. 9,136 triangles in all, in the
+    download: 29.63 MiB before the start screen, was 29.36, under §12.80's 30.
+  - The men are kept out of the mounds as out of the walls (`CoverView.Walls`).
+  - §12.80 had the map's art fetched when it is chosen (Day 2's bundle). LZ X-Ray is in the firebase's theatre, the
+    highlands, and its only art of its own is these four meshes and their atlas, about a quarter of a megabyte, so it is
+    in the download rather than a bundle of its own.
+- Its map turned end for end is the same match mirrored, 12 of 12 (`simcs mirror 12 lz-x-ray`).
+
+**3. The operation, LZ X-Ray** (`Scenarios.LzXRay`): a siege of 300 s, the North Vietnamese coming on, the Americans to
+hold until the relief walks in. The Americans open with 4 men and a will of 0.56; the North Vietnamese with 12, income
+1.5, will 0.6. Its briefing and orders are on the start screen.
+
+**How the hill was found.** Three layouts, measured as the game plays them (`simcs scenario 192 lz-x-ray side=us
+level=veteran`):
+
+| the ground | the Americans' wins of 192 |
+|---|---|
+| a 6 m knoll with its crest at x 6, in the North Vietnamese half | 50 (`noslopes` 53, `noheights` 92, both off 87) |
+| the crest at x −6 | 24 |
+| the same, the defenders counting height in their cover | 35 |
+| the crest at x −20, under the Americans' opening line | 87 |
+
+Both sides open 27 m from the middle. With the crest anywhere nearer the middle the North Vietnamese came onto it
+first and shot down at the Americans on its slope (`simcs follow`). Under the Americans' line, the hill is theirs to
+hold.
+
+**The lanes and the bars, on a hill.** The day's gate has the lanes clear of the HUD (`HudTests`, the rule of §12.84: the
+near lane's ground 3% of the screen over the cards, the back lane's heads 3% under the top bar, with the camera every
+2 m along the line). On the first ground it failed by far: the near lane 27.3% *under* the cards at 1920×1080. The
+battle view's camera rose with the lanes' average height; from the knoll's top its foot was four metres below the camera,
+and the picture holds about 7% of its height a metre of ground. No tilt of the view could hold a 6 m knoll and its foot
+in one frame.
+- **The camera fits the frame** (`MapDef.CameraFits`, `GameRoot.FitHeight`): on a hill it rides at the middle of the
+  lowest near-lane ground and the highest back-lane ground within 14 m (the picture's half width), not at their average.
+  Only LZ X-Ray has it; the firebase and Rice Fields frame as they did.
+- The view looks 5.8° further down (`CameraDrop`; the firebase 1.4, Rice Fields 5.1).
+- The knoll came down from 6 m to 5, and the mountain from 11 m, 60 to its foot, to 9 m and 100: from its slope the
+  saddle was under the cards whatever the camera did.
+
+| LZ X-Ray, `HudTests` | near lane over the cards | back lane under the top bar |
+|---|---|---|
+| first ground, the old ride, 1920×1080 | −27.3% | 13.9% |
+| the fitted ride, 6 m knoll, 5.5° | 1.0% | 2.9% |
+| **as built**: 5 m knoll, 5.8°, 1280×720 | **6.6%** | **4.7%** |
+| 1920×1080 | **6.6%** | **4.7%** |
+| 2592×1370 | **5.8%** | **4.2%** |
+| 1296×1370 (half your screen) | **10.8%** | **9.5%** |
+
+**The balance** (`simcs scenario 192 lz-x-ray side=us level=veteran`, the band 112 to 160, the US player at its low end,
+the owner 2026-11-18):
+
+| the Americans' will | 0.55 | **0.56** | 0.57 | 0.6 |
+|---|---|---|---|---|
+| wins of 192 | 125 | **119** | 115 | 105 |
+
+At 0.56 with the hill's rules off (`noheights noslopes`), 132: on this map the mountain helps the North Vietnamese more
+than the knoll helps the Americans.
+
+Batch B, every operation at 192 seeds against a Veteran (`simcs scenario <id> 192 level=veteran`): the firebase as the
+Americans 122, as the North Vietnamese 130; The Wire 119; First Light 115; The Earth Fights 149; Rice Fields 123 and 139;
+LZ X-Ray 119. Each as it was (CLAUDE.md): their matches are the same to the bit with the new rule, as the pins say.
+
+**Pins** (`simcs scenario hash 1`): lz-x-ray 5125 ticks, final `2532023065u` (`SimTests.XRayTicks`, `XRayFinal`). The five
+of §12.79 unmoved: the firebase 3969 `1078453695u`, The Wire 4830 `3054509907u`, First Light 3790 `85097931u`, The Earth
+Fights 8241 `1357472542u`, rice-fields 1743 `4017562159u`.
+
+**The gate.**
+- **A** (rules): `simcs determinism` ok; every pin of CLAUDE.md in EditMode, 159/159 (`tools/editrun/run.sh`).
+- **B** (balance): above.
+- **C** (Unity): PlayMode 59 passed, 0 failed (the 60th runs only under a capture); the build, 29.63 MiB before the start
+  screen, 41.64 in all.
+- **D** (performance, `tools/browser/perf.sh firebase rice-fields lz-x-ray`, seed 3, `Logs/perf/20261126-150137`):
+
+| | p95 | p99 | longest | over 50 ms |
+|---|---|---|---|---|
+| the firebase, 2592×1370 | 10 | 12 | 37 ms (a fight at 3x) | 0 |
+| Rice Fields, 2592×1370 | 10 | 13 | 72 ms (the air strike at −12) | 1 |
+| LZ X-Ray, 2592×1370 | 9 | 12 | **71 ms** (a zoom to one man and back) | 1 |
+| the firebase, 1920×1080, CPU 4× | 14 | 16 | 39 ms (the first post brought down) | 0 |
+| Rice Fields, 1920×1080, CPU 4× | 18 | 20 | 51 ms (the first post brought down) | 1 |
+| LZ X-Ray, 1920×1080, CPU 4× | 20 | 22 | 32 ms | 0 |
+
+  - **LZ X-Ray's long frame** came in all three runs (71, 56 and 71 ms, `lz-x-ray-full`, `-full-2`, `-full-nofoliage`):
+    three frames in a row as the view starts back out from the zoom to one man, 3.1 s into that part, 37 to 71 ms, most
+    of each in the men's skinning stage (`PostLateUpdate.UpdateAllSkinnedMeshes`, 36 to 51 ms) and the rest in the
+    drawing. It is the stall of the air strike's hitch on Rice Fields (§12.82) and of the HUD's slow frames (§12.84): the
+    frame waits for the one before it on the GPU. The firebase's and Rice Fields' zooms never had it (at most 24 ms, today
+    and on Days 3 and 4). On LZ X-Ray the match is over by then (its seed ends it) and 56 to 75 men are alive, against 27
+    and 40. Switching the plants' material off (`off=mat:foliage`) found no renderers, so it tested nothing. Not found.
+  - **Slowed**, LZ X-Ray is dearer because more men are alive: the siege opens the North Vietnamese with 12 and an income
+    of 1.5, and 54 to 72 are alive against the firebase's 26 to 47. A man costs the same: the big fight is 15.2 ms a frame
+    with 40 men on the firebase, 19.8 with 68 here.
+  - **Day 1's gate** (no frame over 50 ms after the start screen, p99 ≤ 12): the firebase meets it; LZ X-Ray's p99 is 12
+    but its zoom has the 71 ms frame; Rice Fields' p99 is 13 and its air strike 72 ms (§12.82, §12.84).
+  - **The load:** the game shown 11.6 s after the page was asked for (Day 4: 11.3; the target 12); the start screen up
+    0.6 s after the player starts; the warm-up 304 ms.
+  - **Memory:** the browser holds 267 MB at the end of the run (the full primer's, §12.84), the heap 175.4 MB.
+- **The lanes clear of the HUD**: passed (above).
+- **E** (shots): `Captures/day5/lz-x-ray-{battle,high,ground,along}.png`, seed 3, tick 1500, x −14, 1920×1080 with the
+  HUD (battle and high with the termite mounds; ground and along before them); `lz-x-ray-clearing.png`, tick 300, x −34:
+  the clearing, the command post's termite hill and the knoll's back slope.
+
+**Tests.** EditMode: two new, `The_knoll_is_climbed_slower_seen_from_further_and_hides_its_far_side` (the knoll's height
+on each lane; shooting up and down it; the pace up, down and on the flat; the top's sight against the same men's with
+the rule off; the crest between the two feet; the foot dead ground from the top to a man lying in the creek bed, a man
+halfway up in sight, the front slope seeing the foot) and `Lz_x_ray_is_pinned_and_the_other_maps_are_unmoved_by_slopes`.
+PlayMode: `HudTests.Nothing_of_the_hud_overlaps...` now takes LZ X-Ray beside the firebase and Rice Fields.
+
+**New files**: `Scripts/Sim/Slopes.cs`, `tools/blender/landing_zone_mesh.py`, `Art/Structures/landing_zone.fbx`, `.json`,
+`_albedo.png`, `_normal.png`, `_mask.png`, `Art/Materials/GreyBox/Landing Zone.mat` (their `.meta` made by Unity here).
+`Scenes/Main.unity` is committed with the new material and meshes in its structure sets.
+
+**For your batch** (§12.80's Day 5 list):
+1. The map in the four views (L).
+2. LZ X-Ray once as the Americans. Hold the knoll's crest: is the hill felt, going up it and fighting from it?
+3. Press M at anything odd.
+4. One of mine: the camera rides differently on this map (it fits the frame to the hill). Does it feel steady as you
+   pan over the knoll?
+
+**Left:**
+- LZ X-Ray's 71 ms frame as the zoom comes back out (above). Next: a performance trace in Chrome of that second, and the
+  same zoom on LZ X-Ray before the match is over.
+- Rice Fields' air strike (72 ms) and p99 13, as before (§12.82, §12.84).
+- A fallen tree for the berms in the saddle and on the mountain (they are banks of earth, as on the firebase).
+- Day 6: Air Cav, The Creek Bed and Broken Arrow, LZ X-Ray in the campaign.

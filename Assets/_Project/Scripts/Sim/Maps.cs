@@ -100,6 +100,10 @@ namespace LanesOfVietnam.Sim
         public Step[] Steps = new Step[0];
         /// <summary>Its forests (MatchOptions.Strike's napalm on the forest): none on the firebase, where the jungle is behind the lanes.</summary>
         public Forest[] Forests = new Forest[0];
+        /// <summary>Its hills (LZ X-Ray, PLAN §12.85): the simulation's heights (Heights, Slopes); the ground draws GroundShape's, the same unless the map is turned end for end. None on the firebase.</summary>
+        public Hill[] Hills = new Hill[0];
+        /// <summary>The Americans' base at their end, its compound, its wire and its trucks (the firebase, Rice Fields); none at a landing zone.</summary>
+        public bool Base = true;
         /// <summary>
         /// The view's, for a map whose ground climbs (Rice Fields): the camera rises and falls with the lanes' ground as
         /// it pans, so high ground is framed as low ground is; and it looks CameraDrop degrees further down, the lanes
@@ -108,6 +112,13 @@ namespace LanesOfVietnam.Sim
         /// </summary>
         public bool CameraRides;
         public double CameraDrop;
+        /// <summary>
+        /// The view's, for a map with a hill on its lanes (LZ X-Ray): the camera rides at the middle of the lowest ground of
+        /// the near lane and the highest of the back lane in the picture, not at their average, so a hill's foot and its
+        /// top are both clear of the bars from wherever it is looked at (HudTests' rule of the lanes; the average rode up
+        /// the knoll and its foot went under the cards).
+        /// </summary>
+        public bool CameraFits;
 
         /// <summary>
         /// The map's cover, in order from the Americans' end (x order on the firebase), ids assigned. A fresh copy each
@@ -399,7 +410,72 @@ namespace LanesOfVietnam.Sim
             },
         };
 
-        public static readonly MapDef[] All = { Firebase, RiceFields };
+        /// <summary>
+        /// LZ X-Ray's hills: the knoll, 5 m high, its crest at x -20 where the Americans open, the far lane over its top and
+        /// the near lane over its shoulder (4.2 m), falling away toward the lens so the ground in front of the near lane does
+        /// not stand up in front of the lanes; and the foot of the Chu Pong massif rising out of the map at the North
+        /// Vietnamese end, 7 m up at its edge, 3.7 where they open. Between them the creek bed and a saddle. The same arrays
+        /// are the ground's.
+        /// (The crest was first at x 6, then at -6: each time the North Vietnamese, who open 27 m from the middle as the
+        /// Americans do, came onto it first, and shot down at the Americans on its slope: 50, then 24 of 192. The knoll was
+        /// 6 m and the mountain 11 m and 60 to its foot: with the knoll's foot and its top in one picture, or the saddle and
+        /// the mountain's slope, one of them was under the cards or the top bar however the camera rode, HudTests' rule of
+        /// the lanes. 5 m is what the picture holds with the lanes clear of both.)
+        private static readonly Hill[] XRayHills =
+        {
+            new Hill { X = -20, Z = -4, Height = 5.0, HalfX = 22, HalfZ = 22 },
+            new Hill { X = 95, Z = -20, Height = 9, HalfX = 100, HalfZ = 120 },
+        };
+
+        /// <summary>
+        /// LZ X-Ray, the Ia Drang valley, 14 November 1965 (PLAN §12.85; the owner, 2026-11-26: "focusing on elevation
+        /// (maybe a hill), where you can climb"). The Americans hold the knoll, six metres up, with the landing zone's
+        /// clearing behind it at their end (short grass, the command post's termite hill): foxholes and termite mounds on
+        /// its back slope, its crest and its front slope. The crest sees both ways and hides each side's foot from the
+        /// other. At its foot the dry creek bed crosses both lanes, the line between them. Past it a saddle, and the North
+        /// Vietnamese end climbing the foot of Chu Pong into the forest, their fighting holes and logs on the slope. No
+        /// base: a landing zone. The near lane is C Company's side, the south; the far lane B Company's and A Company's.
+        /// </summary>
+        public static readonly MapDef LzXRay = new MapDef
+        {
+            Id = "lzxray", Name = "LZ X-RAY", Base = false, CameraRides = true, CameraFits = true, CameraDrop = 5.8,
+            Pieces = new[]
+            {
+                // --- near lane: C Company's side, the south --------------------------
+                new MapPiece(CoverKind.Bunker, Map.Near, -40.0, 1.0, 4.0),     // the command post's termite hill, in the clearing
+                new MapPiece(CoverKind.Sandbag, Map.Near, -30.0, -0.6, 3.6),   // a termite mound on the knoll's back slope
+                new MapPiece(CoverKind.Trench, Map.Near, -21.0, 0.4, 7.0),     // foxholes on the crest
+                new MapPiece(CoverKind.Sandbag, Map.Near, -12.0, 0.6, 3.6),    // a termite mound on the front slope
+                new MapPiece(CoverKind.Trench, Map.Near, -2.0, 0.4, 9.0),      // the dry creek bed, at the knoll's foot
+                new MapPiece(CoverKind.Berm, Map.Near, 9.0, -0.4, 8.0),        // a fallen tree in the saddle
+                new MapPiece(CoverKind.Sandbag, Map.Near, 18.0, 0.6, 3.6),     // a termite mound on the mountain's foot
+                new MapPiece(CoverKind.Trench, Map.Near, 28.0, 0.6, 8.0),      // fighting holes at the treeline
+                new MapPiece(CoverKind.Berm, Map.Near, 38.0, 0.3, 9.0),        // logs in the forest, up the slope
+
+                // --- far lane: B Company's side, the north, and A Company along the creek bed
+                new MapPiece(CoverKind.Trench, Map.Far, -38.0, 0.6, 8.0),      // the recon platoon's foxholes, in the clearing
+                new MapPiece(CoverKind.Trench, Map.Far, -28.0, 0.5, 6.0),      // B Company's foxholes on the back slope
+                new MapPiece(CoverKind.Sandbag, Map.Far, -19.0, -0.4, 4.4),    // the big termite mound on the crest
+                new MapPiece(CoverKind.Trench, Map.Far, -10.0, 0.5, 6.0),      // foxholes on the front slope
+                new MapPiece(CoverKind.Trench, Map.Far, 0.0, 0.4, 9.0),        // the dry creek bed, A Company's line
+                new MapPiece(CoverKind.Sandbag, Map.Far, 10.0, 0.6, 3.6),      // a termite mound in the saddle
+                new MapPiece(CoverKind.Berm, Map.Far, 20.0, 0.7, 8.0),         // a fallen tree on the mountain's foot
+                new MapPiece(CoverKind.Trench, Map.Far, 30.0, 0.7, 8.0),       // fighting holes at the treeline
+                new MapPiece(CoverKind.Berm, Map.Far, 40.0, -0.2, 10.0),       // logs in the forest
+            },
+            // The highlands' ground, quieter in the clearing (flattened by the rotors) and without the firebase's track.
+            GroundShape = new GroundParams
+            {
+                Seed = 19651114, FoldHeight = 0.7, TrackCut = 0, TrackPaint = 0, RutDepth = 0, TrackWander = 1.0, BermHeight = 0.7,
+                FarRise = 2.0, FarRiseScale = 60, Hills = XRayHills,
+            },
+            Hills = XRayHills,
+            OldCraters = 5, OldCraterBandsZ = new[] { 13.5, -14.0 },
+            // The forest at the North Vietnamese end, up the mountain's foot (Strike's napalm can burn it).
+            Forests = new[] { new Forest { X0 = 16, X1 = 45, Z0 = -26, Z1 = 12 } },
+        };
+
+        public static readonly MapDef[] All = { Firebase, RiceFields, LzXRay };
 
         /// <summary>
         /// A map turned end for end: its cover and its posts at the other ends, and the Americans starting where the VC
@@ -428,13 +504,15 @@ namespace LanesOfVietnam.Sim
             for (int i = 0; i < steps.Length; i++) steps[i] = new Step { Lane = m.Steps[i].Lane, X = -m.Steps[i].X, Rise = -m.Steps[i].Rise };
             var fords = new Ford[m.Fords.Length];
             for (int i = 0; i < fords.Length; i++) fords[i] = new Ford { Lane = m.Fords[i].Lane, X0 = -m.Fords[i].X1, X1 = -m.Fords[i].X0 };
+            var hills = new Hill[m.Hills.Length];
+            for (int i = 0; i < hills.Length; i++) { hills[i] = m.Hills[i].Clone(); hills[i].X = -hills[i].X; }
             var forests = new Forest[m.Forests.Length];
             for (int i = 0; i < forests.Length; i++) forests[i] = new Forest { X0 = -m.Forests[i].X1, X1 = -m.Forests[i].X0, Z0 = m.Forests[i].Z0, Z1 = m.Forests[i].Z1 };
             return new MapDef
             {
                 Id = m.Id + "-mirrored", Name = m.Name, Theatre = m.Theatre, Pieces = pieces, GroundShape = m.GroundShape, Lanes = m.Lanes,
                 CraterSeed = m.CraterSeed, OldCraters = m.OldCraters, OldCraterBandsZ = m.OldCraterBandsZ, Posts = posts, UsEast = !m.UsEast,
-                BankMirrored = !m.BankMirrored, Bridges = bridges, Fords = fords, Steps = steps, Forests = forests,
+                BankMirrored = !m.BankMirrored, Bridges = bridges, Fords = fords, Steps = steps, Forests = forests, Hills = hills, Base = m.Base,
             };
         }
 

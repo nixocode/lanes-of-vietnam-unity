@@ -669,6 +669,8 @@ namespace LanesOfVietnam.Sim
         public bool Shock;
         /// <summary>Part 2: a medevac hit may limp home rather than fall (MatchOptions.Airframe, with Shootdown).</summary>
         public bool Airframe;
+        /// <summary>Part 2: a hill is climbed slower, seen from further, and hides what is behind its crest (MatchOptions.Slopes).</summary>
+        public bool Slopes;
         /// <summary>Each side's multiplier for each Doctrine Effect ([side][effect]); null when neither side has a perk.</summary>
         public double[][] Doctrine;
         /// <summary>Each side's veterans still waiting to be raised (Sim.Campaign), [side]; null when neither side had any.</summary>
@@ -689,6 +691,8 @@ namespace LanesOfVietnam.Sim
         public List<BridgeState> Bridges = new List<BridgeState>();
         /// <summary>MatchOptions.Heights: where each lane steps up (the map's terraces), for the height between two men.</summary>
         public List<Step> Steps = new List<Step>();
+        /// <summary>The map's hills (MatchOptions.Heights or Slopes): the ground's height under each man. None on a flat map.</summary>
+        public List<Hill> Hills = new List<Hill>();
         /// <summary>The commander's own random stream: one time in four, and a tie between lanes.</summary>
         public Rng CommandRng;
         /// <summary>The tick each side's commander last laid a trap: it does not lay them one on another (MatchOptions.Commander).</summary>

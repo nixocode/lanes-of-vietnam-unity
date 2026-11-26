@@ -72,6 +72,8 @@ namespace LanesOfVietnam.Sim
             if (observer.Weapon == Weapon.Sniper) r *= Tune.SightScope;
             // Vantage: a man up on a post sees further and into cover, and is seen from further.
             if (st.Vantage) r = Vantage.Sight(observer, target, r);
+            // Slopes: from higher ground, further.
+            if (st.Slopes && st.Hills.Count > 0) r += Slopes.Reach(st, observer, target);
             // Strike: the burned forest hides nobody.
             if (st.Strike && st.Burnt.Count > 0 && Strike.InBurnt(st, target.X, target.Z)) r *= Tune.BurntSeen;
             // Doctrine: men who move by night are seen less far.
@@ -87,6 +89,8 @@ namespace LanesOfVietnam.Sim
             if (dx * dx + dz * dz > r * r) return false;
             // Gunnery: and not through the bank between the lanes.
             if (st.Gunnery && !Gunnery.Sightline(st, observer, target)) return false;
+            // Slopes: and not over a hill's crest.
+            if (st.Slopes && st.Hills.Count > 0 && Slopes.Crest(st, observer, target)) return false;
             return !Combat.SmokeBlocks(st, observer.X, observer.Z, target.X, target.Z);
         }
 

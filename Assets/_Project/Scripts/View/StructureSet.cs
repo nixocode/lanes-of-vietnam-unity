@@ -28,6 +28,8 @@ namespace LanesOfVietnam.View
         public Material Lowlands;
         /// <summary>What the stores lying about a base and the concertina wear (tools/blender/clutter_mesh.py, PLAN §12.83): clutter_*, wire_*.</summary>
         public Material Clutter;
+        /// <summary>What a landing zone's termite mounds and a foxhole's thrown-up earth wear (tools/blender/landing_zone_mesh.py, LZ X-Ray, PLAN §12.85): termite_*, spoil_*.</summary>
+        public Material LandingZone;
         public string TowerPrefix;
         public float TowerDeck;
 
@@ -66,7 +68,8 @@ namespace LanesOfVietnam.View
             go.transform.localScale = scale ?? Vector3.one;
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
             var r = go.AddComponent<MeshRenderer>();
-            r.sharedMaterial = Clutter != null && (name.StartsWith("clutter_") || name.StartsWith("wire_")) ? Clutter
+            r.sharedMaterial = LandingZone != null && (name.StartsWith("termite_") || name.StartsWith("spoil_")) ? LandingZone
+                             : Clutter != null && (name.StartsWith("clutter_") || name.StartsWith("wire_")) ? Clutter
                              : name.StartsWith("m35") || name.StartsWith("jeep") ? Vehicles
                              : Lowlands != null && (name.StartsWith("bamboo_") || name.StartsWith("sluice") || name.StartsWith("ox_cart")) ? Lowlands : Timber;
             built.Add(r);

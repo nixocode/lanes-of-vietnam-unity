@@ -143,6 +143,10 @@ and say so:
   scenario 192 <id> [side=us|vc] level=veteran` (the band 112 to 160 of 192; the US player at its low end, the owner
   2026-11-18): the firebase as the US 122, as the VC 130; The Wire 119; First Light 115; The Earth Fights 149; Rice
   Fields as the US 123, as the VC 139.
+- On `release` (PLAN §12.85, Day 5: LZ X-Ray and the rule `Slopes`, `MatchOptions.Slopes`, on in the game; it does
+  nothing on a map without hills, so every line above is unmoved): `scenario hash 1` lz-x-ray 5125 `2532023065u` (the
+  other five as on `warfare`). Balance, `simcs scenario lz-x-ray 192 side=us level=veteran`: 119 (the Americans' will
+  0.56; 132 with `noheights noslopes`). `simcs mirror 12 lz-x-ray`: a mirror throughout 12/12.
 - **To find out why a squad does something, use `simcs follow`, not the `turn=`/`why` sample lines.**
   `tools/simcs/run.sh follow <seed> <squad> <from> <to> <every> squad think ${=BASE} mind` prints the whole squad
   tick by tick — anchor, every man's X/Z, his place and cover, and the squad's line as the thinking view shows it.
@@ -158,7 +162,7 @@ and say so:
 - **Every Part 2 rule sits behind a `MatchOptions` flag** (Frag, SquadSmoke,
   Drill, Fieldcraft, Arms, Senses, Gunnery, Ammo, Tactics, Fortune, FireControl, Ballistics,
   Vantage, Commander, Cohesion, Bearing, Inbound, FragCard, Emplace, Satchel, Destruction, Shootdown, Water, Heights, Strike, Soldiering,
-  Flank, Shock, Airframe, Mind: all on in the game). With a
+  Flank, Shock, Airframe, Mind, Slopes: all on in the game). With a
   flag off the match is what it was to the bit: check with `simcs hash` that
   only the layers you meant to change have moved.
 - **A scenario is data** (`Sim/Scenario.cs`, on a map from `Sim/Maps.cs`), and

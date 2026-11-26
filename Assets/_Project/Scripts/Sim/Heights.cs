@@ -27,6 +27,8 @@ namespace LanesOfVietnam.Sim
                 if (s.Lane == lane && (s.Rise > 0 ? m.X >= s.X : m.X <= s.X)) h += System.Math.Abs(s.Rise);
             }
             if (st.Water && Water.In(st, m)) h -= 1.25;
+            // (And the hills' ground where he stands: LZ X-Ray's, PLAN §12.85.)
+            if (st.Hills.Count > 0) h += Slopes.At(st.Hills, m.X, m.Z);
             return h;
         }
 

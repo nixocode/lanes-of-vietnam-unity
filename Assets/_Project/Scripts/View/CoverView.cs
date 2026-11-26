@@ -26,6 +26,13 @@ namespace LanesOfVietnam.View
         /// <summary>The timbers of a bunker's roof (firebase_mesh.py); not set: a box.</summary>
         public StructureSet Structures;
 
+        /// <summary>
+        /// A landing zone's (MapDef.Base off, LZ X-Ray): its positions are what the ground had, not what was built. A
+        /// sandbag wall is a termite mound, the bunker the big termite hill the command post was behind, and a trench
+        /// a foxhole or the dry creek bed with its earth thrown up in front of it, not bags.
+        /// </summary>
+        public bool LandingZone;
+
         public readonly List<Renderer> Built = new List<Renderer>();
         /// <summary>
         /// The walls standing on the ground (sandbags, a bunker's, a trench's parapet), where a man is not to be drawn
@@ -49,6 +56,7 @@ namespace LanesOfVietnam.View
 
             void One(Cover c)
             {
+                if (LandingZone && Structures.Ready && Structures.Of("termite_a") != null && Grown(g, c)) return;
                 if (Bags.Ready && c.Kind != CoverKind.Crater && c.Kind != CoverKind.Berm)
                 {
                     // The walls as sandbags; the bunker keeps its timber roof.
@@ -134,6 +142,58 @@ namespace LanesOfVietnam.View
             if (!_pieces.TryGetValue(id, out var r)) return;
             for (int k = r.from; k < r.to && k < Built.Count; k++) if (Built[k] != null) Built[k].enabled = on;
         }
+
+        /// <summary>
+        /// A landing zone's position (<see cref="LandingZone"/>), drawn: a termite mound where a sandbag wall stood, behind
+        /// the men as the lens sees them, the bunker's the command post's big one; along a trench, the earth thrown up in
+        /// front of it in runs laid end to end. False for what it does not draw (a crater, a berm: the ground's).
+        /// </summary>
+        private bool Grown(Ground g, Cover c)
+        {
+            double w = c.X - c.Length / 2, e = c.X + c.Length / 2;
+            double wall = System.Math.Min(c.Z - 1.3, LaneOf(c) - WallBehind);
+            switch (c.Kind)
+            {
+                case CoverKind.Sandbag:
+                case CoverKind.Bunker:
+                {
+                    bool big = c.Kind == CoverKind.Bunker;
+                    string name = big ? "termite_c" : c.Id % 2 == 0 ? "termite_a" : "termite_b";
+                    float built = big ? MoundLength[2] : c.Id % 2 == 0 ? MoundLength[0] : MoundLength[1];
+                    // As long as the position, about; as high as that makes it, a little less deep (the files walk in front).
+                    float s = Mathf.Clamp((float)c.Length * 0.95f / built, 0.75f, 1.3f);
+                    double z = wall - 0.15;
+                    // On a slope it stands on the lowest of the ground under it, its foot sunk into the rest.
+                    float foot = Mathf.Min((float)g.HeightAt(w, z), Mathf.Min((float)g.HeightAt(e, z), (float)g.HeightAt(c.X, z)));
+                    Structures.Place(transform, Built, name, Coords.World(c.X, z, foot), c.Id % 3 == 0 ? 180f : 0f, new Vector3(s, s, Mathf.Min(s, 1f)));
+                    Walls.Add((w, e, z, (big ? 1.0 : 0.7) * Mathf.Min(s, 1f)));
+                    return true;
+                }
+                case CoverKind.Trench:
+                {
+                    double z = c.Z - 1.05;
+                    int runs = Mathf.Max(1, Mathf.RoundToInt((float)c.Length / SpoilRun));
+                    float each = (float)c.Length / runs;
+                    for (int k = 0; k < runs; k++)
+                    {
+                        double x0 = w + each * k, x1 = x0 + each, mx = (x0 + x1) * 0.5;
+                        float h0 = (float)g.HeightAt(x0, z), h1 = (float)g.HeightAt(x1, z);
+                        // Lying along the slope, as earth thrown on it does.
+                        var tilt = Quaternion.FromToRotation(Vector3.up, new Vector3(-(h1 - h0) / each, 1f, 0f).normalized);
+                        // (World x is sim x: Coords.World. The run is built along Blender's x, the game's -x: turned or not, it lies along the line.)
+                        Structures.Place(transform, Built, "spoil_run", Coords.World(mx, z, (h0 + h1) * 0.5f), (k + c.Id) % 2 == 0 ? 0f : 180f,
+                                         new Vector3(each / SpoilRun, 1f, 1f), tilt);
+                    }
+                    Walls.Add((w, e, z, LowHalf));
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        /// <summary>The termite mounds' lengths as landing_zone_mesh.py builds them (a, b, c), and a run of spoil's, metres.</summary>
+        private static readonly float[] MoundLength = { 3.72f, 2.36f, 6.08f };
+        private const float SpoilRun = 2.4f;
 
         /// <summary>How high a bunker's posts stand, metres: its roof's logs lie on the beams across their tops.</summary>
         public const float RoofHeight = 2.15f;

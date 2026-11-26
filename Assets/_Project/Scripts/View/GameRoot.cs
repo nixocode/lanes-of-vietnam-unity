@@ -247,6 +247,8 @@ namespace LanesOfVietnam.View
             Ground = map.Ground();
             GroundView.Build(Ground);
             var cover = map.Cover();
+            // (A landing zone has no base: its positions are termite mounds and holes, not sandbags.)
+            CoverView.LandingZone = !map.Base;
             CoverView.Build(cover, Ground);
             if (Mountains != null) Mountains.Build();
             if (Dressing != null)
@@ -272,9 +274,10 @@ namespace LanesOfVietnam.View
                 var g = Ground;
                 double near = map.Lanes[0], far = map.Lanes[1];
                 float reach = CameraRig.PanLimit + 40f;
-                CameraRig.LanesHeight = map.CameraRides
-                    ? new CameraRig.Profile(x => 0.5 * (g.SurfaceAt(x, near) + g.SurfaceAt(x, far)), -reach, reach, RideSigma).At
-                    : (System.Func<float, float>)null;
+                double back = map.Lanes[map.Lanes.Length - 1];
+                CameraRig.LanesHeight = !map.CameraRides ? (System.Func<float, float>)null
+                    : map.CameraFits ? new CameraRig.Profile(x => FitHeight(g, x, near, back), -reach, reach, RideSigma).At
+                    : new CameraRig.Profile(x => 0.5 * (g.SurfaceAt(x, near) + g.SurfaceAt(x, far)), -reach, reach, RideSigma).At;
                 CameraRig.EyeGround = new CameraRig.Profile(x => EyeGroundAt(g, x), -reach, reach, 1.5f).At;
                 CameraRig.FrameDrop = (float)map.CameraDrop;
             }
@@ -291,6 +294,25 @@ namespace LanesOfVietnam.View
         /// as it lies: the camera is not moved back for it.)
         /// </summary>
         public const float RideSigma = 6f;
+
+        /// <summary>
+        /// A hill's ride (MapDef.CameraFits): the middle of the lowest ground of the near lane and the highest of the back
+        /// lane within FitReach of x, the picture's half width at the near lane. (The ground as it lies, without trenches:
+        /// a man in a trench is in cover below it whatever the camera does.)
+        /// </summary>
+        public static double FitHeight(Ground g, double x, double near, double back)
+        {
+            double low = double.PositiveInfinity, high = double.NegativeInfinity;
+            for (double dx = -FitReach; dx <= FitReach; dx += 1)
+            {
+                low = System.Math.Min(low, g.HeightAt(x + dx, near));
+                high = System.Math.Max(high, g.HeightAt(x + dx, back));
+            }
+            return 0.5 * (low + high);
+        }
+
+        /// <summary>Half the picture's width at the near lane in the battle view, metres (HudTests looks this far either side).</summary>
+        public const double FitReach = 14;
 
         /// <summary>The highest surface a metre or two either side of the ground view's eye, so the eye is never under a bank or a bund.</summary>
         public static double EyeGroundAt(Ground g, double x)

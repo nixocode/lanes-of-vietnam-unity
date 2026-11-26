@@ -96,15 +96,16 @@ reference/TARGET.jpg             the specification for the look
 | Call-ins | a call takes time to arrive, under the rule `Inbound`: the guns' ranging round a second ahead of the rest and their rounds heard coming in, the jet (an F-100, sourced) seen coming in low with its bombs in one pass, the medevac's Huey (a UH-1B, sourced) setting down on violet smoke and leaving, a tag on the HUD counting each call down over its target (PLAN §12.45) |
 | The tower comes down | the watchtower can be brought down, and comes apart as it falls; timber heard; the medevac can be shot down by a rocket, and men are thrown off (PLAN §12.51 to §12.54) |
 | Rice Fields | a second map: paddies and their banks, a river with a bridge brought down and put back, men who wade and swim, high ground, three lanes (PLAN §12.55 to §12.60, §12.65) |
+| LZ X-Ray | a third map, the Ia Drang valley, 14 November 1965: a knoll men climb and fight from (slower going up it, seen from further off its top, its far side and its foot out of sight), the dry creek bed at its foot, the foot of Chu Pong; termite mounds and foxholes, no base; a camera that fits the hill in the frame; the operation LZ X-Ray, a siege as the Americans (PLAN §12.85) |
 | The air strike and napalm | bombs then napalm at 80 points, napalm on the forest, men who run from fire (PLAN §12.61 to §12.63) |
 | Soldiering | cover kept, a closing half that gets up under fire, a river crossed as soldiers cross it (PLAN §12.64) |
 | The mind | one place decides where a squad means to be and how it goes; a thinking view (I) and a mark key (M); on in the game since 2026-11-19, every operation balanced at 192 seeds (PLAN §12.66 to §12.77, §12.79) |
 | Warfare 1944's mechanics | cover that faces the enemy and lanes that can be turned (Flank); a squad leader's and a radio man's deaths (Shock); a Huey hit may limp home (Airframe); two upgrade trees a side (Doctrine); a campaign of the five operations with veterans (PLAN §12.76) |
 | The camera | four views (L or VIEW), a zoom to one man, field glasses that stay up (F), follow the selected squad (Space), Rice Fields without a jolt (PLAN §12.78) |
 | The interactive HUD | everything by the mouse: your squads in a column at the left with their orders under the selected one, a larger strip to click or drag along with the calls coming in, positions' plates that open under the pointer, a tip on every card that says why it can't be bought, the radio's last four calls to click, the objective and the clock in every operation, H for the keys, the end screen in figures (PLAN §12.84) |
-| Tests | EditMode 157/157, PlayMode 59/59 (the 60th runs only under a capture), 2026-11-25 (PLAN §12.84) |
+| Tests | EditMode 159/159, PlayMode 59/59 (the 60th runs only under a capture), 2026-11-26 (PLAN §12.85) |
 
-The measured detail, step by step, is in PLAN §10a. What is next: PLAN §12.80, the plan to a release (seven days, performance first; the owner approved it on 2026-11-20). Its first four days are §12.81 to §12.84 (the frame time, the download, the look, the interactive HUD); before them, §12.76 to §12.79 (Warfare 1944's mechanics and the campaign, the mind on in the game, the camera, the player's lever with the mind).
+The measured detail, step by step, is in PLAN §10a. What is next: PLAN §12.80, the plan to a release (seven days, performance first; the owner approved it on 2026-11-20). Its first five days are §12.81 to §12.85 (the frame time, the download, the look, the interactive HUD, Ia Drang's map); before them, §12.76 to §12.79 (Warfare 1944's mechanics and the campaign, the mind on in the game, the camera, the player's lever with the mind).
 
 ## Playing
 
