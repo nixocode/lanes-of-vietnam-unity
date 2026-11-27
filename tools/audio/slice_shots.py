@@ -533,4 +533,6 @@ def main():
     print(f"[audio] wrote {OUT}")
 
 
-main()
+# (Run, not imported: a tool that measures the takes imports this for its cutting.)
+if __name__ == "__main__":
+    main()
