@@ -31,29 +31,94 @@ namespace LanesOfVietnam.Tests
     ///                  as metres. A man moved at a sprint in the tenth of a
     ///                  second before his legs are under him is carried 40 cm
     ///
-    /// The planted foot's travel is reported too, by the ball of the foot of
-    /// the leg with the lower ankle while that ball is on the ground. It is a
+    /// The planted foot's travel is reported too, by the ball of the foot nearer
+    /// the ground under it while that ball is on it (within 6 cm). It is a
     /// guide, not a gate: a run has no planted foot for most of its stride.
+    /// (Until §12.87 the foot with the lower ankle, its ball within 6 cm of his
+    /// level: on a slope with his feet on it, that is the foot below him, the
+    /// one coming off the ground going up it.)
+    ///
+    /// And on LZ X-Ray's knoll (PLAN §12.87), where the feet are: the lower of each man's feet against the ground
+    /// under it, on his feet or a knee, by how steep that ground is, with his feet left where his clip has them (the
+    /// before) and put on the ground by his legs (SoldierFigure.PlaceFeet):
+    ///
+    ///   in it          its lowest point (the toe, or the heel a sole's depth under the ankle) more than 3 cm into the ground
+    ///   above it       more than 4 cm off it while he stands still
     ///
     /// <code>tools/unity.sh -runTests -testPlatform PlayMode -testCategory Motion -testResults "$PWD/Logs/motion.xml"</code>
-    /// The table is written to Logs/motion.txt.
+    /// The tables are written to Logs/motion.txt and Logs/motion-lz.txt.
     /// </summary>
     public class MotionAuditTests
     {
         private static GameRoot Root => GameRoot.Instance;
 
-        private struct Sample { public Vector3 Root, Left, Right, LeftToe, RightToe; public bool LeftDown; public float Yaw, Body; public int Posture; }
+        private struct Sample { public Vector3 Root, Left, Right, LeftToe, RightToe; public bool LeftDown; public float Yaw, Body, BallOver; public int Posture; }
 
         /// <summary>The match that is watched.</summary>
         public const int Seed = 3;
 
+        /// <summary>Where the feet of the men on their feet or a knee were against the ground under them, by how steep it is.</summary>
+        private sealed class Feet
+        {
+            public static readonly string[] Grounds = { "level (grade under 0.08)", "sloping (0.08 to 0.25)", "steep (0.25 and over)" };
+            public readonly float[] Seconds = new float[3], In = new float[3], AtRest = new float[3], Above = new float[3];
+            public readonly List<float>[] Gap = { new List<float>(), new List<float>(), new List<float>() };
+            public float Watched, Placed;
+            public float InShare(int k) => In[k] / Mathf.Max(1e-3f, Seconds[k]);
+            public float AboveShare(int k) => Above[k] / Mathf.Max(1e-3f, AtRest[k]);
+        }
+
         [UnityTest, Category("Motion")]
         public IEnumerator Men_walk_where_they_go_and_stand_where_they_stop()
+        {
+            yield return Audit(null, "Logs/motion.txt", new Feet());
+        }
+
+        /// <summary>
+        /// LZ X-Ray, watched twice: the men's feet where their clips have them (ArmyView.NoFeet, as they were before
+        /// §12.87), then put on the ground. On the knoll the clips' feet went into its face and stood off it.
+        /// </summary>
+        [UnityTest, Category("Motion")]
+        public IEnumerator Men_on_the_knoll_have_their_feet_on_it()
+        {
+            var sc = Scenarios.ById("lz-x-ray");
+            var before = new Feet();
+            ArmyView.NoFeet = true;
+            try { yield return Audit(sc, "Logs/motion-lz-before.txt", before, check: false); }
+            finally { ArmyView.NoFeet = false; }
+            var after = new Feet();
+            yield return Audit(sc, "Logs/motion-lz.txt", after, glideMost: 0.025f);
+            var lines = new List<string> { "  feet against the ground, before (where the clips have them) and after (put on it):" };
+            for (int k = 0; k < 3; k++)
+                lines.Add($"    {Feet.Grounds[k],-26} in it {100 * before.InShare(k),5:F1}% -> {100 * after.InShare(k),5:F1}%, above it at rest {100 * before.AboveShare(k),5:F1}% -> {100 * after.AboveShare(k),5:F1}%, the deepest tenth {-100 * Middle(before.Gap[k], 0.1f),4:F1} -> {-100 * Middle(after.Gap[k], 0.1f),4:F1} cm in");
+            File.AppendAllLines("Logs/motion-lz.txt", lines);
+            foreach (var l in lines) Debug.Log("[LOV] " + l);
+            Assert.Greater(after.Seconds[2], 20f, "hardly anyone was watched on the knoll's steep ground");
+            Assert.Greater(after.Placed / Mathf.Max(1, after.Watched), 0.9f, "the men's feet were not put on the ground");
+            Assert.Less(after.InShare(2), before.InShare(2), "on the knoll's steep ground the feet are no less in it than the clips had them");
+            // (Measured 2026-11-27, seed 3, level, sloping and steep: in it 16.6, 15.8 and 23.8% before, 0.9, 0.3 and 4.7%
+            // after; off it at rest 1.1, 1.1 and 5.5% before, 0.1, 0.1 and 0.5% after; the deepest tenth on the steep 7.4 cm
+            // into it before, 1.2 after. What is left is mostly a man kneeling against a trench's wall, and getting up.)
+            for (int k = 0; k < 3; k++)
+            {
+                Assert.Less(after.InShare(k), k == 2 ? 0.08f : 0.03f, $"feet in the ground, {Feet.Grounds[k]} (see Logs/motion-lz.txt)");
+                Assert.Less(after.AboveShare(k), 0.03f, $"feet standing off the ground, {Feet.Grounds[k]} (see Logs/motion-lz.txt)");
+            }
+            Assert.Greater(Middle(after.Gap[2], 0.1f), -0.025f, "on the knoll's steep ground a tenth of the feet are more than 2.5 cm into it (see Logs/motion-lz.txt)");
+        }
+
+        /// <summary>
+        /// One match watched (the firebase when sc is null), its tables written to log, and (check) held to the limits. A
+        /// man may glide on a knee or flat for glideMost of the time men travel: LZ X-Ray's men glide 2.0% of it against
+        /// the firebase's 1.7%, three in four of its seconds a man drawn sliding on, kneeling, to where the simulation has
+        /// already stopped him (the drawn man follows his place; on the knoll more of them stop and go down on its slope).
+        /// </summary>
+        private IEnumerator Audit(Scenario sc, string log, Feet feet, bool check = true, float glideMost = 0.02f)
         {
             yield return UIAuditInterfaceTests.LoadAndDeploy();
             // The same match every run, so one run's numbers can be set against another's. (Made as the VC's: a player's
             // Americans open with nobody, PLAN §12.52, and here nobody plays them.)
-            Root.NewMatch(Side.Vc, MatchLength.Standard, Seed);
+            Root.NewMatch(Side.Vc, MatchLength.Standard, Seed, scenario: sc);
             var army = Root.ArmyView;
             var st = Root.Driver.State;
             st.Player = null;                           // both sides raise their own squads: a full fight to watch
@@ -107,10 +172,14 @@ namespace LanesOfVietnam.Tests
                     var lf = a.GetBoneTransform(HumanBodyBones.LeftFoot); var rf = a.GetBoneTransform(HumanBodyBones.RightFoot);
                     if (lf == null || rf == null) continue;
                     var lt = a.GetBoneTransform(HumanBodyBones.LeftToes) ?? lf; var rt = a.GetBoneTransform(HumanBodyBones.RightToes) ?? rf;
+                    // (Each ball against the ground under it: the one nearer it is the foot he stands on.)
+                    float sole = f.BallSole * Mathf.Max(0.1f, f.transform.lossyScale.y);
+                    float leftOver = lt.position.y - sole - army.FloorAtWorld(lt.position), rightOver = rt.position.y - sole - army.FloorAtWorld(rt.position);
                     var now = new Sample
                     {
                         Root = f.transform.position, Left = lf.position, Right = rf.position, LeftToe = lt.position, RightToe = rt.position,
-                        LeftDown = lf.position.y <= rf.position.y, Yaw = f.transform.eulerAngles.y, Body = a.transform.eulerAngles.y, Posture = (int)m.Posture,
+                        LeftDown = leftOver <= rightOver, BallOver = Mathf.Min(leftOver, rightOver),
+                        Yaw = f.transform.eulerAngles.y, Body = a.transform.eulerAngles.y, Posture = (int)m.Posture,
                     };
                     if (prev.TryGetValue(i, out var p) && p.Posture == now.Posture)
                     {
@@ -119,9 +188,7 @@ namespace LanesOfVietnam.Tests
                         if (speed < 8f)                 // not a jump in time or a new match
                         {
                             float slid = 0;
-                            if (now.LeftDown == p.LeftDown
-                                && (now.LeftDown ? now.LeftToe.y : now.RightToe.y) - now.Root.y < 0.06f
-                                && (p.LeftDown ? p.LeftToe.y : p.RightToe.y) - p.Root.y < 0.06f)
+                            if (now.LeftDown == p.LeftDown && now.BallOver < 0.06f && p.BallOver < 0.06f)
                             {
                                 Vector3 foot = now.LeftDown ? now.LeftToe - p.LeftToe : now.RightToe - p.RightToe;
                                 foot.y = 0;
@@ -145,6 +212,30 @@ namespace LanesOfVietnam.Tests
                                 climbing += dt;
                                 prev[i] = now;
                                 continue;
+                            }
+                            // His feet against the ground under them: the lower of the two, by its sole's lowest point (under his heel or
+                            // under the ball of his foot, by his body's own heights over its sole), on his feet or a knee, not up a post or
+                            // in the river.
+                            if (feet != null && now.Posture <= 1 && m.High < 0.05 && m.Climb == 0 && !Water.In(st, m))
+                            {
+                                float size = Mathf.Max(0.1f, f.transform.lossyScale.y);
+                                float gap = float.MaxValue;
+                                foreach (var (ankle, toe) in new[] { (now.Left, now.LeftToe), (now.Right, now.RightToe) })
+                                {
+                                    var heel = ankle + Vector3.down * (f.AnkleSole * size);
+                                    var ball = toe + Vector3.down * (f.BallSole * size);
+                                    gap = Mathf.Min(gap, Mathf.Min(heel.y - army.FloorAtWorld(heel), ball.y - army.FloorAtWorld(ball)));
+                                }
+                                var ground = Root.Ground;
+                                double gx = ground.HeightAt(m.X + 0.5, m.Z) - ground.HeightAt(m.X - 0.5, m.Z), gz = ground.HeightAt(m.X, m.Z + 0.5) - ground.HeightAt(m.X, m.Z - 0.5);
+                                float grade = (float)System.Math.Sqrt(gx * gx + gz * gz);
+                                int k = grade < 0.08f ? 0 : grade < 0.25f ? 1 : 2;
+                                feet.Seconds[k] += dt;
+                                feet.Gap[k].Add(gap);
+                                if (gap < -0.03f) feet.In[k] += dt;
+                                if (speed < 0.1f) { feet.AtRest[k] += dt; if (gap > 0.04f) feet.Above[k] += dt; }
+                                feet.Watched += dt;
+                                if (f.FeetPlaced) feet.Placed += dt;
                             }
                             float spin = Mathf.Abs(Mathf.DeltaAngle(p.Body, now.Body)) / dt;
                             // (One sample in ten: a man lies still for a long time.)
@@ -170,7 +261,9 @@ namespace LanesOfVietnam.Tests
                             {
                                 travelling += dt;
                                 // A sapper coming up bent double is the one man who travels off his feet, and he has a gait for it.
-                                if (now.Posture != 0 && !(now.Posture == 1 && state == "Crouch" && speed > 0.8f && along > 0.5f && st.Squads[m.Squad].Reach <= Tune.Stalks)) gliding += dt;
+                                // (Up a hill he is slower than 0.8 m/s, and his legs go as slowly: LZ X-Ray's knoll.)
+                                if (now.Posture != 0 && !(now.Posture == 1 && state == "Crouch" && along > 0.5f && st.Squads[m.Squad].Reach <= Tune.Stalks
+                                                          && (speed > 0.8f || (legs > 0.25f && Mathf.Abs(speed - legs) < 0.25f)))) gliding += dt;
                                 else if (along <= 0.5f) crabbing += dt;
                             }
                             else if (state == "Stand" || state == "Crouch")
@@ -211,16 +304,25 @@ namespace LanesOfVietnam.Tests
             };
             foreach (var kv in seconds.OrderByDescending(k => k.Value))
                 lines.Add($"  {kv.Key,-40} {kv.Value,9:F0} {moved[kv.Key] / kv.Value,12:F2} {100 * skate[kv.Key] / kv.Value,14:F0} {param[kv.Key] / kv.Value,12:F2}");
+            if (feet != null)
+            {
+                lines.Add($"  feet against the ground under them ({(ArmyView.NoFeet ? "where the clips have them" : "put on it")}; {100 * feet.Placed / Mathf.Max(1, feet.Watched):F0}% of {feet.Watched:F0} man-seconds put on it by his legs):");
+                lines.Add("    ground                      man-seconds   in it (over 3 cm)   above it at rest (over 4 cm)   the lower foot, middle and deepest tenth cm");
+                for (int k = 0; k < 3; k++)
+                    lines.Add($"    {Feet.Grounds[k],-26} {feet.Seconds[k],11:F0} {100 * feet.InShare(k),17:F1}% {100 * feet.AboveShare(k),27:F1}% {100 * Middle(feet.Gap[k]),20:F1} {100 * Middle(feet.Gap[k], 0.1f),8:F1}");
+            }
             Directory.CreateDirectory("Logs");
-            File.WriteAllLines("Logs/motion.txt", lines);
+            File.WriteAllLines(log, lines);
             foreach (var l in lines.Take(12)) Debug.Log("[LOV] " + l);
+            if (feet != null) foreach (var l in lines.Skip(lines.Count - 5)) Debug.Log("[LOV] " + l);
+            if (!check) yield break;
 
             Assert.Greater(manSeconds, 600, "hardly anyone was watched");
-            Assert.Less(gliding / Mathf.Max(1, travelling), 0.02f, "men are travelling on a knee or flat (see Logs/motion.txt)");
-            Assert.Less(crabbing / Mathf.Max(1, travelling), 0.06f, "men are travelling sideways or backwards to their facing (see Logs/motion.txt)");
-            Assert.Less(onTheSpot / Mathf.Max(1, atRest), 0.03f, "men at rest are walking on the spot (see Logs/motion.txt)");
+            Assert.Less(gliding / Mathf.Max(1, travelling), glideMost, $"men are travelling on a knee or flat (see {log})");
+            Assert.Less(crabbing / Mathf.Max(1, travelling), 0.06f, $"men are travelling sideways or backwards to their facing (see {log})");
+            Assert.Less(onTheSpot / Mathf.Max(1, atRest), 0.03f, $"men at rest are walking on the spot (see {log})");
             // (It was 4.9% before the drawn men followed the simulation's instead of being put where it had them.)
-            Assert.Less(carried / Mathf.Max(1, travelled), 0.02f, "men are being carried over ground their legs do not cover (see Logs/motion.txt)");
+            Assert.Less(carried / Mathf.Max(1, travelled), 0.02f, $"men are being carried over ground their legs do not cover (see {log})");
         }
 
         /// <summary>The value a share of the way up a list (the middle, by default); nothing in it, nothing.</summary>

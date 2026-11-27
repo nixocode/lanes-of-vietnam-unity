@@ -959,6 +959,7 @@ namespace LanesOfVietnam.View
                 // (Every other frame only while the frames come fast: at sixty a second
                 // that was a man animated thirty times a second.)
                 int every = 1;
+                bool seenClose = true;
                 if (!fresh && !jump && _cam != null)
                 {
                     var vp = _cam.WorldToViewportPoint(at + Vector3.up);
@@ -969,6 +970,7 @@ namespace LanesOfVietnam.View
                     bool thrifty = GameSettings.Now.Thrifty;
                     every = StepAll ? 1 : !seen ? (thrifty ? 6 : 4) : px < NearPixels && (brisk || thrifty) ? (thrifty ? 3 : 2) : 1;
                     f.Body.quality = px >= NearPixels || StepAll ? SkinQuality.Bone4 : SkinQuality.Bone2;
+                    seenClose = px >= NearPixels || StepAll;
                 }
                 bool step = (frame + i) % every == 0 || tumbling >= 0f;
                 // He is moved when he is posed, and not between: moved every frame and posed every
@@ -1147,11 +1149,23 @@ namespace LanesOfVietnam.View
                 }
                 _pending[i] += dt;
                 if (!step) continue;
+                // The ground's grade the way he is going (a hill, a bank, a crater's lip): his gait for a slope, how he leans
+                // into it, his stride on it; and his feet put on the ground one by one where they can be seen (§12.87).
+                if (going && _pace[i].sqrMagnitude > 0.01f)
+                {
+                    var u = _pace[i].normalized;
+                    f.Grade = (float)(g.HeightAt(x + u.x * 0.6, z + u.y * 0.6) - g.HeightAt(x - u.x * 0.6, z - u.y * 0.6)) / 1.2f;
+                    f.Going = new Vector3(u.x, 0f, -u.y);
+                }
+                else { f.Grade = 0f; f.Going = Vector3.zero; }
+                _floorGround = g;
+                f.FloorAt = _floorAt ??= FloorAtWorld;
+                f.PlaceFeetOn = !NoFeet && seenClose && rests && posture <= 1;
                 f.Step(_pending[i], speed, posture, aiming, dead, death, _fall[i], _push[i]);
                 _pending[i] = 0;
                 Stepped++;
                 if (lies) Lie(i, f, g, dt * every, !m.Alive);
-                else if (rests) Rest(i, f, g, dt * every, posture, going);
+                else if (rests) Rest(i, f, g, dt * every, posture, going, f.FeetPlaced);
             }
         }
 
@@ -1383,6 +1397,17 @@ namespace LanesOfVietnam.View
             (HumanBodyBones.LeftFoot, 0.045f, false), (HumanBodyBones.RightFoot, 0.045f, false),
             (HumanBodyBones.LeftLowerLeg, 0.045f, false), (HumanBodyBones.RightLowerLeg, 0.045f, false),
         };
+        private static readonly (HumanBodyBones bone, float skin, bool limb)[] Knees =
+        {
+            (HumanBodyBones.LeftLowerLeg, 0.045f, false), (HumanBodyBones.RightLowerLeg, 0.045f, false),
+        };
+
+        /// <summary>The floor under a point in the world, for a man's feet (SoldierFigure.FloorAt): the ground being drawn, or a bridge's deck.</summary>
+        public float FloorAtWorld(Vector3 p) => (float)Floor(_floorGround, p.x, Coords.SimZ(p.z), p.y);
+        /// <summary>The men's feet left where their clips have them, not put on the ground (the motion audit's before, and the frame-time probe's off=feet).</summary>
+        public static bool NoFeet;
+        private Ground _floorGround;
+        private System.Func<Vector3, float> _floorAt;
 
         /// <summary>Is (x, z) in water deep enough that the dead float in it (as drawn: RiverView)? (At y: under a bridge's deck, the water under it.)</summary>
         private static bool Floating(Ground g, double x, double z, double y)
@@ -1587,13 +1612,19 @@ namespace LanesOfVietnam.View
         /// pace across is not the ground under his middle, and his feet went into a bank or a rut by a hand's breadth.
         /// Not tilted (a man stands upright on a slope); lifted or let down, slowly, as a man lying is.
         /// </summary>
-        private void Rest(int i, SoldierFigure f, Ground g, float dt, int posture, bool going)
+        private void Rest(int i, SoldierFigure f, Ground g, float dt, int posture, bool going, bool feetPlaced = false)
         {
             if (f.Animator == null) return;
-            float need = Need(f, g, posture == 1 ? Kneeling : Standing);
+            // (His feet put on the ground by his own legs, SoldierFigure.PlaceFeet: on his feet he stands where the ground
+            // under his middle is, and is not lifted for them; on a knee, set on it by his knees alone.)
+            if (feetPlaced && posture == 0) { _lift[i] = Mathf.MoveTowards(_lift[i], 0f, 1.2f * dt); return; }
+            float need = Need(f, g, posture == 1 ? (feetPlaced ? Knees : Kneeling) : Standing);
             if (float.IsInfinity(need)) return;
+            // (On a knee across a steep slope, let down onto it only as far as his feet can follow: a leg folded as far as
+            // it goes left the foot uphill of him in the ground.)
+            if (feetPlaced && posture == 1) { float shortBy = f.FootShort(); if (shortBy > 0.005f) need = Mathf.Max(need, shortBy); }
             // (Walking, only lifted, out of a rise his stride took him into: let down to his lower foot, his upper one was
-            // in the bank. His feet are not put on the ground one by one: that is the legs' own work, still to do.)
+            // in the bank. Seen close, his feet are put on the ground one by one by his legs, above: this is a man further off.)
             _lift[i] = Mathf.MoveTowards(_lift[i], Mathf.Clamp(_lift[i] + need, going ? 0f : -0.4f, going ? 0.25f : 0.4f), (going ? 1.2f : 0.8f) * dt);
         }
 

@@ -39,7 +39,7 @@ namespace LanesOfVietnam.View.UI
     {
         public VisualElement CampaignPanel { get; private set; }
         public VisualElement RequisitionPanel { get; private set; }
-        /// <summary>The five battles, a row each: its number and name, the side, and where it stands.</summary>
+        /// <summary>The battles (Sim.Campaign.Run, eight since §12.86), a row each: its number and name, the side, and where it stands.</summary>
         public VisualElement CampaignList { get; private set; }
         private readonly List<Label[]> _battleRows = new List<Label[]>();
         public Label CampaignMerit { get; private set; }

@@ -4549,6 +4549,17 @@ built, measured, on `main`.
     then ("only 20 of 31 pieces lie flat", 2026-10-19; it passed alone twice
     after): its match's seed is the clock's (`LoadAndDeploy`). To give it a
     seed of its own.
+46. The owner, 2026-11-27, playing LZ X-Ray on the build of §12.87, for
+    later: "Clipping heli". A helicopter goes through something. Two pictures
+    came with it and did not reach the session, so what it goes through is
+    not yet known: the ground, a tree or the knoll, as a lift comes in or
+    goes (§12.86's Air Cav), or one brought down. To find from the pictures,
+    or by watching lifts come in, and fix.
+47. The owner, the same day and map, for later: "Clipping shoulders". A
+    man's shoulders go through something: his arms, his rifle or his kit, or
+    the next man. Not known which, as no. 46. The first thing to look at is
+    what §12.87 added on that map: his lean into a slope (as much as 22°, in
+    his spine) and his hips let down for his lower foot.
 
 
 
@@ -8277,8 +8288,8 @@ determinism` ok.
 - PlayMode: `UIAuditInterfaceTests.A_whole_campaign_is_played_through` (new: each of the eight in its order, fought as
   its side on its own map, won, paid and sent on to the next, and the campaign won; the editor's own saved campaign put
   back after). `HudTests` waits for LZ X-Ray's lifts before looking at the squads (they are in the air).
-  **Not yet run on the last of it** (the look and the will of 0.675): the session stopped on the owner's word while
-  they played. The last full run, on 2ab8927, was 59 passed and 1 failed (that HUD test, fixed since; 2/2 on its own).
+  On the last of it, with §12.87 on top (2026-11-27): 61 passed, 0 failed, 1 skipped (the capture, which runs only
+  under `capture.sh`), in 220 s. The run before, on 2ab8927, was 59 passed and 1 failed (that HUD test, fixed since).
 
 **New files**: `Scripts/Sim/AirCav.cs` (its `.meta` made by Unity here).
 
@@ -8296,5 +8307,172 @@ determinism` ok.
 - Only one Huey is drawn at a time: two lifts in the air at once show as one.
 - Broken Arrow's napalm falls on the forest only, as napalm does everywhere (§12.62); "napalm close in" is the strike's.
 - A fallen tree for the berms, as §12.85 left it.
-- PlayMode in full on this commit, and the campaign screen's eight rows looked at; then merge into `main`.
+- ~~PlayMode in full on this commit, and the campaign screen's eight rows looked at; then merge into `main`.~~ Done
+  2026-11-27, with §12.87.
 - Day 7: the release candidate.
+
+### 12.87 The knoll climbed: a man's feet on the ground, and Mixamo's climbs looked at (2026-11-27)
+
+**What was asked.** "carry on with the development, add more asset, new climb animations etc (ill open maximo on
+chrome)": the owner opened Mixamo for a batch, the climb up LZ X-Ray's knoll (§12.85) in mind. Then, "use max effort".
+
+**What Mixamo has.** No walk up a hill. Searched for climb, slope, uphill, scramble, stairs, walk up, crawl and vault,
+its nearest are stairs and a scramble. Seven clips were fetched (ASSETS.md, Mixamo, the row of 2026-11-27):
+
+- the stairs, up at a walk, up at a run and down at a walk (`slope_walk`, `slope_run`, `slope_down`): a stair of about
+  45°, its steps a fifth of a metre;
+- the scramble, "Climbing Up A Slope" (`slope_climb`): on all fours up about 40°, at 0.2 to 0.3 m/s, standing at its
+  start and its end; between them its legs give no clean loop (`ClipStudy`, a tool made for it and deleted after: the
+  shortest loops it found were half a stride, which limp);
+- a crawl backwards with the rifle (`crawl_back`);
+- for the trenches, a vault over a box and the climb onto one (`vault`, `box_climb`).
+
+How fast the simulation's men go over how steep a ground on LZ X-Ray (`simcs gaits lz-x-ray seeds=8`, new: every man on
+his feet and moving, every tick, by the ground's grade the way he goes and his speed; per mille of 390,679 man-ticks;
+nobody on his feet goes faster than 2 m/s on this map):
+
+| the ground the way he goes | 0.05 to 0.5 m/s | 0.5 to 0.8 | 0.8 to 1.1 | 1.1 to 1.5 | 1.5 to 2.0 |
+|---|---|---|---|---|---|
+| down, steeper than 0.3 | 7.1 | 3.2 | 22.4 | 15.9 | 34.5 |
+| down, 0.16 to 0.3 | 4.3 | 2.1 | 168.2 | 75.6 | 39.7 |
+| down, 0.05 to 0.16 | 5.1 | 3.0 | 115.9 | 101.9 | 40.8 |
+| level (within 0.05) | 3.6 | 2.0 | 11.5 | 12.9 | 50.4 |
+| up, 0.05 to 0.14 | 2.6 | 1.5 | 7.6 | 6.6 | 22.6 |
+| up, 0.14 to 0.25 | 2.8 | 2.2 | 13.4 | 24.6 | 21.7 |
+| up, 0.25 to 0.36 | 2.6 | 5.7 | 12.1 | 37.2 | 3.3 |
+| up, steeper than 0.36 | 9.2 | 22.1 | 49.2 | 24.9 | 8.0 |
+
+More than half of all the going is down a slope (the North Vietnamese come off the massif, and every man coming off the
+knoll goes down it); up its steep faces men go 0.5 to 1.5 m/s. None of the clips fits that. The stairs climb twice the
+knoll's steepest face (a grade of 0.5, 27°) in steps the knoll does not have, and the scramble would have to be played
+three to five times its speed; played to the men's speeds their feet slid on the slope sheet, and played at their own
+the men would fall behind where the simulation has them. So none of them is used, nor the vault or the climb onto a box
+(below). They are kept as fetched and not used, as `ladder_top` is, and their `.meta` files are committed.
+
+**What was wrong on the knoll was the feet.** The clips stand a man on a level, the ground under his middle; on a slope
+the ground under each foot is not that level, and his uphill foot went into the knoll while the one below him stood on
+air (`ArmyView.Rest` lifted the whole man out of the one, which left the other further off). Measured by the motion
+audit before anything was changed (below): on the knoll's steep ground one of a man's feet was more than 3 cm into the
+ground 23.8% of the time, a tenth of the time more than 7.4 cm. And on the level 16.6%: the clips stand every man about
+3 cm into the level. They were made for other men's feet.
+
+**What was built.** All of it is the view's. The simulation is not touched, and no pin moves.
+
+1. **His feet put on the ground** (`SoldierFigure.PlaceFeet`). Seen close (big enough on the screen that his legs are
+   posed every frame), alive, on his feet or a knee, each foot is moved up or down by as much as the ground under it is
+   above or below the level, keeping its height over it: a foot the clip has on the level is on the ground, and a foot
+   in the air clears the slope as the clip has it clear the level. His hips are let down for the lower foot he stands
+   on (as much as 0.3 of his size: 24 cm on a man drawn at four fifths), so that leg reaches it and the uphill one
+   bends. Each leg is bent or opened to its foot (two
+   bones, the knee kept in the plane it was in), and each foot is turned heel to toe until its toe is as high over the
+   ground as the clip has it: flat on the slope where the clip has it flat, its toe still up as the heel comes down. (On
+   the ground a foot may be turned as much as 60° from the clip's, the clips pitching a planted foot a fifth of a right
+   angle toe-down; in the air, 25°.)
+2. **The soles measured** (`SoldierBuilder.Soles`): how high each man's ankle and the ball of his foot are over his sole,
+   from his own mesh as it is rigged. The Americans' ankles are 9.0 to 10.2 cm up; the North Vietnamese's 6.8 to 8.8, in
+   sandals and one in boots (at the meshes' own size; the men are drawn at four fifths of it). The height the clip
+   holds his lower foot at over the level, past that, is taken off. And standing still, a foot the clip holds a little
+   up is set down: the rifle idle has his left two centimetres up.
+3. **On a slope, a shorter step and a lean** (`SoldierFigure.Step`, `PostPose`). On a slope a man shortens his step
+   more than he slows his feet: of a change of pace there, his feet take a share (his clip is played at the pace's
+   ratio to the power 0.4) and his stride the rest, from 0.7 to 1.3 of the clip's; on the level his clip alone takes
+   it, as before. The steeper it is, the shorter his stride again (by 0.4 of the grade, to a grade of a half) and the
+   quicker his feet, so that he is still drawn at the simulation's pace. Up it he leans forward into it, 40° a unit of
+   grade, as much as 22°; down it a little back, 12° a unit, as much as 4°; the less, the more he aims.
+4. **On a knee across a slope** (`SoldierFigure.FootShort`, `ArmyView.Rest`) he is let down onto his knee no further
+   than his uphill foot can follow. His leg folded as far as it goes had left that foot in the slope.
+5. **Crawling back** (`crawl_back`, the Prone gait's way back, 0.27 m/s): a man going back flat on the ground crawled
+   forwards, backwards. Now he crawls back.
+6. Further off, as before: too small on the screen for his feet to be seen, the whole man is set on the ground
+   (`ArmyView.Rest`).
+
+**The motion audit** (`MotionAuditTests`, PlayMode, `Category("Motion")`) watches every man, frame by frame. It now
+also measures his feet against the ground under them: for each man close enough to have his feet placed, the lower of
+his two soles (heel and ball, each against the ground under it), by how steep that ground is. A foot more than 3 cm into
+the ground is in it; standing still, one more than 4 cm off it is above it. A new test,
+`Men_on_the_knoll_have_their_feet_on_it`, watches LZ X-Ray (seed 3) twice: first with the feet where the clips have them
+(`ArmyView.NoFeet`, the before), then put on the ground:
+
+| the ground under him | man-seconds | in it, before → after | above it at rest, before → after | the deepest tenth, before → after |
+|---|---|---|---|---|
+| level (grade under 0.08) | 91 | 16.6% → 0.9% | 1.1% → 0.1% | 3.7 → 0.0 cm in |
+| sloping (0.08 to 0.25) | 481 | 15.8% → 0.3% | 1.1% → 0.1% | 3.7 → 0.1 cm |
+| steep (0.25 and over) | 1282 | 23.8% → 4.7% | 5.5% → 0.5% | 7.4 → 1.2 cm |
+
+It fails if a foot is in the ground more than 3% of the time (8% on the steep), above it at rest more than 3%, or the
+deepest tenth on the steep more than 2.5 cm in. On the firebase (`Men_walk_where_they_go_and_stand_where_they_stop`, 1301
+man-seconds) a foot is in the ground 0.4, 0.6 and 1.9% of the time, and above it at rest 0.0, 0.0 and 0.1%. Most of what
+is left on the knoll's steep ground is men kneeling against the face of a trench or a bank, where a leg folded as far as
+it goes cannot bring the uphill foot back far enough, and men getting up off the ground, whose clip has their feet 10 cm
+under the level for a moment.
+
+Two of the audit's measures were mended on the way:
+
+- **The planted foot** (a guide, not a gate) was the foot with the lower ankle while its ball was within 6 cm of his
+  level. With his feet on a slope, that is the foot below him, coming off the ground going up it: LZ X-Ray's walking
+  man's planted foot read 48 cm/s with the feet off and 99 with them on. It is now the foot nearer the ground under it,
+  its ball within 6 cm of that ground. Measured so, the walking man's is 116 cm/s with the feet off and 104 with them
+  on, on LZ X-Ray, and 119 and 121 on the firebase. A man walking on a knee reads more with them on: 98 against 116 on
+  LZ X-Ray, 117 against 130 on the firebase. That is the ball alone: on the firebase his ankle slides 29 cm/s either
+  way and the ball of his foot 33 against 37, and with the foot's turn switched off it is 33 again (and the foot is in
+  the ground 28% of the time on the level). Measured as each stance's net slide, his ball moves 24.6 against 25.3 cm/s,
+  and a man walking on his feet 76.7 against 69.5. So the turn moves the ball of his foot a few millimetres back and
+  forth as it follows the ground. It does not slide him.
+- **Gliding** (moving on a knee or flat) let off only a sapper stalking bent double faster than 0.8 m/s. Up the knoll
+  he is slower than that, his legs going as slowly, and that is let off too. On LZ X-Ray men glide 2.0% of the time
+  they travel, against the firebase's 1.6%. Three in four of those seconds are a man drawn sliding on, kneeling, to
+  where the simulation has already stopped him, and more men stop and go down on the knoll's slope. Its limit there is
+  2.5%; the firebase's stays 2%.
+
+**Mixamo's trench climbs, looked at** (`SoldierPreview.RenderClimbs`, new: each clip played from its file with its rise
+and travel, against a wall the trench's depth, 1.05 m; `captures/soldiers/us_a_climbs.png`). Out of a trench a man plays
+Mixamo's wall climb ("Climbing Up A Wall", `trench_out`), at 2.1 times its speed, the ground giving the rise. The climb
+onto a box only begins: his hands go on the box, a leg swings up, and he rises nowhere. The vault is a run at a box
+waist high, over it and down crouching behind it, which nobody in the game does. Neither is wired; `SoldierBuilder`'s
+list of clips says why.
+
+**Seen** (`tools/capture.sh`, LZ X-Ray, seed 3, 2560 × 1440; local, `captures/climb2/`). The capture has three new
+options: `slope=0.3` runs the match on until a man on his feet has gone up ground that steep for a second, in the open,
+and puts the field glasses on him (`slope=-0.25`, down it); `hide=alathea+nthurium+ern+roid` takes the broad leaves out
+of the picture, which hide a man's feet; `feet=0` leaves the feet where the clips have them. Man 4 going up a grade of
+0.41 at tick 224, before and after: before, a long stride with the downhill foot hanging toe-down in the air; after,
+shorter steps, leaning into it, the uphill foot lifted onto the higher ground and put down on it. Coming down, man 8
+(a grade of 0.31, at tick 240) has his feet in the grass, and the frames show little either way.
+
+**The cost** (this work's WebGL build, the stress match at the owner's screen, 2592 × 1370, seed 3: `tools/browser/
+drive.mjs` with `stress.json`, with the feet put on the ground and with `&off=feet` in turn; `Logs/perf/feet-162615`).
+The men's part of a frame is 0.03 to 0.14 ms more: on LZ X-Ray, in the big fight, 1.26 and 1.25 ms against 1.19 and
+1.22, and in the four views 0.81 and 0.84 against 0.70 and 0.70; on the firebase, in the big fight, 0.87 against 0.76.
+The frames are as they were: LZ X-Ray p95 11 and p99 14 in all four runs, the firebase p95 10 and p99 12 in both. The
+longest frame on LZ X-Ray is §12.86's, the first of the zoom back out from one man, waiting on the drawing in
+`UpdateAllSkinnedMeshes`: 60, 88, 29 and 23 ms with the feet, 42, 35, 212 and 26 without. (The last two of each ran
+while the Mac was busier, p95 16 to 18 for both, and are set only against each other.) It is as noisy as it was, and
+no longer for the feet.
+
+**Tests.** EditMode 164/164 (`tools/editrun/run.sh`). PlayMode in full on the final code, with §12.86's under it: 61
+passed, 0 failed, 1 skipped (the capture, which runs only under `capture.sh`), in 220 s, the motion audits among them.
+`simcs determinism` ok; `simcs scenario hash 1`: all eight unmoved (the firebase 3969 `1078453695u`, The Wire 4830
+`3054509907u`, First Light 3790 `85097931u`, The Earth Fights 8241 `1357472542u`, rice-fields 1743 `4017562159u`,
+lz-x-ray 3794 `2845835949u`, creek-bed 4848 `2958443235u`, broken-arrow 6000 `2341637465u`).
+
+**Day 6's leftovers** (§12.86): that PlayMode run is its last; the campaign screen, looked at (`tools/capture.sh
+"screen=campaign,ui=1"` at 2592 × 1370 and 1280 × 720, `Captures/day6/campaign-*.png`), has its eight operations in
+date order, each with its side, the one won and the next marked, and nothing over anything at either size; and
+`release`, with this section, is merged into `main`.
+
+**Tools.** `simcs gaits [scenario] [seeds=8]`; `SoldierPreview.RenderSlopes` (a man on a slope seen from the side, his
+feet on it and, beside the first up and the first down, where the clips have them; each column's soles logged) and
+`RenderClimbs`; the capture's `slope=`, `hide=` and `feet=`; the probe's `&off=feet`.
+
+**For your batch:**
+1. LZ X-Ray, zoomed in on men going up the knoll's face: are their feet on it, do they lean into it, do their steps
+   look short and quick or wrong?
+2. Coming down its far side.
+3. A man kneeling on its slope.
+
+**Left:**
+- Two things the owner found on LZ X-Ray, playing this build, for later (§12.46 nos. 46 and 47): "Clipping heli" and
+  "Clipping shoulders". Their pictures did not reach the session.
+- The 4.7% on the steep: men kneeling against a steep face, and getting up off the ground.
+- Out of a trench a man still climbs Mixamo's wall, fast. Nothing better was found in the catalogue.
+- Day 7: the release candidate (§12.80).

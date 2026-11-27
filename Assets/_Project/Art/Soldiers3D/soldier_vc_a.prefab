@@ -391,6 +391,12 @@ MonoBehaviour:
   - 2.6523118
   Gait: 0
   Pace: 0
+  CrawlBackSpeed: 0.27399126
+  Grade: 0
+  PlaceFeetOn: 0
+  Going: {x: 0, y: 0, z: 0}
+  AnkleSole: 0.067643076
+  BallSole: 0.010837078
   Deaths: 22
   RunDeath: 1
   BlastDeath: 1

@@ -339,6 +339,53 @@ namespace LanesOfVietnam.View
                     Debug.Log($"[LOV] capture: the glasses on gunner {g.Id} ({g.Weapon}, {g.Side}), who fired at tick {fired.Tick}");
                 }
             }
+            ArmyView.NoFeet = cap.NoFeet;
+            if (cap.Slope.HasValue)
+            {
+                // On until a man on his feet has gone up (or down) ground that steep for a second, the way he goes, in the
+                // open (not at a piece of cover, to hide his feet), and the glasses on him.
+                var sim = root.Driver.State;
+                float want = cap.Slope.Value;
+                var was = new System.Collections.Generic.Dictionary<int, (double x, double z)>();
+                var on = new System.Collections.Generic.Dictionary<int, int>();
+                int second = (int)System.Math.Round(1.0 / Tune.Dt);
+                Man found = null;
+                double grade = 0;
+                for (int i = 0; i < 12000 && !sim.Over && found == null; i++)
+                {
+                    foreach (var m in sim.Men) if (m.Alive) was[m.Id] = (m.X, m.Z);
+                    root.Driver.FastForward(1);
+                    foreach (var m in sim.Men)
+                    {
+                        if (!m.Alive || m.Posture != Posture.Standing || m.Climb != 0 || m.High > 0.05 || !was.TryGetValue(m.Id, out var p)) { on.Remove(m.Id); continue; }
+                        bool hidden = false;
+                        foreach (var c in sim.Cover) hidden |= System.Math.Abs(c.X - m.X) < c.Length / 2 + 1 && System.Math.Abs(c.Z - m.Z) < 2.5;
+                        if (hidden) { on.Remove(m.Id); continue; }
+                        double dx = m.X - p.x, dz = m.Z - p.z, d = System.Math.Sqrt(dx * dx + dz * dz);
+                        grade = d / Tune.Dt < 0.4 ? 0 : (root.Ground.HeightAt(m.X + dx / d * 0.6, m.Z + dz / d * 0.6) - root.Ground.HeightAt(m.X - dx / d * 0.6, m.Z - dz / d * 0.6)) / 1.2;
+                        if (want >= 0 ? grade < want : grade > want) { on.Remove(m.Id); continue; }
+                        on[m.Id] = on.TryGetValue(m.Id, out var n) ? n + 1 : 1;
+                        if (on[m.Id] >= second) { found = m; break; }
+                    }
+                }
+                if (found != null)
+                {
+                    root.CameraRig.Focus((float)found.X, instant: true);
+                    yield return null;
+                    var vp = cam.WorldToViewportPoint(Coords.World(found.X, found.Z, (float)root.Ground.HeightAt(found.X, found.Z) + 0.9f));
+                    cap.Glasses = new[] { vp.x, vp.y };
+                    Debug.Log($"[LOV] capture: the glasses on man {found.Id} ({found.Side}) at {found.X:F1},{found.Z:F1}, going {(want >= 0 ? "up" : "down")} a grade of {grade:F2}, tick {sim.Tick}");
+                }
+                else Debug.Log($"[LOV] capture: nobody went {(want >= 0 ? "up" : "down")} a grade of {want:F2} for a second, to tick {sim.Tick}");
+            }
+            if (cap.Hide != null)
+            {
+                int hidden = 0;
+                foreach (var r in FindObjectsByType<Renderer>())
+                    if (r.sharedMaterial != null && System.Array.Exists(cap.Hide, h => h.Length > 0 && r.sharedMaterial.name.IndexOf(h, System.StringComparison.OrdinalIgnoreCase) >= 0))
+                    { r.enabled = false; hidden++; }
+                Debug.Log($"[LOV] capture: {hidden} renderers hidden ({string.Join(", ", cap.Hide)})");
+            }
             if (cap.Glasses != null)
             {
                 root.CameraRig.AimGlasses(new Vector2(cap.Glasses[0], cap.Glasses[1]));

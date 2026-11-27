@@ -392,7 +392,7 @@ be redistributed, so they live in the ignored `Assets/_Licensed/` (their
 primary character (Remy: Mixamo's standard skeleton, retargeted by Humanoid
 onto our soldiers). Each file is named by its role in `SoldierBuilder.Mixamo`.
 
-All 71 clips the game uses are downloaded: 44 on 2026-09-30 and 2026-10-01
+All 77 clips the game uses are downloaded: 44 on 2026-09-30 and 2026-10-01
 (27 singles, and 17 of the Pro Rifle Pack's 49 motions, exported clip by clip:
 the pack's own export fails; its turns, jumps and strafes were left), four
 for Fieldcraft on 2026-10-01, thirteen on 2026-10-09 for playtest 9, nine
@@ -400,7 +400,9 @@ on 2026-10-10, and one more that day for the watchtower. (A second was
 fetched with it and is not yet used: `ladder_top`, "Climbing To Top:
 Climbing Up A Ladder To Standing", for a man stepping off the ladder onto
 the platform; sha256 `2f6e3987e695e258…`.) And on 2026-10-14 two for the radio
-man; one is used.
+man; one is used. On 2026-10-15 four, for the medevac's crew, a man in the
+air and the river; and on 2026-11-27 seven, for LZ X-Ray's knoll and the
+trenches, of which one is used.
 
 | group | roles (Mixamo clip) |
 |---|---|
@@ -419,6 +421,7 @@ man; one is used.
 | the radio man (fetched 2026-10-14, the owner the same day, yes to "a Mixamo clip of a man kneeling with a handset to his ear") | `radio_talk` (Talking On A Cell Phone: "Male Standing While Talking On A Cell Phone"; 2 to 8 s of its 37 looped, imported left for right, played on the left arm and the head alone: sha256 `729a404fcbb116f4…`). Fetched with it and not used: `radio_grab` (Hiding Grab: "Grabs Radio While Hiding", sha256 `79d0619cfdffb539…`). Nothing in the catalogue kneels with a handset. |
 | the medevac's crew and the men thrown off the tower (fetched 2026-10-15, the owner the same day: "yes download the maixamo clips") | `sit_idle` (Sitting Idle: "Sitting In Chair Hands Resting On Thighs"; looped: the pilots in their seats, the crew chief and medic on the sills of its doors: sha256 `2246f5a903c5eba4…`); `fall_idle` (Falling Idle: "Mid-Air Falling Idle"; looped while a man is in the air: sha256 `27a37fbdfb1e6924…`) |
 | Rice Fields' river (fetched 2026-10-15, the owner's approval of the Rice Fields plan, which lists them) | `swim` (Swimming To Edge: "Swimming Breastroke To Edge Of Pool"; its stroke, its travel left in the root: sha256 `7d68d7494e11a188…`); `tread_water` (Treading Water: "Floating": sha256 `bf95c032000803cd…`). Not used until the river is built (PLAN, the Rice Fields stages). |
+| LZ X-Ray's knoll and the trenches (fetched 2026-11-27, the owner the same day: "add more asset , new climb animations etc (ill open maximo on chrome)") | `crawl_back` (Moving Backward In Crawl Position: "Moving Backward In Crawl Position With Rifle", 0.27 m/s on our man; the prone gait's way back, a man crawling back from where he lay instead of crawling forwards backwards: sha256 `ba709cc4e36fe471…`). Fetched with it and not used (PLAN §12.87). For the knoll: `slope_climb` (Climbing: "Climbing Up A Slope"; on all fours up a slope of about 40° at 0.2 to 0.3 m/s, standing at its start and its end, with no clean loop between: `3e0366a1394a6168…`); `slope_walk` (Walking Up The Stairs: "Male Walk Up The Stairs": `9783bc4830cbd26a…`), `slope_run` (Running Up Stairs: "Running Up Stairs": `c5ba45f92d3f0b2b…`) and `slope_down` (Descending Stairs: "Walking Down A Set Of Stairs": `0cacca0e85a4f695…`): stairs at about 45°, twice the knoll's steepest face, their steps a fifth of a metre, at none of the speeds its men climb at (`simcs gaits`). Mixamo has no walk up a hill; up the knoll a man is his own walk, his feet put on the ground. For the trenches (`SoldierPreview.RenderClimbs`): `vault` (Vault Over Box: "Vault Over Box And Hide": `e3c6dfd4c4e82be6…`), a run at a box waist high, over it and crouched behind it, which nobody in the game does; `box_climb` (Climbing: "Starting To Climb Onto A Box Or Short Fence": `2da682e534d73259…`), which only begins (its hands on the box and a leg swung up) and rises nowhere. |
 
 ### Weapons — `Assets/_Project/Art/Weapons/`
 

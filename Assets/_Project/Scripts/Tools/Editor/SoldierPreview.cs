@@ -4,6 +4,8 @@ using LanesOfVietnam.View;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.Animations;
+using UnityEngine.Playables;
 using UnityEngine.Rendering.Universal;
 
 namespace LanesOfVietnam.Tools
@@ -327,6 +329,127 @@ namespace LanesOfVietnam.Tools
             States = orig; Hurt = null;
         }
 
+        /// <summary>
+        /// A man on a slope (2026-11-27, PLAN §12.87), on its ground seen from the side: standing and walking on the level,
+        /// up a grade of a quarter and of 0.45 (the knoll's face) at a walk and at a run, down one of 0.3, standing and
+        /// kneeling on one of 0.4, his feet put on it (SoldierFigure.PlaceFeet), and beside the first up and the first
+        /// down his feet where his clip has them (the before): captures/soldiers/us_a_slopes.png. Each column's soles
+        /// over the ground are logged.
+        /// </summary>
+        public static void RenderSlopes()
+        {
+            Directory.CreateDirectory("captures/soldiers");
+            var orig = States;
+            var states = new System.Collections.Generic.List<(string, float, int, bool, bool, int, float)>();
+            var floors = new System.Collections.Generic.List<float>();
+            var feet = new System.Collections.Generic.List<bool>();
+            void Add(string name, float speed, int posture, float grade, bool placed, params float[] ts)
+            {
+                foreach (float t in ts)
+                {
+                    states.Add(($"{name} {t:F1}", speed, posture, false, false, 0, t));
+                    floors.Add(grade); feet.Add(placed);
+                }
+            }
+            // As the game has him: a fifth smaller than the clips' man, his feet put on the ground or not (the before);
+            Add("stand flat", 0f, 0, 0f, true, 1.5f);
+            Add("flat walk", 1.3f, 0, 0f, true, 1.0f);
+            Add("up .45 0.75 before", 0.75f, 0, 0.45f, false, 1.0f);
+            Add("up .45 0.75", 0.75f, 0, 0.45f, true, 1.0f, 1.3f);
+            Add("up .45 2.0", 2.0f, 0, 0.45f, true, 0.9f, 1.05f);
+            Add("up .25 1.2", 1.2f, 0, 0.25f, true, 1.0f, 1.3f);
+            Add("up .45 1.1", 1.1f, 0, 0.45f, true, 1.0f);
+            Add("down .3 1.0 before", 1.0f, 0, -0.3f, false, 1.0f);
+            Add("down .3 1.0", 1.0f, 0, -0.3f, true, 1.0f, 1.3f);
+            Add("stand on .4", 0f, 0, 0.4f, true, 1.5f);
+            Add("kneel on .4", 0f, 1, 0.4f, true, 1.5f);
+            States = states.ToArray(); Floors = floors.ToArray(); FeetOn = feet.ToArray(); Scale = 0.8f;
+            Sheet("us_a", 1.2f, "_slopes", 1.0f);
+            States = orig; Floors = null; FeetOn = null; Scale = 1f;
+        }
+
+        /// <summary>A sheet's ground, a column at a time: the grade it rises at along his facing (+x), his feet put on it or not, and his size.</summary>
+        private static float[] Floors;
+        private static bool[] FeetOn;
+        private static float Scale = 1f;
+
+        /// <summary>
+        /// The climbs a man could come out of a trench by, through time, against a wall of the trench's depth (1.05 m) in
+        /// front of him: Mixamo's wall climb (the game's "Climb out"), its climb onto a box, and its vault over one, each
+        /// played from its file with its rise and travel (in the game the ground gives the rise):
+        /// captures/soldiers/us_a_climbs.png, a row a clip, the camera following his hips. (The last two were fetched on
+        /// 2026-11-27 and are not used: SoldierBuilder's roles say why.)
+        /// </summary>
+        public static void RenderClimbs()
+        {
+            Directory.CreateDirectory("captures/soldiers");
+            string[] roles = { "trench_out", "box_climb", "vault" };
+            const int cols = 8, W = 240, H = 300;
+            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{SoldierBuilder.Dir}/soldier_us_a.prefab");
+            var sun = new GameObject("sun").AddComponent<Light>();
+            sun.type = LightType.Directional; sun.intensity = 2.2f; sun.shadows = LightShadows.Soft;
+            sun.transform.rotation = Quaternion.Euler(45f, 20f, 0f);
+            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
+            RenderSettings.ambientSkyColor = new Color(0.62f, 0.70f, 0.78f);
+            RenderSettings.ambientEquatorColor = new Color(0.55f, 0.58f, 0.55f);
+            RenderSettings.ambientGroundColor = new Color(0.26f, 0.24f, 0.19f);
+            var ground = GameObject.CreatePrimitive(PrimitiveType.Plane);
+            ground.transform.localScale = Vector3.one * 20f;
+            ground.GetComponent<Renderer>().sharedMaterial = new Material(Shader.Find("Universal Render Pipeline/Lit")) { color = new Color(0.25f, 0.27f, 0.2f) };
+            // The trench's far wall, its face 0.45 m in front of him and its top at the lip: a metre of it, a box to vault.
+            var wall = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            wall.GetComponent<Renderer>().sharedMaterial = new Material(Shader.Find("Universal Render Pipeline/Lit")) { color = new Color(0.36f, 0.31f, 0.22f) };
+            wall.transform.SetPositionAndRotation(new Vector3(0.95f, 0.525f, 0.4f), Quaternion.identity);
+            wall.transform.localScale = new Vector3(1f, 1.05f, 1.6f);
+            var sheet = new Texture2D(W * cols, H * roles.Length, TextureFormat.RGB24, false);
+            var rt = new RenderTexture(W, H, 24, RenderTextureFormat.ARGB32) { antiAliasing = 4 };
+            var camGo = new GameObject("cam");
+            var cam = camGo.AddComponent<Camera>();
+            cam.orthographic = true; cam.orthographicSize = 1.5f; cam.targetTexture = rt;
+            cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = new Color(0.62f, 0.68f, 0.72f);
+            camGo.AddComponent<UniversalAdditionalCameraData>();
+            for (int r = 0; r < roles.Length; r++)
+            {
+                var clip = AssetDatabase.LoadAllAssetsAtPath($"{SoldierBuilder.MixamoDir}/{roles[r]}.fbx").OfType<AnimationClip>().FirstOrDefault(c => !c.name.StartsWith("__preview__"));
+                if (clip == null) { Debug.LogWarning($"[LOV] climbs: no {roles[r]}"); continue; }
+                var path = new System.Text.StringBuilder();
+                for (int c = 0; c < cols; c++)
+                {
+                    float t = clip.length * c / (cols - 1);
+                    var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+                    go.transform.SetPositionAndRotation(Vector3.zero, Quaternion.Euler(0, 90, 0));
+                    var an = go.GetComponent<SoldierFigure>().Animator;
+                    an.runtimeAnimatorController = null; an.enabled = true; an.applyRootMotion = true;
+                    var graph = PlayableGraph.Create("climb");
+                    graph.SetTimeUpdateMode(DirectorUpdateMode.Manual);
+                    var output = AnimationPlayableOutput.Create(graph, "climb", an);
+                    var play = AnimationClipPlayable.Create(graph, clip);
+                    output.SetSourcePlayable(play);
+                    graph.Play();
+                    graph.Evaluate(0f);
+                    for (float s = 0f; s < t - 1e-4f; s += 1f / 60f) graph.Evaluate(Mathf.Min(1f / 60f, t - s));
+                    var hips = an.GetBoneTransform(HumanBodyBones.Hips);
+                    Transform lf = an.GetBoneTransform(HumanBodyBones.LeftFoot), rf = an.GetBoneTransform(HumanBodyBones.RightFoot);
+                    path.Append($" | {t:F2} s: hips at {hips.position.x:F2} m along, {hips.position.y:F2} up, the lower foot {Mathf.Min(lf.position.y, rf.position.y):F2} up");
+                    cam.transform.SetPositionAndRotation(new Vector3(Mathf.Max(0.6f, hips.position.x + 0.2f), 1.25f, -6f), Quaternion.LookRotation(Vector3.forward));
+                    // (Twice: the first render of a new scene drew the wall with a texture it does not have.)
+                    if (r == 0 && c == 0) cam.Render();
+                    cam.Render();
+                    RenderTexture.active = rt;
+                    sheet.ReadPixels(new Rect(0, 0, W, H), c * W, (roles.Length - 1 - r) * H);
+                    RenderTexture.active = null;
+                    graph.Destroy();
+                    Object.DestroyImmediate(go);
+                }
+                Debug.Log($"[LOV] climbs: {roles[r]}: {clip.length:F2} s, averaging {clip.averageSpeed.x:F2}, {clip.averageSpeed.y:F2}, {clip.averageSpeed.z:F2} m/s{path}");
+            }
+            sheet.Apply();
+            File.WriteAllBytes("captures/soldiers/us_a_climbs.png", sheet.EncodeToPNG());
+            Debug.Log("[LOV] soldier preview: captures/soldiers/us_a_climbs.png (rows: " + string.Join(", ", roles) + ")");
+            Object.DestroyImmediate(rt);
+        }
+
         private static void Sheet(string side, float zoom = 1f, string suffix = "", float size = 0f)
         {
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
@@ -342,6 +465,7 @@ namespace LanesOfVietnam.Tools
             RenderSettings.ambientGroundColor = new Color(0.26f, 0.24f, 0.19f);
             var ground = GameObject.CreatePrimitive(PrimitiveType.Plane);
             ground.transform.localScale = Vector3.one * 20f;
+            GameObject slab = null;
             var gm = new Material(Shader.Find("Universal Render Pipeline/Lit")) { color = new Color(0.25f, 0.27f, 0.2f) };
             ground.GetComponent<Renderer>().sharedMaterial = gm;
 
@@ -366,7 +490,27 @@ namespace LanesOfVietnam.Tools
                 f.Animator.enabled = false;
                 // Faces +x, as a US man does at rest in the game.
                 go.transform.SetPositionAndRotation(Vector3.zero, Quaternion.Euler(0, 90, 0));
+                go.transform.localScale = Vector3.one * Scale;
                 typeof(SoldierFigure).GetMethod("Awake", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)?.Invoke(f, null);
+                float grade = Floors != null && c < Floors.Length ? Floors[c] : 0f;
+                if (Floors != null)
+                {
+                    // The ground rising along his facing at the grade; he goes up it (or down it) the way he faces.
+                    ground.transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan(grade) * Mathf.Rad2Deg);
+                    // (Behind him, a slab whose top is the slope: from the side the plane is only a line.)
+                    if (slab == null)
+                    {
+                        slab = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                        slab.GetComponent<Renderer>().sharedMaterial = new Material(Shader.Find("Universal Render Pipeline/Lit")) { color = new Color(0.36f, 0.31f, 0.22f) };
+                        slab.transform.localScale = new Vector3(20f, 1f, 2.5f);
+                    }
+                    var tilt = Quaternion.Euler(0f, 0f, Mathf.Atan(grade) * Mathf.Rad2Deg);
+                    slab.transform.SetPositionAndRotation(tilt * new Vector3(0f, -0.5f, 0f) + new Vector3(0f, 0f, 1.6f), tilt);
+                    f.FloorAt = p => grade * p.x;
+                    f.PlaceFeetOn = FeetOn[c];
+                    f.Going = s.speed > 0.05f ? Vector3.right : Vector3.zero;
+                    f.Grade = s.speed > 0.05f ? grade : 0f;
+                }
                 if (Carry != null && !f.Carry(Carry[c])) Debug.LogWarning($"[LOV] {side} cannot carry {Carry[c]}");
                 if (Dress != null && c < Dress.Length) Dress[c]?.Invoke(f);
                 if (Own != null) { f.Gait = Own[c].gait; f.Pace = Own[c].pace; }
@@ -390,6 +534,16 @@ namespace LanesOfVietnam.Tools
                 if (!s.dead && s.death == -7) f.Climb(false);
                 if (Hurt != null && c < Hurt.Length) Hurt[c]?.Invoke(f);
                 for (float t = 0; t < s.t; t += 1f / 30f) f.Step(1f / 30f, s.speed, s.posture, s.aim, s.dead, seed, how, Own != null ? Own[c].push : 0f);
+                if (Floors != null)
+                {
+                    var an = f.Animator;
+                    Transform lf = an.GetBoneTransform(HumanBodyBones.LeftFoot), rf = an.GetBoneTransform(HumanBodyBones.RightFoot);
+                    Transform lToe = an.GetBoneTransform(HumanBodyBones.LeftToes), rToe = an.GetBoneTransform(HumanBodyBones.RightToes);
+                    float Over(Transform b, float sole) => b == null ? float.NaN : (b.position.y - grade * b.position.x) / Scale - sole;
+                    Debug.Log($"[LOV] slope preview: {s.name}: grade {grade:F2}, feet placed {f.FeetPlaced}, stride {f.Stride:F2}, "
+                              + $"hips let down {f.Drop:F3} m, leaning {f.Into:F1} deg, legs {f.Legs:F2} m/s; the sole over the ground (clip metres): "
+                              + $"left heel {Over(lf, f.AnkleSole):F3} ball {Over(lToe, f.BallSole):F3}, right heel {Over(rf, f.AnkleSole):F3} ball {Over(rToe, f.BallSole):F3}");
+                }
                 shoot:
                 for (int row = 0; row < 3; row++)
                 {
@@ -397,7 +551,7 @@ namespace LanesOfVietnam.Tools
                     // Row 2: from above, his facing (+x) to the right, +z up the picture.
                     var dir = row == 0 ? Vector3.forward : row == 1 ? Vector3.left : Vector3.down;
                     var centre = new Vector3(0, s.posture == 2 || s.dead ? (zoom > 1 ? 0.3f : 0.5f) : 0.95f, 0);
-                    if (size > 0) centre.y = 0.95f;
+                    if (size > 0) centre.y = 0.95f * Scale;
                     cam.transform.SetPositionAndRotation(centre - dir * 6f, row == 2 ? Quaternion.LookRotation(dir, Vector3.forward) : Quaternion.LookRotation(dir));
                     cam.Render();
                     RenderTexture.active = rt;

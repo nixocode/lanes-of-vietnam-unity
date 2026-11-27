@@ -62,6 +62,19 @@ namespace LanesOfVietnam.View
         public bool Gunner;
         /// <summary>Raise the field glasses on the radio man who answers the last call (radioman=1).</summary>
         public bool RadioMan;
+        /// <summary>
+        /// Run the match on until a man on his feet has gone up ground at least this steep for a second (slope=0.35), or
+        /// down it for a slope below naught (slope=-0.25), then raise the field glasses on him: his feet on the slope, PLAN
+        /// §12.87. With movie= and frames= he is seen going on.
+        /// </summary>
+        public float? Slope;
+        /// <summary>
+        /// Renderers not drawn, by a piece of their material's name, joined by '+' (hide=alathea+nthurium+ern+roid: LZ X-Ray's
+        /// broad leaves, which hide a man's feet; as the frame-time probe's off=mat:). Taken out once the match is on.
+        /// </summary>
+        public string[] Hide;
+        /// <summary>The men's feet where their clips put them, not on the ground (feet=0; ArmyView.NoFeet: §12.87's before).</summary>
+        public bool NoFeet;
         /// <summary>Run the match on until a mortar is set up, then raise the field glasses on it (mortar=1).</summary>
         public bool Mortar;
         /// <summary>Run the match on until a satchel charge is thrown, then raise the field glasses on where it lands (satchel=1).</summary>
@@ -329,6 +342,9 @@ namespace LanesOfVietnam.View
                         break;
                     case "gunner": c.Gunner = v == "1" || v == "true"; break;
                     case "radioman": c.RadioMan = v == "1" || v == "true"; break;
+                    case "slope": c.Slope = float.Parse(v, inv); break;
+                    case "hide": c.Hide = v.Split('+'); break;
+                    case "feet": c.NoFeet = v == "0" || v == "false"; break;
                     case "mortar": c.Mortar = v == "1" || v == "true"; break;
                     case "satchelthrow": c.SatchelThrow = v == "1" || v == "true"; break;
                     case "squadthrow": c.SquadThrow = int.Parse(v, inv); break;

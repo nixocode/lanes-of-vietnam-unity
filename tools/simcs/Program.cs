@@ -67,6 +67,7 @@ namespace LanesOfVietnam.SimCs
                     "waits" => Waits(args),
                     "follow" => Follow(args),
                     "lifts" => Lifts(args),
+                    "gaits" => Gaits(args),
                     "covers" => Covers(args),
                     "replay" => ReplayMarks(args),
                     "shape" => Shape(args),
@@ -183,6 +184,65 @@ namespace LanesOfVietnam.SimCs
         }
 
         // --- matches ------------------------------------------------------------------
+
+        /// <summary>
+        /// How fast men on their feet go over how steep a ground (2026-11-27, for the slope's clips): every man alive,
+        /// standing, not climbing and not up a post, each tick, his speed over the ground and its grade the way he goes
+        /// (the ground the view draws, MapDef.Ground: the hills, the banks, the craters' lips), counted by both. A clip's
+        /// stride fits only the speeds it can be played at: this is what showed that the stairs and the scramble fetched
+        /// for the knoll fit none of the speeds its men climb at (PLAN §12.87).
+        ///   simcs gaits [scenario] [seeds=8]
+        /// </summary>
+        private static int Gaits(string[] a)
+        {
+            var sc = Scenarios.ById(a.Length > 1 && !a[1].Contains('=') ? a[1] : "lz-x-ray");
+            int seeds = a.Where(x => x.StartsWith("seeds=")).Select(x => int.Parse(x.Substring(6))).FirstOrDefault();
+            if (seeds == 0) seeds = 8;
+            double[] gb = { -9, -0.3, -0.16, -0.05, 0.05, 0.14, 0.25, 0.36, 9 };
+            double[] sb = { 0.05, 0.5, 0.8, 1.1, 1.5, 2.0, 2.6, 9 };
+            var count = new long[gb.Length - 1, sb.Length - 1];
+            for (int k = 0; k < seeds; k++)
+            {
+                var o = sc.Options(1 + k, null, Difficulty.Veteran).With(x => Rules(x, a));
+                var g = o.Map.Ground();
+                var m = new LiveMatch(o);
+                var st = m.State;
+                var last = new Dictionary<int, (double x, double z)>();
+                while (!st.Over && st.Tick < Tune.MaxTicks)
+                {
+                    m.Step();
+                    foreach (var man in st.Men)
+                    {
+                        if (!man.Alive) { last.Remove(man.Id); continue; }
+                        if (last.TryGetValue(man.Id, out var p) && man.Posture == Posture.Standing && man.Climb == 0 && man.High < 0.05)
+                        {
+                            double dx = man.X - p.x, dz = man.Z - p.z, d = Math.Sqrt(dx * dx + dz * dz), v = d / Tune.Dt;
+                            if (v >= 0.05 && v < 9)
+                            {
+                                double ux = dx / d, uz = dz / d;
+                                double grade = (g.HeightAt(man.X + ux * 0.6, man.Z + uz * 0.6) - g.HeightAt(man.X - ux * 0.6, man.Z - uz * 0.6)) / 1.2;
+                                int gi = Array.FindIndex(gb, b => grade < b) - 1, si = Array.FindIndex(sb, b => v < b) - 1;
+                                if (gi >= 0 && si >= 0) count[gi, si]++;
+                            }
+                        }
+                        last[man.Id] = (man.X, man.Z);
+                    }
+                }
+            }
+            long all = 0;
+            foreach (var c in count) all += c;
+            Console.WriteLine($"  {sc.Id}, {seeds} seeds: man-ticks on his feet and moving, by the grade the way he goes (rows) and his speed in m/s (columns), per mille of {all}");
+            Console.Write("  grade   by m/s:  ");
+            for (int s = 0; s < sb.Length - 1; s++) Console.Write($"{sb[s],5:0.0#}-{(sb[s + 1] > 8 ? "" : sb[s + 1].ToString("0.0#")),-5}");
+            Console.WriteLine();
+            for (int r = 0; r < gb.Length - 1; r++)
+            {
+                Console.Write($"  {(gb[r] < -8 ? "" : gb[r].ToString("0.00")),6} to {(gb[r + 1] > 8 ? "" : gb[r + 1].ToString("0.00")),-6}");
+                for (int s = 0; s < sb.Length - 1; s++) Console.Write($"{1000.0 * count[r, s] / Math.Max(1, all),10:F1} ");
+                Console.WriteLine();
+            }
+            return 0;
+        }
 
         /// <summary>
         /// `lifts [scenario] [seed] [side=us|vc] [flags]`: the helicopters of MatchOptions.AirCav in a scenario as the game

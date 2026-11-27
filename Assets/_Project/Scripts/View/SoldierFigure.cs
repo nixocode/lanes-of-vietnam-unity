@@ -135,8 +135,57 @@ namespace LanesOfVietnam.View
         /// </summary>
         public float[] MarchSpeeds = new float[0], DoubleSpeeds = new float[0];
         public int Gait, Pace;
+        /// <summary>The crawl backwards' own speed (0: he has none, and crawls only forwards).</summary>
+        public float CrawlBackSpeed;
+        /// <summary>The ground's grade the way he is going, metres up a metre along (down is negative): ArmyView's, each frame.</summary>
+        public float Grade;
         /// <summary>The ground his legs are covering now, m/s: his gait's own speed as it is being played (the motion audit holds it to the ground he covers).</summary>
         public float Legs { get; private set; }
+
+        /// <summary>
+        /// The floor under a point of him, in the world (ArmyView sets it: the ground, or a bridge's deck he is on): each
+        /// foot is put on it (PlaceFeet). Null: his feet are where his clip has them, on the level he stands at.
+        /// </summary>
+        public System.Func<Vector3, float> FloorAt;
+        /// <summary>Are his feet put on the ground one by one this pose (ArmyView: near enough the lens to be seen; alive, on the ground, on his feet or a knee)?</summary>
+        public bool PlaceFeetOn;
+        /// <summary>Did the last pose put his feet on the ground (ArmyView then does not lift him for them as well: Rest)?</summary>
+        public bool FeetPlaced { get; private set; }
+        /// <summary>The way he is going over the ground, in the world, level and of length 1 (ArmyView); zero at rest.</summary>
+        public Vector3 Going;
+        /// <summary>His stride as drawn, against his clip's own: drawn in going up or down a slope (Step), 1 on the level.</summary>
+        public float Stride => _stride;
+        /// <summary>How far his hips are let down for the lower foot he stands on, metres (PlaceFeet).</summary>
+        public float Drop => _drop;
+        /// <summary>How far he leans into the slope he is on, degrees (forward up a hill, back down one).</summary>
+        public float Into => _into;
+        /// <summary>
+        /// On a slope (§12.87) a man shortens his step more than he slows his feet: of a change of pace there, his feet
+        /// take this share (as powers: the clip is played at the pace's ratio to this power) and his stride the rest, as
+        /// far as StrideMin and StrideMax. On the level his clip alone takes it, as before. The share is reached by
+        /// SlopeFull of grade, from nothing at SlopeFrom.
+        /// </summary>
+        public const float CadenceShare = 0.4f, StrideMin = 0.7f, StrideMax = 1.3f, SlopeFrom = 0.05f, SlopeFull = 0.2f;
+        /// <summary>And on a slope his stride is shorter for its steepness, by this much a unit of grade (to a grade of half), his feet quicker for it.</summary>
+        public const float StrideGrade = 0.4f;
+        /// <summary>How far he leans into a slope, degrees a unit of grade: up it (as far as a grade of LeanUpTo), down it (as far as LeanDownTo), at LeanRate a second.</summary>
+        public const float LeanUp = 40f, LeanUpTo = 0.55f, LeanDown = 12f, LeanDownTo = 0.35f, LeanRate = 40f;
+        /// <summary>
+        /// His ankle and the ball of his foot over the sole of his boot, or his sandal (his body's own, metres at the clips'
+        /// own size: SoldierBuilder measures them from the mesh). The clips were made for other men's feet and stand his
+        /// three centimetres into the level: his feet are put on the ground by these, so that the sole is on it.
+        /// </summary>
+        public float AnkleSole = 0.099f, BallSole = 0.034f;
+        /// <summary>
+        /// How far over its sole's height his ankle is still taken to be on the ground (the more, the less it lets his hips
+        /// down); the most his hips are let down (metres at the clips' own size).
+        /// </summary>
+        public const float AnkleLifted = 0.07f, MostDrop = 0.3f;
+        /// <summary>How fast the height his clip holds his lower foot at over the level is followed up (it rises in a run's stride, when both feet are off the ground) and down, m/s; and below what pace he is standing still.</summary>
+        public const float HeldUpRate = 0.15f, HeldDownRate = 1f, StillBelow = 0.1f;
+        private Transform _calfL, _calfR, _footL, _footR, _toeL, _toeR;
+        private float _drop, _stride = 1f, _strideWant = 1f, _into, _poseDt, _held0, _still;
+        private bool _back;
         /// <summary>
         /// Below this he is on the march, from it at the double (the simulation's men march at 0.95 to 1.25 m/s and
         /// go at 1.9 in contact); and where the march sits in the Animator's blend, below the walk.
@@ -356,6 +405,11 @@ namespace LanesOfVietnam.View
             }
             if (spine.Count == 0 && Chest != null) spine.Add(Chest);
             _spine = spine.ToArray();
+            // His legs, for his feet on the ground (PlaceFeet).
+            Transform Bone(HumanBodyBones b) => Animator.isHuman ? Animator.GetBoneTransform(b) : null;
+            _calfL = Bone(HumanBodyBones.LeftLowerLeg); _calfR = Bone(HumanBodyBones.RightLowerLeg);
+            _footL = Bone(HumanBodyBones.LeftFoot); _footR = Bone(HumanBodyBones.RightFoot);
+            _toeL = Bone(HumanBodyBones.LeftToes) ?? _footL; _toeR = Bone(HumanBodyBones.RightToes) ?? _footR;
         }
 
         /// <summary>
@@ -388,13 +442,13 @@ namespace LanesOfVietnam.View
             // neither. (Half way between the kneeling idle and the crouched walk, which is where the
             // sim's 1.1 m/s put him, he was a kneeling man gliding: the motion audit, playtest 6.)
             // Backwards he has his own clips (standing and crouched); a crawl has none.
-            bool back = speed < 0 && posture != 2;
+            bool back = speed < 0 && (posture != 2 || CrawlBackSpeed > 0f);
             speed = Mathf.Abs(speed);
             float key = 0f, scale = 1f, legs = 0f;
             if (speed >= 0.05f)
             {
                 bool run = posture == 0 && speed > RunFrom;
-                key = posture == 2 ? CrawlSpeed : posture == 1 ? CrouchSpeed : run ? RunSpeed : WalkSpeed;
+                key = posture == 2 ? (back ? CrawlBackSpeed : CrawlSpeed) : posture == 1 ? CrouchSpeed : run ? RunSpeed : WalkSpeed;
                 // Walking forward: his own walk for the march or for the double, played at its own stride.
                 float own = key;
                 if (posture == 0 && !run && !back)
@@ -405,10 +459,21 @@ namespace LanesOfVietnam.View
                 // A crawl may run fast: the sim crawls at 0.45 m/s, Mixamo's man at 0.2. (The clips' speeds are for a
                 // man of their own size: a smaller man covers less ground a stride, and plays them faster.)
                 float size = Mathf.Max(0.1f, transform.lossyScale.y);
-                scale = Mathf.Clamp(speed / Mathf.Max(0.05f, own * size), 0.5f, posture == 2 ? 2.4f : 1.8f);
-                legs = own * size * scale;
+                float ratio = speed / Mathf.Max(0.05f, own * size);
+                // Up or down a slope, on his feet and going the way he faces, with his feet put on the ground (PlaceFeet
+                // draws his stride in): his clip at the pace's ratio to CadenceShare's power, his stride the rest.
+                float steep = posture == 0 && !back && PlaceFeetOn && FloorAt != null
+                    ? Mathf.Clamp01((Mathf.Abs(Grade) - SlopeFrom) / (SlopeFull - SlopeFrom)) : 0f;
+                scale = Mathf.Clamp(Mathf.Pow(ratio, Mathf.Lerp(1f, CadenceShare, steep)), 0.5f, posture == 2 ? 2.4f : 1.8f);
+                _strideWant = steep > 0f ? Mathf.Clamp(ratio / scale * (1f - StrideGrade * Mathf.Min(Mathf.Abs(Grade), 0.5f) * steep), StrideMin, StrideMax) : 1f;
+                if (steep > 0f) scale = Mathf.Clamp(ratio / _strideWant, 0.5f, 1.8f);
+                legs = own * size * scale * _strideWant;
             }
-            Legs = speed >= 0.05f ? legs : 0f;
+            else _strideWant = 1f;
+            _stride = dt <= 0 ? _strideWant : Mathf.MoveTowards(_stride, _strideWant, 1.5f * dt);
+            _back = back;
+            _poseDt = dt;
+            Legs = speed >= 0.05f ? legs * (_strideWant > 0f ? _stride / _strideWant : 1f) : 0f;
             // An act is over when the Animator is back at rest; and a man who has to go, goes: only a fall and a dive
             // are played out on the move.
             if (_act != null)
@@ -1122,6 +1187,20 @@ namespace LanesOfVietnam.View
 
         private void PostPose()
         {
+            PlaceFeet();
+            // Up a slope he leans into it, his weight over his front foot; down one, a little back (§12.87). Only on his
+            // feet and going the way he faces, as much as he goes that way; and not behind his sights (his chest carries
+            // the rifle: the aim below brings it back onto his man).
+            float facing = Going.sqrMagnitude > 0.01f ? Mathf.Max(0f, Vector3.Dot(transform.forward, Going)) : 0f;
+            float into = _posture == 0 && !_back && _speed > 0.3f && !_onLadder && _held == Held.None
+                ? facing * (Grade > 0f ? LeanUp * Mathf.Min(Grade, LeanUpTo) : LeanDown * Mathf.Max(Grade, -LeanDownTo)) : 0f;
+            _into = _poseDt <= 0 ? into : Mathf.MoveTowards(_into, into, LeanRate * _poseDt);
+            float leanBy = _into * (1f - _aim);
+            if (Mathf.Abs(leanBy) > 0.05f && _spine.Length > 0)
+            {
+                var share = Quaternion.AngleAxis(leanBy / _spine.Length, transform.right);
+                for (int i = 0; i < _spine.Length; i++) _spine[i].rotation = share * _spine[i].rotation;
+            }
             // His upper body: toward his man, and into the aim the clip holds the rifle in, his spine turning
             // a share a bone; his hips and his feet stay where they are.
             int k = Mathf.Clamp(_posture, 0, 2);
@@ -1227,11 +1306,125 @@ namespace LanesOfVietnam.View
         }
 
         /// <summary>
+        /// His feet on the ground one by one (2026-11-27, §12.87). His clip stands him on a level, the ground under his
+        /// middle; on a hill, a bank or a crater's lip the ground under each foot is not that level, and the foot uphill
+        /// of him went into it while the one below him stood on air (ArmyView.Rest lifted him out of the one, which left
+        /// the other further off it). Each foot is moved up or down by as much as the floor under it is above or below
+        /// the level, keeping its height over it, so a foot in the air clears the ground as the clip has it clear the
+        /// level; his hips are let down for the lower foot he is standing on, so his leg reaches it; each leg is bent
+        /// or opened to its foot (Reach, the knee in the plane it was in); and a foot on the ground is turned to the
+        /// ground's slope along it. Going up or down a slope his stride is drawn in along the way he goes (Step).
+        /// On his feet his hips come down; on a knee they do not (the knee he is on is set on the ground: ArmyView.Rest).
+        /// </summary>
+        private void PlaceFeet()
+        {
+            FeetPlaced = false;
+            float dt = _poseDt;
+            bool on = FloorAt != null && PlaceFeetOn && !_baked && _deadFor < 0 && _posture <= 1 && !_onLadder && _held == Held.None
+                      && !Climbing && Hips != null && _calfL != null && _calfR != null && _footL != null && _footR != null;
+            if (!on) { _drop = 0f; return; }
+            float s = Mathf.Max(0.1f, transform.lossyScale.y);
+            float level = transform.position.y;
+            Vector3 hip = Hips.position;
+            // His clip may stand him off the level (the rifle idle has both feet a hand's breadth up; ArmyView.Rest used to
+            // let the whole man down for it): what it holds his lower foot at over the level, past a foot flat on it, is
+            // taken off, followed slowly up (in a run's stride both feet are off the ground) and quickly down.
+            float low = Mathf.Min(_footL.position.y, _footR.position.y) - level - AnkleSole * s;
+            low = Mathf.Clamp(low, -0.15f * s, 0.15f * s);
+            // (Up slowly only on the move: standing still there is no stride to keep it from, and after getting up off the
+            // ground, where it was let well down, his feet stood off the ground while it came back up.)
+            _held0 = dt <= 0 ? low : Mathf.MoveTowards(_held0, low, (low > _held0 && _speed >= StillBelow ? HeldUpRate : HeldDownRate) * dt);
+            float still = _posture == 0 && _speed < StillBelow ? 1f : 0f;
+            _still = dt <= 0 ? still : Mathf.MoveTowards(_still, still, 4f * dt);
+            level += _held0;
+            var left = Foot(_footL, _toeL, hip, level, s);
+            var right = Foot(_footR, _toeR, hip, level, s);
+            // Let down for the lower foot he stands on (a foot in the air does not need the ground under it reached),
+            // quickly, and back up more slowly: smoothed over his steps, not a bob at each.
+            float want = _posture == 0 ? Mathf.Clamp(-Mathf.Min(left.rise * left.on, right.rise * right.on), 0f, MostDrop * s) : 0f;
+            _drop = dt <= 0 ? want : Mathf.MoveTowards(_drop, want, (want > _drop ? 1.2f : 0.5f) * dt);
+            if (_drop > 1e-4f) Hips.position = hip + Vector3.down * _drop;
+            Put(_calfL, _footL, _toeL, left);
+            Put(_calfR, _footR, _toeR, right);
+            FeetPlaced = true;
+        }
+
+        /// <summary>
+        /// How far the lower of his feet is short of the ground, its sole under it, as his legs were put (a leg folded as far
+        /// as it goes cannot reach the ground up a steep slope from a man kneeling across it); naught or less, they reach it.
+        /// For ArmyView.Rest, which lets a kneeling man down onto his knee no further than his feet can follow.
+        /// </summary>
+        public float FootShort()
+        {
+            if (!FeetPlaced || FloorAt == null) return 0f;
+            float s = Mathf.Max(0.1f, transform.lossyScale.y);
+            return Mathf.Max(FloorAt(_footL.position) + AnkleSole * s - _footL.position.y, FloorAt(_footR.position) + AnkleSole * s - _footR.position.y);
+        }
+
+        /// <summary>A foot as PlaceFeet has it: where its ankle goes, how far the floor under it is above the level (below: negative), how much it is on the ground (0 to 1), and how high its toe goes over the floor under it.</summary>
+        private struct Footing { public Vector3 goal; public float rise, on, toeOver; }
+
+        private Footing Foot(Transform foot, Transform toe, Vector3 hip, float level, float s)
+        {
+            Vector3 a = foot.position, t = toe.position;
+            // How high the clip has the ankle and the toe over the level: each is kept that high over the floor under it.
+            float ankleOver = a.y - level, toeOver = t.y - level;
+            // Standing still, a foot the clip holds a little off the ground (the rifle idle has his left two centimetres up)
+            // is set down on it.
+            if (_still > 0f)
+            {
+                float off = Mathf.Min(ankleOver - AnkleSole * s, toeOver - BallSole * s);
+                if (off > 0f && off < AnkleLifted * s) { ankleOver -= off * _still; toeOver -= off * _still; }
+            }
+            // His stride drawn in (or let out) along the way he goes: the foot moved toward his hips, along that way.
+            if (Mathf.Abs(_stride - 1f) > 1e-3f && Going.sqrMagnitude > 0.01f)
+            {
+                var by = Going * (Vector3.Dot(a - hip, Going) * (_stride - 1f));
+                a += by; t += by;
+            }
+            float under = FloorAt(a), rise = under - level;
+            float on = 1f - Mathf.Clamp01((ankleOver - AnkleSole * s) / (AnkleLifted * s));
+            // (The ball of his foot is never into the ground: where the clip has it lower than it is over the sole, the foot
+            // is turned up at the toe until the sole is on the ground under it.)
+            return new Footing { goal = new Vector3(a.x, under + ankleOver, a.z), rise = rise, on = on, toeOver = Mathf.Max(toeOver, BallSole * s) };
+        }
+
+        private void Put(Transform calf, Transform foot, Transform toe, Footing f)
+        {
+            Reach(calf, foot, f.goal, -transform.right);
+            // The foot turned about the ankle, heel to toe, until its toe is as high over the floor under it as the clip
+            // has it over the level: flat on a slope where the clip has it flat, its toe still up as the heel comes down,
+            // its heel still up as the toe pushes off; and in the air, its toe as clear of the slope as of the level.
+            // (Twice: turned, the toe is over other ground, a few centimetres higher or lower on a hill.)
+            if (toe == foot) return;
+            // (On the ground it may be turned a long way: the clips have a foot they stand on pitched a fifth of a right angle
+            // toe-down past flat, made for other men's feet, and a slope adds its own. In the air, no more than a slope's.)
+            float most = Mathf.Lerp(MostSwingTurn, MostToeTurn, f.on), turned = 0f;
+            for (int k = 0; k < 2; k++)
+            {
+                Vector3 v = toe.position - foot.position;
+                var level = new Vector3(v.x, 0f, v.z);
+                float len = v.magnitude;
+                if (level.sqrMagnitude < 1e-6f || len < 1e-4f) return;
+                float toeAt = FloorAt(toe.position) + f.toeOver;
+                float now = Mathf.Asin(Mathf.Clamp(v.y / len, -1f, 1f)), want = Mathf.Asin(Mathf.Clamp((toeAt - foot.position.y) / len, -1f, 1f));
+                float by = Mathf.Clamp((want - now) * Mathf.Rad2Deg, -most - turned, most - turned);
+                if (Mathf.Abs(by) <= 0.2f) return;
+                foot.rotation = Quaternion.AngleAxis(by, Vector3.Cross(level.normalized, Vector3.up)) * foot.rotation;
+                turned += by;
+            }
+        }
+
+        /// <summary>The most a foot is turned from the clip's, heel to toe, degrees: on the ground, and in the air.</summary>
+        public const float MostToeTurn = 60f, MostSwingTurn = 25f;
+
+        /// <summary>
         /// An arm bent and swung so that its wrist is at the goal, as far as it reaches and no further: the elbow opened
         /// or closed until shoulder to wrist is shoulder to goal, staying in the plane it was in, then the whole arm
-        /// turned about the shoulder to point there. The hand keeps its turn.
+        /// turned about the shoulder to point there. The hand keeps its turn. (A leg the same, hip, knee and ankle: straight,
+        /// it bends about <paramref name="straight"/>, his knee forward.)
         /// </summary>
-        private void Reach(Transform lower, Transform hand, Vector3 goal)
+        private void Reach(Transform lower, Transform hand, Vector3 goal, Vector3 straight = default)
         {
             var upper = lower.parent;
             if (upper == null) return;
@@ -1243,7 +1436,7 @@ namespace LanesOfVietnam.View
             float cos = Mathf.Clamp((ab * ab + bc * bc - want * want) / (2f * ab * bc), -1f, 1f);
             float now = Vector3.Angle(a - b, c - b);
             var bend = Vector3.Cross(a - b, c - b);
-            if (bend.sqrMagnitude < 1e-8f) bend = -transform.up;
+            if (bend.sqrMagnitude < 1e-8f) bend = straight != default ? straight : -transform.up;
             lower.rotation = Quaternion.AngleAxis(Mathf.Acos(cos) * Mathf.Rad2Deg - now, bend.normalized) * lower.rotation;
             upper.rotation = Quaternion.FromToRotation(hand.position - a, goal - a) * upper.rotation;
             hand.rotation = turn;

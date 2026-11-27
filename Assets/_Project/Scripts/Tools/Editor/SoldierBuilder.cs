@@ -279,6 +279,16 @@ namespace LanesOfVietnam.Tools
             // and in water, swimming (a breaststroke, its travel left in the root) and treading water (Rice Fields'
             // river). Each is held for as long as it is wanted (SoldierFigure.Hold).
             ("sit_idle", true, false), ("fall_idle", true, false), ("swim", true, true), ("tread_water", true, false),
+            // 2026-11-27, on the owner's word ("add more asset, new climb animations etc (ill open maximo on chrome)"): a
+            // man crawling backwards with his rifle. (Fetched with it and not used, PLAN §12.87: Mixamo's stairs, up at a
+            // walk and a run and down, and its scramble up a slope, for LZ X-Ray's knoll: their steps are a fifth of a
+            // metre at a grade of 0.9 to 1, and the simulation's men climb a grade of half that at 0.7 to 1.5 m/s. Up the
+            // knoll a man is his own gait, its stride drawn in, his feet on the ground and leaning into it:
+            // SoldierFigure.PlaceFeet. And for the trench, its vault over a box and its climb onto one
+            // (SoldierPreview.RenderClimbs): the vault is a run at a box waist high, over it and down behind it, which
+            // nobody here does, and the climb onto one only begins, its hands on the box and a leg swung up, and rises
+            // nowhere. Out of a trench a man still climbs as he did, its depth given by the ground.)
+            ("crawl_back", true, true),
         };
         /// <summary>Clips imported left for right, so that the hand that is free does what Mixamo's right hand does (ours holds the rifle).</summary>
         private static readonly HashSet<string> LeftForRight = new HashSet<string> { "kneel_grenade", "radio_talk" };
@@ -460,7 +470,8 @@ namespace LanesOfVietnam.Tools
                 c.lockRootHeightY = true; c.keepOriginalPositionY = true; c.heightFromFeet = false;
                 // "Climbing Up Wall" goes up a wall twice a man's height. Its rise is left in the
                 // root with its travel: a trench's own depth is the climb, and ArmyView gives it.
-                if (role == "trench_out" || role == "ladder_climb") { c.lockRootHeightY = false; c.heightFromFeet = true; }
+                if (role == "trench_out" || role == "ladder_climb")
+                { c.lockRootHeightY = false; c.heightFromFeet = true; }
                 // The ladder's climb is authored a metre up its ladder and with its back to where our men face:
                 // from his feet, then, not from the file's own height (he rode up the tower a metre above his rung,
                 // the owner, 2026-10-11: "the climb up the ladder needs some work"), and turned about.
@@ -582,7 +593,8 @@ namespace LanesOfVietnam.Tools
                 tree.children = kids.OrderBy(k => k.threshold).ToArray();
             }
             var crouch = Tree("Crouch", (cback, -S(cback)), (R("kneel_idle", "kneel"), 0f), (cwalk, S(cwalk)));
-            var prone = Tree("Prone", (R("prone_idle", "prone"), 0f), (R("crawl"), S("crawl")));
+            // (Backwards on his belly too, since 2026-11-27: a man giving ground lying down keeps his front to the enemy.)
+            var prone = Tree("Prone", (R("crawl_back"), -S(R("crawl_back"))), (R("prone_idle", "prone"), 0f), (R("crawl"), S("crawl")));
             sm.defaultState = stand;
             var posture = new[] { stand, crouch, prone };
 
@@ -1113,6 +1125,44 @@ namespace LanesOfVietnam.Tools
             }
         }
 
+        /// <summary>
+        /// A body's ankle and the ball of its foot over the sole of its boot (or sandal), metres at its own size: the mesh as
+        /// it was bound (standing, feet flat), each foot's lowest point among what its foot and ball bones move most, the two
+        /// feet's mean. (2026-11-27, PLAN §12.87: the Americans' 9.0 to 10.3 cm and 3.1 to 3.6, the VC's sandals 6.8 and 1.1,
+        /// their third man's boots 8.8 and 3.1. The clips stand every one of them about 3 cm into the level they stand on.)
+        /// </summary>
+        private static (float ankle, float ball) Soles(SkinnedMeshRenderer smr, Transform root)
+        {
+            var mesh = smr.sharedMesh;
+            var verts = mesh.vertices;
+            var weights = mesh.boneWeights;
+            var binds = mesh.bindposes;
+            var bones = smr.bones;
+            var toRoot = root.worldToLocalMatrix * smr.transform.localToWorldMatrix;
+            float ankle = 0f, ball = 0f;
+            int feet = 0;
+            foreach (var side in new[] { "l", "r" })
+            {
+                int foot = System.Array.FindIndex(bones, b => b != null && b.name == "foot_" + side);
+                int toe = System.Array.FindIndex(bones, b => b != null && b.name == "ball_" + side);
+                if (foot < 0 || toe < 0) continue;
+                float sole = float.MaxValue;
+                for (int v = 0; v < verts.Length; v++)
+                {
+                    var w = weights[v];
+                    int most = w.weight0 >= w.weight1 && w.weight0 >= w.weight2 && w.weight0 >= w.weight3 ? w.boneIndex0
+                             : w.weight1 >= w.weight2 && w.weight1 >= w.weight3 ? w.boneIndex1 : w.weight2 >= w.weight3 ? w.boneIndex2 : w.boneIndex3;
+                    if (most == foot || most == toe) sole = Mathf.Min(sole, toRoot.MultiplyPoint3x4(verts[v]).y);
+                }
+                if (sole == float.MaxValue) continue;
+                ankle += toRoot.MultiplyPoint3x4(binds[foot].inverse.MultiplyPoint3x4(Vector3.zero)).y - sole;
+                ball += toRoot.MultiplyPoint3x4(binds[toe].inverse.MultiplyPoint3x4(Vector3.zero)).y - sole;
+                feet++;
+            }
+            if (feet == 0) { Debug.LogWarning($"[LOV] {root.name}: no feet to measure its soles by"); return (0.099f, 0.034f); }
+            return (ankle / feet, ball / feet);
+        }
+
         private static void BuildPrefab(string name, Avatar avatar, AnimatorController ctrl, Dictionary<string, float> speed)
         {
             var model = AssetDatabase.LoadAssetAtPath<GameObject>($"{Dir}/{name}.fbx");
@@ -1146,6 +1196,8 @@ namespace LanesOfVietnam.Tools
                 fig.HandR = t["hand_r"]; fig.HandL = t["hand_l"]; fig.LowerArmR = t["lowerarm_r"]; fig.LowerArmL = t["lowerarm_l"];
                 fig.Chest = t["spine_03"];
                 fig.Hips = t["pelvis"];
+                // His ankle and the ball of his foot over the sole of his boot: his feet are put on the ground by them.
+                (fig.AnkleSole, fig.BallSole) = Soles(smr, root.transform);
                 // His face, in the head bone's own space: the bind pose looks along the body's forward.
                 fig.Head = t["head"]; fig.Neck = t["neck_01"];
                 fig.HeadForward = Quaternion.Inverse(fig.Head.rotation) * body.transform.forward;
@@ -1171,6 +1223,7 @@ namespace LanesOfVietnam.Tools
                 fig.BlowFirst = have.Contains("melee_stab") ? 0 : 1;
                 fig.Climbs = have.Contains("trench_in") && have.Contains("trench_out");
                 fig.Ladders = have.Contains("ladder_climb");
+                fig.CrawlBackSpeed = have.Contains("crawl_back") && speed.TryGetValue("crawl_back", out var cb) ? cb : 0f;
                 fig.Radios = have.Contains("radio_talk");
                 (fig.RadioSet, fig.Handset, fig.RadioMaterial) = RadioKit();
                 fig.MixamoCrouch = have.Contains("kneel_idle");
@@ -1211,7 +1264,8 @@ namespace LanesOfVietnam.Tools
                 // is the identity; measured), so the body is not turned: a check
                 // made on an animated pose read a rifleman's blade as his facing.
                 Debug.Log($"[LOV] {name}: grips {Vector3.Distance(fig.RifleGripR, fig.RifleGripL) * 100:F0} cm apart, " +
-                          $"muzzle {Vector3.Distance(fig.RifleGripR, fig.Muzzle.localPosition) * 100:F0} cm ahead of the right");
+                          $"muzzle {Vector3.Distance(fig.RifleGripR, fig.Muzzle.localPosition) * 100:F0} cm ahead of the right; " +
+                          $"ankle {fig.AnkleSole * 100:F1} cm and ball {fig.BallSole * 100:F1} cm over the sole");
                 PrefabUtility.SaveAsPrefabAsset(root, $"{Dir}/{name}.prefab");
             }
             finally { Object.DestroyImmediate(root); }
