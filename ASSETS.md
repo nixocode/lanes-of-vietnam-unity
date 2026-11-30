@@ -754,6 +754,7 @@ to −1 dBFS.
 | `sks_*` | SKS | 4 | the VC and NVA, mixed with the AK so a volley is not one rifle |
 | `bolt_*` | Mosin Nagant | 4 | the VC marksman (2026-10-01: both sides' snipers; the American one has his own since 2026-10-02) |
 | `sniper_*` | Tikka (a bolt action in .308) | 4 | the US sniper: as near the Marines' M40, a Remington 700 in 7.62 NATO, as the library has (added 2026-10-02; the owner, playtest 6: "sounds for sniper") |
+| `m3_*` | 1911 (.45 ACP) | 2 | the US submachine gun, the M3 grease gun, which fires the same cartridge (added 2026-11-30, PLAN §12.88). It played the VC's PPSh a fifth lower until then. Measured over the 120 ms after the report, the 1911's spectral centroid is 4247 Hz against the PPSh's 5235 and the library's one submachine gun, the Carl Gustav M45, at 5278: the cartridge is what makes an M3 sound like one, not the action, so the pistol in .45 is nearer than the 9 mm sub-gun. The game spaces single rounds at each weapon's own rate, so the M3's slow chug comes from that and not from stretching a recording |
 
 These are CC0, so they are committed.
 

@@ -264,6 +264,48 @@ namespace LanesOfVietnam.Tests
         /// back out again; panning and dragging move it along the line, the
         /// ground following the cursor.
         /// </summary>
+        /// <summary>
+        /// The M3's own cartridge (§12.80, Day 7). The American submachine gun played the VC's PPSh a fifth
+        /// lower; it now plays a 1911's .45, the round an M3 actually fires. The level did not move with it —
+        /// M3Gain was set so the report lands where the PPSh's already sat — so this checks both: the set each
+        /// side draws from, and that the enemy's gun is untouched.
+        /// </summary>
+        [UnityTest, Category("UIAudit")]
+        public IEnumerator The_American_submachine_gun_fires_its_own_cartridge_and_the_enemys_is_untouched()
+        {
+            yield return LoadAndDeploy();
+            var audio = Object.FindAnyObjectByType<AudioView>();
+            var rec = audio.Out as RecordingSoundOut;
+            Assert.IsNotNull(rec, "outside a browser the recorder should be listening");
+            var st = Root.Driver.State;
+            if (!Root.Paused) HudOf.TogglePause();
+            yield return null;
+
+            foreach (var gun in new[] { (side: Side.Us, set: "m3_", gain: AudioView.M3Gain),
+                                        (side: Side.Vc, set: "smg1_", gain: AudioView.SmgGain) })
+            {
+                var man = st.Men.First(x => x.Alive && x.Side == gun.side);
+                man.Weapon = Weapon.Smg;
+                man.X = rec.ListenerX + 10f; man.Z = rec.ListenerZ;
+                rec.Played.Clear();
+                st.Events.Add(new SimEvent { Kind = EventKind.Fire, Tick = st.Tick, Side = gun.side, Id = man.Id });
+                yield return new WaitForSecondsRealtime(0.07f);   // past the 55 ms between shots
+                yield return null;
+
+                var heard = rec.Played.Where(p => p.name.StartsWith(gun.set)).ToList();
+                Assert.IsNotEmpty(heard, $"a {gun.side} submachine gun ten metres from the camera played no {gun.set}* ("
+                                         + string.Join(", ", rec.Played.Select(p => p.name).Distinct()) + ")");
+                // A burst is one recording a round, each played a hair under the gain so the rounds are not one tone.
+                foreach (var round in heard)
+                    Assert.That(round.gain, Is.InRange(gun.gain * 0.92f - 1e-4f, gun.gain + 1e-4f),
+                                $"{round.name} was played at {round.gain}, not at the {gun.side} submachine gun's measured {gun.gain}");
+            }
+
+            Assert.AreEqual(0.58f, AudioView.M3Gain, 1e-4f,
+                            "the M3's gain has moved: it was set so its .45 lands where the PPSh already sat, -23.6 dB "
+                            + "in the mix and 2.6 dB under a rifle. Re-measure before changing it (PLAN §12.88).");
+        }
+
         [UnityTest, Category("UIAudit")]
         public IEnumerator The_camera_zooms_and_pans_with_the_mouse()
         {

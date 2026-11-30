@@ -8636,15 +8636,70 @@ commit:
   are arguments to `PerfProbe.Param` and the keys are named constants, not literals at the call. Both now fail loudly
   if their pattern stops matching.
 
-**Left of Day 7:**
-- The M3's own recording (approved, §12.80). The US submachine gun plays the PPSh pitched to 0.8 today
-  (`AudioView.Single`); its own would come from a Sonniss bundle through `tools/audio/fetch_sonniss.sh`, which is a
-  download of licensed audio — the owner's yes is on record in §12.80, and nothing has been fetched yet.
-- The preview picture (`og:image`): a file in the build, a line in `Build.cs`, a line in `deploy.sh`'s allowed list.
-- Batches C, D and E: PlayMode in full three runs in a row, the WebGL build with the new page and its size report, the
-  frame times, and the eight shots. (The build in `Builds/web` that `seccheck.sh` checked is §12.87's, made before
-  this commit; the page has changed since, so the build and its size want re-taking.)
+#### The M3's own recording
+
+Approved in §12.80. The American submachine gun is an M3 grease gun and it played the VC's PPSh pitched a fifth
+down. The Free Firearm Sound Library (CC0, already fetched) holds two candidates, and the choice was measured
+rather than guessed — the spectral centroid of the 120 ms after the report, over every take in each folder:
+
+| take | cartridge | centroid | under 500 Hz |
+|---|---|---|---|
+| PPSh (what is played today) | 7.62×25 | 5235 Hz | 9.8% |
+| Carl Gustav M45 | 9×19 | 5278 Hz | 11.7% |
+| **1911** | **.45 ACP** | **4247 Hz** | 10.6% |
+
+The library's one *submachine gun* is the Carl Gustav M45 — the Swedish K, and genuinely carried in this war — and
+it measures 43 Hz from the PPSh. Swapping to it would have been a change nobody could hear: the same trap as the
+per-crew ration above. It is the cartridge that makes an M3 sound like an M3, and the 1911 fires the M3's own .45,
+a thousand hertz deeper than either sub-gun. The game plays single rounds and spaces them at each weapon's own rate
+(`CombatView.RoundGap`), so the M3's slow heavy chug comes from that spacing, not from stretching a recording a
+quarter longer to reach the pitch — which is what the fifth down was doing to the transient.
+
+**The level did not move with the cartridge.** The cut 1911 is −18.8 dB over its first 120 ms against the PPSh's
+−16.7, so `M3Gain = 0.58` brings it into the mix at −23.6, which is where the PPSh at `SmgGain = 0.45` already sat:
+2.6 dB under a rifle. Beyond `RoundsHeardWithin` (220 m) a burst is still one recording of a burst for both sides,
+as it was. Checked by `The_American_submachine_gun_fires_its_own_cartridge_and_the_enemys_is_untouched`; UIAudit
+**25/25**.
+
+**What the rebuild moved, and how that was established.** `slice_shots.py` rebuilds the whole set, so before running
+it every recording was hashed by *what it decodes to*, not by its bytes — an MP4 carries a timestamp that moves on
+every write, and indeed all 108 files' bytes changed. Of the 107 recordings, **80 decoded identically and 27 did
+not**. The 27 were not this change: a control rebuild with nothing altered moved **0 of 109**, so the tool is
+deterministic and those 27 were simply left on disk by an older pipeline. Four of them are tracked in git, and
+measured against their committed versions they differ by **−78 to −94 dB with a correlation of 1.00000**, at
+identical length and identical peak — a few of the lowest bits, under 16-bit's own noise floor. Nothing is audibly
+different, so the committed recordings were restored and this commit carries only `audio.json` and the two new
+files. (An isolated test had suggested `afconvert` was non-deterministic on long inputs; the control says
+otherwise, and the control is the experiment that changed one thing.)
+
+#### Batch C: the suite three times, and the build
+
+`tools/unity.sh -runTests -testPlatform PlayMode` three runs in a row, each from a cold editor:
+
+| run | total | passed | failed | skipped |
+|---|---|---|---|---|
+| 1 | 63 | 62 | 0 | 1 |
+| 2 | 63 | 62 | 0 | 1 |
+| 3 | 63 | 62 | 0 | 1 |
+
+The one skipped each time is the capture test, which runs only when `-lovCapture` gives it a frame to take. The
+tower's printed counts were the same in all three runs and the same as Day 7's own two — `buckle=False: 39 pieces,
+36 came down, 35 lie flat, 0 of the stump stand, heaped 9.4 by 16.7 m, 37 struck the ground`; `buckle=True: 31, 31,
+29, 3, heaped 8.7 by 17.6 m, 31 struck`. Before the seeds of §12.46 nos. 41 and 45 there was no run of three.
+
+The build (`tools/unity.sh -nographics -executeMethod LanesOfVietnam.Tools.Build.WebGL`): **73 s, 29.66 MB before
+the start screen and 41.87 MB in all**, under the 30 MB the plan set for the first screen, with 0.34 MB of room.
+`preview.jpg` is in the build's root: Unity carries a WebGL template's own files through beside the page, so the
+picture needed no line in `Build.cs` after all — only the one in `deploy.sh`'s list. `tools/seccheck.sh` run again
+against this build: clear, 116 files and 41.9 MB staged, the one new file being the preview.
+
+Day 7's own five items are done. **Left:**
+- A last build carrying the M3, and `seccheck.sh` against it.
+- Batches D and E: the frame times (a stress match in headless Chrome at 2592×1370 and at 1920×1080 with the CPU
+  slowed four times) and the eight look shots.
 - The merge into `main`, and the deploy, which waits on the owner's word.
+- No download was needed after all: the M3 came from the CC0 library already on disk, so `fetch_sonniss.sh` was not
+  run and nothing new was fetched.
 - Carried from §12.87: the two things the owner found on LZ X-Ray (§12.46 nos. 46 and 47, "Clipping heli" and
   "Clipping shoulders", whose pictures did not reach the session); the 4.7% of men on the knoll's steep ground whose
   foot is still in it; and the trench climb, for which nothing better than Mixamo's wall climb was found.

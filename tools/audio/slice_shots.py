@@ -177,6 +177,14 @@ SETS = {
     # The American sniper's: a Tikka bolt action in .308, as near the Marines' M40 (a Remington 700
     # in 7.62 NATO) as the library has. The owner, playtest 6: "sounds for sniper".
     "sniper": ("Tikka", None, 4),
+    # The M3 grease gun's own round, instead of the VC's PPSh played a fifth lower (§12.80, Day 7). The M3
+    # fires .45 ACP and the library's 1911 fires the same cartridge; measured over the 120 ms after the
+    # report, its spectral centroid is 4247 Hz against the PPSh's 5235 and the Carl Gustav M45's 5278. So
+    # the one submachine gun in the library is no nearer the M3 than what is played today -- it is the
+    # cartridge that makes the difference, and the 1911 has it. The game spaces single rounds at each
+    # weapon's own rate (CombatView.RoundGap), so a pistol take gives the M3 its slow .45 chug without
+    # stretching a recording a quarter longer to reach the pitch, which is what the fifth down was doing.
+    "m3": ("1911", None, 2),
 }
 
 

@@ -187,8 +187,8 @@ namespace LanesOfVietnam.View
 
         /// <summary>
         /// One round of his weapon, where it fires bursts and there is a recording of one round of it: the
-        /// Browning .30 cal for the belt-fed guns, the PPSh for the submachine guns (an M3's .45 is that
-        /// played lower). A burst is this, once a round, at the weapon's own rate (CombatView.RoundGap).
+        /// Browning .30 cal for the belt-fed guns, the PPSh for the VC's submachine gun and a 1911's .45 for
+        /// the M3. A burst is this, once a round, at the weapon's own rate (CombatView.RoundGap).
         /// It was one recording of a three-round burst whatever the burst: ten rounds were seen and three heard.
         /// </summary>
         private string Single(Man m, out float pitch, out float gain)
@@ -198,7 +198,17 @@ namespace LanesOfVietnam.View
             {
                 case Weapon.M60: gain = MgGain; return Own("mg1", m.Id);
                 case Weapon.Rpd: gain = MgGain; pitch = 1.06f; return Own("mg1", m.Id);
-                case Weapon.Smg: gain = SmgGain; pitch = m.Side == Side.Us ? 0.8f : 1f; return Own("smg1", m.Id);
+                // The US submachine gun is an M3 in .45 and has a recording of its own cartridge now, where
+                // it played the VC's PPSh a fifth lower (§12.80, Day 7). Beyond RoundsHeardWithin a burst is
+                // one recording of a burst for both sides, as it was. Without the set — audio not rebuilt by
+                // slice_shots.py — it falls back to what it was.
+                case Weapon.Smg:
+                {
+                    string own = m.Side == Side.Us ? Own("m3", m.Id) : null;
+                    gain = own != null ? M3Gain : SmgGain;
+                    pitch = own == null && m.Side == Side.Us ? 0.8f : 1f;
+                    return own ?? Own("smg1", m.Id);
+                }
                 default: return null;
             }
         }
@@ -208,8 +218,13 @@ namespace LanesOfVietnam.View
         /// measurement, not by ear (tools/audio/slice_shots.py prints it): the first 120 ms of an M16's report
         /// is 20 dB below full scale and a single round's is cut to 16, so these put a machine gun's round 2 dB
         /// over the rifle's and a submachine gun's pistol round 2 dB under it.
+        ///
+        /// M3Gain is the US submachine gun's own, and is set so that nothing about the level changes: the 1911's
+        /// .45 is -18.8 dB over its first 120 ms against the PPSh's -16.7, so 0.58 brings it into the mix at
+        /// -23.6, which is where the PPSh at 0.45 already sat — 2.6 dB under a rifle. What changed is the
+        /// cartridge, not the loudness.
         /// </summary>
-        public const float MgGain = 0.71f, SmgGain = 0.45f;
+        public const float MgGain = 0.71f, SmgGain = 0.45f, M3Gain = 0.58f;
 
         /// <summary>
         /// How loud a mortar's or a launcher's own report is played (the owner, 2026-10-18: "the mortar team makes a
