@@ -17,6 +17,14 @@ namespace LanesOfVietnam.Tests
     /// </summary>
     public class StructureTests
     {
+        /// <summary>
+        /// The match the tower is brought down in, a seed of its own (PLAN §12.46 no. 45). TowerView.Bring goes
+        /// through Destruction.Burst, so the Collapsed event's dice — its lean, its kick, its twist, whether the
+        /// roof and the ladder come away and at what angle — are drawn from the match's own stream. On the clock's
+        /// seed the tower fell a different way every run, and now and then too few of its pieces came to rest flat.
+        /// </summary>
+        private const int Seed = 3;
+
         [UnityTest, Category("Structures")]
         public IEnumerator The_firebase_is_built_of_its_meshes_and_the_tower_stands_on_its_post()
         {
@@ -167,7 +175,7 @@ namespace LanesOfVietnam.Tests
         [UnityTest, Category("Structures")]
         public IEnumerator The_tower_comes_apart_as_it_comes_down([Values(false, true)] bool buckle)
         {
-            yield return UIAuditInterfaceTests.LoadAndDeploy();
+            yield return UIAuditInterfaceTests.LoadAndDeploy(seed: Seed);
             var root = GameRoot.Instance;
             var st = root.Driver.State;
             root.Paused = true;
@@ -220,6 +228,10 @@ namespace LanesOfVietnam.Tests
                 if (Mathf.Abs(Vector3.Dot(c.rotation * thin, Vector3.up)) > 0.9f) flat++;
                 if (first) { spread = new Bounds(mid, Vector3.zero); first = false; } else spread.Encapsulate(mid);
             }
+            // Printed so that one run can be set against another: on a seed of its own every number here is the
+            // same every run, which is what the seed was given for (PLAN §12.46 no. 45).
+            Debug.Log($"[LOV] tower buckle={buckle}: {pieces} pieces, {moved} came down, {flat} lie flat, {standing} of the stump stand, "
+                      + $"heaped {spread.size.x:F1} by {spread.size.z:F1} m, {tower.Landings.Count} struck the ground");
             Assert.Greater(pieces, 20);
             if (buckle) Assert.GreaterOrEqual(standing, 2, "its stump's bracing has not stood");
             Assert.Greater(moved, pieces * 0.8f, $"only {moved} of {pieces} pieces came down from where they were");

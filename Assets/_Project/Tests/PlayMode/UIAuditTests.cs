@@ -30,10 +30,18 @@ namespace LanesOfVietnam.Tests
     {
         private const string Scene = "Assets/_Project/Scenes/Main.unity";
 
+        /// <summary>
+        /// The match this audit drives, a seed of its own, so every run drives the same one. On the clock's seed
+        /// (PLAN §12.46 no. 41) it failed now and then: handed back to its plan after a fallback, a squad that has
+        /// broken takes no further order (Match.OrderSquad, and the EditMode test beside it), so the last order of
+        /// Every_order_reaches_the_simulation never reached it and the audit called the key dead.
+        /// </summary>
+        private const int Seed = 3;
+
         /// <summary>Into a match, past the start screen and the opening, as a player gets there.</summary>
         private static IEnumerator Load()
         {
-            yield return UIAuditInterfaceTests.LoadAndDeploy();
+            yield return UIAuditInterfaceTests.LoadAndDeploy(seed: Seed);
             Assert.IsNotNull(GameRoot.Instance, "GameRoot did not start");
         }
 

@@ -22,7 +22,11 @@ namespace LanesOfVietnam.Tests
     {
         private const string Scene = "Assets/_Project/Scenes/Main.unity";
 
-        public static IEnumerator LoadAndDeploy(Side side = Side.Us)
+        /// <param name="seed">A match of this test's own instead of the clock's (GameRoot.ChooseSeed): a test
+        /// whose run must come out the same every time passes one. PLAN §12.46 nos. 41 and 45 were two that did
+        /// not — one gave an order to a squad that had broken on some seeds, the other brought the tower down on
+        /// dice the simulation drew from the match.</param>
+        public static IEnumerator LoadAndDeploy(Side side = Side.Us, int? seed = null)
         {
 #if UNITY_EDITOR
             yield return EditorSceneManager.LoadSceneAsyncInPlayMode(Scene, new LoadSceneParameters(LoadSceneMode.Single));
@@ -38,6 +42,8 @@ namespace LanesOfVietnam.Tests
             Assert.AreEqual(FlowState.Opening, screens.State);
             screens.Skip();
             Assert.AreEqual(FlowState.Playing, screens.State);
+            // The deploy made its match on the clock's seed; a test that asked for one of its own plays that instead.
+            if (seed.HasValue) GameRoot.Instance.NewMatch(side, MatchLength.Standard, seed.Value);
             RaiseFirst(side);
             yield return null;
         }

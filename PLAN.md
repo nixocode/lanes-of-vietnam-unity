@@ -8476,3 +8476,102 @@ feet on it and, beside the first up and the first down, where the clips have the
 - The 4.7% on the steep: men kneeling against a steep face, and getting up off the ground.
 - Out of a trench a man still climbs Mixamo's wall, fast. Nothing better was found in the catalogue.
 - Day 7: the release candidate (§12.80).
+
+### 12.88 Day 7, begun: the two flaky tests pinned to seeds, and the mortar's sound measured first (2026-11-30)
+
+**What was asked.** "resume the work". §12.87's own leftovers end with "Day 7: the release candidate (§12.80)", so this
+is Day 7, the last of the release week: all the batches green with the two flaky tests given seeds of their own, three
+sound items, the release basics, the security check, and the merge. Begun, not finished; what is left is at the end.
+
+**Where it stood, measured before anything was changed** (batch A, on `release`, nothing in the working tree):
+
+- `tools/simcs/run.sh determinism`: ok (seeds 7, 99, 12345, identical).
+- `tools/simcs/run.sh scenario hash 1`: all eight unmoved — the firebase 3969 `1078453695u`; The Wire 4830
+  `3054509907u`; First Light 3790 `85097931u`; The Earth Fights 8241 `1357472542u`; rice-fields 1743 `4017562159u`;
+  lz-x-ray 3794 `2845835949u`; creek-bed 4848 `2958443235u`; broken-arrow 6000 `2341637465u`.
+- `tools/editrun/run.sh`: EditMode 164 passed, 0 failed.
+
+#### The two flaky tests, each given a seed of its own (§12.46 nos. 41 and 45)
+
+Both played the match a deploy makes, whose seed is the clock's (`GameRoot.ChooseSeed`). The audits that must come out
+the same every run — `ClipAuditTests`, `MotionAuditTests` — already start a match of their own on seed 3 after loading;
+these two did not. `UIAuditInterfaceTests.LoadAndDeploy` now takes a seed, and both pass 3, the seed the other audits use.
+
+- **No. 41 is not a bug in the game.** `Match.OrderSquad` refuses an order when the squad is already falling back of
+  its own accord and the player has not ordered it: "A broken squad is not taking orders. Letting the player override a
+  fallback would make morale a suggestion." `Every_order_reaches_the_simulation` drives Hold, Advance, Fallback, auto,
+  Hold — and *auto* hands the squad back to its plan, so on a seed where it had broken the last Hold was refused by that
+  rule and the audit called the key dead. The rule itself is pinned in EditMode beside it
+  (`A_broken_squad_takes_no_orders_and_a_player_commands_only_his_own`). Nothing in the game changed; the audit now
+  drives a match where its squad is whole.
+- **No. 45 was the match's own dice.** `TowerView.Bring` goes through `Destruction.Burst`, so the `Collapsed` event's
+  `Rounds` is drawn from the simulation's stream — and `TowerView.Fall` hashes every die of the fall out of it (its
+  lean, its kick, its twist, whether the roof and the ladder come away and at what angle). `Bring` nudges `Rounds` on
+  until the buckle flag is the one asked for, and leaves the rest wherever it landed. So on the clock's seed the tower
+  fell a different way every run, and now and then too few of its pieces came to rest flat ("only 20 of 31", 2026-10-19,
+  against the seven in ten the test asks).
+- **The tower's numbers are now printed** (`[LOV] tower buckle=…: pieces, came down, lie flat, of the stump stand,
+  heaped, struck the ground`), so one run can be set against another number for number rather than only pass for pass.
+
+`tools/unity.sh -runTests -testPlatform PlayMode -testCategory "UIAudit;Structures"`: 28 passed, 0 failed, twice in a
+row, the five seeded tests among them (`The_tower_comes_apart_as_it_comes_down` both ways, and the three of
+`UIAuditTests`). The tower's own numbers, printed: brought down whole, 39 pieces, 36 came down, 35 lie flat, heaped
+9.4 by 16.7 m, 37 struck the ground; broken at its girt, 31 pieces, 31 came down, 29 lie flat, 3 of its stump stand,
+heaped 8.7 by 17.6 m. Nine in ten flat and more, against the seven in ten the test asks and the 20 of 31 it failed on.
+Files: `UIAuditInterfaceTests.cs`, `UIAuditTests.cs`, `StructureTests.cs`.
+
+#### The mortar and the M79: measured first, and one third of the fix is a no-op
+
+§12.46 no. 44, the owner 2026-10-18: "the mortar team makes a really annoying sound, same for the granade launcher-
+remove or limit these sounds". §12.80's Day 7 asks for three things: heard only near the camera, quieter, and one report
+at a time for a crew. **Measured, the third of those cannot be what is wrong, and the first barely is.**
+
+- **How often they fire** (`tools/simcs/run.sh happens 12`, every launch of a match, by weapon, nobody playing):
+
+  | operation | a match | M79 | Rpg | Mortar | so one launch every |
+  |---|---|---|---|---|---|
+  | firebase | 188 s | 1.7 | 0.7 | 0.2 | 75 s |
+  | The Wire | 258 s | 2.9 | 1.8 | 1.8 | 40 s |
+  | First Light | 245 s | 1.1 | 1.8 | 2.7 | 45 s |
+  | The Earth Fights | 295 s | 1.6 | 1.2 | 2.0 | 61 s |
+  | Rice Fields | 112 s | — | 0.5 | 1.2 | 62 s |
+  | LZ X-Ray | 200 s | 2.6 | 1.3 | 0.8 | 42 s |
+  | creek-bed | 279 s | 2.1 | 0.8 | 2.7 | 50 s |
+  | broken-arrow | 258 s | 2.3 | 4.8 | — | 36 s |
+
+  One to seven launches a whole match. A crew is one man, not several (`Arms.Kits`: `us-weapons` has one M79,
+  `us-mortar` one Mortar, `vc-rpg` one Rpg), and his weapon's cooldown is 100 ticks — **five seconds** a round
+  (`Arms.Of`; the Rpg's 110, 5.5 s). So "one report at a time for a crew" would drop nothing that is played: there is
+  never a second report within a second of the first. It would bite only on a player who raises several mortar teams and
+  keeps them all firing, and then it would silence rounds he ordered himself, which is a worse fault than the one it mends.
+
+- **How far they carry** (`Assets/_Project/Plugins/WebGL/LovAudio.jslib`): the engine spreads at `1/d` from a 40 m
+  reference — full within 40 m, half at 80, a quarter at 160, a ninth at 360 — absorbs at `20000·exp(-d/120)` Hz, and
+  drops anything past 900 m. A mortar across the map is already at a ninth of its level and muffled to under 2 kHz. So a
+  distance gate is nearly cosmetic; it is the one sound in `AudioView` without one (the blow of a melee is heard within
+  70 m, rounds going by within 90, a man struck within 160), and it should have one for that reason, not for this one.
+
+- **What is actually wrong is the gain, and the limiter under it.** A mortar team stands *behind its own line*, which is
+  where the camera stands: its report plays at between half and all of a gain of **1.0**, against a rifle's 0.9,
+  `MgGain` 0.71, `SmgGain` 0.45, a grenade's blast 0.8 and a shell's 0.9. The M79 is at 0.8 and is in the thick of it,
+  a few metres from the lens. Everything then goes through `master` 0.9 into a compressor at −14 dB, ratio 8, release
+  180 ms — so each round of a sound that enters near full scale ducks the whole mix for a fifth of a second. That
+  pumping, every five seconds, is what reads as "really annoying"; it is not the number of the reports.
+
+  **Not yet changed.** The gains of this project are set by measurement and not by ear (`MgGain`/`SmgGain` carry their
+  dB reasoning, from `tools/audio/slice_shots.py`, which peak-normalises every recording to −1 dBFS so the engine's
+  gains mean what they say). The next step is to measure the mortar's and the M79's own recordings the same way and set
+  each so it sits with the weapons instead of over them, then say what moved.
+
+**Left of Day 7:**
+- The mortar's and the M79's gains, by measurement as above; the distance gate they alone lack; and the per-crew ration
+  written down as a no-op rather than shipped as a fix.
+- The M3's own recording (approved, §12.80). The US submachine gun plays the PPSh pitched to 0.8 today
+  (`AudioView.Single`); its own would come from a Sonniss bundle through `tools/audio/fetch_sonniss.sh`, which is a
+  download of licensed audio — the owner's yes is on record in §12.80, and nothing has been fetched yet.
+- The mix checked by its levels.
+- Release basics: version 1.0 in the settings, the credits complete from `ASSETS.md`, the page's title, icon and
+  preview picture.
+- The security check (§12.28) and the build's files against `deploy.sh`'s list.
+- Batches C, D and E (PlayMode in full three runs in a row, the WebGL build and its size, the frame times, the eight shots).
+- The merge into `main`, and the deploy, which waits on the owner's word.
