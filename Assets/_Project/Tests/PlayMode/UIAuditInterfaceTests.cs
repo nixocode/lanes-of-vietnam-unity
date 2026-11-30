@@ -178,13 +178,84 @@ namespace LanesOfVietnam.Tests
                           "the music's credit is not in the settings");
             Assert.IsTrue(UnityEngine.UIElements.UQueryExtensions.Query<UnityEngine.UIElements.Label>(screens.SettingsPanel).ToList().Any(l => l.text == Screens.Credits),
                           "the credits are not in the settings");
-            foreach (var owed in new[] { "Mixamo", "mocap.cs.cmu.edu", "NSF EIA-0196217", "Sonniss", "Poly Haven", "ambientCG", "SRTM", "MakeHuman", "SIL Open Font License", "SeveN-Models", "javadbayat", "manilov.ap", "TonyWony", "hurraciodurrski" })
+            foreach (var owed in new[] { "Mixamo", "mocap.cs.cmu.edu", "NSF EIA-0196217", "Sonniss", "Poly Haven", "ambientCG", "SRTM", "MakeHuman", "SIL Open Font License" })
                 StringAssert.Contains(owed, Screens.Credits);
+
+            // Every author ASSETS.md says is owed a name, read out of the file rather than listed here, so that an
+            // asset added later without its credit fails this instead of shipping uncredited: CC BY asks to be
+            // named, and the repository carries the derived meshes on that condition (§12.80, Day 7).
+            string assets = System.IO.File.ReadAllText(Application.dataPath + "/../ASSETS.md");
+            const System.Text.RegularExpressions.RegexOptions one = System.Text.RegularExpressions.RegexOptions.Singleline;
+            var owedBy = System.Text.RegularExpressions.Regex.Matches(assets, "\"\\s*by\\s+([A-Za-z0-9_][A-Za-z0-9_.\\-]*)", one)
+                             .Cast<System.Text.RegularExpressions.Match>()
+                             .Concat(System.Text.RegularExpressions.Regex.Matches(assets, "by\\s+([A-Za-z0-9_][A-Za-z0-9_.\\-]*)\\s*\\([^)]*\\),\\s*Sketchfab", one)
+                             .Cast<System.Text.RegularExpressions.Match>())
+                             .Select(m => m.Groups[1].Value).Distinct().ToList();
+            // The reading itself is checked first: a pattern that has stopped matching would pass this test silently.
+            Assert.GreaterOrEqual(owedBy.Count, 14, $"only {owedBy.Count} by-attribution authors were found in ASSETS.md: the pattern has gone stale, not the credits");
+            foreach (string who in owedBy)
+                StringAssert.Contains(who, Screens.Credits + Screens.MusicCredit, $"{who} is named in ASSETS.md and not in the game's credits");
+
+            // The build says which it is, in the settings and from one place (ProjectSettings' bundleVersion).
+            Assert.IsFalse(string.IsNullOrWhiteSpace(Application.version), "the build has no version");
+            Assert.IsTrue(UnityEngine.UIElements.UQueryExtensions.Query<UnityEngine.UIElements.Label>(screens.SettingsPanel).ToList()
+                              .Any(l => l.text == $"VERSION {Application.version}"),
+                          $"the settings do not show VERSION {Application.version}");
 
             // The launchers' and the mortar's own recordings are in the listing the game loads.
             string listing = System.IO.File.ReadAllText(Application.streamingAssetsPath + "/Audio/audio.json");
             foreach (var set in new[] { "m79", "rpg", "mortar", "music" })
                 StringAssert.Contains($"\"name\": \"{set}\"", listing, $"no {set} recordings");
+        }
+
+        /// <summary>
+        /// §12.46 no. 44, the owner 2026-10-18: "the mortar team makes a really annoying sound, same for the granade
+        /// launcher- remove or limit these sounds". A tube is heard beside the camera, at the level measured for it
+        /// (AudioView.LauncherGain, PLAN §12.88), and not at all from across the map. The third part asked for — one
+        /// report at a time for a crew — would drop nothing, and the rates this pins are why.
+        /// </summary>
+        [UnityTest, Category("UIAudit")]
+        public IEnumerator A_tube_is_heard_beside_the_camera_at_its_own_level_and_not_across_the_map()
+        {
+            yield return LoadAndDeploy();
+            var audio = Object.FindAnyObjectByType<AudioView>();
+            var rec = audio.Out as RecordingSoundOut;
+            Assert.IsNotNull(rec, "outside a browser the recorder should be listening");
+            var st = Root.Driver.State;
+            // Paused, so the man stays where he is put and no fire of its own crowds the recorder.
+            if (!Root.Paused) HudOf.TogglePause();
+            yield return null;
+
+            var by = st.Men.First(m => m.Alive);
+            foreach (var tube in new[] { (w: Weapon.Mortar, set: "mortar", gain: AudioView.MortarGain),
+                                         (w: Weapon.M79, set: "m79", gain: AudioView.M79Gain) })
+            {
+                by.Weapon = tube.w;
+                // Beside the camera, which the recorder has been told the place of.
+                by.X = rec.ListenerX + 10f; by.Z = rec.ListenerZ;
+                rec.Played.Clear();
+                st.Events.Add(new SimEvent { Kind = EventKind.Launch, Tick = st.Tick, Side = by.Side, Id = by.Id });
+                yield return null;
+                var heard = rec.Played.Where(p => p.name.StartsWith(tube.set + "_")).ToList();
+                Assert.AreEqual(1, heard.Count, $"a {tube.set} fired ten metres from the camera was not heard once");
+                Assert.AreEqual(tube.gain, heard[0].gain, 1e-4f, $"the {tube.set}'s report is not at the level measured for it");
+
+                // And across the map, not at all.
+                by.X = rec.ListenerX + AudioView.LauncherHeardWithin + 50f; by.Z = rec.ListenerZ;
+                rec.Played.Clear();
+                st.Events.Add(new SimEvent { Kind = EventKind.Launch, Tick = st.Tick, Side = by.Side, Id = by.Id });
+                yield return null;
+                Assert.IsEmpty(rec.Played.Where(p => p.name.StartsWith(tube.set + "_")).ToList(),
+                               $"a {tube.set} fired {AudioView.LauncherHeardWithin + 50f} m from the camera was heard");
+            }
+
+            // One launcher to a crew (Arms.Kits) and a hundred ticks between his rounds: five seconds. A match plays
+            // one to seven launches in all, so no ration of a crew's reports would drop one of them.
+            Assert.AreEqual(100, Arms.Of(Weapon.Mortar).Cooldown, "the mortar's rate of fire has moved: re-measure PLAN §12.88");
+            Assert.AreEqual(100, Arms.Of(Weapon.M79).Cooldown, "the M79's rate of fire has moved: re-measure PLAN §12.88");
+            foreach (string card in new[] { "us-mortar", "us-weapons", "vc-rpg" })
+                Assert.AreEqual(1, Arms.For(card).Men.Count(w => w == Weapon.Mortar || w == Weapon.M79 || w == Weapon.Rpg),
+                                $"{card} no longer carries one tube: re-measure PLAN §12.88");
         }
 
         /// <summary>

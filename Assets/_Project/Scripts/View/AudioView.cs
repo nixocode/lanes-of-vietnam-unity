@@ -211,6 +211,39 @@ namespace LanesOfVietnam.View
         /// </summary>
         public const float MgGain = 0.71f, SmgGain = 0.45f;
 
+        /// <summary>
+        /// How loud a mortar's or a launcher's own report is played (the owner, 2026-10-18: "the mortar team makes a
+        /// really annoying sound, same for the granade launcher- remove or limit these sounds"). Set by measurement, as
+        /// MgGain and SmgGain are, and by the same measure: the RMS of a recording's first 120 ms, which is what
+        /// slice_shots.py levels a clip by and what a peak at -1 dBFS does not tell you.
+        ///
+        /// At the gains they were played at, the M79's report came into the mix 13.1 dB over a rifle's and the mortar's
+        /// 8.9 — the M79 level with a shell landing (13.5 dB over a rifle) and louder than the blast of its own grenade
+        /// (12.0), because its recording is the hottest of any weapon's over those first 120 ms (-6.0 dB against the
+        /// mortar's -12.1), whatever its lower gain suggested. Both sat over the master bus's limiter (-14 dBFS, ratio
+        /// 8, LovAudio.jslib), so every round ducked the whole mix for a fifth of a second. That pumping, from a weapon
+        /// fired a few metres from the lens, is what was annoying — not the number of the reports, of which a whole
+        /// match has one to seven in all (simcs happens 12, PLAN §12.88).
+        ///
+        /// These put the mortar 4 dB over a rifle and the M79 3 dB: heavier than a machine gun's round (1.2 dB over),
+        /// under a sniper's (6.7), and both under the limiter, so neither ducks anything. The RPG is the same sound,
+        /// measured the same way (12.9 dB over before, 3.9 after); the owner named only the other two, so say if its
+        /// own should go back to 1.0.
+        /// </summary>
+        public const float MortarGain = 0.57f, M79Gain = 0.25f, RpgGain = 0.36f;
+
+        /// <summary>
+        /// How near the camera a tube is heard at all. Its report was the one sound in here played from anywhere on the
+        /// field; every other near one has a distance (a blow within 70 m, rounds going by within 90, a man struck
+        /// within 160). This is a backstop and not the fix: the engine spreads at 1/d from a 40 m reference, so a tube
+        /// at the far end of a map is already at a quarter of its level by 160 m and muffled under 2.6 kHz.
+        /// </summary>
+        public const float LauncherHeardWithin = 200f;
+
+        /// <summary>The level a man's own tube is heard at, by what he carries.</summary>
+        public static float LauncherGain(Weapon w)
+            => w == Weapon.Mortar ? MortarGain : w == Weapon.Rpg ? RpgGain : M79Gain;
+
         /// <summary>A man's own recording out of a set: the same one every time, so a gun sounds like itself from burst to burst.</summary>
         private string Own(string set, int id)
             => _sets.TryGetValue(set, out var l) && l.Count > 0 ? l[(id % l.Count + l.Count) % l.Count] : null;
@@ -362,11 +395,15 @@ namespace LanesOfVietnam.View
                     case EventKind.Launch:
                         // A launcher or a mortar firing: its own report (an M203's 40 mm thump for the M79, an RPG-7, an
                         // 81 mm mortar). Without those recordings, the battery's howitzer pitched up to its size, as before.
-                        if (e.Id < st.Men.Count)
+                        // Heard near the camera, and at the level measured for the tube (LauncherGain). A crew is one
+                        // man with a hundred ticks between his rounds (Arms.Kits, Arms.Of), so there is nothing a
+                        // ration of one report at a time for a crew would drop: that part of §12.46 no. 44 is a no-op
+                        // and is written down as one in PLAN §12.88 rather than shipped.
+                        if (e.Id < st.Men.Count && Dist(st.Men[e.Id].X, st.Men[e.Id].Z, lx, lz) < LauncherHeardWithin)
                         {
                             var by = st.Men[e.Id];
                             string own = Pick(by.Weapon == Weapon.Mortar ? "mortar" : by.Weapon == Weapon.Rpg ? "rpg" : "m79");
-                            if (own != null) Play(own, by.X, by.Z, by.Weapon == Weapon.M79 ? 0.8f : 1f, Range(0.94f, 1.06f), false);
+                            if (own != null) Play(own, by.X, by.Z, LauncherGain(by.Weapon), Range(0.94f, 1.06f), false);
                             else Play(Pick("howitzer"), by.X, by.Z, by.Weapon == Weapon.Mortar ? 0.7f : 0.5f, by.Weapon == Weapon.Mortar ? Range(1.5f, 1.7f) : Range(2.0f, 2.3f), false);
                         }
                         break;

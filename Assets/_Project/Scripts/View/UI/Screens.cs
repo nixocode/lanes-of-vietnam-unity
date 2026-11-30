@@ -264,6 +264,9 @@ namespace LanesOfVietnam.View.UI
             // of what the game is made from: nothing else in it requires a credit, and all of it is owed one.
             Text(SettingsPanel, MusicCredit, "keys");
             Text(SettingsPanel, Credits, "keys");
+            // Which build this is (§12.80, Day 7). Application.version is ProjectSettings' bundleVersion, so the
+            // number lives in one place and the page's own title bar and this line cannot drift apart.
+            Text(SettingsPanel, $"VERSION {Application.version}", "keys");
 
             var row2 = new VisualElement(); row2.AddToClassList("choice-row"); SettingsPanel.Add(row2);
             Btn(row2, "resume", "RESUME", Resume, "deploy");

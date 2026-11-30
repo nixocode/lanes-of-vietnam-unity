@@ -8558,20 +8558,93 @@ at a time for a crew. **Measured, the third of those cannot be what is wrong, an
   180 ms — so each round of a sound that enters near full scale ducks the whole mix for a fifth of a second. That
   pumping, every five seconds, is what reads as "really annoying"; it is not the number of the reports.
 
-  **Not yet changed.** The gains of this project are set by measurement and not by ear (`MgGain`/`SmgGain` carry their
-  dB reasoning, from `tools/audio/slice_shots.py`, which peak-normalises every recording to −1 dBFS so the engine's
-  gains mean what they say). The next step is to measure the mortar's and the M79's own recordings the same way and set
-  each so it sits with the weapons instead of over them, then say what moved.
+- **Measured, with this project's own measure.** `slice_shots.py` levels a clip by the RMS of its first 120 ms and
+  peak-normalises every recording to −1 dBFS "so the engine's gains mean what they say", which is how `MgGain` and
+  `SmgGain` were set. Taken the same way from the shipped `.m4a` the engine really plays, at the gains they were
+  played at:
+
+  | report | first 120 ms | gain | in the mix | against a rifle |
+  |---|---|---|---|---|
+  | M79 | −6.0 dB | 0.80 | −7.9 | **+13.1 dB** |
+  | RPG | −8.2 | 1.00 | −8.2 | +12.9 |
+  | mortar | −12.1 | 1.00 | −12.1 | +8.9 |
+  | a shell landing | −6.7 | 0.90 | −7.6 | +13.5 |
+  | a grenade's blast | −7.1 | 0.80 | −9.0 | +12.0 |
+  | a sniper's rifle | −15.9 | 1.20 | −14.3 | +6.7 |
+  | a machine gun's round | −16.8 | 0.71 | −19.8 | +1.2 |
+  | a rifle | −20.1 | 0.90 | −21.0 | 0 |
+
+  **It was the M79, not the mortar.** Its recording is the hottest of any weapon's over those first 120 ms, so despite
+  the *lower* gain it came into the mix level with a shell landing and louder than the blast of its own grenade — and it
+  is carried by a weapons squad in the firing line, a few metres from the lens. Both it and the mortar sat over the
+  master bus's limiter (−14 dBFS, ratio 8, release 180 ms), so every round ducked the whole mix for a fifth of a second.
+  That pumping is what was annoying.
+
+- **What was changed** (`AudioView.MortarGain` 0.57, `M79Gain` 0.25, `RpgGain` 0.36, `LauncherHeardWithin` 200 m): the
+  mortar now sits 4 dB over a rifle and the M79 3 dB — heavier than a machine gun's round, under a sniper's, and both
+  under the limiter, so neither ducks anything. The gate is the one every other near sound in `AudioView` already had.
+  The RPG is the same sound and was measured the same way; the owner named only the other two, so say if it should go
+  back. The per-crew ration was **not** shipped: it is a no-op, and is written down as one here and in the code rather
+  than counted as a third fix.
+  Checked by `A_tube_is_heard_beside_the_camera_at_its_own_level_and_not_across_the_map` (PlayMode, UIAudit), which
+  fires a tube ten metres from the camera and 250 m from it and reads the recorder both times, and pins the rates the
+  no-op finding rests on.
+
+#### The credits, against ASSETS.md
+
+Complete: ASSETS.md names **14** authors whose licence asks to be named (eleven weapons and two aircraft from
+Sketchfab, each CC BY 4.0, and the radio), and the settings name all 14, plus the music's CC BY line and the sources
+that ask for none. The check is now the test's, read out of `ASSETS.md` itself instead of a list written into the test,
+so an asset added later without its credit fails rather than ships: `The_music_plays_while_its_button_is_on_and_is_credited`.
+It asserts first that at least 14 authors were *found*, because a pattern that has gone stale would otherwise pass it
+silently. (Written the obvious way, the check reported all 14 missing: the credits string begins "ANIMATION Adobe
+Mixamo;" and cutting it at the first semicolon left four words. A check that finds everything missing is a broken
+instrument, not a finding.)
+
+#### Version, and the page
+
+- **The version** is in the settings, as `VERSION 1.0`, from `Application.version` — ProjectSettings' `bundleVersion`,
+  so the number lives in one place. Checked in the same test.
+- **The page** (`Assets/WebGLTemplates/Lanes/index.html`) had a title and nothing else. It now has a description, a
+  `theme-color`, and `og:type`/`og:title`/`og:description` for a link pasted into a chat window. Its **icon** is an
+  inline SVG data URI — a lane cutting across the dark, in the page's own two colours — because `deploy.sh` stages only
+  the files a build is made of and an icon of its own would be none of them. The CSP already allows `data:` images, and
+  the page's one inline script is untouched, so its hash does not move.
+- **Still to do:** the preview picture itself (`og:image`). It needs a file in the build, which means a line in
+  `Build.cs` to copy it and a line in `deploy.sh`'s allowed list; nothing else blocks it.
+
+#### The security check, now a command
+
+§12.28 ran it as a page of commands. It is `tools/seccheck.sh`, so a release can be held to it again. Run on this
+commit:
+
+- keys, tokens and passwords by shape (AWS, GitHub, Slack, Google, `sk-`, private keys, named secrets), over every
+  tracked text file **and over the whole history**: clear.
+- key or environment files tracked (`.env`, `.pem`, `.key`, `.npmrc`, `auth.json`, `.vercel/`): none.
+- licensed files tracked (`Assets/_Licensed/`, `StreamingAssets/Audio/licensed/`, `SourceArt/`): none.
+- a home folder or a personal address in a tracked file: none.
+- the build's own switches: `webGLExceptionSupport: 1`, explicitly thrown only — a release build.
+- `deploy.sh` staged **115 files, 41.7 MB**, every one of them matching the list of what a build is made of.
+- hosts named anywhere in the unpacked build: clear of any but its own text. Four appear and all four are carried
+  text, not calls — a font's vendor line (ascendercorp.com) and the engine's comments about browser bugs
+  (bugs.webkit.org, bugzilla.mozilla.org, unicode.org); they are named in the script so a host that is *not* one of
+  them stands out. No analytics, no services.
+- read rather than asserted: the 28 switches the address is read for, and the four keys the game keeps in the browser
+  (`lov_settings`, `lov.campaign.2`, `lov.marks`, `lov_taught` — settings, campaign progress, the owner's marks, and
+  which of the tutor's lines have been shown). Nothing about the person.
+- Two of its readings were written badly first and found almost nothing (one switch, no keys), because the switches
+  are arguments to `PerfProbe.Param` and the keys are named constants, not literals at the call. Both now fail loudly
+  if their pattern stops matching.
 
 **Left of Day 7:**
-- The mortar's and the M79's gains, by measurement as above; the distance gate they alone lack; and the per-crew ration
-  written down as a no-op rather than shipped as a fix.
 - The M3's own recording (approved, §12.80). The US submachine gun plays the PPSh pitched to 0.8 today
   (`AudioView.Single`); its own would come from a Sonniss bundle through `tools/audio/fetch_sonniss.sh`, which is a
   download of licensed audio — the owner's yes is on record in §12.80, and nothing has been fetched yet.
-- The mix checked by its levels.
-- Release basics: version 1.0 in the settings, the credits complete from `ASSETS.md`, the page's title, icon and
-  preview picture.
-- The security check (§12.28) and the build's files against `deploy.sh`'s list.
-- Batches C, D and E (PlayMode in full three runs in a row, the WebGL build and its size, the frame times, the eight shots).
+- The preview picture (`og:image`): a file in the build, a line in `Build.cs`, a line in `deploy.sh`'s allowed list.
+- Batches C, D and E: PlayMode in full three runs in a row, the WebGL build with the new page and its size report, the
+  frame times, and the eight shots. (The build in `Builds/web` that `seccheck.sh` checked is §12.87's, made before
+  this commit; the page has changed since, so the build and its size want re-taking.)
 - The merge into `main`, and the deploy, which waits on the owner's word.
+- Carried from §12.87: the two things the owner found on LZ X-Ray (§12.46 nos. 46 and 47, "Clipping heli" and
+  "Clipping shoulders", whose pictures did not reach the session); the 4.7% of men on the knoll's steep ground whose
+  foot is still in it; and the trench climb, for which nothing better than Mixamo's wall climb was found.
