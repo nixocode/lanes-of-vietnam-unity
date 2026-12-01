@@ -8693,6 +8693,44 @@ the start screen and 41.87 MB in all**, under the 30 MB the plan set for the fir
 picture needed no line in `Build.cs` after all — only the one in `deploy.sh`'s list. `tools/seccheck.sh` run again
 against this build: clear, 116 files and 41.9 MB staged, the one new file being the preview.
 
+#### Unity rewrites the scene and the grade on every run; do not commit it
+
+`Assets/_Project/Scenes/Main.unity` and `Assets/_Project/Settings/Post.asset` come out modified after a batch run —
+1,392 lines between them, the colour grade among them — and it is never a change. Unity renumbers their local file
+ids each time it reserializes, which moves every document and every reference in the file.
+
+Measured rather than assumed. Comparing two revisions by their **scalar settings alone**, ignoring `fileID` and
+`guid` lines: **132 value lines before and 132 after in `Post.asset`, 640 and 640 in `Main.unity`, none lost and
+none gained**. The grade, bloom, vignette, tonemapper, camera and every view component are identical. Then the
+release build produced a **third** numbering, byte-different from both the commit and the one before it, and
+identical to both in settings. So it recurs on every run and carries nothing.
+
+A first comparison called all six grading documents and all 52 scene documents changed; that was the renumbering
+showing through a crude instrument, not a finding. **They were taken back out of the release commit** (which now
+touches 14 files), and a run that leaves them modified should have them discarded:
+
+```
+git checkout -- Assets/_Project/Scenes/Main.unity Assets/_Project/Settings/Post.asset
+```
+
+**One thing to decide about the picture.** `deploy.sh` serves every file with `Cross-Origin-Resource-Policy:
+same-origin` and `X-Robots-Tag: noindex, nofollow` — deliberately, so other sites cannot pull the build's files and
+search engines leave the demo alone. An `og:image` is the one file whose whole purpose is to be pulled by somebody
+else. In practice a chat unfurler (Slack, Discord, a messaging app) fetches it server-side and re-hosts it, and
+neither header stops that, so the card will show. What those headers *do* stop is another web page displaying the
+picture directly from this host. If it should work everywhere, one line in `deploy.sh` — a
+`Cross-Origin-Resource-Policy: cross-origin` header on `/preview.jpg` alone — does it, and weakens nothing else:
+the picture is a render, not licensed audio. **Not done, because it is a change to the deploy's security headers
+and that is the owner's call.**
+
+#### The release build
+
+`tools/unity.sh -nographics -executeMethod LanesOfVietnam.Tools.Build.WebGL`, on this commit: **76 s, 29.62 MB
+before the start screen, 41.87 MB in all**, with `m3_0.m4a`, `m3_1.m4a` and `preview.jpg` (208 KB) in it. The
+first-screen download was 40.8 MB when Day 7 was written and the plan's target is ≤ 30 MB, so it is inside it with
+0.38 MB to spare. `tools/seccheck.sh` against this build: clear, **118 files and 41.9 MB staged**, every one
+matching `deploy.sh`'s list.
+
 Day 7's own five items are done. **Left:**
 - A last build carrying the M3, and `seccheck.sh` against it.
 - Batches D and E: the frame times (a stress match in headless Chrome at 2592×1370 and at 1920×1080 with the CPU
@@ -8703,3 +8741,75 @@ Day 7's own five items are done. **Left:**
 - Carried from §12.87: the two things the owner found on LZ X-Ray (§12.46 nos. 46 and 47, "Clipping heli" and
   "Clipping shoulders", whose pictures did not reach the session); the 4.7% of men on the knoll's steep ground whose
   foot is still in it; and the trench climb, for which nothing better than Mixamo's wall climb was found.
+
+### 12.89 Climbing: the ladder taken off the trenches, and the hills leaned into (2026-12-01)
+
+The owner, having played the new map: *"we need to fix the climb animaton of the
+new map and most maps all together ... lets implementing proper climbing (not a
+ladder animation, mountain and adaptation to the terrain"*. Two faults, and they
+turned out to be unrelated.
+
+**The ladder.** Every crossing of a trench played Mixamo's *Climbing Up A Wall*:
+both arms reaching overhead, hand over hand, and the man rising clear above the
+lip. A trench here is 1.05 m deep, so the lip stands at his waist — he was
+climbing a ladder that was not there, on every map with a trench.
+`captures/soldiers/us_a_climbs.png` row 1 is the clip as it was.
+
+It is replaced by a pose the figure makes for itself (`SoldierFigure.Mantle`):
+he leans out over the lip, up to 32°, and puts his free left hand on it — his
+right carries the rifle — most at the middle of the crossing and nothing at
+either end. Going down he stoops after his hand, at 0.6 of the lean. The lip is
+found from the ground itself (`FloorAt`, half his height ahead of him), not from
+the trench, so the same crossing fits a parapet, a bank or a crater's rim. The
+rise and the travel are the lerp that always drew them. No clip, and so nothing
+to go wrong on a map whose trenches are a different depth.
+
+**The hills, which were a different bug.** §12.87 gave a man a lean into the
+slope, 40° per unit of grade. On LZ X-Ray he was drawn with none of it. The
+reason is one term: the lean was `_into * (1f - _aim)`, and `aiming` in
+`ArmyView` is any man who has fired or is ready — which, in a battle, is nearly
+everyone. The lean existed and was almost never seen.
+
+Measured, `tools/capture.sh "scenario=lz-x-ray,seed=3,slope=0.4"`: man 56 going
+up a grade of **0.44** (24°), owed 17.6° of lean, drawn bolt upright
+(`captures/slope-now.png`). He now leans with his back and hips and his
+shoulders come back level by `_aim`, so the rifle stays on his man
+(`captures/slope-after.png`). Off the sights nothing changed.
+
+**What the audit caught, and what that cost.** The first cut of the mantle moved
+`Men_walk_where_they_go` from 1.6% to **3.5%** of the firebase's travel and the
+knoll from 2.0% to 2.8%. Two faults, both real:
+
+- the lerp carried him over the lip while the simulation, which has him
+  climbing rather than walking, gave his gait no speed at all — his feet stood
+  still across a metre of ground. His legs are now played at the crossing's own
+  speed, clamped to 0.4–2 m/s;
+- `MotionAuditTests` found a crossing by the clip's *name* on the React layer.
+  With the clip gone it reported **0.0 climbing man-seconds** and quietly
+  counted every crossing as ordinary travel. It reads `ClimbAt` now, and the
+  same run reports **105.1** man-seconds of climbing on LZ X-Ray — the vaults
+  were always there; the instrument had gone blind to them.
+
+That second one is the lesson of this section. The measurement that said the
+knoll had got worse was taken with an instrument the same change had broken, and
+it pointed at the hills, which were innocent. What settled it was a control —
+the suite run with every change reverted (2.0%, both tests passing), then with
+the lean alone (2.0%, both passing), which left only the mantle.
+
+| | before | first cut | now |
+|---|---|---|---|
+| climbing seen, LZ X-Ray | — | 0.0 man-s | 105.1 man-s |
+| gliding, LZ X-Ray | 2.0% | 2.7% | 2.1% |
+| carried, LZ X-Ray | 0.5% | 1.7% | 0.4% |
+| `Men_walk_where_they_go` | pass | **fail** 3.5% | pass |
+
+EditMode 164 passed. PlayMode 63 passed, 0 failed, 1 skipped.
+
+`ArmyView.ShowMantle` (capture `mantle=0..1`) puts every man at a chosen point
+of the crossing for a still, the way `NoFeet` does for §12.87's feet.
+
+**Left.** The clip-driven `SoldierFigure.Climb`, `Climbs`, `ClimbInState`,
+`ClimbOutState` and `Climbing` are now unused and still present; they come out
+with the Mixamo climb clips themselves, which is an asset change. Whether a man
+on ground steeper than the knoll's 27° should go to his hands is not settled —
+nothing on either map is that steep, so nothing was built for it.

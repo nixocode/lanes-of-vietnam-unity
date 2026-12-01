@@ -100,6 +100,7 @@ namespace LanesOfVietnam.View
             System.Array.Clear(_struck, 0, _struck.Length);
             System.Array.Clear(_climbUntil, 0, _climbUntil.Length);
             System.Array.Clear(_climbStart, 0, _climbStart.Length);
+            System.Array.Clear(_climbWay, 0, _climbWay.Length);
             System.Array.Clear(_turned, 0, _turned.Length);
             for (int k = 0; k < _target.Length; k++) _target[k] = -1;
             System.Array.Clear(_speed, 0, _speed.Length);
@@ -203,6 +204,8 @@ namespace LanesOfVietnam.View
         private int[] _climbUntil = new int[0];
         /// <summary>A climb: how long it is (ticks), which way (1 in, -1 out; 0 none to start), and where he was drawn when it began.</summary>
         private int[] _climbTicks = new int[0], _climbStart = new int[0];
+        /// <summary>Which way a climb goes, kept for the whole of it (1 in, -1 out): _climbStart is cleared once it has begun.</summary>
+        private int[] _climbWay = new int[0];
         private Vector2[] _climbFrom = new Vector2[0], _drawn = new Vector2[0];
         /// <summary>
         /// How each 3D man is moving as drawn (sim x and z, metres a second), and whether his legs
@@ -451,6 +454,7 @@ namespace LanesOfVietnam.View
                 System.Array.Resize(ref _climbUntil, n);
                 System.Array.Resize(ref _climbTicks, n);
                 System.Array.Resize(ref _climbStart, n);
+                System.Array.Resize(ref _climbWay, n);
                 System.Array.Resize(ref _climbFrom, n);
                 System.Array.Resize(ref _drawn, n);
                 System.Array.Resize(ref _pace, n);
@@ -983,19 +987,30 @@ namespace LanesOfVietnam.View
                 if (!lies) { _settle[i] = Quaternion.identity; _slide[i] = _slideTo[i] = Vector3.zero; _turnOff[i] = Vector3.zero; _layAt[i] = 0f; }
                 if (!lies && !rests) _lift[i] = Mathf.MoveTowards(_lift[i], 0f, 2f * dt);
                 if (step) f.transform.SetPositionAndRotation(at + _slide[i] + _turnOff[i] + Vector3.up * _lift[i], _settle[i] * Quaternion.Euler(0, _yaw[i], 0));
-                // Climbing into a trench or out of it: the clip, or without one, down on the parapet.
+                // Going over a trench's lip (§12.89): his own crouch, leaned out over the lip with a hand on it
+                // (SoldierFigure.Mantle), and no clip. Mixamo's wall climb played here until now — both arms reaching
+                // overhead, hand over hand, and clear above a lip that stands at his waist — and it read as a ladder
+                // on every map that has a trench. The rise and the travel are the lerp above, as they were.
                 bool climbing = m.Alive && st.Tick < _climbUntil[i];
-                if (_climbStart[i] != 0)
+                if (_climbStart[i] != 0) { _climbWay[i] = _climbStart[i]; _climbStart[i] = 0; }
+                float climbPace = -1f;
+                if (climbing && !jump && m.Alive && _climbTicks[i] > 0)
                 {
-                    // (At the simulation's pace: the clips were timed to Fieldcraft's own climb, and Gunnery's is a quarter slower.)
-                    bool into = _climbStart[i] > 0;
-                    float climbPace = (into ? Tune.VaultInTicks : Tune.VaultOutTicks) / (float)Mathf.Max(1, Mathf.Abs(_climbTicks[i]));
-                    if (!jump && !fresh && m.Alive && !f.Climb(into, climbPace)) _climbTicks[i] = -_climbTicks[i];
-                    _climbStart[i] = 0;
+                    f.ClimbAt = 1f - Mathf.Clamp01((_climbUntil[i] - (st.Tick + (float)d.Alpha)) / _climbTicks[i]);
+                    f.ClimbDown = _climbWay[i] > 0;
+                    // And his legs carry him over it. The lerp above draws him across the lip whether or not the
+                    // simulation has him walking, and the simulation does not: it has him climbing. Left at the gait
+                    // that gave, his feet stood still while he crossed a metre of ground, which the motion audit reads
+                    // as gliding (Men_walk_where_they_go: it went from 1.6% to 3.5% of the firebase's travel the first
+                    // time this was written). So the crossing's own speed is what his gait is played at.
+                    float secs = Mathf.Max(0.05f, f.ClimbAt * _climbTicks[i] * (float)Tune.Dt);
+                    climbPace = Mathf.Clamp((_climbFrom[i] - new Vector2((float)x, (float)z)).magnitude / secs, 0.4f, 2f);
                 }
-                if (climbing && _climbTicks[i] < 0 && posture == 0) posture = 1;
+                else f.ClimbAt = -1f;
+                // A still of the crossing for the eye, every man at the same point of it (capture mantle=).
+                if (ShowMantle >= 0f && m.Alive) { f.ClimbAt = ShowMantle; f.ClimbDown = false; posture = 1; }
                 // His gait, at the speed he is drawn moving at; and turning where he stands, a few steps round.
-                float speed = going ? pace : stepping ? PivotStep[Mathf.Clamp(posture, 0, 2)] : 0f;
+                float speed = climbPace >= 0f ? climbPace : going ? pace : stepping ? PivotStep[Mathf.Clamp(posture, 0, 2)] : 0f;
                 // Stepping back or across while he faces the enemy: the backward clips, not a moonwalk.
                 if (going)
                 {
@@ -1406,6 +1421,10 @@ namespace LanesOfVietnam.View
         public float FloorAtWorld(Vector3 p) => (float)Floor(_floorGround, p.x, Coords.SimZ(p.z), p.y);
         /// <summary>The men's feet left where their clips have them, not put on the ground (the motion audit's before, and the frame-time probe's off=feet).</summary>
         public static bool NoFeet;
+
+        /// <summary>Every man on his feet put at this point of the crossing of a trench's lip, 0 to 1, for a still of it
+        /// (capture mantle=; below 0, off). §12.89's before and after, as NoFeet is §12.87's.</summary>
+        public static float ShowMantle = -1f;
         private Ground _floorGround;
         private System.Func<Vector3, float> _floorAt;
 

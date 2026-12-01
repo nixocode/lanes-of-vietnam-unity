@@ -205,9 +205,14 @@ namespace LanesOfVietnam.Tests
                             moved[key] = moved.GetValueOrDefault(key) + step.magnitude;
                             param[key] = param.GetValueOrDefault(key) + Mathf.Abs(a.GetFloat("Speed")) * dt;
                             manSeconds += dt;
-                            // Over a parapet he is carried, by the climb's own clip: that is not a gait, and not a slide.
+                            // Over a parapet he is carried: that is not a gait, and not a slide. The crossing used to be
+                            // a clip on the React layer and was found by its name; it is the figure's own lean and hand
+                            // on the lip now (§12.89, SoldierFigure.Mantle), so ClimbAt is what says he is on it. Found
+                            // by the name alone, this read 0.0 climbing man-seconds once the clip went, and the crossings
+                            // fell into the gliding above instead: the knoll went from 2.0% to 2.7% on a change that
+                            // never touched a man who was not crossing a trench.
                             int react = a.GetLayerIndex("React");
-                            if (react >= 0 && (a.GetCurrentAnimatorStateInfo(react).IsName("Climb in") || a.GetCurrentAnimatorStateInfo(react).IsName("Climb out")))
+                            if (f.ClimbAt >= 0f || (react >= 0 && (a.GetCurrentAnimatorStateInfo(react).IsName("Climb in") || a.GetCurrentAnimatorStateInfo(react).IsName("Climb out"))))
                             {
                                 climbing += dt;
                                 prev[i] = now;

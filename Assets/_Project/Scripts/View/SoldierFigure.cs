@@ -147,6 +147,11 @@ namespace LanesOfVietnam.View
         /// foot is put on it (PlaceFeet). Null: his feet are where his clip has them, on the level he stands at.
         /// </summary>
         public System.Func<Vector3, float> FloorAt;
+
+        /// <summary>Going over a trench's lip, as ArmyView drives it: how far across he is, 0 to 1, or below 0 for none.</summary>
+        public float ClimbAt = -1f;
+        /// <summary>Down into the trench, rather than up out of it.</summary>
+        public bool ClimbDown;
         /// <summary>Are his feet put on the ground one by one this pose (ArmyView: near enough the lens to be seen; alive, on the ground, on his feet or a knee)?</summary>
         public bool PlaceFeetOn;
         /// <summary>Did the last pose put his feet on the ground (ArmyView then does not lift him for them as well: Rest)?</summary>
@@ -1195,11 +1200,20 @@ namespace LanesOfVietnam.View
             float into = _posture == 0 && !_back && _speed > 0.3f && !_onLadder && _held == Held.None
                 ? facing * (Grade > 0f ? LeanUp * Mathf.Min(Grade, LeanUpTo) : LeanDown * Mathf.Max(Grade, -LeanDownTo)) : 0f;
             _into = _poseDt <= 0 ? into : Mathf.MoveTowards(_into, into, LeanRate * _poseDt);
-            float leanBy = _into * (1f - _aim);
+            // Behind his sights his shoulders come back level, so the lean is his hips' and his back's and the rifle
+            // stays on his man; off them he leans with the whole of it, as before. Until now the aim cancelled the
+            // lean outright — and a man advancing with his rifle up is aiming (ArmyView: fired or ready), so it was
+            // hardly ever seen. Men went up the knoll's steepest faces bolt upright, which is what the owner saw
+            // (§12.89). Measured on LZ X-Ray, a man on a grade of 0.44 was given 17.6 degrees of lean and drawn with
+            // none of it.
+            float leanBy = _into;
             if (Mathf.Abs(leanBy) > 0.05f && _spine.Length > 0)
             {
                 var share = Quaternion.AngleAxis(leanBy / _spine.Length, transform.right);
                 for (int i = 0; i < _spine.Length; i++) _spine[i].rotation = share * _spine[i].rotation;
+                float level = leanBy * _aim;
+                if (Mathf.Abs(level) > 0.05f)
+                    _spine[_spine.Length - 1].rotation = Quaternion.AngleAxis(-level, transform.right) * _spine[_spine.Length - 1].rotation;
             }
             // His upper body: toward his man, and into the aim the clip holds the rifle in, his spine turning
             // a share a bone; his hips and his feet stay where they are.
@@ -1280,6 +1294,48 @@ namespace LanesOfVietnam.View
                 g.SetPositionAndRotation(gunAt, gunTurn);
             }
             ReachLeft(_reach);
+            Mantle();
+        }
+
+        /// <summary>Over a trench's lip: how far he leans out over it at the middle of the crossing (degrees), how much
+        /// of the way his free hand goes onto it, how far ahead of him the lip is looked for, and how far his hand goes
+        /// to the side of his line (each a share of his size).</summary>
+        public const float MantleLean = 32f, MantleHand = 0.85f, MantleAhead = 0.5f, MantleWide = 0.2f;
+
+        /// <summary>
+        /// Over a trench's lip, his own (§12.89). A trench is 1.05 m deep, so its lip is at a man's waist, and what
+        /// played here was Mixamo's "Climbing Up A Wall": both arms reaching overhead, hand over hand, his body upright
+        /// against the wall, and in the middle of it he rises clear above the lip and hangs there. It read as a ladder,
+        /// and it played on every map that has a trench. A man crosses a lip at his waist by leaning out over it with a
+        /// hand on it while his legs do the work, so that is what this does. The clip is gone: he keeps his own crouch,
+        /// and he is leaned into the lip with his free hand planted on it — nothing at either end of the crossing and
+        /// most at its middle, so it blends into his walk without a jump. The rise and the travel are ArmyView's lerp,
+        /// as they were, and his feet are now put on the ground under them the whole way across, where PlaceFeet used
+        /// to stand down for a climb because the clip owned his legs.
+        ///
+        /// The lip is found from the ground itself, ahead of him, so the same crossing fits a parapet, a bank or a
+        /// crater's rim without being told which it is.
+        /// </summary>
+        private void Mantle()
+        {
+            if (ClimbAt < 0f || ClimbAt > 1f || _deadFor >= 0 || _baked || FloorAt == null) return;
+            // Nothing at either end, most in the middle.
+            float w = Mathf.Sin(Mathf.Clamp01(ClimbAt) * Mathf.PI);
+            if (w < 0.02f) return;
+            float s = Mathf.Max(0.1f, transform.lossyScale.y);
+            // Out over the lip going up; going down into the trench he stoops after his hand, less far.
+            if (_spine.Length > 0)
+            {
+                var share = Quaternion.AngleAxis(MantleLean * w * (ClimbDown ? 0.6f : 1f) / _spine.Length, transform.right);
+                for (int i = 0; i < _spine.Length; i++) _spine[i].rotation = share * _spine[i].rotation;
+            }
+            // His free hand on the lip: the left, his right carrying the rifle. (ReachLeft is already off across a
+            // climb, so nothing is pulling that hand back to the fore-end behind this.)
+            if (LowerArmL == null || HandL == null) return;
+            Vector3 ahead = transform.position + transform.forward * (MantleAhead * s);
+            float lip = Mathf.Max(FloorAt(ahead), transform.position.y);
+            Vector3 on = new Vector3(ahead.x, lip, ahead.z) - transform.right * (MantleWide * s);
+            Reach(LowerArmL, HandL, Vector3.Lerp(HandL.position, on, MantleHand * w));
         }
 
         /// <summary>How long his support hand takes to go to his gun or come off it, seconds.</summary>

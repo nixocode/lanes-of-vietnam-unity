@@ -187,6 +187,18 @@ and say so:
   and Sonniss audio stay in ignored folders; only their `.meta` files are
   committed. Check before every push.
 - **No new downloads** (Mixamo clips, audio, models) without the owner's yes.
+- **`Main.unity` and `Post.asset` come out of a batch run modified; discard it.**
+  Unity renumbers their local file ids every time it reserializes, which moves
+  every document and reference — 1,392 lines, the colour grade among them, and
+  not one setting changed. Measured three times over (PLAN §12.88): compared by
+  their scalar settings alone, 132 value lines before and after in `Post.asset`,
+  640 and 640 in `Main.unity`, none lost or gained. `git checkout --` them
+  rather than committing the churn.
+- **Rebuilding the audio (`tools/audio/slice_shots.py`) rewrites all of it.**
+  It is deterministic — a rebuild with nothing changed moves no recording — but
+  every `.m4a`'s *bytes* change, because an MP4 carries a timestamp. Compare
+  what the files decode to, not their bytes, and restore the ones that only
+  moved in the container (PLAN §12.88).
 - **The demo goes up with `tools/deploy.sh` and nothing else** (PLAN §12.28),
   on the owner's word each time. It stages the build alone, checks every file
   against what a build is made of, and writes the headers. Never run `vercel`

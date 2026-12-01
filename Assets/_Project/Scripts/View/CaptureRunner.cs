@@ -340,6 +340,7 @@ namespace LanesOfVietnam.View
                 }
             }
             ArmyView.NoFeet = cap.NoFeet;
+            ArmyView.ShowMantle = cap.Mantle;
             if (cap.Slope.HasValue)
             {
                 // On until a man on his feet has gone up (or down) ground that steep for a second, the way he goes, in the

@@ -75,6 +75,9 @@ namespace LanesOfVietnam.View
         public string[] Hide;
         /// <summary>The men's feet where their clips put them, not on the ground (feet=0; ArmyView.NoFeet: §12.87's before).</summary>
         public bool NoFeet;
+
+        /// <summary>Every man put at this point of going over a trench's lip, 0 to 1, to see it (mantle=; ArmyView.ShowMantle).</summary>
+        public float Mantle = -1f;
         /// <summary>Run the match on until a mortar is set up, then raise the field glasses on it (mortar=1).</summary>
         public bool Mortar;
         /// <summary>Run the match on until a satchel charge is thrown, then raise the field glasses on where it lands (satchel=1).</summary>
@@ -345,6 +348,7 @@ namespace LanesOfVietnam.View
                     case "slope": c.Slope = float.Parse(v, inv); break;
                     case "hide": c.Hide = v.Split('+'); break;
                     case "feet": c.NoFeet = v == "0" || v == "false"; break;
+                    case "mantle": c.Mantle = float.Parse(v, inv); break;
                     case "mortar": c.Mortar = v == "1" || v == "true"; break;
                     case "satchelthrow": c.SatchelThrow = v == "1" || v == "true"; break;
                     case "squadthrow": c.SquadThrow = int.Parse(v, inv); break;
