@@ -216,7 +216,19 @@ namespace LanesOfVietnam.Tests
 
             // Down, where it was called to, as the wait runs out.
             yield return Ticks(Tune.DustoffWait / 2 + (int)(CombatView.DustoffDown * Tune.TickHz / 2));
-            Assert.AreEqual(ground, combat.HueyAt.position.y, 0.05f, "it is not on the ground when the simulation says it is in");
+            // On its skids, on the ground they stand on. This used to read that its pivot sat at the height of the one
+            // point it was called to, within 5 cm — which is the very thing that buried it: it is twelve metres long,
+            // it sets down level, and the ground under it is not (§12.46 no. 46, CombatView.SetDown). What is asked
+            // now is what a player sees: no skid in the ground, and at least one of them on it.
+            float Clear(Vector3 skid)
+            {
+                var f = combat.HueyAt.TransformPoint(skid);
+                return f.y - (float)Root.Ground.HeightAt(f.x, Coords.SimZ(f.z));
+            }
+            foreach (var k in CombatView.Skids)
+                Assert.GreaterOrEqual(Clear(k), -0.05f, "a skid is in the ground where it set down");
+            Assert.LessOrEqual(CombatView.Skids.Min(Clear), 0.15f, "it is not standing on anything: every skid is clear of the ground");
+            Assert.Less(combat.HueyAt.position.y - ground, 2f, "it is hanging in the air over the place it was called to");
             Assert.AreEqual(lx, combat.HueyAt.position.x, 0.05f, "it did not set down where it was called to");
             Assert.IsFalse(st.Areas.Any(a => a.Kind == AreaKind.Relief), "the simulation's medevac is not in");
             // Down: its medic out by his door, and a wounded man lifted in; back in his door before it lifts.

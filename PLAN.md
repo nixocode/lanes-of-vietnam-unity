@@ -8981,3 +8981,208 @@ Unchanged from §12.90, less the deploy: the owner's own batch and the stranger
 test, his yes on `captures/e/pairs.html`, and the pictures for §12.46 nos. 46
 and 47. Nothing is pushed to `origin` — the demo is public, the repository's
 41 local commits are not, and that is a separate word to give.
+
+### 12.92 The hitch was never the men: §12.90's two misses, measured properly (2026-12-02)
+
+§12.90 reported two missed targets — p99 13–14 ms against 12, and two frames
+over 50 ms (LZ X-Ray 91, rice fields 58) — and laid both at
+`PostLateUpdate.UpdateAllSkinnedMeshes`, which is CPU skinning, which WebGL 2
+cannot move to the GPU. The ship-or-hold question was put to the owner in those
+terms: ship with the hitches, or hold for WebGPU.
+
+**That reading was wrong, and the instrument that would have caught it did not
+exist.** `PerfProbe`'s skin census (`?skins=1`) counted the bodies drawn and
+how many were newly enabled; it did not count the ones whose bone count had
+changed, which is the expensive thing to do to a skinned mesh. That was added
+first (one dictionary, only under `skins=1`), and then the worst frame was
+looked at instead of guessed at.
+
+#### What is actually in the 54 ms
+
+The LZ X-Ray zoom, re-run with the census on:
+
+| in the frame that took 65 ms | |
+|---|---|
+| bodies drawn | **5** (40k vertices), of 51 enabled |
+| newly enabled | **0** |
+| bodies whose bone count changed | **0** |
+| `UpdateAllSkinnedMeshes` | **54 ms** |
+| the same five bodies, every other frame of that segment | **1.6 ms** |
+
+Five bodies cannot take 54 ms to skin when they take 1.6 ms the frame before
+and the frame after. The rice fields' 58 ms frame says the same thing from the
+other end: **14 men alive**, 48 ms in that marker, 3.0 ms the rest of the
+segment. In both, the count of men is *below* the segment's average — the
+engine was doing less work, not more. The time is a stall, not work: the frame
+waiting on a GPU that is still drawing, surfacing at the first thing that
+touches a buffer the GPU holds, which is the skinned mesh's upload.
+
+#### Three controls, each changing one thing
+
+| LZ X-Ray, same build, same seed | p50 / p95 / p99 | worst | over 50 ms |
+|---|---|---|---|
+| 2592×1370, uncapped (§12.90's method) | 6 / 11 / 13 | 91, 65, 64 ms (3 runs) | 1 |
+| 1920×1080, CPU slowed 4× (batch D) | 15 / 20 / 23 | 33 ms | 0 |
+| **1920×1080, full-speed CPU** | **4 / 5 / 7** | **13 ms** | **0** |
+| **2592×1370, held to the display's rate** | **17 / 17 / 18** | **19 ms** | **0** |
+
+The second row already disproved the CPU reading and nobody read it: **four
+times less CPU made the zoom's worst frame fall from 91 ms to 22** (its whole
+run's worst, in the table, from 91 to 33). The third row
+removes the CPU throttle and keeps the smaller picture, and both targets are
+met with room — p99 **7 ms** against 12, nothing over 33. The only variable
+that moves the hitch is how many pixels there are.
+
+#### And the way it is actually played
+
+The stress harness runs uncapped: no `FPS60`, so Unity is told to draw as fast
+as it can and submits frames every ~6 ms whether or not the GPU has finished
+the last one. A browser holds a page's frames to the display. Run the owner's
+own window at the display's rate, which is how every player has ever seen it:
+
+| 2592×1370, at 60 Hz | p50 / p95 / p99 | worst | over 33 ms |
+|---|---|---|---|
+| firebase | 17 / 17 / 18 | 20 ms | 0 |
+| rice fields | 17 / 18 / 18 | 21 ms | 0 |
+| LZ X-Ray | 17 / 17 / 18 | 19 ms | 0 |
+
+**28,470 frames and not one missed its slot.** A frame that overran would show
+as 33 ms — two refresh periods — and the worst of the three maps was 21.
+
+#### What this means, and what it does not
+
+- The two misses in §12.90 are properties of an uncapped harness at 2592×1370.
+  They are real measurements of headroom and worth keeping; they are not
+  something a player sees.
+- **WebGPU would not have fixed them**, because they were never CPU skinning.
+  Holding the release for it buys nothing that was being claimed for it.
+- What the uncapped runs do say, honestly, is where the headroom is: mean 6 ms
+  against a 16.7 ms budget at the owner's resolution — about a third of it
+  used — and that the headroom is GPU-side and falls with resolution, not with
+  the number of men. A 4K screen is four times the pixels of 1080p and is where
+  to look next if anyone reports slowness.
+- It is one machine (an M4 Pro), one seed, three maps. `AutoQuality` is held off
+  while the probe measures (`PerfProbe.Running`), so none of these numbers have
+  the game's own defence in them; a player on the default QUALITY: AUTO gets the
+  resolution stepped down when frames are slow for a second and a half.
+
+#### Also
+
+`?scale=` — the render scale, the one switch that asks what a frame costs for
+its pixels alone — was read by the plain probe and **not** by the stress match,
+so a run asked for half scale ran at full and came back as a null result. The
+stress match reads it now and says so in its own line.
+
+### 12.93 The two things he saw on LZ X-Ray, found without his pictures (2026-12-02)
+
+§12.46 nos. 46 ("Clipping heli") and 47 ("Clipping shoulders") have stood open
+since 13 October, waiting on two screenshots that never reached a session. They
+did not need to.
+
+**Why nothing had found them.** The clip audit ran on the firebase and on Rice
+Fields. Both reports are on **LZ X-Ray**, the one map it had never looked at.
+And of the nine bones it watched, not one was a shoulder — the chest stands on
+a man's centreline and a parapet he puts his shoulder into is 30 cm to the side,
+so no. 47 was invisible to it by construction. The audit now runs on all three
+maps and watches the shoulders and upper arms as well.
+
+#### Two faults in the instrument, found before anything was believed
+
+Neither finding below is quoted from the first number that appeared.
+
+1. **The helicopter's "1.68 m under flat ground" was a phantom.** The first
+   form of the test put the eight corners of the mesh's *bounding box* against
+   the ground along with its vertices. The box is 15.8 units long by 3.9 high
+   because it has to hold a thin tail boom running 9.5 units back at the height
+   of the cabin roof — so its bottom-rear corner is empty air under the tail,
+   and that corner was the "helicopter". Thrown out; only the mesh's own
+   vertices are measured now. (A fix written on the strength of the bad number
+   — a lift for a pivot assumed to be up at the mast — was reverted when the
+   mesh said its lowest vertex is y 0.000 and its pivot is already the ground
+   line.)
+2. **"No shoulder is ever in the ground" was a fact about an array.** The
+   checks stopped at the first offending bone and the shoulders were last in
+   the list, and the per-bone table printed its top forty rows of a hundred and
+   thirty-eight. Both fixed: every bone that is in the ground or in a wall is
+   recorded (the man-second is still counted once), and the whole table is
+   printed. The answer changed completely — see no. 47.
+
+#### No. 46, "Clipping heli": found, and fixed
+
+A new test calls a medevac down onto the steepest ground in each of LZ X-Ray's
+lanes and onto the flattest as a control, and measures the airframe's own
+vertices against the ground under each of them through the whole arc.
+
+| LZ X-Ray medevacs, 68 s of helicopter | before | after |
+|---|---|---|
+| any part of it in the ground | **29.8 s (44%)** | **0.4 s (1%)** |
+| worst | **1.20 m** | **0.27 m** |
+| lane 0, the flattest — the control | 8.1 s, 1.20 m | **0.0 s, 0.00 m** |
+| lane 1, the steepest | 12.7 s, 0.34 m | **0.0 s, 0.00 m** |
+
+The cause is not the hill: **the worst of it was on the flattest lane.** The
+helicopter is twelve metres long, it was drawn dead level at the height of the
+single point it was called to, and the ground under that length rolls by more
+than a metre. Its skids were in the earth and its belly with them.
+
+`CombatView.SetDown`: the plane through the ground under its four skid corners,
+tilted to at most 12° as a body lying on a slope is (`ArmyView.Lie`), then
+lifted by whatever corner is still under, both fading out over the first three
+metres of the climb so nothing jumps as it leaves. The skid footprint is
+measured off the mesh, not guessed — every vertex under y 0.15 lies in
+x −4.92..−1.92, z ±1.21 — and the audit prints the model's own figures beside
+the constants, so a new `aircraft.fbx` moves a number in a log instead of
+quietly putting the helicopter back in the ground. A lift goes through the same
+code as a medevac (`Inbound.Lift`), so Air Cav is fixed with it.
+
+The remaining 0.27 m is the tail boom brushing a rise on the steepest lane
+while the aircraft is still 0.5 m up and moving: 0.3 s of 68.
+
+`CallInTests` had to change with it, and the old assertion is why this was
+never caught: it required the helicopter's **pivot** to sit within 5 cm of the
+ground height at the one point of the call — which is precisely the thing that
+buried it. It now asks what a player sees: no skid in the ground, at least one
+skid on it.
+
+#### No. 47, "Clipping shoulders": it is real, and it is the whole man
+
+With the shoulders watched and every offending bone recorded, over three maps:
+
+| in the ground | man-frames | middle | worst |
+|---|---|---|---|
+| on his feet · LeftUpperArm | 1419 | 0.15 m | **1.10 m** |
+| on his feet · LeftShoulder | 1278 | 0.16 m | **1.06 m** |
+| on his feet · Head | 1114 | 0.20 m | 1.06 m |
+| on his feet · Chest | 416 | 0.07 m | 0.51 m |
+| on a knee · Right/LeftShoulder | ~1010 each | 0.15 m | ~1.02 m |
+
+and a shoulder or upper arm is inside a drawn wall for 391–410 man-frames on
+his feet where nothing watched them before.
+
+Read honestly: a shoulder goes into the ground **three times as often as the
+chest does** — he is widest there, so standing side-on to a bank he puts his
+shoulder in it while his centreline is still clear — but it goes in *with* his
+head, by the same amount, in the same frames. This is not a shoulder joint
+drawn wrong; it is a man standing inside a steep face, which is §12.87's
+business and sits inside the audit's historic range (2.6% of his time on his
+feet on LZ X-Ray). Named, measured and left: a fix belongs with the slopes,
+not with the shoulders.
+
+#### And one the audit found that nobody had reported
+
+**The dead float on LZ X-Ray**: 202.8 man-seconds, **7.0% of all dead-man
+time**, 26 men, a middle of **1.73 m** and a worst of **2.67 m** off the ground
+— against 0.3 s on the firebase and 0.3 s on Rice Fields. The case lines say
+why: `hips (0.50, -0.79, 3.16) in him` — the death clips carry a body three to
+four metres along its own root while the root stays where the man was hit, so
+on a map with relief the body ends up over ground a metre and a half lower, and
+`ArmyView.Lie` corrected one of them by `lift -0.02`. With it, "in another man ·
+dead" on LZ X-Ray is 301 man-seconds (10.5%) — displaced bodies lying through
+each other. Not fixed here. It is the next piece of work on this map, and it is
+worse than either of the two things he reported.
+
+#### Green
+
+EditMode **164 passed, 0 failed**. PlayMode **64 passed, 0 failed, 1 skipped**
+(63 before: the new helicopter test is the 64th). The clip audit now costs about
+140 s: three maps and the helicopter.

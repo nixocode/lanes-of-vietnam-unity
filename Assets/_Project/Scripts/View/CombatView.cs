@@ -1278,6 +1278,62 @@ namespace LanesOfVietnam.View
 
         /// <summary>How large the helicopter is drawn against its real size. The owner, 2026-10-15: "also make the chopper smaller in scale" (PLAN §12.52).</summary>
         public const float HueySize = 0.8f;
+
+        /// <summary>
+        /// The four corners of its skids, in its own frame, before the size it is drawn at. Measured off aircraft.fbx:
+        /// every vertex under y 0.15 lies in x -4.92..-1.92, z -1.22..1.21, and the mesh's lowest vertex is y 0.000 —
+        /// its origin is already the ground line, which is why it is not lifted by a fixed amount here.
+        /// </summary>
+        public static readonly Vector3[] Skids =
+        {
+            new Vector3(-4.92f, 0f, 1.21f), new Vector3(-4.92f, 0f, -1.21f),
+            new Vector3(-1.92f, 0f, 1.21f), new Vector3(-1.92f, 0f, -1.21f),
+        };
+
+        /// <summary>Degrees it will tilt to the ground it stands on, and the metres up over which the tilt and the lift fade out as it climbs away.</summary>
+        public const float SetDownTilt = 12f, SetDownFades = 3f;
+
+        /// <summary>
+        /// Set down on the ground its skids span, not on the one point it was called to.
+        ///
+        /// §12.46 no. 46, the owner on LZ X-Ray: "Clipping heli". It was drawn dead level at the height of the single
+        /// point of the call, and it is twelve metres long; LZ X-Ray's ground rolls by more than a metre under that
+        /// length, so a skid or the belly was under the ground for **44% of every second the helicopter was drawn**,
+        /// by as much as **1.20 m** — and the worst of it was on the *flattest* lane, which is what says it is the
+        /// length of the aircraft and not the steepness of the hill
+        /// (ClipAuditTests.The_helicopter_is_not_drawn_through_the_ground).
+        ///
+        /// So: the plane through the ground under its four skid corners, tilted to at most <see cref="SetDownTilt"/>
+        /// as a body lying on a slope is (ArmyView.Lie), then lifted by whatever corner is still under. Both fade out
+        /// over the first <see cref="SetDownFades"/> metres of the climb, so nothing jumps as it leaves.
+        /// </summary>
+        private void SetDown(ref Vector3 at, ref Quaternion turn, float up)
+        {
+            float w = 1f - Mathf.Clamp01(up / SetDownFades);
+            if (w <= 0f || _root == null || _root.Ground == null) return;
+            var g = _root.Ground;
+            var here = at;
+            float Under(Vector3 p) => (float)g.HeightAt(p.x, Coords.SimZ(p.z));
+            // The ground under each corner, and the plane they make: across its skids and along them.
+            Vector3 F(Quaternion q, int i) => here + q * (Skids[i] * HueySize);
+            var c = new Vector3[4];
+            for (int i = 0; i < 4; i++) { c[i] = F(turn, i); c[i].y = Under(c[i]); }
+            var n = Vector3.Cross(c[2] - c[0], c[1] - c[0]);
+            if (n.y < 0f) n = -n;
+            if (n.sqrMagnitude > 1e-6f)
+            {
+                var tilt = Quaternion.RotateTowards(Quaternion.identity, Quaternion.FromToRotation(Vector3.up, n.normalized), SetDownTilt);
+                turn = Quaternion.Slerp(Quaternion.identity, tilt, w) * turn;
+            }
+            // And lifted until no corner of its skids is left under the ground.
+            float lift = 0f;
+            for (int i = 0; i < 4; i++)
+            {
+                var f = F(turn, i);
+                lift = Mathf.Max(lift, Under(f) - f.y);
+            }
+            at += Vector3.up * (lift * w);
+        }
         /// <summary>
         /// Where the medevac's crew sit, in its own space (SceneBuilder, from aircraft.json): its cargo doorways' middles at
         /// the floor, and its pilots' seats. The owner, 2026-10-15: "Med evac has no soldiers in it".
@@ -1548,6 +1604,8 @@ namespace LanesOfVietnam.View
                 at = lz + new Vector3(dir * s, h, 0);
                 turn = facing * Quaternion.AngleAxis(-nose, Vector3.right) * NoseAhead;
             }
+            // On its skids, on the ground they span (only while it is near it: falling and limping are their own arcs).
+            if (!falling && !limping) SetDown(ref at, ref turn, h);
             if (_huey == null)
             {
                 _huey = Craft("aircraft huey", Huey);

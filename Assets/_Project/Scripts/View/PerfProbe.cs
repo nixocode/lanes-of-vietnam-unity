@@ -216,10 +216,15 @@ namespace LanesOfVietnam.View
         /// </summary>
         private static readonly bool Skins = Param("skins") == "1";
         private readonly HashSet<SkinnedMeshRenderer> _skinned = new HashSet<SkinnedMeshRenderer>();
+        // How many bones a vertex each body was skinned with the frame before. ArmyView sets this from the man's size on
+        // the screen (NearPixels), so a camera that moves can turn it over for every man at once — and a body whose
+        // quality changes is one Unity has to set up again, which a body that merely comes back on screen is not. The
+        // two look alike in a census that counts only what is seen, and they cost very differently: hence this.
+        private readonly Dictionary<SkinnedMeshRenderer, SkinQuality> _bones = new Dictionary<SkinnedMeshRenderer, SkinQuality>();
 
         private string SkinCensus()
         {
-            int n = 0, verts = 0, fresh = 0, on = 0, onVerts = 0, offscreen = 0;
+            int n = 0, verts = 0, fresh = 0, on = 0, onVerts = 0, offscreen = 0, requality = 0, four = 0;
             var now = new HashSet<SkinnedMeshRenderer>();
             foreach (var r in Object.FindObjectsByType<SkinnedMeshRenderer>(FindObjectsSortMode.None))
             {
@@ -228,9 +233,12 @@ namespace LanesOfVietnam.View
                 if (r.updateWhenOffscreen) offscreen++;
                 if (!_skinned.Contains(r)) fresh++;
                 if (r.isVisible) { n++; verts += r.sharedMesh.vertexCount; }
+                if (r.quality == SkinQuality.Bone4) four++;
+                if (_bones.TryGetValue(r, out var was) && was != r.quality) requality++;
+                _bones[r] = r.quality;
             }
             _skinned.Clear(); _skinned.UnionWith(now);
-            return $"skinned {n} seen ({verts / 1000}k vertices) of {on} enabled ({onVerts / 1000}k), {offscreen} kept up off the screen, {fresh} newly enabled";
+            return $"skinned {n} seen ({verts / 1000}k vertices) of {on} enabled ({onVerts / 1000}k), {offscreen} kept up off the screen, {fresh} newly enabled, {four} on four bones, {requality} changed bones this frame";
         }
 
 
@@ -457,6 +465,17 @@ namespace LanesOfVietnam.View
                 case "low": GameSettings.Apply(Detail.Low); break;
                 case "medium": GameSettings.Apply(Detail.Medium); break;
                 case "high": GameSettings.Apply(Detail.High); break;
+            }
+            // scale=0.5: the picture drawn at that share of the window and stretched up to it, the window and
+            // everything else unchanged — the one way to ask what a frame costs because of how many pixels it has,
+            // without also changing the size of the window or the speed of the machine. The plain probe has read
+            // this switch all along and the stress match did not, so a run asked for half scale ran at full and
+            // read as a null result (2026-12-02).
+            float renderScale = Number("scale", 0f);
+            if (renderScale > 0 && QualitySettings.renderPipeline is UniversalRenderPipelineAsset stressUrp)
+            {
+                stressUrp.renderScale = renderScale;
+                Debug.Log($"[LOV] stress: render scale {renderScale:F2}");
             }
             var asked = Scenarios.ById(Param("scenario") ?? "") ?? root.Scenario;
             Debug.Log($"[LOV] stress: {asked.Id}, the start screen on {root.WorldMap.Id}, seed {root.Seed}; {SystemInfo.graphicsDeviceName}, {Screen.width}x{Screen.height}");
