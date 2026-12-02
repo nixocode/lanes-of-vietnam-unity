@@ -131,10 +131,24 @@ case "${1:-}" in
     if [[ "$1" == prod ]]; then
       vercel deploy --prod --yes --non-interactive </dev/null || { echo "deploy.sh: the deploy failed" >&2; exit 1; }
       # What is live is what was staged, byte for byte: the host serves the build's files as they are.
+      #
+      # Asked the instant the deploy returns, the edge can still be answering with the deploy before it: on
+      # 2026-12-02 index.html and the framework differed on the first pass and both matched seconds later,
+      # so a good deploy was called a failure. The flip is not atomic across a path, so each file is given
+      # up to a minute, asked again every 5 s, and only a file that never comes right fails the deploy.
       site="https://$PROJECT.vercel.app"; mismatch=0
       for f in index.html Build/web.loader.js Build/web.framework.js.br Build/web.wasm.br Build/web.data.br; do
-        live=$(curl -fsS "$site/$f" | shasum -a 256 | cut -d' ' -f1); here=$(shasum -a 256 "$f" | cut -d' ' -f1)
-        if [[ "$live" == "$here" ]]; then echo "deploy.sh: live $f matches"; else echo "deploy.sh: live $f DIFFERS from the staged one" >&2; mismatch=1; fi
+        here=$(shasum -a 256 "$f" | cut -d' ' -f1); ok=0
+        for try in {1..12}; do
+          live=$(curl -fsS "$site/$f" | shasum -a 256 | cut -d' ' -f1)
+          if [[ "$live" == "$here" ]]; then
+            if (( try == 1 )); then echo "deploy.sh: live $f matches"
+            else echo "deploy.sh: live $f matches (after $(( (try - 1) * 5 ))s)"; fi
+            ok=1; break
+          fi
+          sleep 5
+        done
+        (( ok )) || { echo "deploy.sh: live $f DIFFERS from the staged one after 60s" >&2; mismatch=1; }
       done
       (( mismatch == 0 )) || { echo "deploy.sh: $site is not serving this build" >&2; exit 1; }
       echo "deploy.sh: $site serves this build"

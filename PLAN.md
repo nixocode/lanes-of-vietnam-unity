@@ -8915,3 +8915,69 @@ met and was not met then, not that today's run made it worse.
 - §12.46 nos. 46 and 47 ("Clipping heli", "Clipping shoulders"), whose pictures
   have still not reached a session.
 - The deploy, which waits on his word.
+
+### 12.91 The demo is live, and the check that nearly called it a failure (2026-12-02)
+
+The owner's word, 2026-12-02: *"deploy and do all that you can without my
+input"*. §12.90 left the release measured and waiting on exactly that.
+
+#### What went up
+
+`tools/deploy.sh prod`, and nothing else (§12.28). What was deployed is the
+build in `Builds/web` dated 1 December 13:13 — **the one batch D and batch E
+were measured on**, built from `68e25fc`'s code. The only commit after it,
+`e89ada6`, touched `PLAN.md` and `deploy.sh` and no game code, so the build and
+the deployed tree are the same game to the byte. Rebuilding would have put
+something *unmeasured* on the host; this way the numbers in §12.90 describe
+what a player now downloads.
+
+Before it went: `tools/seccheck.sh` **clear** — no keys by shape, none in the
+history, no licensed file tracked, no home folder or address in the build, 118
+files, 41.9 MB, every one matching the list of what a build is made of.
+
+Live: **https://lanes-of-vietnam-65.vercel.app**, signed in as `nixocode`.
+
+#### Checked live, not assumed
+
+- **Every file, byte for byte.** Not the five `deploy.sh` checks — all 117
+  served files hashed from the host and compared with the staged copy: **117
+  of 117 match.** (The two that do not are `.vercel/project.json` and
+  `.vercel/README.txt`, the CLI's own link folder, which is excluded from the
+  upload and 404s. That is correct.)
+- **The headers the deploy writes are the headers the host sends.** The CSP
+  with the page's one inline script by its hash; `br` with
+  `application/wasm` on the wasm, `application/javascript` on the framework,
+  `application/octet-stream` on the data; `must-revalidate` on everything
+  under `Build/` and `StreamingAssets/`; and `Cross-Origin-Resource-Policy:
+  cross-origin` on `/preview.jpg` **and nowhere else** — §12.90's one exception,
+  working as written.
+- **It plays.** `tools/browser/drive.mjs` against the public URL, headless and
+  muted, CPU slowed 4× and the line held to 25 Mbit/s: **ready 14.6 s after the
+  page was asked for**, the game itself up 3.3 s after the download; then the
+  whole `hud.json` run — start, a battle, a squad picked, an order given, a
+  card's tip, the strip, the keys sheet — eight screenshots, **127 console
+  lines and not one exception, error or warning**. This is the first time the
+  build has been driven from the host rather than from `tools/serve.py`, and
+  it is the test that matters: a CSP that rejected the inline script, or a
+  missing `Content-Encoding`, would show here and nowhere else.
+
+#### The check that nearly called a good deploy a failure
+
+`deploy.sh prod` ended with *"lanes-of-vietnam-65.vercel.app is not serving
+this build"*. It was serving it. Asked the instant the deploy returned,
+the edge still answered two of the five paths — `index.html` and
+`web.framework.js.br` — with the deployment before it; the other three were
+already flipped. Seconds later all five matched, and so did the other 112.
+
+The alias flip is not atomic across paths, and the check assumed it was. Fixed:
+each file is now asked again every 5 s for up to a minute, and only a file that
+never comes right fails the deploy — with the wait printed when there was one,
+so a slow flip is visible rather than silent. The old form would have failed
+any correct deploy that the edge was a few seconds late on.
+
+#### Left
+
+Unchanged from §12.90, less the deploy: the owner's own batch and the stranger
+test, his yes on `captures/e/pairs.html`, and the pictures for §12.46 nos. 46
+and 47. Nothing is pushed to `origin` — the demo is public, the repository's
+41 local commits are not, and that is a separate word to give.
