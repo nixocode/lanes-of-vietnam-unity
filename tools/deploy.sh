@@ -81,6 +81,11 @@ config = {
         dict(source="/Build/(.*)\\.wasm\\.br", headers=h([("Content-Encoding", "br"), ("Content-Type", "application/wasm")])),
         dict(source="/Build/(.*)\\.js\\.br", headers=h([("Content-Encoding", "br"), ("Content-Type", "application/javascript")])),
         dict(source="/Build/(.*)\\.data\\.br", headers=h([("Content-Encoding", "br"), ("Content-Type", "application/octet-stream")])),
+        # The one file let out of "same-origin" above, and it must be: the picture a pasted link shows is fetched by
+        # the site showing it (Slack, Discord, a chat app, a forum), and same-origin stops every one of them, which
+        # is the whole of og:image. What it exposes is one 1200x630 screenshot of the game — no sound, no code, no
+        # licensed source. Last in the list, so it overrides the rule above it for this path alone.
+        dict(source="/preview\\.jpg", headers=h([("Cross-Origin-Resource-Policy", "cross-origin")])),
     ],
 }
 json.dump(config, open(os.path.join(stage, "vercel.json"), "w"), indent=2)

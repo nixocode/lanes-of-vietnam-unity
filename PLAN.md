@@ -8813,3 +8813,105 @@ of the crossing for a still, the way `NoFeet` does for §12.87's feet.
 with the Mixamo climb clips themselves, which is an asset change. Whether a man
 on ground steeper than the knoll's 27° should go to his hands is not settled —
 nothing on either map is that steep, so nothing was built for it.
+
+### 12.90 Day 7 finished: the batches measured clean, and two targets honestly missed (2026-12-02)
+
+Day 7's five items were done in §12.88; what was left was the measuring, and the
+numbers taken then were thrown away because I pulled 25.8 MB of build files
+through `curl` during batch D's own measurement window. Taken again with
+nothing else touching the machine.
+
+#### Batch C again: the suite three times from cold
+
+`tools/unity.sh -runTests -testPlatform PlayMode`, three runs, each a cold
+editor: **63 passed, 0 failed, 1 skipped** in all three. The two tests given
+seeds in §12.88 held. EditMode 164 passed.
+
+#### Batch E: the look
+
+Fourteen shots as `captures/e/rc2`, against §12.88's `rc`. Flicker, the worst
+pair's mean |dL*|: **0.000** on the firebase, **0.029** on the rice fields,
+against a limit of 1.30 — and the rice number is what shows the firebase's zero
+is a real zero rather than a dead meter. Every render counter — draw calls,
+set-pass, triangles, shadow casters — is **identical** to `rc` on all fourteen,
+which is what §12.89 should cost: it moves bones, it does not add geometry.
+`captures/e/pairs.html` is the two sets side by side, for the owner's yes.
+
+#### Batch D: what the build costs
+
+`tools/browser/perf.sh firebase rice-fields lz-x-ray`, seed 3, the build served
+on :8065, the machine otherwise idle.
+
+| the stress match | frames | p50 | p95 | p99 | max | over 33 | over 50 |
+|---|---|---|---|---|---|---|---|
+| firebase, 2592×1370 | 25,675 | 6 | 11 | 13 | 38 | 1 | 0 |
+| firebase, 1920×1080, CPU ÷4 | 13,732 | 11 | 16 | 19 | 40 | 2 | 0 |
+| rice fields, 2592×1370 | 27,929 | 6 | 10 | 14 | 58 | 3 | 1 |
+| rice fields, 1920×1080, CPU ÷4 | 14,111 | 11 | 18 | 21 | 44 | 1 | 0 |
+| LZ X-Ray, 2592×1370 | 24,795 | 6 | 11 | 13 | 91 | 1 | 1 |
+| LZ X-Ray, 1920×1080, CPU ÷4 | 10,748 | 15 | 20 | 23 | 33 | 0 | 0 |
+
+Against the targets §12.80 set:
+
+| target | measured | |
+|---|---|---|
+| slower machine (CPU ÷4, 1920×1080): p95 ≤ 33 ms | 16, 18, 20 | **met, with room** |
+| download ≤ 30 MB, ≤ 12 s at 25 Mbit/s | 29.66 MB, **11.5 s** cold | **met** |
+| the heap flat over five changes of operation and a whole campaign | 169–215 MB over twelve battles, ending 180.8; meshes, textures and materials unmoved | **met** |
+| this Mac, 2592×1370: p99 ≤ 12 ms | 13, 14, 13 | **missed by 1–2 ms** |
+| no frame over 50 ms after the start screen | rice fields 58 ms, LZ X-Ray 91 ms | **missed** |
+
+**Both misses are one thing, and it is not new.** The 91 ms frame is
+`PostLateUpdate.UpdateAllSkinnedMeshes` **76 ms**, the 58 ms frame the same at
+**48 ms**; the game's own per-man code in those two frames is 0.7 ms and 0.3 ms.
+That is Unity skinning every soldier on the CPU, which §12.80 named on the first
+day as the part that grows in a big fight. **GPU skinning cannot be turned on**:
+Unity skins on the GPU with compute shaders and WebGL 2 has none (§12.56).
+WebGPU would allow it and is a later option.
+
+**Nor is it §12.89's doing.** Against `Logs/perf/20261126-211715`, taken before
+any of the climbing work, on the same seed and the same machine:
+
+| | 26 Nov | today |
+|---|---|---|
+| LZ X-Ray p50 / p95 / p99 | 6 / 11 / 13 | 6 / 11 / 13 |
+| LZ X-Ray, worst frame (the same zoom) | 47 ms | 91 ms |
+| rice fields, worst frame (the same air strike) | 64 ms | 58 ms |
+| rice fields, over 50 ms | 1 | 1 |
+
+The distributions are unmoved to the millisecond; the air strike's hitch came
+*down* by 6 ms; and the over-50 target was already missed on 26 November, before
+any of this. What moves between runs is the single worst frame, which is one
+sample of a skinning spike — the honest reading is that the hitch target is not
+met and was not met then, not that today's run made it worse.
+
+#### Also done
+
+- `tools/seccheck.sh` against the build carrying the M3 and §12.89: **clear**,
+  118 files, 41.9 MB, every one matching `deploy.sh`'s list.
+- **`preview.jpg` let out of `Cross-Origin-Resource-Policy: same-origin`**, that
+  path alone and last in the list so it overrides. A pasted link's picture is
+  fetched by the site showing it, and same-origin stops every one of them. What
+  it exposes is one 1200×630 screenshot: no sound, no code, no licensed source.
+- **`RpgGain` stays at 0.36**, asked in §12.88 and settled on the measurement
+  rather than left open. The recording is −8.2 dB over its first 120 ms; at the
+  gain of 1.00 it had it sat **+12.9 dB** over a rifle — the M79's fault
+  exactly (+13.1), over the master limiter, ducking the mix every round. At 0.36
+  it is **+3.9 dB**, beside the mortar's 4 and the M79's 3. Putting it back to
+  1.00 would restore the pumping the owner complained of, from the other side's
+  launcher.
+- The knoll's remaining 4.7% of feet in the ground (§12.87) was read and **left**:
+  it passes its own 8% limit, and the two causes are structural — a leg folded
+  as far as it goes cannot reach uphill from a kneel against a bank, and the
+  get-up clip buries the feet for a moment inside a clamp that is already there.
+
+#### Left
+
+- **The owner's own batch**: the whole list on one page, the stranger test, and
+  a minute each in Safari, Firefox and Edge. None of it can be done here.
+- **His yes on `captures/e/pairs.html`.**
+- Whether to ship with p99 at 13 ms and two rare skinning hitches, or hold the
+  release for WebGPU. His call: both are measured above.
+- §12.46 nos. 46 and 47 ("Clipping heli", "Clipping shoulders"), whose pictures
+  have still not reached a session.
+- The deploy, which waits on his word.
