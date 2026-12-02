@@ -247,6 +247,8 @@ namespace LanesOfVietnam.View
         /// </summary>
         private Quaternion[] _settle = new Quaternion[0];
         private float[] _lift = new float[0];
+        /// <summary>Whether each man was laid on the ground as he was last drawn (Lie ran for him). For the tests.</summary>
+        private bool[] _lying = new bool[0];
         /// <summary>
         /// Drawn clear of the walls (CoverView.Walls): a man walking in his file along the back of a trench walked through its
         /// parapet, and a man at a wall's end knelt in it. How far across the lane he is drawn from where the simulation has
@@ -465,6 +467,7 @@ namespace LanesOfVietnam.View
                 int had = _settle.Length;
                 System.Array.Resize(ref _settle, n);
                 System.Array.Resize(ref _lift, n);
+                System.Array.Resize(ref _lying, n);
                 System.Array.Resize(ref _slide, n);
                 System.Array.Resize(ref _turnOff, n);
                 System.Array.Resize(ref _slideTo, n);
@@ -1179,6 +1182,7 @@ namespace LanesOfVietnam.View
                 f.Step(_pending[i], speed, posture, aiming, dead, death, _fall[i], _push[i]);
                 _pending[i] = 0;
                 Stepped++;
+                _lying[i] = lies;
                 if (lies) Lie(i, f, g, dt * every, !m.Alive);
                 else if (rests) Rest(i, f, g, dt * every, posture, going, f.FeetPlaced);
             }
@@ -1384,6 +1388,12 @@ namespace LanesOfVietnam.View
 
         /// <summary>For the clip audit: how far a man lying down has been lifted (negative: let down) onto the ground.</summary>
         public float LiftOf(int i) => i >= 0 && i < _lift.Length ? _lift[i] : 0f;
+
+        /// <summary>Whether he was laid on the ground as he was last drawn (Lie ran for him), for the tests.</summary>
+        public bool LyingOf(int i) => i >= 0 && i < _lying.Length && _lying[i];
+
+        /// <summary>How far he must be lifted (or let down, negative) for nothing of him to be in the ground, for the tests.</summary>
+        public float NeedOf(SoldierFigure f, Ground g) => Need(f, g);
 
         /// <summary>
         /// How far each part of a man lying down reaches below its bone (metres, at the size he is drawn): his skin; and

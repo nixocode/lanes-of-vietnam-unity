@@ -9178,7 +9178,32 @@ four metres along its own root while the root stays where the man was hit, so
 on a map with relief the body ends up over ground a metre and a half lower, and
 `ArmyView.Lie` corrected one of them by `lift -0.02`. With it, "in another man ·
 dead" on LZ X-Ray is 301 man-seconds (10.5%) — displaced bodies lying through
-each other. Not fixed here. It is the next piece of work on this map, and it is
+each other.
+
+**Taken as far as measurement goes, and not fixed.** Two hooks were added for
+the audit (`ArmyView.LyingOf`, whether `Lie` ran for him; `ArmyView.NeedOf`,
+how far he must be let down for nothing of him to be in the ground), and the
+case lines now carry both. They separate two different failures:
+
+- `man 0: laid True, lift -0.02, **needs -1.20**` — the correction is computed
+  and not applied. `ArmyView.cs:757` skips a dead man for the rest of the match
+  once he is *settled*, and `Settled` is his **turn** coming to rest
+  (`_layAt == MaxValue`) with no question asked about whether he is on the
+  ground.
+- `man 37: lift -0.41, **needs 0.00**`, and his body 1.50 m up — with
+  `LeftFoot 0.02` over its own ground. `Need` is right by its own definition:
+  one foot is on the high side of a break and the rest of him hangs over the
+  low side, and no single vertical lift can mend that. The slide that looks for
+  a better place is held to `SlideMost` 0.8 m and the body is three to four
+  metres from its root, so it cannot reach across the bank.
+
+Adding "and he is down" to the settled test was written, run and **reverted**:
+LZ X-Ray's floating dead stayed at 202.8 man-seconds and man 0's line did not
+move by a hundredth. The change is more correct in principle and it moved no
+number, so by this project's own rule it is not in. The real cause is the one
+both cases share — **the death clips carry a body three to four metres along
+its own root while the root stays where the man was hit** — and the fix belongs
+there, not in the settling. It is the next piece of work on this map, and it is
 worse than either of the two things he reported.
 
 #### Green

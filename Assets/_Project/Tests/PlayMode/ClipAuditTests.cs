@@ -178,7 +178,7 @@ namespace LanesOfVietnam.Tests
                                     parts += $"; tilted {Vector3.Angle(Vector3.up, f.transform.up):F0}";
                                 }
                                 var clip = a.GetCurrentAnimatorClipInfoCount(0) > 0 ? a.GetCurrentAnimatorClipInfo(0)[0].clip.name : "?";
-                                Note(Kinds[1], state, lying ? "body" : "feet", by, $"{sc.Id} t{st.Tick} man {i}: {by:F2} m up at ({hips.position.x:F1}, {Coords.SimZ(hips.position.z):F1}), slope {Slope(g, hips.position.x, Coords.SimZ(hips.position.z)):F2}; down {f.Down}, frozen {f.Baked}, lift {army.LiftOf(i):F2}, root {f.transform.position.y - g.FootAt(wx, wz):F2} over its ground; hips {f.transform.InverseTransformPoint(hips.position)} in him; {clip} {a.GetCurrentAnimatorStateInfo(0).normalizedTime:F2};{parts}", i);
+                                Note(Kinds[1], state, lying ? "body" : "feet", by, $"{sc.Id} t{st.Tick} man {i}: {by:F2} m up at ({hips.position.x:F1}, {Coords.SimZ(hips.position.z):F1}), slope {Slope(g, hips.position.x, Coords.SimZ(hips.position.z)):F2}; down {f.Down}, frozen {f.Baked}, laid {army.LyingOf(i)}, lift {army.LiftOf(i):F2}, needs {army.NeedOf(f, g):F2}, root {f.transform.position.y - g.FootAt(wx, wz):F2} over its ground; hips {f.transform.InverseTransformPoint(hips.position)} in him; {clip} {a.GetCurrentAnimatorStateInfo(0).normalizedTime:F2};{parts}", i);
                             }
                         }
                         // In cover.
