@@ -9468,3 +9468,93 @@ walk cadence of §12.95 holds at 1.01 in the middle and 8% outside its band.
 `carried` (ground covered without the legs) went from 7 m to 4 m of 1009 m
 travelled; crabbing's own 8.1 man-seconds did not move, and was never going to:
 it measures where the simulation sends him, not what his legs do while he goes.
+
+### 12.98 The prone shuffle, and the 681 cm that was never a turn (2026-12-03)
+
+§12.97 left two clips worth fetching, and the owner said yes to both: a
+standing strafe at walking pace, and a prone turn in place. Six files came
+down. **Two are wired. The other four are a measured dead end, and the reason
+the prone pair matters is not the reason it was fetched.**
+
+#### The strafe does not exist in the catalogue
+
+Four candidates, all faster than the `side_step` pair and all of them useless
+for the job, for the same reason:
+
+```
+                lateral      of its travel,
+                speed        how much is sideways
+side_step_l/r   0.24 0.40    100%  100%     (what we already had: pure, slow)
+side_walk_l/r   0.82 0.38     61%   54%     Rifle Walk Strafe Left / Right
+side_aim_l/r    1.47 1.49     62%   46%     Strafe ... Aiming Rifle / With Rifle
+```
+
+Every quick one travels about 38° off the man's front. The view's sideways
+window is 72° to 107°, so using one there would turn the half of its travel
+that goes forward into pure slide — worse than the crab it replaces. The only
+square pair is the slow one already wired, and it reaches 2% (§12.97). There is
+no standing rifle strafe in Mixamo that is both quick and square.
+
+#### Two traps in the prone pair, both caught by measuring
+
+**The first was mine.** Mixamo lists each prone turn twice, plain and "Game
+Blend". I took the Game Blend pair on the reasoning that an in-place variant
+suits a man the engine turns. Measured, both are **0° of turn and 0.00 m of
+travel** over a full second: they are blend-target poses, not turns. Re-fetched
+the plain pair, which measures −41° and +44°, signs correct.
+
+**The second is in our own importer.** Every Mixamo clip here is imported with
+`lockRootRotation = true`, which takes the rotation out of root motion and
+bakes it into the pose. For a turn that is exactly wrong: ArmyView already owns
+which way a man faces, so a baked turn would turn him a second time on top of
+the yaw he is already being given. The prone pair is the first clip in the
+project to keep its root rotation, the same way travelling clips keep their
+root position, and for the same reason — the engine owns it, the clip only has
+to look like the legs doing it.
+
+Both traps were invisible to the eye and plain in a number. Worth noting that
+the instrument that caught them had to be fixed first: `SampleAnimation` poses
+nothing on this humanoid rig and read a flat zero for **every** clip,
+`rifle_walk` included. `SoldierPreview.MeasureClips` now runs the clip through
+a PlayableGraph, the way the contact sheets do, and is checked against
+`rifle_idle` (0.00 m) and `rifle_walk` (1.88 m) before anything is believed.
+
+#### What actually moved the 681 cm
+
+The audit's planted-foot slide for prone men:
+
+```
+                        before      after
+turned on his heels     6.1 s       3.1 s
+degrees turned          676         148
+planted foot sliding    681 cm      76 cm      (-89%)
+```
+
+That drop is **not** the clip. A prone man was being brought round at
+`PivotRate`, 170 deg/s — half a turn a second on his belly, four times the rate
+his shuffle was authored at and past even the prone ceiling on SpeedScale. He
+now comes round at 80 deg/s, and his aim still leads his legs through
+`SoldierFigure.Twist`, which is what that twist is for.
+
+The clip is wired and does play — 1.2 man-seconds of the 6.5 the view asks for,
+the gap being the 0.22 s blends in and out — but **not in the frames the audit
+counts**. Chasing that gap found something worth keeping:
+
+- The rig's y and the figure's y agree exactly (42 deg/s at the middle, 73 at
+  the top), so this is not a gimbal artefact of reading euler y off a man lying
+  flat. He really is swinging round.
+- But the yaw the view moves him through in those same frames is **0 deg/s at
+  the middle and 0 at the top**. The view is not turning him.
+
+So the rotation the audit has been calling "turned on his heels" is not a turn
+at all. It is `_settle`, the rotation that lays a man along the ground he is
+on, swinging his facing at up to 73 deg/s as the ground under him changes. No
+gait can account for it because the view never asked for it. **That is the
+remaining 76 cm, and it is the next thing to look at** — not another clip.
+
+#### What it cost
+
+Six FBX, 99 clips on disk to 105, of which two are wired. EditMode and PlayMode
+unchanged. The audit's own line for the turn was split by posture in §12.97 and
+is now split again by where the rotation comes from, which is the change that
+will stop the next person buying a clip for it.

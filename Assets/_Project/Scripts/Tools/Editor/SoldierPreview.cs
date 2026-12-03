@@ -389,6 +389,8 @@ namespace LanesOfVietnam.Tools
         public static void MeasureClips()
         {
             var rows = new System.Collections.Generic.List<string>();
+            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{SoldierBuilder.Dir}/soldier_us_a.prefab");
             foreach (var path in Directory.GetFiles(SoldierBuilder.MixamoDir, "*.fbx").OrderBy(x => x))
             {
                 AssetDatabase.ImportAsset(path, ImportAssetOptions.Default);
@@ -396,10 +398,50 @@ namespace LanesOfVietnam.Tools
                 if (clip == null) { rows.Add($"{Path.GetFileNameWithoutExtension(path),-18} (no clip)"); continue; }
                 float turn = clip.averageAngularSpeed * clip.length * Mathf.Rad2Deg;
                 var go = clip.averageSpeed * clip.length;
-                rows.Add($"{Path.GetFileNameWithoutExtension(path),-18} {clip.length,5:F2} s  turns {turn,6:F0} deg  goes {go.magnitude,5:F2} m  (fwd {go.z,5:F2}, side {go.x,5:F2}, up {go.y,5:F2})");
+                // Root motion is one story and the body is another: a clip authored to be turned by the engine
+                // leaves its root still and turns the man himself, and averageSpeed cannot see that. So run the clip
+                // on the rig and read his hips, start and end. SampleAnimation will not do it — on this humanoid rig
+                // it poses nothing at all and reads a flat zero for every clip, rifle_walk included (§12.98, and the
+                // standing rule: prove the instrument has a real zero first). The graph below is what the contact
+                // sheets already use, stepped at 60 Hz with root motion applied.
+                string body = PoseAndRead(prefab, clip);
+                rows.Add($"{Path.GetFileNameWithoutExtension(path),-18} {clip.length,5:F2} s  turns {turn,6:F0} deg  goes {go.magnitude,5:F2} m  (fwd {go.z,5:F2}, side {go.x,5:F2}, up {go.y,5:F2}){body}");
             }
             AssetDatabase.SaveAssets();
             foreach (var r in rows) Debug.Log("[LOV] clip: " + r);
+        }
+
+        /// <summary>Runs a clip on the soldier rig and reports where his hips end up: how far they turn against the
+        /// root, and how far they travel in the frame he started facing. For MeasureClips (§12.98).</summary>
+        private static string PoseAndRead(GameObject prefab, AnimationClip clip)
+        {
+            if (prefab == null) return "";
+            var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+            try
+            {
+                go.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
+                var an = go.GetComponent<SoldierFigure>().Animator;
+                an.runtimeAnimatorController = null; an.enabled = true; an.applyRootMotion = true;
+                var hips = an.GetBoneTransform(HumanBodyBones.Hips);
+                if (hips == null) return "  | not humanoid";
+                var graph = PlayableGraph.Create("measure");
+                graph.SetTimeUpdateMode(DirectorUpdateMode.Manual);
+                var output = AnimationPlayableOutput.Create(graph, "measure", an);
+                output.SetSourcePlayable(AnimationClipPlayable.Create(graph, clip));
+                graph.Play();
+                graph.Evaluate(0f);
+                float y0 = hips.eulerAngles.y, r0 = go.transform.eulerAngles.y; var p0 = hips.position;
+                for (float t = 0f; t < clip.length - 1e-4f; t += 1f / 60f) graph.Evaluate(Mathf.Min(1f / 60f, clip.length - t));
+                float y1 = hips.eulerAngles.y, r1 = go.transform.eulerAngles.y; var p1 = hips.position;
+                graph.Destroy();
+                // In the frame HE faces at the start, not the frame the root happens to sit in: a clip can be
+                // authored with the man turned, and then a pure side step reads as a diagonal (§12.98).
+                var moved = Quaternion.Euler(0, -y0, 0) * (p1 - p0);
+                float lateral = moved.magnitude > 1e-3f ? Mathf.Abs(moved.x) / moved.magnitude : 0f;
+                return $"  | faces {y0,4:F0}, hips turn {Mathf.DeltaAngle(y0, y1),5:F0} deg (root {Mathf.DeltaAngle(r0, r1),5:F0}), "
+                     + $"go {moved.magnitude,4:F2} m (fwd {moved.z,5:F2}, side {moved.x,5:F2}) = {100 * lateral,3:F0}% sideways";
+            }
+            finally { Object.DestroyImmediate(go); }
         }
 
         public static void RenderClimbs()

@@ -309,6 +309,10 @@ namespace LanesOfVietnam.View
         public const float FrontRange = 45f, ClimbRate = 3.2f;
         /// <summary>Degrees his front has to move before he turns to it, and how fast he turns (degrees a second).</summary>
         public const float FrontSlack = 22f, TurnRate = 240f;
+        /// <summary>How fast a man on his belly comes round where he lies. He used to do it at PivotRate, half a turn
+        /// a second, which no man does and no clip carries: 170 deg/s is 4x the rate his shuffle was authored at, past
+        /// even the prone ceiling on SpeedScale. His aim still leads his legs, through SoldierFigure.Twist (§12.98).</summary>
+        public const float PronePivotRate = 80f;
         private int _speedTick = -1;
         /// <summary>Metres a second: above this a standing man jogs rather than walks.</summary>
         public const float RunAbove = 1.7f, RunTurnRate = 600f;
@@ -930,8 +934,13 @@ namespace LanesOfVietnam.View
                 bool onLadder = m.Alive && m.Climb != 0;
                 if (onLadder) { feet = 0f; _pivot[i] = false; }
                 float wasYaw = _yaw[i];
-                _yaw[i] = jump ? feet : Mathf.MoveTowardsAngle(_yaw[i], feet, (onLadder ? 360f : atRest ? PivotRate : st.Gunnery && going ? RunTurnRate : TurnRate) * dt);
-                bool stepping = atRest && Mathf.Abs(Mathf.DeltaAngle(wasYaw, _yaw[i])) > PivotRate * dt * 0.25f;
+                float pivot = posture == 2 ? PronePivotRate : PivotRate;
+                _yaw[i] = jump ? feet : Mathf.MoveTowardsAngle(_yaw[i], feet, (onLadder ? 360f : atRest ? pivot : st.Gunnery && going ? RunTurnRate : TurnRate) * dt);
+                bool stepping = atRest && Mathf.Abs(Mathf.DeltaAngle(wasYaw, _yaw[i])) > pivot * dt * 0.25f;
+                // What his shuffle round is played at, on his belly and still: his own turn, in degrees a second.
+                f.Turning = posture == 2 && atRest && !jump && m.Alive
+                    ? Mathf.DeltaAngle(wasYaw, _yaw[i]) / Mathf.Max(1e-4f, dt) : 0f;
+                f.Rested = atRest; f.Swung = Mathf.DeltaAngle(wasYaw, _yaw[i]) / Mathf.Max(1e-4f, dt);
                 f.Twist(atRest ? Mathf.Clamp(Mathf.DeltaAngle(_yaw[i], yaw), -f.TwistRoom(posture), f.TwistRoom(posture)) : 0f);
                 // Over a parapet his height takes a moment to follow the ground: he climbs, he does not snap.
                 float ground = (float)g.FootAt(x, z);

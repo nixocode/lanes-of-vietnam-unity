@@ -275,6 +275,10 @@ namespace LanesOfVietnam.Tools
             // one of them a standing man (§12.97). Only the standing pair is wired: the crouched pair we fetched
             // with them is not a mirror of itself (ASSETS.md), and the audit measures no crouched crabbing at all.
             ("side_step_l", true, true), ("side_step_r", true, true),
+            // On his belly, shuffling round where he lies (2026-12-03). Every centimetre of the audit's 681 cm of
+            // planted foot sliding over 676 degrees is a prone man, and he had no clip for it at all: he was given a
+            // fifth of a metre a second of crawl and spun at 170 deg/s under it (§12.98).
+            ("prone_turn_l", true, false), ("prone_turn_r", true, false),
             // The radio man (2026-10-14, the owner's yes to "a Mixamo clip of a man kneeling with a handset to his ear"):
             // nothing in the catalogue kneels with one, so a man talking on a telephone, played on his left arm and his
             // head alone over whatever else he is doing (the "Radio" layer), six seconds of it round and round.
@@ -362,6 +366,16 @@ namespace LanesOfVietnam.Tools
         public static readonly string[] Doubles = { "rifle_walk", "walk_quick", "crouch_run" };
         /// <summary>His side steps, left then right (§12.97). Both or neither.</summary>
         public static readonly string[] Sides = { "side_step_l", "side_step_r" };
+        /// <summary>His shuffle round on his belly, left then right (§12.98). Both or neither.</summary>
+        public static readonly string[] ProneTurns = { "prone_turn_l", "prone_turn_r" };
+
+        /// <summary>How fast a clip turns its man, in degrees a second — the speed dictionary only knows metres.</summary>
+        public static float TurnRateOf(string role)
+        {
+            var clip = AssetDatabase.LoadAllAssetsAtPath($"{MixamoDir}/{role}.fbx")
+                .OfType<AnimationClip>().FirstOrDefault(c => !c.name.StartsWith("__"));
+            return clip == null ? 0f : Mathf.Abs(clip.averageAngularSpeed) * Mathf.Rad2Deg;
+        }
         /// <summary>DeathIndex codes for the deaths chosen by circumstance (SoldierFigure.DeathCode picks).</summary>
         public const int RunDeath = 100, BlastDeath = 101, CrouchDeath = 102, ProneDeath = 103;
         /// <summary>And a second of three of them: running, hit from behind and down on his face; thrown forward by a burst behind him; another from a knee.</summary>
@@ -488,6 +502,12 @@ namespace LanesOfVietnam.Tools
                     c.keepOriginalOrientation = false;
                     c.rotationOffset = (blade.HasValue ? blade.Value * OrientationSign : 0f) + 180f;
                 }
+                // His shuffle round on his belly is a turn, and the turn is the whole point of it: left in the root
+                // where the game leaves every other motion, so ArmyView still owns which way he faces and the clip
+                // only has to look like the legs doing it. Baked into the pose, as every other clip's is, it would
+                // turn him a second time on top of the yaw the view is already giving him (§12.98). Leaving it in
+                // the root is also what lets its own rate be measured, which is what it is played against.
+                if (ProneTurns.Contains(role)) c.lockRootRotation = false;
                 c.lockRootPositionXZ = !travels; c.keepOriginalPositionXZ = !travels;
                 // The telephone call is 37 s of a man pacing and gesturing: the six seconds of it with the handset held still.
                 if (role == "radio_talk") { c.firstFrame = 60; c.lastFrame = 240; }
@@ -550,6 +570,7 @@ namespace LanesOfVietnam.Tools
             ctrl.AddParameter("DeathIndex", AnimatorControllerParameterType.Int);
             foreach (var t in new[] { "Hit", "Reload", "Throw" }) ctrl.AddParameter(t, AnimatorControllerParameterType.Trigger);
             ctrl.AddParameter("Across", AnimatorControllerParameterType.Bool);
+            ctrl.AddParameter("ProneTurn", AnimatorControllerParameterType.Bool);
             ctrl.AddParameter("Ladder", AnimatorControllerParameterType.Bool);
             ctrl.AddParameter("Hold", AnimatorControllerParameterType.Int);
             ctrl.AddParameter(new AnimatorControllerParameter { name = "LadderPace", type = AnimatorControllerParameterType.Float, defaultFloat = 1f });
@@ -608,19 +629,25 @@ namespace LanesOfVietnam.Tools
             string sideL = R("side_step_l"), sideR = R("side_step_r");
             var side = sideL != null && sideR != null
                 ? Tree("Side", (sideL, -S(sideL)), (R("rifle_idle", "idle"), 0f), (sideR, S(sideR))) : null;
+            // And his shuffle round on his belly. The blend axis here is degrees a second, not metres — a turn in
+            // place covers no ground, so the clips' own turn rates are the thresholds Speed is set against.
+            string ptl = R("prone_turn_l"), ptr = R("prone_turn_r");
+            float TurnOf(string role) => role == null ? 0f : TurnRateOf(role);
+            var proneTurn = ptl != null && ptr != null && TurnOf(ptl) > 1f && TurnOf(ptr) > 1f
+                ? Tree("Prone turn", (ptl, -TurnOf(ptl)), (R("prone_idle", "prone"), 0f), (ptr, TurnOf(ptr))) : null;
             sm.defaultState = stand;
             var posture = new[] { stand, crouch, prone };
 
-            void Across(AnimatorState stood, AnimatorState across)
+            void Aside(AnimatorState held, AnimatorState aside, string flag, int p, float blend)
             {
-                var into = stood.AddTransition(across);
-                into.hasExitTime = false; into.hasFixedDuration = true; into.duration = 0.18f;
-                into.AddCondition(AnimatorConditionMode.If, 0, "Across");
-                into.AddCondition(AnimatorConditionMode.Equals, 0, "Posture");
+                var into = held.AddTransition(aside);
+                into.hasExitTime = false; into.hasFixedDuration = true; into.duration = blend;
+                into.AddCondition(AnimatorConditionMode.If, 0, flag);
+                into.AddCondition(AnimatorConditionMode.Equals, p, "Posture");
                 into.AddCondition(AnimatorConditionMode.IfNot, 0, "Dead");
-                var back = across.AddTransition(stood);
-                back.hasExitTime = false; back.hasFixedDuration = true; back.duration = 0.18f;
-                back.AddCondition(AnimatorConditionMode.IfNot, 0, "Across");
+                var back = aside.AddTransition(held);
+                back.hasExitTime = false; back.hasFixedDuration = true; back.duration = blend;
+                back.AddCondition(AnimatorConditionMode.IfNot, 0, flag);
             }
 
             AnimatorStateTransition When(AnimatorState a, AnimatorState b, int p, float blend)
@@ -663,9 +690,15 @@ namespace LanesOfVietnam.Tools
             // down while he is still going across (or he would be stuck in it).
             if (side != null)
             {
-                Across(stand, side);
+                Aside(stand, side, "Across", 0, 0.18f);
                 When(side, crouch, 1, 0.25f); When(side, prone, 2, 0.25f);
                 log.Add($"Side (in and out of Stand on Across; out to Crouch and Prone on Posture)");
+            }
+            if (proneTurn != null)
+            {
+                Aside(prone, proneTurn, "ProneTurn", 2, 0.22f);
+                When(proneTurn, crouch, 1, 0.62f); When(proneTurn, stand, 0, 0.62f);
+                log.Add($"Prone turn ({TurnOf(ptl):F0} and {TurnOf(ptr):F0} deg/s; in and out of Prone on ProneTurn)");
             }
             if (p2k != null && k2s != null)
             {
@@ -1251,6 +1284,9 @@ namespace LanesOfVietnam.Tools
                 fig.DoubleSpeeds = Strides(Doubles) is { Length: > 1 } d && ImportedMixamo.Contains(Doubles[0]) ? d : new float[0];
                 // Left and right, in that order, and both or neither: SoldierFigure plays one only if it has the pair.
                 fig.SideSpeeds = Strides(Sides) is { Length: 2 } sp ? sp : new float[0];
+                // Degrees a second, left then right, and both or neither.
+                fig.ProneTurnRates = ProneTurns.All(w => ImportedMixamo.Contains(w))
+                    ? ProneTurns.Select(TurnRateOf).ToArray() : new float[0];
                 var have = new HashSet<string>(ImportedMixamo);
                 fig.MixamoStand = have.Contains("rifle_idle");
                 fig.Blows = (have.Contains("melee_stab") ? 1 : 0) + (have.Contains("melee_slash") ? 1 : 0);

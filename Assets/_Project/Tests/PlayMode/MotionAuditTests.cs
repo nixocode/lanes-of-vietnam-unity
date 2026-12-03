@@ -139,6 +139,11 @@ namespace LanesOfVietnam.Tests
             float crabStepped = 0;            // and how much of it he now does on his own side step
             float crabOffered = 0, crabSharp = 0;  // what the view offered him, and how much of it is sharp enough to offer at all
             float crabNotGoing = 0; var crabRatio = new List<float>(); var crabWant = new List<float>();
+            float turnShuffled = 0; var turnRate = new List<float>();   // of the turning, how much is on his own shuffle
+            float turnTold = 0, turnFlagged = 0, turnHasClips = 0, turnRested = 0;   // and where it is lost, if it is
+            var turnTellsAt = new List<float>(); var turnSwungAt = new List<float>();
+            var turnBodyAt = new List<float>(); var turnYawAt = new List<float>();
+            float inSide = 0, inProneTurn = 0, toldTurn = 0, toldAcross = 0;   // the two new states over the whole run
             float travelled = 0, carried = 0, climbing = 0;
             // Turning where he stands (his body's yaw, his aim's turn in it): seconds of it, degrees of it, and how
             // far the foot he has on the ground slides meanwhile; and drifting, travelling slower than a gait starts.
@@ -210,7 +215,11 @@ namespace LanesOfVietnam.Tests
                             var info = a.GetCurrentAnimatorStateInfo(0);
                             string state = a.IsInTransition(0) ? "changing state"
                                 : info.IsName("Stand") ? "Stand" : info.IsName("Crouch") ? "Crouch" : info.IsName("Prone") ? "Prone"
-                                : info.IsName("Side") ? "Side" : "between postures";
+                                : info.IsName("Side") ? "Side" : info.IsName("Prone turn") ? "Prone turn" : "between postures";
+                            if (state == "Side") inSide += dt;
+                            if (state == "Prone turn") inProneTurn += dt;
+                            if (Mathf.Abs(f.Turning) >= SoldierFigure.ProneTurnFrom) toldTurn += dt;
+                            if (f.Sideways != 0f) toldAcross += dt;
                             string key = $"{(Posture)now.Posture,-8} {gait,-8} {state}";
                             skate[key] = skate.GetValueOrDefault(key) + slid;
                             seconds[key] = seconds.GetValueOrDefault(key) + dt;
@@ -265,6 +274,19 @@ namespace LanesOfVietnam.Tests
                                 else
                                 {
                                     turning += dt; turned += spin * dt; turnSlide += slid;
+                                    if (state == "Prone turn") turnShuffled += dt;
+                                    if (now.Posture == 2)
+                                    {
+                                        turnRate.Add(spin);
+                                        if (f.ProneTurnRates.Length == 2) turnHasClips += dt;
+                                        if (Mathf.Abs(f.Turning) >= SoldierFigure.ProneTurnFrom) turnTold += dt;
+                                        if (f.Rested) turnRested += dt;
+                                        turnTellsAt.Add(Mathf.Abs(f.Turning)); turnSwungAt.Add(Mathf.Abs(f.Swung));
+                                        // The same frames read off the figure he is drawn as, not the rig inside him.
+                                        turnBodyAt.Add(spin);
+                                        turnYawAt.Add(Mathf.Abs(Mathf.DeltaAngle(p.Yaw, now.Yaw)) / dt);
+                                        if (a.GetBool("ProneTurn")) turnFlagged += dt;
+                                    }
                                     turnFor[Mathf.Clamp(now.Posture, 0, 2)] += dt;
                                     slideFor[Mathf.Clamp(now.Posture, 0, 2)] += slid;
                                 }
@@ -334,8 +356,20 @@ namespace LanesOfVietnam.Tests
                 $"  walking on the spot (at rest, legs going)     {onTheSpot:F1} man-seconds, {100 * onTheSpot / Mathf.Max(1, atRest):F1}% of standing or kneeling at rest",
                 $"  carried (ground covered without the legs)     {carried:F0} m of {travelled:F0} m travelled, {100 * carried / Mathf.Max(1, travelled):F1}%",
                 $"  climbing (into a trench or out of one)        {climbing:F1} man-seconds, not counted above",
+                $"  the two states added for the new clips       Side {inSide:F1} man-seconds (the view asked for it {toldAcross:F1}), "
+                    + $"Prone turn {inProneTurn:F1} (asked {toldTurn:F1}), of {manSeconds:F0} man-seconds in all",
                 $"  turned on his heels (over 30 deg/s, legs still) {turning:F1} man-seconds, {turned:F0} degrees, the planted foot sliding {100 * turnSlide:F0} cm",
                 $"    of that, by his posture                     standing {turnFor[0]:F1} s / {100 * slideFor[0]:F0} cm, crouched {turnFor[1]:F1} s / {100 * slideFor[1]:F0} cm, prone {turnFor[2]:F1} s / {100 * slideFor[2]:F0} cm",
+                $"      he has the pair of clips for               {turnHasClips:F1} man-seconds",
+                $"      the rig's own y, which this is counted from {Middle(turnBodyAt):F0} deg/s at the middle, {Middle(turnBodyAt, 0.95f):F0} at the top",
+                $"      the figure's y, the way he is really drawn  {Middle(turnYawAt):F0} deg/s at the middle, {Middle(turnYawAt, 0.95f):F0} at the top",
+                $"      the view had him still (not walked)        {turnRested:F1} man-seconds",
+                $"      the yaw the view moved him through        {Middle(turnSwungAt):F0} deg/s at the middle, {Middle(turnSwungAt, 0.95f):F0} at the top",
+                $"      what it handed the figure as a turn        {Middle(turnTellsAt):F0} deg/s at the middle, {Middle(turnTellsAt, 0.95f):F0} at the top",
+                $"      the view told him he was turning           {turnTold:F1} man-seconds",
+                $"      the Animator was flagged for it            {turnFlagged:F1} man-seconds",
+                $"    of it, on his own shuffle round rather than a crawl {turnShuffled:F1} man-seconds, {100 * turnShuffled / Mathf.Max(0.01f, turning):F0}%",
+                $"    and how fast he is turned while he lies     {Middle(turnRate):F0} deg/s at the middle, {Middle(turnRate, 0.95f):F0} at the top, of {turnRate.Count} samples",
                 $"  stepping round where he stands                {stepped:F1} man-seconds",
                 $"  drifting (0.05 to 0.4 m/s, legs still)        {drifting:F1} man-seconds, {drift * 100:F0} cm",
                 $"  barrel off the round's way when he fires      {Middle(offAim):F1} degrees at the middle, {Middle(offAim, 0.9f):F1} at nine in ten, of {offAim.Count} shots (across {Middle(offTurn):F1}, up and down {Middle(offLift):F1})",

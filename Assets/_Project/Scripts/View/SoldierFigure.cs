@@ -148,6 +148,19 @@ namespace LanesOfVietnam.View
         public float SideWant, SideCarry;
 
         /// <summary>
+        /// His shuffle round on his belly: the two clips' own turn rates in degrees a second, left then right, and
+        /// how fast he is being turned this frame, negative to his left. He had nothing for this and was spun at
+        /// 170 deg/s over a crawl played at a fifth of a metre a second — all 681 cm of the audit's planted-foot
+        /// slide (§12.98). Below ProneTurnFrom he is not turning enough to be worth a clip.
+        /// </summary>
+        public float[] ProneTurnRates = new float[0];
+        public float Turning;
+        /// <summary>What the view thought of him as it drew him, for the audit: still (not walked anywhere), and the
+        /// yaw it moved him through this frame whether or not it counted as a turn.</summary>
+        public bool Rested; public float Swung;
+        public const float ProneTurnFrom = 12f, ProneScaleCeiling = 2.4f;
+
+        /// <summary>
         /// How far from its own cadence any clip may be played before its feet are past saving: the floor and the
         /// ceiling of the SpeedScale clamp below. A side step is only taken inside them (ArmyView), since past them
         /// his feet slide anyway and the forward walk they replace is the better lie. Measured (§12.97): the crab
@@ -326,6 +339,7 @@ namespace LanesOfVietnam.View
 
         private static readonly int SpeedId = Animator.StringToHash("Speed");
         private static readonly int ScaleId = Animator.StringToHash("SpeedScale"), AcrossId = Animator.StringToHash("Across");
+        private static readonly int ProneTurnId = Animator.StringToHash("ProneTurn");
         private static readonly int GaitId = Animator.StringToHash("Gait");
         private static readonly int PaceId = Animator.StringToHash("Pace");
         private static readonly int PostureId = Animator.StringToHash("Posture");
@@ -512,10 +526,18 @@ namespace LanesOfVietnam.View
             // Backwards he has his own clips (standing and crouched); a crawl has none.
             // Going across his front, on his feet, with the pair of clips to do it with.
             bool across = posture == 0 && !dead && SideSpeeds.Length == 2 && Mathf.Abs(Sideways) >= 0.05f;
+            bool proneTurn = posture == 2 && !dead && ProneTurnRates.Length == 2 && Mathf.Abs(Turning) >= ProneTurnFrom;
             bool back = !across && speed < 0 && (posture != 2 || CrawlBackSpeed > 0f);
             speed = across ? Mathf.Abs(Sideways) : Mathf.Abs(speed);
             float key = 0f, scale = 1f, legs = 0f;
-            if (speed >= 0.05f)
+            // Turning where he lies. Its axis is degrees a second, and his legs carry him nowhere while he does it.
+            if (proneTurn)
+            {
+                float own = Mathf.Max(1f, ProneTurnRates[Turning < 0f ? 0 : 1]);
+                key = Turning < 0f ? -own : own;
+                scale = Mathf.Clamp(Mathf.Abs(Turning) / own, ScaleFloor, ProneScaleCeiling);
+            }
+            else if (speed >= 0.05f)
             {
                 bool run = posture == 0 && speed > RunFrom && !across;
                 key = posture == 2 ? (back ? CrawlBackSpeed : CrawlSpeed) : posture == 1 ? CrouchSpeed : run ? RunSpeed : WalkSpeed;
@@ -558,6 +580,7 @@ namespace LanesOfVietnam.View
             float now = Animator.GetFloat(SpeedId), want = back ? -key : key;
             Animator.SetFloat(SpeedId, dt <= 0 ? want : Mathf.MoveTowards(now, want, Mathf.Max(Mathf.Abs(want - now), RunSpeed) * dt / 0.1f));
             Animator.SetBool(AcrossId, across);
+            Animator.SetBool(ProneTurnId, proneTurn);
             Animator.SetFloat(ScaleId, scale);
             Animator.SetFloat(GaitId, Mathf.Clamp(Gait, 0, Mathf.Max(0, MarchSpeeds.Length - 1)));
             Animator.SetFloat(PaceId, Mathf.Clamp(_walk < 0 ? Pace : _walk, 0, Mathf.Max(0, DoubleSpeeds.Length - 1)));

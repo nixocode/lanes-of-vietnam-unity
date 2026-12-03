@@ -1384,6 +1384,12 @@ MonoBehaviour:
   - 0.23803799
   - 0.3939043
   Sideways: 0
+  SideWant: 0
+  SideCarry: 0
+  ProneTurnRates:
+  - 39.414936
+  - 33.832695
+  Turning: 0
   Gait: 0
   Pace: 0
   CrawlBackSpeed: 0.27399126
