@@ -9327,3 +9327,55 @@ spot 0.3%, climbing 37.3 man-seconds and stepping round 22.3 all identical,
 the planted foot's slide 674 → 681 cm of 676 degrees turned.
 
 EditMode **164 passed, 0 failed**. PlayMode **64 passed, 0 failed, 1 skipped**.
+
+### 12.96 Fourteen clips, each chosen against a number the audit already reports (2026-12-03)
+
+§12.94 found the climbing catalogue thin. Asked to cast wider, I read all 229
+of Mixamo's rifle motions and picked against the **motion audit's own output**
+rather than against a wish. Three of its lines have no clip behind them, and
+ASSETS.md says why: of the Pro Rifle Pack's 49 motions, 17 were taken in
+October and "its turns, jumps and strafes were left".
+
+| the audit's line, today | what was missing |
+|---|---|
+| turned on his heels, legs still: 676°, the planted foot sliding **681 cm** | any turn in place |
+| crabbing (sideways or backwards): **8.1 man-seconds**, 1.0% of travelling | any side step |
+| drifting, legs still: **32.9 man-seconds, 524 cm** | any halt |
+
+Fetched, on the owner's approval of each group by name: six turns
+(`turn_l90/r90/l180/r180`, `crouch_turn_l90/r90`), four side steps
+(`side_step_l/r`, `crouch_strafe_l/r`), two halts (`walk_to_stop`,
+`run_to_stop`) and two for cover (`take_cover`, `cover_idle`). 85 clips on
+disk became 99. Export as the standing rule says: FBX for Unity, 30 fps,
+without skin, no keyframe reduction, on Remy. The `.fbx` stay in the ignored
+`Assets/_Licensed/`; only their `.meta` are committed.
+
+**Nothing is wired.** The clips are on disk and measured; no Animator state
+plays one. Wiring turns and strafes needs the simulation to say when a man is
+turning in place or stepping aside, which is its own piece of work.
+
+#### Every file was verified, not trusted
+
+Mixamo gives eight different motions the name "Rifle Turn", and the downloaded
+file is named after the animation, so four of these arrived as
+`Remy@Rifle Turn.fbx`. `SoldierPreview.MeasureClips` now prints what every
+clip in the folder actually does — length, how far its root turns, how far it
+travels — and each file was checked against the role it had been given:
+
+```
+turn_l90   1.30 s  -77 deg      side_step_l   1.50 s  0.35 m left
+turn_r90   1.47 s  +85 deg      side_step_r   1.17 s  0.47 m right
+turn_l180  1.87 s -186 deg      walk_to_stop  3.57 s  1.65 m forward
+turn_r180  1.87 s +180 deg      run_to_stop   1.47 s  2.63 m forward
+```
+
+All fourteen are what their names claim, and the sign tells left from right.
+Two things the measuring caught that would have bitten later:
+
+- **The nominal right angles are not right angles** — 77° to 85° for a 90,
+  186° for a left 180. Whatever plays them has to turn the man the rest of the
+  way or accept the error.
+- **`crouch_strafe_l` and `crouch_strafe_r` are not a mirrored pair.** The
+  left one travels 0.78 m *backwards* while it strafes 1.15 m left; the right
+  one travels 0.84 m *forwards* while it strafes 0.96 m right. Used as a
+  left/right pair they would disagree with each other and with the ground.

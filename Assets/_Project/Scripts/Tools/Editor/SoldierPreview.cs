@@ -380,6 +380,28 @@ namespace LanesOfVietnam.Tools
         /// captures/soldiers/us_a_climbs.png, a row a clip, the camera following his hips. (The last two were fetched on
         /// 2026-11-27 and are not used: SoldierBuilder's roles say why.)
         /// </summary>
+        /// <summary>
+        /// What each clip in the Mixamo folder actually does: how long it runs, how far its root turns, and how far
+        /// it travels. Mixamo gives many motions the same name — "Rifle Turn" is eight different ones — so a fetched
+        /// file is checked against the role it was given rather than trusted on its filename (§12.96).
+        ///   <code>tools/unity.sh -executeMethod LanesOfVietnam.Tools.SoldierPreview.MeasureClips</code>
+        /// </summary>
+        public static void MeasureClips()
+        {
+            var rows = new System.Collections.Generic.List<string>();
+            foreach (var path in Directory.GetFiles(SoldierBuilder.MixamoDir, "*.fbx").OrderBy(x => x))
+            {
+                AssetDatabase.ImportAsset(path, ImportAssetOptions.Default);
+                var clip = AssetDatabase.LoadAllAssetsAtPath(path).OfType<AnimationClip>().FirstOrDefault(c => !c.name.StartsWith("__"));
+                if (clip == null) { rows.Add($"{Path.GetFileNameWithoutExtension(path),-18} (no clip)"); continue; }
+                float turn = clip.averageAngularSpeed * clip.length * Mathf.Rad2Deg;
+                var go = clip.averageSpeed * clip.length;
+                rows.Add($"{Path.GetFileNameWithoutExtension(path),-18} {clip.length,5:F2} s  turns {turn,6:F0} deg  goes {go.magnitude,5:F2} m  (fwd {go.z,5:F2}, side {go.x,5:F2}, up {go.y,5:F2})");
+            }
+            AssetDatabase.SaveAssets();
+            foreach (var r in rows) Debug.Log("[LOV] clip: " + r);
+        }
+
         public static void RenderClimbs()
         {
             Directory.CreateDirectory("captures/soldiers");
