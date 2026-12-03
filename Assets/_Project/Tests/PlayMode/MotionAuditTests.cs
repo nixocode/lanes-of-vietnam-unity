@@ -142,6 +142,10 @@ namespace LanesOfVietnam.Tests
             int fires = st.Events.Count;
             // Where a man lying flat at rest has his face: degrees above the level (below it, he is looking at the ground).
             var faceUp = new List<float>();
+            // How fast each man's walk is played against the cadence it was danced at, between the march and the run,
+            // where his own walk is chosen from the three on hand (SoldierFigure.Walk, PLAN §12.95). 1.00 is the clip
+            // at its own speed; 0.6 is a walk in slow motion and 1.6 a man scurrying.
+            var cadence = new List<float>();
             const float dt = 1f / 60f;
             for (int frame = 0; frame < 60 * 75 && !st.Over; frame++)
             {
@@ -253,6 +257,9 @@ namespace LanesOfVietnam.Tests
                                 else { turning += dt; turned += spin * dt; turnSlide += slid; }
                             }
                             if (speed >= 0.05f && speed < 0.4f && Mathf.Abs(a.GetFloat("Speed")) < 0.05f) { drifting += dt; drift += speed * dt; }
+                            if (now.Posture == (int)Posture.Standing && info.IsName("Stand") && a.GetFloat("Speed") > 0f
+                                && speed >= SoldierFigure.MarchBelow && speed <= SoldierFigure.RunFrom)
+                                cadence.Add(a.GetFloat("SpeedScale"));
                             // What his legs are doing: the gait's own speed as it is played, in a gait; nothing between postures.
                             bool gaited = info.IsName("Stand") || info.IsName("Crouch") || info.IsName("Prone");
                             // (The figure says it: each man has his own walk now, at its own stride, and the Animator's Speed is
@@ -305,6 +312,9 @@ namespace LanesOfVietnam.Tests
                 $"  barrel off the round's way when he fires      {Middle(offAim):F1} degrees at the middle, {Middle(offAim, 0.9f):F1} at nine in ten, of {offAim.Count} shots (across {Middle(offTurn):F1}, up and down {Middle(offLift):F1})",
                 $"    standing {Middle(offBy[(int)Posture.Standing]):F1} ({offBy[(int)Posture.Standing].Count}), on a knee {Middle(offBy[(int)Posture.Crouched]):F1} ({offBy[(int)Posture.Crouched].Count}), flat {Middle(offBy[(int)Posture.Prone]):F1} ({offBy[(int)Posture.Prone].Count})",
                 $"  a man lying flat at rest has his face          {Middle(faceUp):F0} degrees above the level at the middle, {Middle(faceUp, 0.1f):F0} at the lowest tenth, of {faceUp.Count} looks",
+                $"  his walk played at, against its own cadence    {Middle(cadence):F2} at the middle, {Middle(cadence, 0.05f):F2} and {Middle(cadence, 0.95f):F2} at the ends; "
+                    + $"{100f * cadence.Count(c => c < SoldierFigure.PaceTakeLow || c > SoldierFigure.PaceTakeHigh) / Mathf.Max(1, cadence.Count):F0}% outside "
+                    + $"{SoldierFigure.PaceTakeLow:F2}-{SoldierFigure.PaceTakeHigh:F2}, of {cadence.Count} samples between the march and the run",
                 "  posture  gait     state                 man-seconds   moving m/s   planted foot cm/s   Speed",
             };
             foreach (var kv in seconds.OrderByDescending(k => k.Value))

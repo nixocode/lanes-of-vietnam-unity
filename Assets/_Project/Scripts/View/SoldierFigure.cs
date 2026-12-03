@@ -135,6 +135,48 @@ namespace LanesOfVietnam.View
         /// </summary>
         public float[] MarchSpeeds = new float[0], DoubleSpeeds = new float[0];
         public int Gait, Pace;
+
+        /// <summary>
+        /// Which of his walks he is on, and whether he has stood still since he chose it. His id chooses (Pace), but
+        /// only among the walks that will play near their own cadence at the speed he is actually going: the three on
+        /// hand run at 1.60, 2.37 and 2.65 m/s and the band between the march and the run is 1.5 to 2.6, so a walk
+        /// chosen by his id alone — which is what this was — is played at anything from 0.57 to 1.62 of its own speed.
+        /// Two men in three were in slow motion at a slow march and one in three scurried at the top of the band
+        /// (PLAN §12.95). He chooses as he steps off and keeps it while he walks, because the gaits are not blended
+        /// (see Step: a blend of two agrees with neither's feet); only a walk gone badly wrong is swapped under him.
+        /// </summary>
+        private int _walk = -1;
+        private bool _stood = true;
+        public const float PaceTakeLow = 0.85f, PaceTakeHigh = 1.25f, PaceKeepLow = 0.80f, PaceKeepHigh = 1.28f;
+
+        /// <summary>The walk to play at this speed: his own if it is near enough, else the next of his that is, else the nearest.</summary>
+        private int Walk(float speed, float size)
+        {
+            int n = DoubleSpeeds.Length;
+            float Rate(int i) => speed / Mathf.Max(0.05f, DoubleSpeeds[i] * size);
+            if (n <= 1) return 0;
+            if (_walk >= 0 && _walk < n && !_stood)
+            {
+                float r = Rate(_walk);
+                if (r >= PaceKeepLow && r <= PaceKeepHigh) return _walk;
+            }
+            _stood = false;
+            // His own first, then round the rest, so two men at one speed with two walks to choose from do not
+            // both take the same one.
+            for (int k = 0; k < n; k++)
+            {
+                int i = (Mathf.Clamp(Pace, 0, n - 1) + k) % n;
+                float r = Rate(i);
+                if (r >= PaceTakeLow && r <= PaceTakeHigh) return i;
+            }
+            int best = 0; float off = float.MaxValue;
+            for (int i = 0; i < n; i++)
+            {
+                float d = Mathf.Abs(Rate(i) - 1f);
+                if (d < off) { off = d; best = i; }
+            }
+            return best;
+        }
         /// <summary>The crawl backwards' own speed (0: he has none, and crawls only forwards).</summary>
         public float CrawlBackSpeed;
         /// <summary>The ground's grade the way he is going, metres up a metre along (down is negative): ArmyView's, each frame.</summary>
@@ -454,16 +496,16 @@ namespace LanesOfVietnam.View
             {
                 bool run = posture == 0 && speed > RunFrom;
                 key = posture == 2 ? (back ? CrawlBackSpeed : CrawlSpeed) : posture == 1 ? CrouchSpeed : run ? RunSpeed : WalkSpeed;
+                // A crawl may run fast: the sim crawls at 0.45 m/s, Mixamo's man at 0.2. (The clips' speeds are for a
+                // man of their own size: a smaller man covers less ground a stride, and plays them faster.)
+                float size = Mathf.Max(0.1f, transform.lossyScale.y);
                 // Walking forward: his own walk for the march or for the double, played at its own stride.
                 float own = key;
                 if (posture == 0 && !run && !back)
                 {
                     if (MarchSpeeds.Length > 0 && speed < MarchBelow) { key = MarchKey; own = MarchSpeeds[Mathf.Clamp(Gait, 0, MarchSpeeds.Length - 1)]; }
-                    else if (DoubleSpeeds.Length > 0) own = DoubleSpeeds[Mathf.Clamp(Pace, 0, DoubleSpeeds.Length - 1)];
+                    else if (DoubleSpeeds.Length > 0) own = DoubleSpeeds[_walk = Walk(speed, size)];
                 }
-                // A crawl may run fast: the sim crawls at 0.45 m/s, Mixamo's man at 0.2. (The clips' speeds are for a
-                // man of their own size: a smaller man covers less ground a stride, and plays them faster.)
-                float size = Mathf.Max(0.1f, transform.lossyScale.y);
                 float ratio = speed / Mathf.Max(0.05f, own * size);
                 // Up or down a slope, on his feet and going the way he faces, with his feet put on the ground (PlaceFeet
                 // draws his stride in): his clip at the pace's ratio to CadenceShare's power, his stride the rest.
@@ -474,7 +516,7 @@ namespace LanesOfVietnam.View
                 if (steep > 0f) scale = Mathf.Clamp(ratio / _strideWant, 0.5f, 1.8f);
                 legs = own * size * scale * _strideWant;
             }
-            else _strideWant = 1f;
+            else { _strideWant = 1f; _stood = true; }
             _stride = dt <= 0 ? _strideWant : Mathf.MoveTowards(_stride, _strideWant, 1.5f * dt);
             _back = back;
             _poseDt = dt;
@@ -492,7 +534,7 @@ namespace LanesOfVietnam.View
             Animator.SetFloat(SpeedId, dt <= 0 ? want : Mathf.MoveTowards(now, want, Mathf.Max(Mathf.Abs(want - now), RunSpeed) * dt / 0.1f));
             Animator.SetFloat(ScaleId, scale);
             Animator.SetFloat(GaitId, Mathf.Clamp(Gait, 0, Mathf.Max(0, MarchSpeeds.Length - 1)));
-            Animator.SetFloat(PaceId, Mathf.Clamp(Pace, 0, Mathf.Max(0, DoubleSpeeds.Length - 1)));
+            Animator.SetFloat(PaceId, Mathf.Clamp(_walk < 0 ? Pace : _walk, 0, Mathf.Max(0, DoubleSpeeds.Length - 1)));
             Animator.SetInteger(PostureId, posture);
             _posture = posture;
             _speed = speed;

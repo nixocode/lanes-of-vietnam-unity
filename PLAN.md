@@ -9270,3 +9270,60 @@ have been read off an empty image. `tools/capture.sh` says so in its own
 header — *"never `-nographics`"*. With a graphics device the same call writes
 640 KB and the men are there. Nothing in this section is quoted from the first
 run.
+
+### 12.95 His walk is chosen by how fast he is going, not by who he is (2026-12-03)
+
+Looking for a jog to download (§12.94) turned up the fact that **the jog is
+already on disk**. `walk_quick` is Mixamo's "Quickly Walk Forward With Rifle",
+2.37 m/s on our man. What was wrong was not the clips but which one each man
+was given.
+
+Three walks are on hand for the band between the march and the run
+(`MarchBelow` 1.5 to `RunFrom` 2.6 m/s): `rifle_walk` at 1.60, `walk_quick` at
+2.37, `crouch_run` at 2.65. A man was given one of them by
+`Hash(m.Id, 31)` — **by who he is, once, at the moment he was dressed, and
+never by how fast he is going.** The clip is then time-scaled so his feet
+match the ground, so nothing glides; what goes wrong is the cadence:
+
+| his speed | `rifle_walk` | `walk_quick` | `crouch_run` |
+|---|---|---|---|
+| 1.5 m/s | 0.94 | **0.63** | **0.57** |
+| 2.1 m/s | **1.31** | 0.89 | 0.79 |
+| 2.6 m/s | **1.62** | 1.10 | 0.98 |
+
+`SoldierFigure.Walk` now chooses by speed: his id still picks, but only from
+the walks that will play between 0.85 and 1.25 of their own cadence, and he
+keeps the one he has while it stays between 0.80 and 1.28, so the choice does
+not flutter as he speeds up and slows. Where two walks both suit, his id
+decides between them and two men at one speed still move differently.
+
+It **snaps**; it does not blend. That is not an oversight — the comment over
+the gait in `Step` is a measured rule of this project: *"never a blend of two,
+whose feet agree with neither"*, found by the motion audit in playtest 6, when
+a man halfway between the kneeling idle and the crouched walk was a kneeling
+man gliding. The hysteresis above is what makes the snap rare.
+
+#### Measured, with the instrument written first
+
+The motion audit gained a line: how fast each man's walk is played against the
+cadence it was danced at, sampled between the march and the run.
+`tools/unity.sh -runTests -testPlatform PlayMode -testCategory Motion`,
+14,034 samples each run, the same seed.
+
+| rule | middle | 5th and 95th | outside 0.85–1.25 |
+|---|---|---|---|
+| by his id (as it was) | 0.99 | 0.86 / 1.32 | **20%** |
+| by speed, keep band 0.70–1.45 | 1.27 | 1.04 / 1.37 | **62%** |
+| by speed, keep band 0.80–1.28 | **1.01** | **0.89 / 1.27** | **7%** |
+
+**The first attempt was worse than what it replaced, by a lot**, and it is
+written down because the reason matters: with a keep band that wide, a man
+enters the band at 1.5 m/s where only `rifle_walk` suits, and then keeps it all
+the way up while it stretches to 1.45. The hash at least scattered men across
+three clips. A rule that holds a man to his first choice is worse than no rule.
+
+Nothing else in the audit moved: gliding 1.7%, crabbing 1.0%, walking on the
+spot 0.3%, climbing 37.3 man-seconds and stepping round 22.3 all identical,
+the planted foot's slide 674 → 681 cm of 676 degrees turned.
+
+EditMode **164 passed, 0 failed**. PlayMode **64 passed, 0 failed, 1 skipped**.
