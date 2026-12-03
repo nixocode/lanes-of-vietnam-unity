@@ -283,6 +283,12 @@ namespace LanesOfVietnam.View
         private float[] _layAt = new float[0];
         /// <summary>The most a lying body is tilted to the ground (degrees), and how fast it is let down or lifted (m/s).</summary>
         public const float LieTilt = 50f, LieRate = 1.5f;
+        /// <summary>How far round his own up the lie may take a living man. Lay composes a turn about his across with
+        /// one about his along, and that product carries a twist about the vertical; `_layTo = turn * was` multiplies
+        /// another onto the last one every quarter second, and only the *tilt* was ever gated, so the twist walked
+        /// away unbounded and his drawn facing with it (§12.99). Held, not removed: the lie still needs some of it to
+        /// put him on the ground, and taking all of it away left a man off the tower 9 cm clear of it.</summary>
+        public const float LieTwist = 10f, LieTwistRate = 12f;
         /// <summary>The most he is lifted (metres): out of a trench, whose floor is a man's height under the ground beside it; let down, half as
         /// far again (thrown off the top of a berm).</summary>
         public const float LieMost = 2f;
@@ -1556,7 +1562,13 @@ namespace LanesOfVietnam.View
             if (_matchTime >= _layAt[i])
             {
                 var turn = Lay(f, g, hips.position, _slideTo[i] - slideBefore, along, across, was, dead ? 5 : 3, dead ? 5f : 6f, dead ? 0.25f : 0.5f);
-                _layTo[i] = turn * was;
+                // Tilt only, for a man who is alive. Lay composes a turn about his across with one about his
+                // along, and the product of two turns about two level axes carries a twist about the vertical that
+                // nobody asked for — a few degrees of it at LieTilt, picked afresh four times a second and then
+                // slewed at 90 deg/s. That is what was swinging a lying man's facing at up to 73 deg/s with the
+                // view's own yaw not moving at all, and reading as a planted foot sliding (§12.99). Which way a
+                // living man faces is the view's to own. A body may lie however it fell.
+                _layTo[i] = dead ? turn * was : Flat(turn * was, LieTwist);
                 _layAt[i] = dead && f.Baked && Quaternion.Angle(_settle[i], _layTo[i]) < 1f ? float.MaxValue : _matchTime + 0.25f;
             }
             // (The dead put there now, and turned onto the ground as a body settles: a man fallen and still is frozen as he
@@ -1574,7 +1586,19 @@ namespace LanesOfVietnam.View
                 root.SetPositionAndRotation(at + _turnOff[i] + Vector3.up * _lift[i], _settle[i] * flat);
                 return;
             }
-            _settle[i] = Quaternion.RotateTowards(_settle[i], _layTo[i], 90f * dt);
+            // Flat on the way in as well as at the target, or there is no fixed point to reach: RotateTowards walks
+            // the geodesic between two leans and puts a little twist back as it goes, the next Lay reads that twist
+            // as `was`, and the man settles for ever — his foot still creeping while the match is paused, and a man
+            // off the tower never quite reaching the ground. Flat is idempotent, so flattening here makes
+            // _settle == _layTo a place the slew can actually stop (§12.99).
+            // His lean follows the ground at once. The twist in it comes round slowly, because it is a by-product
+            // of composing two tilts and not a turn anybody asked for: held to LieTwist of arc and LieTwistRate of
+            // speed, so the lie can still put him down without whipping his drawn facing round at 73 deg/s (§12.99).
+            var want = Flat(_layTo[i], LieTwist);
+            var lean = Flat(Quaternion.RotateTowards(_settle[i], want, 90f * dt));
+            var spun = Quaternion.RotateTowards(Quaternion.Inverse(Flat(_settle[i])) * _settle[i],
+                                                Quaternion.Inverse(Flat(want)) * want, LieTwistRate * dt);
+            _settle[i] = lean * spun;
             // (A living man's hips are over his root: turned about it, the root, and the place he is drawn at, stay put.)
             _turnOff[i] = Vector3.zero;
             float need = Need(f, g);
@@ -1646,6 +1670,23 @@ namespace LanesOfVietnam.View
                     if (cost < best) { best = cost; pick = turn; }
                 }
             return pick;
+        }
+
+        /// <summary>The same lean with the twist about the vertical taken out of it: he leans as he did and faces
+        /// where he did. See §12.99 — the twist is a by-product of composing two tilts, not a turn anyone asked for.</summary>
+        private static Quaternion Flat(Quaternion q)
+        {
+            var up = q * Vector3.up;
+            return up.sqrMagnitude < 1e-8f ? q : Quaternion.FromToRotation(Vector3.up, up);
+        }
+
+        /// <summary>The same lean, with the twist about his own up held to `most` degrees of it. Idempotent, which is
+        /// what lets the slew have a fixed point to stop at.</summary>
+        private static Quaternion Flat(Quaternion q, float most)
+        {
+            var level = Flat(q);
+            var twist = Quaternion.Inverse(level) * q;
+            return level * Quaternion.RotateTowards(Quaternion.identity, twist, most);
         }
 
         /// <summary>Into the ground, or above it: how far the part of him furthest in (or, if none is, the nearest to it) is from resting on it.</summary>

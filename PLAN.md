@@ -9558,3 +9558,93 @@ Six FBX, 99 clips on disk to 105, of which two are wired. EditMode and PlayMode
 unchanged. The audit's own line for the turn was split by posture in §12.97 and
 is now split again by where the rotation comes from, which is the change that
 will stop the next person buying a clip for it.
+
+### 12.99 The slide was never a turn: it is the twist in how a man is laid down (2026-12-03)
+
+§12.98 ended with 76 cm of planted-foot slide left and a question: a lying man
+swings his facing at up to 73 deg/s while **the yaw the view moves him through
+is 0**. Nothing asks him to turn, so no clip and no gait can account for it.
+
+It is `Lay`. The search tries turns of the form
+
+```
+turn = AngleAxis(ia * step, across) * AngleAxis(ib * step, along)
+```
+
+and the product of two turns about two level axes **carries a twist about the
+vertical**. Worse, `_layTo = turn * was` multiplies another onto the last one
+every quarter second and **only the tilt was ever gated** (`LieTilt`), so the
+twist walked away unbounded, and whatever it reached was slewed into his drawn
+facing at 90 deg/s. Nobody chose it. It had been read as a man turning on his
+heels since the audit first had that line, and three rounds of clips were
+bought against it (§12.96, §12.97, §12.98).
+
+#### What ships: the twist held, not removed
+
+`Flat(q)` is the lean alone — `FromToRotation(up, q * up)`, the least turn that
+puts his up where the lie wants it. The lie's twist is now held to `LieTwist`
+10 degrees of arc and `LieTwistRate` 12 deg/s of speed, so his lean still
+follows the ground at once while the by-product cannot whip his facing round.
+`Flat` is idempotent, which is what gives the slew a fixed point to stop at.
+The dead are untouched: a body may lie however it fell.
+
+```
+                        §12.97   §12.98   this
+planted foot sliding    681 cm   76 cm    65 cm
+turned on his heels     6.1 s    3.1 s    3.3 s
+```
+
+It is a small gain and it is not free of doubt — see below for what it does
+not do. It costs nothing elsewhere: a man lying flat has his face 13 degrees
+below the level at the lowest tenth (was 14) and a prone shot's barrel is 6.8
+degrees off at nine in ten (was 7.3), so both lie-quality numbers are slightly
+**better**. Everything else in the audit is unmoved.
+
+#### What does not ship, and why — the honest part
+
+**Taking the twist out altogether drives the slide to 0 cm.** That is the real
+fix and it is written and measured. It is not shipped because it costs ground
+conformance: with no twist to spend, the best lean leaves part of a man higher,
+`Need` lifts him clear, and a man coming off the tower ends 0.888 m above the
+ground where `StructureTests` allows 0.8. Measured properly rather than
+guessed:
+
+| | full suite runs | result |
+|---|---|---|
+| without the change | 2 | green both |
+| twist removed | 4 | **3 red**, two different settle-related tests |
+| twist held and slowed | 3 | green all three |
+
+Each red passed on its own and on the next run, which is exactly how a change
+that pushes a tolerance to its edge looks — not how a deterministic break
+looks. That is why it took five full-suite runs to tell the two apart.
+
+Two further attempts, both recorded so they are not repeated:
+
+- **Scoring the flattened candidates** (take the twist out before the search
+  scores a turn, so it picks the best lean a man can have while facing the way
+  he faces). Flattening ahead of the `LieTilt` gate lets the search reach
+  rotations where `FromToRotation` is ill-conditioned; a NaN reaches a
+  transform and the run dies on "Converting invalid MinMaxAABB", the audit
+  reading `standing NaN` with a third of its samples gone.
+- **Bounding the twist's arc alone**, to 10 degrees with no speed limit. No
+  effect on the slide at all (76 cm): the slide comes from the twist
+  oscillating quickly inside its band, not from how far it wanders. That is
+  what pointed at the rate as the thing to hold.
+
+**What is left.** 65 cm of the original 681, and the way to the last of it is
+to pay for the conformance the twist is buying — a better lift rule, or more
+tilt freedom in the search — not to take the twist away and hope. One caution
+for whoever does: "spin" here is `eulerAngles.y` of a body lying nearly flat,
+where that decomposition is ill-conditioned. The rig's y and the figure's y
+agreeing does **not** rule that out, since both read the same rotation; what
+does is that removing the twist drove the number to zero, so the twist is
+genuinely the dominant term.
+
+#### The lesson, which is the point of the entry
+
+The defect was real and the number was honest, but **the rotation never came
+from anywhere a clip is consulted**. The audit now splits that line by where
+the turn comes from — the rig's y, the figure's y, and the yaw the view
+actually moved him through — so the next person can see in one line that the
+view asked for nothing, and does not buy a fourth round of clips for it.
