@@ -134,6 +134,27 @@ namespace LanesOfVietnam.View
         /// both), and which of each is this man's (ArmyView gives them by his number).
         /// </summary>
         public float[] MarchSpeeds = new float[0], DoubleSpeeds = new float[0];
+
+        /// <summary>
+        /// His side steps' own speeds, left then right, or empty if he has not got the pair; and how fast he is
+        /// going across his front this frame, negative to his left. A man ordered sideways keeps his front to the
+        /// enemy, and used to play his forward walk at 0.6 speed while he slid along it — every one of the audit's
+        /// 8.1 man-seconds of crabbing, all of them standing men (§12.97).
+        /// </summary>
+        public float[] SideSpeeds = new float[0];
+        public float Sideways;
+        /// <summary>What the view worked out he was doing across his front before it decided whether a clip could
+        /// carry it, and what the clip for that side carries. For the audit, to tell one refusal from another.</summary>
+        public float SideWant, SideCarry;
+
+        /// <summary>
+        /// How far from its own cadence any clip may be played before its feet are past saving: the floor and the
+        /// ceiling of the SpeedScale clamp below. A side step is only taken inside them (ArmyView), since past them
+        /// his feet slide anyway and the forward walk they replace is the better lie. Measured (§12.97): the crab
+        /// runs 0.29 m/s at the middle and the two clips carry 0.24 and 0.39, so its middle fits and its fast tail
+        /// keeps the walk.
+        /// </summary>
+        public const float ScaleFloor = 0.5f, ScaleCeiling = 1.8f;
         public int Gait, Pace;
 
         /// <summary>
@@ -304,7 +325,7 @@ namespace LanesOfVietnam.View
         private bool AnyFlying { get { for (int k = 0; k < _off.Count; k++) if (_off[k].Flying) return true; return false; } }
 
         private static readonly int SpeedId = Animator.StringToHash("Speed");
-        private static readonly int ScaleId = Animator.StringToHash("SpeedScale");
+        private static readonly int ScaleId = Animator.StringToHash("SpeedScale"), AcrossId = Animator.StringToHash("Across");
         private static readonly int GaitId = Animator.StringToHash("Gait");
         private static readonly int PaceId = Animator.StringToHash("Pace");
         private static readonly int PostureId = Animator.StringToHash("Posture");
@@ -489,19 +510,23 @@ namespace LanesOfVietnam.View
             // neither. (Half way between the kneeling idle and the crouched walk, which is where the
             // sim's 1.1 m/s put him, he was a kneeling man gliding: the motion audit, playtest 6.)
             // Backwards he has his own clips (standing and crouched); a crawl has none.
-            bool back = speed < 0 && (posture != 2 || CrawlBackSpeed > 0f);
-            speed = Mathf.Abs(speed);
+            // Going across his front, on his feet, with the pair of clips to do it with.
+            bool across = posture == 0 && !dead && SideSpeeds.Length == 2 && Mathf.Abs(Sideways) >= 0.05f;
+            bool back = !across && speed < 0 && (posture != 2 || CrawlBackSpeed > 0f);
+            speed = across ? Mathf.Abs(Sideways) : Mathf.Abs(speed);
             float key = 0f, scale = 1f, legs = 0f;
             if (speed >= 0.05f)
             {
-                bool run = posture == 0 && speed > RunFrom;
+                bool run = posture == 0 && speed > RunFrom && !across;
                 key = posture == 2 ? (back ? CrawlBackSpeed : CrawlSpeed) : posture == 1 ? CrouchSpeed : run ? RunSpeed : WalkSpeed;
                 // A crawl may run fast: the sim crawls at 0.45 m/s, Mixamo's man at 0.2. (The clips' speeds are for a
                 // man of their own size: a smaller man covers less ground a stride, and plays them faster.)
                 float size = Mathf.Max(0.1f, transform.lossyScale.y);
                 // Walking forward: his own walk for the march or for the double, played at its own stride.
                 float own = key;
-                if (posture == 0 && !run && !back)
+                // The side step he is on, and the Speed that puts the tree exactly on it: its own speed, signed.
+                if (across) { own = SideSpeeds[Sideways < 0f ? 0 : 1]; key = Sideways < 0f ? -own : own; }
+                else if (posture == 0 && !run && !back)
                 {
                     if (MarchSpeeds.Length > 0 && speed < MarchBelow) { key = MarchKey; own = MarchSpeeds[Mathf.Clamp(Gait, 0, MarchSpeeds.Length - 1)]; }
                     else if (DoubleSpeeds.Length > 0) own = DoubleSpeeds[_walk = Walk(speed, size)];
@@ -511,7 +536,7 @@ namespace LanesOfVietnam.View
                 // draws his stride in): his clip at the pace's ratio to CadenceShare's power, his stride the rest.
                 float steep = posture == 0 && !back && PlaceFeetOn && FloorAt != null
                     ? Mathf.Clamp01((Mathf.Abs(Grade) - SlopeFrom) / (SlopeFull - SlopeFrom)) : 0f;
-                scale = Mathf.Clamp(Mathf.Pow(ratio, Mathf.Lerp(1f, CadenceShare, steep)), 0.5f, posture == 2 ? 2.4f : 1.8f);
+                scale = Mathf.Clamp(Mathf.Pow(ratio, Mathf.Lerp(1f, CadenceShare, steep)), ScaleFloor, posture == 2 ? 2.4f : ScaleCeiling);
                 _strideWant = steep > 0f ? Mathf.Clamp(ratio / scale * (1f - StrideGrade * Mathf.Min(Mathf.Abs(Grade), 0.5f) * steep), StrideMin, StrideMax) : 1f;
                 if (steep > 0f) scale = Mathf.Clamp(ratio / _strideWant, 0.5f, 1.8f);
                 legs = own * size * scale * _strideWant;
@@ -532,6 +557,7 @@ namespace LanesOfVietnam.View
             // Eased over a tenth of a second, so he goes from standing to walking and from a walk to a run, not snaps.
             float now = Animator.GetFloat(SpeedId), want = back ? -key : key;
             Animator.SetFloat(SpeedId, dt <= 0 ? want : Mathf.MoveTowards(now, want, Mathf.Max(Mathf.Abs(want - now), RunSpeed) * dt / 0.1f));
+            Animator.SetBool(AcrossId, across);
             Animator.SetFloat(ScaleId, scale);
             Animator.SetFloat(GaitId, Mathf.Clamp(Gait, 0, Mathf.Max(0, MarchSpeeds.Length - 1)));
             Animator.SetFloat(PaceId, Mathf.Clamp(_walk < 0 ? Pace : _walk, 0, Mathf.Max(0, DoubleSpeeds.Length - 1)));

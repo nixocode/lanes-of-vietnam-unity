@@ -270,6 +270,11 @@ namespace LanesOfVietnam.Tools
             // The watchtower (2026-10-10, the owner: "have a climb animation for gunners, snipers and rifle squads"):
             // up a ladder, hand over hand. Its rise stays in the root, where the game leaves it: ArmyView lifts him.
             ("ladder_climb", true, true),
+            // Across his front (2026-12-03): a man ordered sideways keeps his front to the enemy, and played his
+            // forward walk at 0.6 speed while he slid along it — all 8.1 man-seconds of the audit's crabbing, every
+            // one of them a standing man (§12.97). Only the standing pair is wired: the crouched pair we fetched
+            // with them is not a mirror of itself (ASSETS.md), and the audit measures no crouched crabbing at all.
+            ("side_step_l", true, true), ("side_step_r", true, true),
             // The radio man (2026-10-14, the owner's yes to "a Mixamo clip of a man kneeling with a handset to his ear"):
             // nothing in the catalogue kneels with one, so a man talking on a telephone, played on his left arm and his
             // head alone over whatever else he is doing (the "Radio" layer), six seconds of it round and round.
@@ -355,6 +360,8 @@ namespace LanesOfVietnam.Tools
         /// </summary>
         public static readonly string[] Marches = { "walk_waist", "walk_waist_b", "walk_aim" };
         public static readonly string[] Doubles = { "rifle_walk", "walk_quick", "crouch_run" };
+        /// <summary>His side steps, left then right (§12.97). Both or neither.</summary>
+        public static readonly string[] Sides = { "side_step_l", "side_step_r" };
         /// <summary>DeathIndex codes for the deaths chosen by circumstance (SoldierFigure.DeathCode picks).</summary>
         public const int RunDeath = 100, BlastDeath = 101, CrouchDeath = 102, ProneDeath = 103;
         /// <summary>And a second of three of them: running, hit from behind and down on his face; thrown forward by a burst behind him; another from a knee.</summary>
@@ -542,6 +549,7 @@ namespace LanesOfVietnam.Tools
             ctrl.AddParameter("Dead", AnimatorControllerParameterType.Bool);
             ctrl.AddParameter("DeathIndex", AnimatorControllerParameterType.Int);
             foreach (var t in new[] { "Hit", "Reload", "Throw" }) ctrl.AddParameter(t, AnimatorControllerParameterType.Trigger);
+            ctrl.AddParameter("Across", AnimatorControllerParameterType.Bool);
             ctrl.AddParameter("Ladder", AnimatorControllerParameterType.Bool);
             ctrl.AddParameter("Hold", AnimatorControllerParameterType.Int);
             ctrl.AddParameter(new AnimatorControllerParameter { name = "LadderPace", type = AnimatorControllerParameterType.Float, defaultFloat = 1f });
@@ -595,8 +603,25 @@ namespace LanesOfVietnam.Tools
             var crouch = Tree("Crouch", (cback, -S(cback)), (R("kneel_idle", "kneel"), 0f), (cwalk, S(cwalk)));
             // (Backwards on his belly too, since 2026-11-27: a man giving ground lying down keeps his front to the enemy.)
             var prone = Tree("Prone", (R("crawl_back"), -S(R("crawl_back"))), (R("prone_idle", "prone"), 0f), (R("crawl"), S("crawl")));
+            // His own side step, left or right by the sign of Speed. A state of its own rather than another axis
+            // of the standing tree: two gaits blended agree with neither man's feet (see SoldierFigure.Step).
+            string sideL = R("side_step_l"), sideR = R("side_step_r");
+            var side = sideL != null && sideR != null
+                ? Tree("Side", (sideL, -S(sideL)), (R("rifle_idle", "idle"), 0f), (sideR, S(sideR))) : null;
             sm.defaultState = stand;
             var posture = new[] { stand, crouch, prone };
+
+            void Across(AnimatorState stood, AnimatorState across)
+            {
+                var into = stood.AddTransition(across);
+                into.hasExitTime = false; into.hasFixedDuration = true; into.duration = 0.18f;
+                into.AddCondition(AnimatorConditionMode.If, 0, "Across");
+                into.AddCondition(AnimatorConditionMode.Equals, 0, "Posture");
+                into.AddCondition(AnimatorConditionMode.IfNot, 0, "Dead");
+                var back = across.AddTransition(stood);
+                back.hasExitTime = false; back.hasFixedDuration = true; back.duration = 0.18f;
+                back.AddCondition(AnimatorConditionMode.IfNot, 0, "Across");
+            }
 
             AnimatorStateTransition When(AnimatorState a, AnimatorState b, int p, float blend)
             {
@@ -634,6 +659,14 @@ namespace LanesOfVietnam.Tools
             var p2k = Between("Prone to kneel", "prone_to_kneel", 0.62f);
             var s2p = Between("Stand to prone", "crouch_to_prone", 0.5f);
             Change(0, 1, s2k); Change(1, 0, k2s); Change(1, 2, k2p); Change(2, 1, p2k); Change(0, 2, s2p);
+            // Into the side step from standing and back, and out of it to a knee or his belly if he is told to get
+            // down while he is still going across (or he would be stuck in it).
+            if (side != null)
+            {
+                Across(stand, side);
+                When(side, crouch, 1, 0.25f); When(side, prone, 2, 0.25f);
+                log.Add($"Side (in and out of Stand on Across; out to Crouch and Prone on Posture)");
+            }
             if (p2k != null && k2s != null)
             {
                 // Prone to standing: up to the knee, then up, in one movement.
@@ -1216,6 +1249,8 @@ namespace LanesOfVietnam.Tools
                 float[] Strides(string[] of) => of.Where(w => speed.ContainsKey(w) && ImportedMixamo.Contains(w)).Select(w => speed[w]).ToArray();
                 fig.MarchSpeeds = fig.WalkSpeed > SoldierFigure.MarchKey + 0.2f ? Strides(Marches) : new float[0];
                 fig.DoubleSpeeds = Strides(Doubles) is { Length: > 1 } d && ImportedMixamo.Contains(Doubles[0]) ? d : new float[0];
+                // Left and right, in that order, and both or neither: SoldierFigure plays one only if it has the pair.
+                fig.SideSpeeds = Strides(Sides) is { Length: 2 } sp ? sp : new float[0];
                 var have = new HashSet<string>(ImportedMixamo);
                 fig.MixamoStand = have.Contains("rifle_idle");
                 fig.Blows = (have.Contains("melee_stab") ? 1 : 0) + (have.Contains("melee_slash") ? 1 : 0);

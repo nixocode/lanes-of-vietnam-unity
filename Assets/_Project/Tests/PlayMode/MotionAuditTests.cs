@@ -132,6 +132,13 @@ namespace LanesOfVietnam.Tests
             var skate = new Dictionary<string, float>(); var seconds = new Dictionary<string, float>();
             var moved = new Dictionary<string, float>(); var param = new Dictionary<string, float>();
             float manSeconds = 0, travelling = 0, gliding = 0, crabbing = 0, atRest = 0, onTheSpot = 0;
+            // The same two, split by the posture he is in: a turn clip for a standing man mends nothing if the
+            // sliding is all prone men, and a side step is a different clip standing and crouched (§12.97).
+            var turnFor = new float[3]; var slideFor = new float[3]; var crabFor = new float[3];
+            var crabAt = new List<float>();   // how fast he is actually going when he crabs
+            float crabStepped = 0;            // and how much of it he now does on his own side step
+            float crabOffered = 0, crabSharp = 0;  // what the view offered him, and how much of it is sharp enough to offer at all
+            float crabNotGoing = 0; var crabRatio = new List<float>(); var crabWant = new List<float>();
             float travelled = 0, carried = 0, climbing = 0;
             // Turning where he stands (his body's yaw, his aim's turn in it): seconds of it, degrees of it, and how
             // far the foot he has on the ground slides meanwhile; and drifting, travelling slower than a gait starts.
@@ -202,7 +209,8 @@ namespace LanesOfVietnam.Tests
                             string gait = speed < 0.1f ? "at rest" : along > 0.5f ? "forward" : along < -0.5f ? "backward" : "sideways";
                             var info = a.GetCurrentAnimatorStateInfo(0);
                             string state = a.IsInTransition(0) ? "changing state"
-                                : info.IsName("Stand") ? "Stand" : info.IsName("Crouch") ? "Crouch" : info.IsName("Prone") ? "Prone" : "between postures";
+                                : info.IsName("Stand") ? "Stand" : info.IsName("Crouch") ? "Crouch" : info.IsName("Prone") ? "Prone"
+                                : info.IsName("Side") ? "Side" : "between postures";
                             string key = $"{(Posture)now.Posture,-8} {gait,-8} {state}";
                             skate[key] = skate.GetValueOrDefault(key) + slid;
                             seconds[key] = seconds.GetValueOrDefault(key) + dt;
@@ -254,7 +262,12 @@ namespace LanesOfVietnam.Tests
                             if (speed < 0.1f && spin > 30f)
                             {
                                 if (Mathf.Abs(a.GetFloat("Speed")) > 0.3f) stepped += dt;
-                                else { turning += dt; turned += spin * dt; turnSlide += slid; }
+                                else
+                                {
+                                    turning += dt; turned += spin * dt; turnSlide += slid;
+                                    turnFor[Mathf.Clamp(now.Posture, 0, 2)] += dt;
+                                    slideFor[Mathf.Clamp(now.Posture, 0, 2)] += slid;
+                                }
                             }
                             if (speed >= 0.05f && speed < 0.4f && Mathf.Abs(a.GetFloat("Speed")) < 0.05f) { drifting += dt; drift += speed * dt; }
                             if (now.Posture == (int)Posture.Standing && info.IsName("Stand") && a.GetFloat("Speed") > 0f
@@ -276,7 +289,14 @@ namespace LanesOfVietnam.Tests
                                 // (Up a hill he is slower than 0.8 m/s, and his legs go as slowly: LZ X-Ray's knoll.)
                                 if (now.Posture != 0 && !(now.Posture == 1 && state == "Crouch" && along > 0.5f && st.Squads[m.Squad].Reach <= Tune.Stalks
                                                           && (speed > 0.8f || (legs > 0.25f && Mathf.Abs(speed - legs) < 0.25f)))) gliding += dt;
-                                else if (along <= 0.5f) crabbing += dt;
+                                else if (along <= 0.5f) { crabbing += dt; crabFor[Mathf.Clamp(now.Posture, 0, 2)] += dt; crabAt.Add(speed); if (state == "Side") crabStepped += dt;
+                                    if (f.Sideways != 0f) crabOffered += dt;
+                                    if (along < 0.3f)
+                                    {
+                                        crabSharp += dt;
+                                        if (f.SideWant == 0f) crabNotGoing += dt;
+                                        else { crabWant.Add(Mathf.Abs(f.SideWant)); if (f.SideCarry > 0f) crabRatio.Add(Mathf.Abs(f.SideWant) / f.SideCarry); }
+                                    } }
                             }
                             else if (state == "Stand" || state == "Crouch")
                             {
@@ -302,11 +322,20 @@ namespace LanesOfVietnam.Tests
             {
                 $"motion audit: {manSeconds:F0} man-seconds to tick {st.Tick}, {travelling:F0} of them travelling",
                 $"  gliding (travelling on a knee or flat)        {gliding:F1} man-seconds, {100 * gliding / Mathf.Max(1, travelling):F1}% of travelling",
-                $"  crabbing (travelling sideways or backwards)   {crabbing:F1} man-seconds, {100 * crabbing / Mathf.Max(1, travelling):F1}% of travelling",
+                $"  crabbing (travelling sideways or backwards)   {crabbing:F1} man-seconds, {100 * crabbing / Mathf.Max(1, travelling):F1}% of travelling"
+                    + $"  — standing {crabFor[0]:F1}, crouched {crabFor[1]:F1}, prone {crabFor[2]:F1}",
+                $"    and how fast he goes while he does it            {Middle(crabAt):F2} m/s at the middle, {Middle(crabAt, 0.05f):F2} and {Middle(crabAt, 0.95f):F2} at the ends, of {crabAt.Count} samples",
+                $"    of it, over 72 degrees off his front at all     {crabSharp:F1} man-seconds, {100 * crabSharp / Mathf.Max(0.01f, crabbing):F0}% (under that the view leaves him his walk)",
+                $"      of that, he was not being walked anywhere     {crabNotGoing:F1} man-seconds ({100 * crabNotGoing / Mathf.Max(0.01f, crabSharp):F0}% of it) — no gait to replace",
+                $"      and where he was, the view wanted               {Middle(crabWant):F2} m/s across at the middle, {Middle(crabWant, 0.95f):F2} at the top, of {crabWant.Count} samples",
+                $"      which is this much of what the clip carries     {Middle(crabRatio):F2} at the middle, {Middle(crabRatio, 0.05f):F2} and {Middle(crabRatio, 0.95f):F2} at the ends (taken between {SoldierFigure.ScaleFloor:F2} and {SoldierFigure.ScaleCeiling:F2})",
+                $"    of it, the view offered him a side step for      {crabOffered:F1} man-seconds, {100 * crabOffered / Mathf.Max(0.01f, crabbing):F0}%",
+                $"    of it, on his own side step rather than his walk {crabStepped:F1} man-seconds, {100 * crabStepped / Mathf.Max(0.01f, crabbing):F0}%",
                 $"  walking on the spot (at rest, legs going)     {onTheSpot:F1} man-seconds, {100 * onTheSpot / Mathf.Max(1, atRest):F1}% of standing or kneeling at rest",
                 $"  carried (ground covered without the legs)     {carried:F0} m of {travelled:F0} m travelled, {100 * carried / Mathf.Max(1, travelled):F1}%",
                 $"  climbing (into a trench or out of one)        {climbing:F1} man-seconds, not counted above",
                 $"  turned on his heels (over 30 deg/s, legs still) {turning:F1} man-seconds, {turned:F0} degrees, the planted foot sliding {100 * turnSlide:F0} cm",
+                $"    of that, by his posture                     standing {turnFor[0]:F1} s / {100 * slideFor[0]:F0} cm, crouched {turnFor[1]:F1} s / {100 * slideFor[1]:F0} cm, prone {turnFor[2]:F1} s / {100 * slideFor[2]:F0} cm",
                 $"  stepping round where he stands                {stepped:F1} man-seconds",
                 $"  drifting (0.05 to 0.4 m/s, legs still)        {drifting:F1} man-seconds, {drift * 100:F0} cm",
                 $"  barrel off the round's way when he fires      {Middle(offAim):F1} degrees at the middle, {Middle(offAim, 0.9f):F1} at nine in ten, of {offAim.Count} shots (across {Middle(offTurn):F1}, up and down {Middle(offLift):F1})",

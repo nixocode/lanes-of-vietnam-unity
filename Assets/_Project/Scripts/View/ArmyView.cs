@@ -1015,13 +1015,31 @@ namespace LanesOfVietnam.View
                 // His gait, at the speed he is drawn moving at; and turning where he stands, a few steps round.
                 float speed = climbPace >= 0f ? climbPace : going ? pace : stepping ? PivotStep[Mathf.Clamp(posture, 0, 2)] : 0f;
                 // Stepping back or across while he faces the enemy: the backward clips, not a moonwalk.
+                float sideways = 0f;
+                f.SideWant = 0f; f.SideCarry = 0f;
                 if (going)
                 {
                     float travel = Mathf.Atan2(way.x, -way.y) * Mathf.Rad2Deg;
-                    float along = Mathf.Cos(Mathf.DeltaAngle(_yaw[i], travel) * Mathf.Deg2Rad);
+                    float off = Mathf.DeltaAngle(_yaw[i], travel);
+                    float along = Mathf.Cos(off * Mathf.Deg2Rad);
                     if (along < -0.3f) speed = -speed;
-                    else if (along < 0.3f) speed *= 0.6f;
+                    else if (along < 0.3f)
+                    {
+                        // More than 72 degrees off his front: he goes across it, and used to play his forward walk
+                        // at 0.6 while he slid along it — the crab the audit counts (§12.97: 8.1 man-seconds, every
+                        // one of them a standing man). His own side step instead, if he has the pair, is on his feet,
+                        // and it can carry him at that rate; past that the clip would be stretched further than its
+                        // feet survive and the walk is the better lie.
+                        float across = Mathf.Sin(off * Mathf.Deg2Rad) * Mathf.Abs(speed);
+                        float carries = posture == 0 && f.SideSpeeds.Length == 2
+                            ? f.SideSpeeds[across < 0f ? 0 : 1] * Mathf.Max(0.1f, f.transform.lossyScale.y) : 0f;
+                        f.SideWant = across; f.SideCarry = carries;
+                        if (carries > 0f && Mathf.Abs(across) >= carries * SoldierFigure.ScaleFloor
+                                         && Mathf.Abs(across) <= carries * SoldierFigure.ScaleCeiling) sideways = across;
+                        else speed *= 0.6f;
+                    }
                 }
+                f.Sideways = sideways;
                 int death = (int)(Hash(m.Id, 1) * 16);
                 if (m.Alive)
                 {

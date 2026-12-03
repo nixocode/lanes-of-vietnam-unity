@@ -1663,10 +1663,16 @@ MonoBehaviour:
   - 1.8008937
   - 2.3664424
   - 2.6523118
+  SideSpeeds:
+  - 0.23803799
+  - 0.3939043
+  Sideways: 0
   Gait: 0
   Pace: 0
   CrawlBackSpeed: 0.27399126
   Grade: 0
+  ClimbAt: -1
+  ClimbDown: 0
   PlaceFeetOn: 0
   Going: {x: 0, y: 0, z: 0}
   AnkleSole: 0.09914452

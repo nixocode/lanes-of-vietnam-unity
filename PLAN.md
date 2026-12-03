@@ -9379,3 +9379,92 @@ Two things the measuring caught that would have bitten later:
   left one travels 0.78 m *backwards* while it strafes 1.15 m left; the right
   one travels 0.84 m *forwards* while it strafes 0.96 m right. Used as a
   left/right pair they would disagree with each other and with the ground.
+
+### 12.97 Wiring the clips, and what measuring first refused to let me wire (2026-12-03)
+
+Told to wire the fourteen, I broke each defect down by posture before touching
+the Animator. Three of the four groups do not fit the thing they were fetched
+for, and the numbers say so plainly. Only the side steps went in.
+
+#### The turns cannot be wired at all
+
+§12.96 fetched six against the planted foot sliding 681 cm over 676° of
+turning on his heels. Split by the posture he is in:
+
+```
+turned on his heels, legs still   standing 0.0 s / 0 cm
+                                  crouched 0.0 s / 0 cm
+                                  prone    6.1 s / 681 cm
+```
+
+Every centimetre of it is a **prone** man. The six clips are standing and
+crouched turns. They would mend nothing, and I did not wire them. The clip that
+would is a prone turn in place, which §12.96 did not fetch — the number it
+chose against had not been split, and unsplit it pointed at the wrong posture.
+(Why it is all prone: `PivotStep[2]` is 0.2 m/s, so a prone man turning is
+below the audit's 0.3 threshold on the Animator's own Speed and counts as
+"legs still". A standing man turning gets 0.75 and counts as stepping round.)
+
+#### The side steps are wired, and reach 2% of what they were fetched for
+
+The crabbing is all standing (8.1 man-seconds, 1.0% of travelling, crouched and
+prone both 0.0), so the standing pair is the right one and the crouched pair —
+which is not even a mirror of itself (§12.96) — is not. `ArmyView` played his
+forward walk at 0.6 speed while he slid sideways; there is now a `Side` state of
+its own, two clips keyed on a signed `Speed`, entered from `Stand` on an
+`Across` bool and leaving it for a knee or his belly on `Posture`. A state
+rather than another axis of the standing tree, for §12.95's reason: two gaits
+blended agree with neither man's feet. It is taken only while the clip can
+carry him, between the floor and ceiling of the SpeedScale clamp.
+
+Then the measurement, which is the point of this entry:
+
+```
+crabbing                                       8.1 man-seconds
+  over 72 deg off his front at all             6.8  (85%)
+    of that, not being walked anywhere         5.6  (81% of it) — no gait to replace
+    where he was, the view wanted              0.61 m/s across at the middle
+    as a share of what the clip carries        2.91x at the middle, 1.27 to 5.08
+  the view offered a side step for             0.2  (2%)
+```
+
+Two reasons, both fatal to the clip and neither to the wiring:
+
+- **81% of it is a man who is not walking.** He is displaced sideways at
+  0.05–0.4 m/s while the view gives him no gait at all — the same population as
+  the audit's drifting (32.9 man-seconds, 524 cm). There is no walk there to
+  replace with a side step. It is a different defect, and a real one.
+- **Where he is walking, the clips are 2.9x too slow.** `side_step_l` carries
+  0.24 m/s and `side_step_r` 0.39; the game orders 0.61 at the middle and 0.94
+  at the top. Stretched that far the feet scrabble, which is the defect §12.95
+  measured and fixed for the walks, so the guard refuses and he keeps the walk.
+
+The wiring stays: it is correct where it fires, guarded so it can never be
+worse than what it replaced, and it is what a fast enough clip would drop into.
+What would make it earn its place is a **standing** strafe at walking pace. The
+catalogue has them for crouch — the crouched pair we hold strafes at 0.93 and
+0.80 m/s, three times the standing pair — so a standing one at that pace is
+very likely there, and that is the clip to fetch, not another slow shuffle.
+
+#### The halts do not address the drift they were fetched for
+
+The drifting the audit counts is movement **with the Animator's Speed at zero**:
+he never had a walk to come out of, so `walk_to_stop` and `run_to_stop` have
+nothing to attach to. Giving him a gait for it is the fix, and no clip on disk
+carries it: the slowest standing walk is `walk_aim` at 0.91 m/s against a drift
+of 0.05–0.4, which is below the 0.50 floor on the clamp. Not wired.
+
+#### Cover was never a fix
+
+`take_cover` and `cover_idle` were fetched with no measured number behind them
+(§12.96 said so). Wiring them is a new behaviour — men putting their backs to
+sandbags — not a repair, and §12.89 is the standing warning about clips authored
+for a flat wall read against a trench. It is the owner's call, not an audit's.
+
+#### What it cost and what it did not move
+
+EditMode 164/164, PlayMode 64 passed 0 failed 1 skipped, both unchanged. The
+walk cadence of §12.95 holds at 1.01 in the middle and 8% outside its band.
+`carried` (ground covered without the legs) went from 7 m to 4 m of 1009 m
+travelled; crabbing's own 8.1 man-seconds did not move, and was never going to:
+it measures where the simulation sends him, not what his legs do while he goes.
