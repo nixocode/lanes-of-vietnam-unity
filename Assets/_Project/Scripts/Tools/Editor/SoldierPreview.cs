@@ -383,7 +383,9 @@ namespace LanesOfVietnam.Tools
         public static void RenderClimbs()
         {
             Directory.CreateDirectory("captures/soldiers");
-            string[] roles = { "trench_out", "box_climb", "vault" };
+            // (The ladder pair with them: the watchtower's climb, and the step off its top that has never been used
+            // — the thing to look at before it is wired to anything, §12.94.)
+            string[] roles = { "trench_out", "ladder_climb", "ladder_top", "box_climb", "vault" };
             const int cols = 8, W = 240, H = 300;
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{SoldierBuilder.Dir}/soldier_us_a.prefab");

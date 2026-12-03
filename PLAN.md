@@ -9211,3 +9211,62 @@ worse than either of the two things he reported.
 EditMode **164 passed, 0 failed**. PlayMode **64 passed, 0 failed, 1 skipped**
 (63 before: the new helicopter test is the 64th). The clip audit now costs about
 140 s: three maps and the helicopter.
+
+### 12.94 The climbing catalogue, searched before anything was fetched (2026-12-03)
+
+The owner, 2026-12-02: *"lets add more assets and climbing animations, download
+many more from mixamo"* — the same request as 2026-11-27, whose seven clips
+ASSETS.md records as almost entirely unusable. That round searched the
+catalogue and then looked for a use. This one pinned the use first and then
+searched, and the searching is most of the result.
+
+**Nothing is missing.** Every clip `SoldierBuilder` asks `R(...)` for is on
+disk — 85 FBX, no gaps. The trench climb works (`trench_in` / `trench_out`),
+the watchtower ladder works (`ladder_climb`). This was enrichment, not repair.
+
+#### What the catalogue actually holds, searched logged-out
+
+| wanted | why | Mixamo |
+|---|---|---|
+| a man climbing **down** a ladder | `SoldierFigure.ClimbDown` exists and is set from `ArmyView._climbWay`; there is no down clip | **nothing.** "ladder" returns 5 results: `Climbing Ladder` and `Climbing To Top` (both already on disk), `Start Climbing Ladder`, two generic `Climbing` |
+| a **rifle jog**, 2.0–2.8 m/s | `PLAN` names it outright: at 2.4 m/s a man plays the walk a third fast, and the only faster clip is the run at 4.5 | **no rifle jog.** "rifle jog" returns one result, `Rifle Start Run`, which is a start and not a loop. All 298 jogs are unarmed |
+| a climb **over a parapet** | the trench lip, the sandbag walls | "climb over" returns **nothing at all**; the nearest is `Climbing Up Wall` |
+
+And `Climbing Up Wall` is the one to leave alone. §12.89 already put a Mixamo
+wall climb on the trench lip and took it out again — the comment in
+`ArmyView` says why: *"both arms reaching overhead, hand over hand, and clear
+above a lip that stands at his waist — and it read as a ladder on every map
+that has a trench."* It was replaced by `SoldierFigure.Mantle`, his own crouch
+leaned over the lip with a hand on it, and **no clip**. Fetching a wall climb
+would be making that mistake a second time.
+
+So of the three things worth having, one does not exist, one exists only
+unarmed, and one is already deliberately solved without a clip.
+
+#### `ladder_top`, measured instead of assumed
+
+It has sat unused since 2026-10-10, described in ASSETS.md as "for a man
+stepping off the ladder onto the platform" — which sounded like the dismount
+the watchtower lacks, since `ladder_climb` cuts straight to calm over 0.25 s
+when a man reaches the top. `SoldierPreview.RenderClimbs` now renders the
+ladder pair beside the trench clips, and it is not a dismount:
+
+```
+ladder_climb: 0.77 s, hips 0.85 -> 1.32 up, 0.03 m along   (a loop, as used)
+ladder_top:   4.00 s, hips 0.96 -> 2.54 up, 1.26 m along   (a whole climb)
+```
+
+Four seconds, a metre and a half of rise and a metre and a quarter of travel:
+it is a complete climb that happens to end in standing, not a tail that can be
+hung off the loop. Using it means replacing the looped climb and the lift
+`ArmyView` does, or cutting its last 1.7 s out and dealing with the travel.
+That is a piece of work, not a wiring job, and it is not started.
+
+#### And the instrument was blank
+
+The first contact sheet was a 41 KB grey rectangle: `RenderClimbs` was run
+with `-nographics`, so the camera rendered nothing, and every pose above would
+have been read off an empty image. `tools/capture.sh` says so in its own
+header — *"never `-nographics`"*. With a graphics device the same call writes
+640 KB and the men are there. Nothing in this section is quoted from the first
+run.
