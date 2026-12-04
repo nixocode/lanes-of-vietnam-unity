@@ -27,6 +27,10 @@ namespace LanesOfVietnam.View
         /// `drop=0` is the firebase as it was framed before PLAN §12.84. NaN: the map's own.
         /// </summary>
         public float Drop = float.NaN;
+        /// <summary>Metres the battle view's eye is raised, in place of the map's (MapDef.CameraLift). NaN: the map's own.</summary>
+        public float Lift = float.NaN;
+        /// <summary>Metres the battle view's eye stands back, in place of the map's (MapDef.CameraBack). NaN: the map's own.</summary>
+        public float Back = float.NaN;
         /// <summary>The camera's view (CameraRig.Look: battle, high, ground, along), or null for the battle view.</summary>
         public string Look;
         /// <summary>Reference aspect: TARGET.jpg is 2772 x 1504.</summary>
@@ -244,6 +248,8 @@ namespace LanesOfVietnam.View
                     case "x": c.CameraX = float.Parse(v, inv); break;
                     case "dolly": c.Dolly = float.Parse(v, inv); break;
                     case "drop": c.Drop = float.Parse(v, inv); break;
+                    case "lift": c.Lift = float.Parse(v, inv); break;
+                    case "back": c.Back = float.Parse(v, inv); break;
                     case "look": c.Look = v; break;
                     case "w": c.Width = int.Parse(v, inv); break;
                     case "h": c.Height = int.Parse(v, inv); break;

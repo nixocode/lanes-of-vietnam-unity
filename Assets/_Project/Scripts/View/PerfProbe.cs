@@ -456,6 +456,8 @@ namespace LanesOfVietnam.View
             string off = SwitchOff(root, Param("off"));
             float drop = Number("drop", float.NaN);
             if (!float.IsNaN(drop) && root.CameraRig != null) { root.CameraRig.FrameDrop = drop; off += $" the view's drop {drop:F1};"; }
+            float lift = Number("lift", float.NaN);
+            if (!float.IsNaN(lift) && root.CameraRig != null) { root.CameraRig.Lift = lift; off += $" the view's lift {lift:F1} m;"; }
             if (off.Trim().Length > 0) Debug.Log($"[LOV] stress: switched off or changed: {off.Trim()}");
             // (The interface as it stands, so the first frame watched says what changed in it, not all of it.)
             if (UiWatch) UiChanged();

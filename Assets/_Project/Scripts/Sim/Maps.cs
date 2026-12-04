@@ -113,6 +113,19 @@ namespace LanesOfVietnam.Sim
         public bool CameraRides;
         public double CameraDrop;
         /// <summary>
+        /// The view's: metres the battle view's eye is raised over the authored one, looking down by as much more as keeps
+        /// the lanes where they were in the picture. A hill between the near lane and the far one hides the far lane from
+        /// a camera five metres up (LZ X-Ray: the owner, 2026-12-04, "we cant really see the line, so elevate it more to
+        /// get that perspective"). 0: the authored height.
+        /// </summary>
+        public double CameraLift;
+        /// <summary>
+        /// The view's: metres the battle view's eye stands further back than the authored one, with CameraLift. A higher eye
+        /// sees the near lane and the far one further apart in the picture, and on a hill they no longer fit between the
+        /// cards and the top bar (HudTests' rule of the lanes); a little further back they do. 0: the authored distance.
+        /// </summary>
+        public double CameraBack;
+        /// <summary>
         /// The view's, for a map with a hill on its lanes (LZ X-Ray): the camera rides at the middle of the lowest ground of
         /// the near lane and the highest of the back lane in the picture, not at their average, so a hill's foot and its
         /// top are both clear of the bars from wherever it is looked at (HudTests' rule of the lanes; the average rode up
@@ -423,6 +436,9 @@ namespace LanesOfVietnam.Sim
         /// 6 m and the mountain 11 m and 60 to its foot: with the knoll's foot and its top in one picture, or the saddle and
         /// the mountain's slope, one of them was under the cards or the top bar however the camera rode, HudTests' rule of
         /// the lanes. 5 m is what the picture holds with the lanes clear of both.)
+        /// <summary>LZ X-Ray's battle view, raised so the far lane is seen over the knoll, and back so both lanes fit (MapDef.CameraLift, CameraBack).</summary>
+        private const double LzXRayLift = 12.0, LzXRayBack = 10.0;
+
         private static readonly Hill[] XRayHills =
         {
             new Hill { X = -20, Z = -4, Height = 5.0, HalfX = 22, HalfZ = 22 },
@@ -440,7 +456,7 @@ namespace LanesOfVietnam.Sim
         /// </summary>
         public static readonly MapDef LzXRay = new MapDef
         {
-            Id = "lzxray", Name = "LZ X-RAY", Base = false, CameraRides = true, CameraFits = true, CameraDrop = 5.8,
+            Id = "lzxray", Name = "LZ X-RAY", Base = false, CameraRides = true, CameraFits = true, CameraDrop = 5.8, CameraLift = LzXRayLift, CameraBack = LzXRayBack,
             // The clearing the Hueys set down in, between the command post's termite hill and the knoll's back slope.
             Lz = -34,
             Pieces = new[]

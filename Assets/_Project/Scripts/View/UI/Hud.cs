@@ -466,6 +466,7 @@ namespace LanesOfVietnam.View.UI
                 ("A  D", "PAN ALONG THE LINE (OR LEFT AND RIGHT)"), ("DRAG", "PAN (OR RIGHT DRAG)"), ("WHEEL", "ZOOM TO THE POINTER"),
                 ("THE STRIP", "CLICK OR DRAG: LOOK THERE"), ("L", "THE NEXT VIEW (SHIFT: THE ONE BEFORE)"),
                 ("F", "FIELD GLASSES (TAP TO KEEP THEM UP)"), ("ALT + MOVE", "STEER THE ZOOM"),
+                ("O", "FOLLOW THE FIGHTING (ON AT THE START; A PAN LETS GO A WHILE)"),
             }),
             ("YOUR SQUADS", new[]
             {
@@ -693,7 +694,8 @@ namespace LanesOfVietnam.View.UI
             if (rig.Mode != _lookShown) { _lookShown = rig.Mode; _lookUntil = Time.unscaledTime + LookSeconds; }
             bool away = rig.Mode != CameraRig.Look.Battle;
             if (Buttons.TryGetValue("view", out var viewButton) && viewButton.ClassListContains("on") != away) viewButton.EnableInClassList("on", away);
-            string camera = rig.Follow != null ? "FOLLOWING THE SQUAD · SPACE OR A PAN LETS GO"
+            string camera = Commander != null && Commander.FollowingFight ? "FOLLOWING THE FIGHT · O OR A PAN LETS GO"
+                          : rig.Follow != null ? "FOLLOWING THE SQUAD · SPACE OR A PAN LETS GO"
                           : Time.unscaledTime < _lookUntil ? $"VIEW · {CameraRig.LookNames[(int)rig.Mode]} · L FOR THE NEXT" : "";
             if (CameraLine.text != camera) { CameraLine.text = camera; Show(CameraLine, camera.Length > 0); }
             // The strip's pips are drawn again a few times a second, not every frame: a man crosses

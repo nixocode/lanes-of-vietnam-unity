@@ -158,6 +158,10 @@ namespace LanesOfVietnam.View
         public System.Func<float, float> EyeGround;
         /// <summary>Degrees the map has the battle view look further down than the authored one (MapDef.CameraDrop): the lanes higher in the frame.</summary>
         public float FrameDrop;
+        /// <summary>Metres the map has the battle view's eye raised over the authored one (MapDef.CameraLift), looking down as much more as keeps the lanes where they sit in the frame.</summary>
+        public float Lift;
+        /// <summary>Metres the map has the battle view's eye further back than the authored one (MapDef.CameraBack).</summary>
+        public float Back;
 
         /// <summary>The height the camera rides at over its authored one, as it is now.</summary>
         public float Ride => LanesRide(X);
@@ -358,6 +362,9 @@ namespace LanesOfVietnam.View
             if (_dragging) DragTo(Input.mousePosition);
         }
 
+        /// <summary>Where along the line the camera is going (it glides there).</summary>
+        public float TargetX => _targetX;
+
         /// <summary>Pan by some metres along the line.</summary>
         public void PanBy(float metres) => _targetX = Mathf.Clamp(_targetX + metres, -PanLimit, PanLimit);
 
@@ -458,6 +465,14 @@ namespace LanesOfVietnam.View
         private float LanesRide(float x) => LanesHeight != null ? LanesHeight(x) : 0f;
         private float EyeRide(float x) => EyeGround != null ? EyeGround(x) : 0f;
 
+        /// <summary>How much further down the battle view looks for being <see cref="Lift"/> higher: what the lanes' anchor drops by, seen from there.</summary>
+        private float LiftPitch(float camSimZ)
+        {
+            if (Lift == 0f) return 0f;
+            float d = camSimZ - AnchorSimZ;
+            return (Mathf.Atan2(Coords.Camera.Height + Lift - AnchorY, d) - Mathf.Atan2(Coords.Camera.Height - AnchorY, d)) * Mathf.Rad2Deg;
+        }
+
         /// <summary>Degrees below the horizontal, from a camera at this depth, to the lanes' anchor.</summary>
         private static float AnchorDrop(float camSimZ)
             => Mathf.Atan2(Coords.Camera.Height - AnchorY, camSimZ - AnchorSimZ) * Mathf.Rad2Deg;
@@ -507,10 +522,10 @@ namespace LanesOfVietnam.View
             {
                 // The authored view, as it always was: the dolly along z, the lens, and the pitch that keeps the lanes
                 // where they are in the frame (ZoomPitch); the map's drop; the aim.
-                float simZ = Coords.Camera.SimZ - dolly * DollyRange;
+                float simZ = Coords.Camera.SimZ + Back - dolly * DollyRange;
                 float lens = Mathf.Lerp(Mathf.Lerp(Coords.Camera.Fov, ZoomFov, dolly), DeepFov, deep);
-                float pitch = ZoomPitch(simZ, lens) - aimUp + FrameDrop * lens / Coords.Camera.Fov;
-                p.Pos = Coords.World(x, simZ, Coords.Camera.Height + lanes);
+                float pitch = ZoomPitch(simZ, lens) - aimUp + FrameDrop * lens / Coords.Camera.Fov + LiftPitch(simZ);
+                p.Pos = Coords.World(x, simZ, Coords.Camera.Height + Lift + lanes);
                 p.Rot = Coords.Camera.Rotation * Quaternion.Euler(pitch, 0, 0);
                 p.Fov = lens;
                 return p;

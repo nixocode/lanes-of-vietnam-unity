@@ -148,6 +148,8 @@ namespace LanesOfVietnam.View
                 ViewTime = cap.ViewTime;
                 if (CameraRig.LookNamed(cap.Look) is CameraRig.Look look) CameraRig.SetLook(look, instant: true);
                 if (!float.IsNaN(cap.Drop)) CameraRig.FrameDrop = cap.Drop;
+                if (!float.IsNaN(cap.Lift)) CameraRig.Lift = cap.Lift;
+                if (!float.IsNaN(cap.Back)) CameraRig.Back = cap.Back;
                 CameraRig.Focus(cap.CameraX, instant: true);
                 CameraRig.SetZoom(cap.Dolly, instant: true);
                 if (cap.Arm != null)
@@ -283,6 +285,8 @@ namespace LanesOfVietnam.View
                     : new CameraRig.Profile(x => 0.5 * (g.SurfaceAt(x, near) + g.SurfaceAt(x, far)), -reach, reach, RideSigma).At;
                 CameraRig.EyeGround = new CameraRig.Profile(x => EyeGroundAt(g, x), -reach, reach, 1.5f).At;
                 CameraRig.FrameDrop = (float)map.CameraDrop;
+                CameraRig.Lift = (float)map.CameraLift;
+                CameraRig.Back = (float)map.CameraBack;
             }
             // What this build made for itself, to be freed with it.
             _madeMeshes.Clear();

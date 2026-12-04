@@ -77,11 +77,61 @@ namespace LanesOfVietnam.View
             return true;
         }
 
+        /// <summary>
+        /// The camera follows the fighting (FightWatch; the owner, 2026-12-04: "a moving camera that tracks where the
+        /// action is"). On from the start of every match a player plays; O turns it off and on. A pan by hand lets go of
+        /// it, and it takes the camera up again once nothing has moved the camera for <see cref="FightResume"/> seconds
+        /// (not with a card in hand, nor while it follows a squad). Off under a capture, the frame-time probe and a batch
+        /// run of the tests, whose cameras are put where they are wanted: the probe's <c>follow=fight</c> turns it on.
+        /// </summary>
+        public bool FightCamera = true;
+        public const float FightResume = 20f;
+        /// <summary>Is the camera following the fighting now?</summary>
+        public bool FollowingFight => _fightFollow != null && Root.CameraRig.Follow == _fightFollow;
+        private FightWatch _fight;
+        /// <summary>The page's <c>follow=fight</c>: the fight camera on while measuring (read once: the address does not change).</summary>
+        private static bool FightAsked => _fightAsked ??= PerfProbe.Param("follow") == "fight";
+        private static bool? _fightAsked;
+        private System.Func<float?> _fightFollow;
+        private float _camStillSince, _camLastTarget = float.NaN;
+
+        /// <summary>Hand the camera to the fighting, from now on (until a pan by hand).</summary>
+        public void FollowFight()
+        {
+            var rig = Root.CameraRig;
+            _fight ??= new FightWatch(CameraRig.PanLimit);
+            _fightFollow ??= () => _fight.Fight ?? Root.CameraRig.TargetX;
+            rig.StartFollow(_fightFollow);
+            Log.Add("follow the fight");
+        }
+
+        private void WatchTheFight(bool newMatch)
+        {
+            var rig = Root.CameraRig;
+            _fight ??= new FightWatch(CameraRig.PanLimit);
+            _fight.Feed(State);
+            // (Asked again every frame: the probe may start after the first match has.)
+            bool measured = (CaptureSettings.Active != null || PerfProbe.Running || Application.isBatchMode) && !FightAsked;
+            if (measured && (FightCamera || FollowingFight)) { FightCamera = false; if (FollowingFight) rig.StopFollow(); }
+            if (newMatch)
+            {
+                if (FightCamera) FollowFight();
+                _camStillSince = Time.unscaledTime; _camLastTarget = rig.TargetX;
+                return;
+            }
+            // Let go by a pan: taken up again once the camera has been left alone a while.
+            if (rig.TargetX != _camLastTarget || rig.Follow != null) { _camLastTarget = rig.TargetX; _camStillSince = Time.unscaledTime; }
+            bool cardInHand = Deployer != null && Deployer.Armed != null;
+            if (FightCamera && rig.Follow == null && !cardInHand && Time.unscaledTime - _camStillSince > FightResume) FollowFight();
+        }
+
         private void Update()
         {
             // A new match: what was selected was a squad of the last one. (Its number may be past the end of this one's
             // squads, now that a player's Americans open with nobody, PLAN §12.52.)
-            if (Root != null && Root.Driver != null && !ReferenceEquals(State, _selectedOf)) { _selectedOf = State; if (Selected >= 0) Clear(); }
+            bool newMatch = false;
+            if (Root != null && Root.Driver != null && !ReferenceEquals(State, _selectedOf)) { _selectedOf = State; newMatch = true; if (Selected >= 0) Clear(); }
+            if (Root != null && Root.Driver != null && Root.CameraRig != null) WatchTheFight(newMatch);
             if (CaptureSettings.Active != null) return;
             // One owner per click: an armed card takes the left click (to place
             // it), the HUD takes clicks on itself, and only then is it a pick.
@@ -125,8 +175,14 @@ namespace LanesOfVietnam.View
             // Space: the camera follows the selected squad along the line, until Space again or a pan by hand.
             if (Input.GetKeyDown(KeyCode.Space))
             {
-                if (rig.Follow != null) { rig.StopFollow(); Log.Add("follow off"); }
-                else FollowSelected();
+                if (rig.Follow != null && !FollowingFight) { rig.StopFollow(); Log.Add("follow off"); }
+                else if (!FollowSelected() && FollowingFight) { rig.StopFollow(); Log.Add("follow off"); }
+            }
+            // O: the camera follows the fighting, or stops (and stays stopped until O again).
+            if (Input.GetKeyDown(KeyCode.O))
+            {
+                if (FollowingFight) { FightCamera = false; rig.StopFollow(); Log.Add("fight camera off"); }
+                else { FightCamera = true; FollowFight(); }
             }
             if (Input.GetKeyDown(KeyCode.Alpha1)) Give(Order.Advance);
             if (Input.GetKeyDown(KeyCode.Alpha2)) Give(Order.Hold);
