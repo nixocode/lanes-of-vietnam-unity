@@ -58,7 +58,8 @@ namespace LanesOfVietnam.View
                 set = _sets[m.Id] = go.transform;
             }
             if (set != null && set.gameObject.activeSelf != up) set.gameObject.SetActive(up);
-            if (f != null && f.Rifle != null && f.Rifle.enabled == up && m.Alive) f.Rifle.enabled = !up;
+            // (A mortar man's rifle only: a carrier's gunner has put his away, Armour.)
+            if (f != null && f.Rifle != null && f.Rifle.enabled == up && m.Alive && m.Weapon == Weapon.Mortar) f.Rifle.enabled = !up;
             if (!up || !m.Alive) return;
             var ahead = new Vector3((float)Combat.Advance(st, m.Side), 0, 0);
             var p = at + ahead * MortarAhead;
@@ -66,6 +67,16 @@ namespace LanesOfVietnam.View
             set.SetPositionAndRotation(p, Quaternion.LookRotation(ahead, Vector3.up) * FiresAhead);
         }
         public SoldierFigure[] VcFigures = new SoldierFigure[0];
+
+        /// <summary>Armour: is he a carrier's gunner, in its hatch (ArmourView)? Where his feet are, and his gun's way.</summary>
+        private bool Hatched(SimState st, int man, out Vector3 at, out float yaw) => Hatched(st, man, out at, out yaw, out _, out _);
+        private bool Hatched(SimState st, int man, out Vector3 at, out float yaw, out Vector3 gripL, out Vector3 gripR)
+        {
+            at = default; yaw = 0f; gripL = gripR = default;
+            _armour ??= FindAnyObjectByType<ArmourView>();
+            return _armour != null && _armour.Hatch(st, man, out at, out yaw, out gripL, out gripR);
+        }
+        private ArmourView _armour;
         private bool HasFigures => UsFigures != null && VcFigures != null && UsFigures.Length > 0 && VcFigures.Length > 0;
 
         public int Drawn { get; private set; }
@@ -130,7 +141,7 @@ namespace LanesOfVietnam.View
             _climbTicks = new int[0]; _climbStart = new int[0]; _climbWay = new int[0]; _climbFrom = new Vector2[0];
             _drawn = new Vector2[0]; _pace = new Vector2[0]; _going = new bool[0]; _pivot = new bool[0];
             _height = new float[0]; _high = new float[0]; _settle = new Quaternion[0]; _lift = new float[0];
-            _lying = new bool[0]; _wallOff = new float[0]; _sep = new Vector2[0]; _sepWant = new Vector2[0];
+            _lying = new bool[0]; _wallOff = new float[0]; _hullOff = new Vector2[0]; _sep = new Vector2[0]; _sepWant = new Vector2[0];
             _slide = new Vector3[0]; _slideTo = new Vector3[0]; _turnOff = new Vector3[0]; _layAt = new float[0];
             _layTo = new Quaternion[0]; _stepFrom = new Vector2[0]; _stepLeft = new float[0]; _wasOnLadder = new bool[0];
             _tumbleFrom = new Vector3[0]; _tumbleAt = new float[0]; _firedAt = new int[0];
@@ -276,6 +287,7 @@ namespace LanesOfVietnam.View
         /// him to be out of a wall, eased in and out; and the room a man takes beside one (his body's half and a hand).
         /// </summary>
         private float[] _wallOff = new float[0];
+        private Vector2[] _hullOff = new Vector2[0];
         public const double WallRoom = 0.3;
         /// <summary>
         /// Drawn clear of each other: where two men's bodies would be drawn into one another (on their feet or a knee a disc
@@ -505,6 +517,7 @@ namespace LanesOfVietnam.View
                 System.Array.Resize(ref _layTo, n);
                 System.Array.Resize(ref _layAt, n);
                 System.Array.Resize(ref _wallOff, n);
+                System.Array.Resize(ref _hullOff, n);
                 System.Array.Resize(ref _sep, n);
                 for (int k = had; k < n; k++) _settle[k] = _layTo[k] = Quaternion.identity;
                 System.Array.Resize(ref _stepFrom, n);
@@ -701,6 +714,13 @@ namespace LanesOfVietnam.View
         {
             var f = id >= 0 && id < _figures.Count ? _figures[id] : null;
             p = f != null ? f.MuzzlePosition : default;
+            // Armour: a carrier's gunner fires its .50, not a rifle he has put away.
+            var st = GameRoot.Instance != null && GameRoot.Instance.Driver != null ? GameRoot.Instance.Driver.State : null;
+            if (st != null && st.Armour)
+            {
+                _armour ??= FindAnyObjectByType<ArmourView>();
+                if (_armour != null && _armour.Muzzle(st, id, out var gun)) { p = gun; return true; }
+            }
             // A mortar set up: its bomb leaves the tube on the ground, not the one he no longer holds.
             if (_sets.TryGetValue(id, out var set) && set.gameObject.activeSelf) { p = set.TransformPoint(MortarMuzzle); return true; }
             return f != null;
@@ -798,6 +818,16 @@ namespace LanesOfVietnam.View
                     else if (!flat) _wallOff[i] = Mathf.MoveTowards(_wallOff[i], want, (m.Posture == Posture.Crouched ? 0.15f : 2.5f) * dt);
                     z += _wallOff[i];
                 }
+                // Armour: out of a carrier's hull, to its nearer side. The simulation lets a man stand where one is, and
+                // nothing here kept him out: a VC rifleman was drawn standing in a glacis (a capture, seed 3, tick 1800).
+                // Not its gunner, who is in its hatch; the dead stay where they fell.
+                if (st.Armour && st.Vehicles.Count > 0)
+                {
+                    var want = OutOfHulls(st, m.Id, x + _hullOff[i].x, z + _hullOff[i].y) + _hullOff[i];
+                    if (jump || _figures[i] == null) _hullOff[i] = want;
+                    else if (m.Alive) _hullOff[i] = Vector2.MoveTowards(_hullOff[i], want, 2.5f * dt);
+                    x += _hullOff[i].x; z += _hullOff[i].y;
+                }
                 // Vantage: off the top of a post's ladder he steps over onto its platform; he is not put there.
                 bool laddered = m.Alive && m.Climb != 0;
                 if (_wasOnLadder[i] && !laddered && m.Alive && m.High > 0 && !jump && i < _drawn.Length)
@@ -871,6 +901,12 @@ namespace LanesOfVietnam.View
                 // (A man going down as he arrives finishes his last pace in the going down; only one the
                 // simulation is moving on a knee or flat, a sapper coming up bent double, has a gait for it.)
                 float pace = _pace[i].magnitude;
+                // Armour: a carrier's gunner stands in its hatch, facing his gun, and goes where it goes without a step.
+                bool mounted = false;
+                Vector3 hatch = default, gripL = default, gripR = default;
+                float hatchYaw = 0f;
+                if (st.Armour && m.Alive) mounted = Hatched(st, m.Id, out hatch, out hatchYaw, out gripL, out gripR);
+                if (mounted) { _pace[i] = Vector2.zero; pace = 0f; }
                 _going[i] = m.Alive && pace > (_going[i] ? StopBelow : GoAbove) && (m.Posture == Posture.Standing || _moving[i]);
                 bool going = _going[i], away = going || (m.Alive && _moving[i]);
                 var way = going ? _pace[i] : new Vector2(_vx[i], _vz[i]);
@@ -886,9 +922,12 @@ namespace LanesOfVietnam.View
                 bool fired = st.Tick - _firedAt[i] <= AimTicks;
                 // (Gunnery: nobody fires on the move, and nobody walks with his rifle in his shoulder either.)
                 bool aiming = m.Alive && (fired || ready) && (st.Gunnery ? !away : !away || pace < RunAbove);
+                // (In the hatch his hands are on his gun's grips, not up in a rifle's aim: SoldierFigure.Grip.)
+                if (mounted) aiming = false;
                 // Where he looks and points his rifle, in the world's yaw (0 = +z, 90 = +x; the sim's z runs the other way).
                 float yaw = _yaw[i];
                 int posture = m.Posture == Posture.Prone ? 2 : m.Posture == Posture.Crouched ? 1 : 0;
+                if (mounted) posture = 0;
                 // (Falling with the tower he is not lying flat in the air: he is thrown, and lies flat once he lands.)
                 if (tumbling >= 0f) posture = 0;
                 if (m.Alive)
@@ -963,12 +1002,13 @@ namespace LanesOfVietnam.View
                 float wasYaw = _yaw[i];
                 float pivot = posture == 2 ? PronePivotRate : PivotRate;
                 _yaw[i] = jump ? feet : Mathf.MoveTowardsAngle(_yaw[i], feet, (onLadder ? 360f : atRest ? pivot : st.Gunnery && going ? RunTurnRate : TurnRate) * dt);
-                bool stepping = atRest && Mathf.Abs(Mathf.DeltaAngle(wasYaw, _yaw[i])) > pivot * dt * 0.25f;
+                if (mounted) _yaw[i] = hatchYaw;
+                bool stepping = atRest && !mounted && Mathf.Abs(Mathf.DeltaAngle(wasYaw, _yaw[i])) > pivot * dt * 0.25f;
                 // What his shuffle round is played at, on his belly and still: his own turn, in degrees a second.
                 f.Turning = posture == 2 && atRest && !jump && m.Alive
                     ? Mathf.DeltaAngle(wasYaw, _yaw[i]) / Mathf.Max(1e-4f, dt) : 0f;
                 f.Rested = atRest; f.Swung = Mathf.DeltaAngle(wasYaw, _yaw[i]) / Mathf.Max(1e-4f, dt);
-                f.Twist(atRest ? Mathf.Clamp(Mathf.DeltaAngle(_yaw[i], yaw), -f.TwistRoom(posture), f.TwistRoom(posture)) : 0f);
+                f.Twist(atRest && !mounted ? Mathf.Clamp(Mathf.DeltaAngle(_yaw[i], yaw), -f.TwistRoom(posture), f.TwistRoom(posture)) : 0f);
                 // Over a parapet his height takes a moment to follow the ground: he climbs, he does not snap.
                 float ground = (float)g.FootAt(x, z);
                 // (Killed in the river beside a bridge, under the edge of its deck: what is under the deck, not the deck.)
@@ -1021,8 +1061,12 @@ namespace LanesOfVietnam.View
                 // forward and was put back, twenty-five times a second.
                 // (Lying, crawling or dead, on the ground under him: Lie. Not in the river, where the dead float; not on a post.
                 // At rest on his feet or a knee, set on it where he touches it: Rest.)
-                bool lies = (posture == 2 || !m.Alive) && tumbling < 0f && !onLadder && _high[i] < 0.05f && !Floating(g, x, z, _height[i]);
-                bool rests = !lies && m.Alive && tumbling < 0f && !onLadder && _high[i] < 0.05f && m.Climb == 0 && !Water.In(st, m);
+                bool lies = (posture == 2 || !m.Alive) && tumbling < 0f && !onLadder && _high[i] < 0.05f && !Floating(g, x, z, _height[i]) && !mounted;
+                bool rests = !lies && m.Alive && tumbling < 0f && !onLadder && _high[i] < 0.05f && m.Climb == 0 && !Water.In(st, m) && !mounted;
+                // (Armour: in the hatch, his legs in the hull; the gun is the carrier's, so his own is put away.)
+                if (mounted) { at = hatch; _height[i] = hatch.y; }
+                f.OnGrips = mounted; f.GripAtL = gripL; f.GripAtR = gripR;
+                if (f.Rifle != null && m.Alive && m.Weapon == Weapon.M2 && f.Rifle.enabled == mounted) f.Rifle.enabled = !mounted;
                 if (!lies) { _settle[i] = Quaternion.identity; _slide[i] = _slideTo[i] = Vector3.zero; _turnOff[i] = Vector3.zero; _layAt[i] = 0f; }
                 if (!lies && !rests) _lift[i] = Mathf.MoveTowards(_lift[i], 0f, 2f * dt);
                 if (step) f.transform.SetPositionAndRotation(at + _slide[i] + _turnOff[i] + Vector3.up * _lift[i], _settle[i] * Quaternion.Euler(0, _yaw[i], 0));
@@ -1121,7 +1165,7 @@ namespace LanesOfVietnam.View
                     _rounds[i] = 0;
                 }
                 Drawn++;
-                if (m.Alive && !jump && !fresh)
+                if (m.Alive && !jump && !fresh && !mounted)
                 {
                     // A burst that did not kill him: over he goes, or he has the dirt out of his eyes (not flat
                     // already, not in the middle of a climb, and nobody rubs his eyes on the move).
@@ -1260,6 +1304,8 @@ namespace LanesOfVietnam.View
                 if (f == null || _drawn[i] == default) continue;
                 var m = st.Men[i];
                 if (!m.Alive || m.High > 0 || m.Climb != 0) { if (!m.Alive && f.Animator != null) Dead(i, f, m.High == 0); continue; }
+                // (Armour: nobody is pressed out of a carrier's hatch, nor pressed by the man in it.)
+                if (st.Armour && Hatched(st, m.Id, out _, out _)) continue;
                 var at = _drawn[i];
                 if (m.Posture == Posture.Prone && f.Down && f.Animator != null)
                 {
@@ -1434,7 +1480,25 @@ namespace LanesOfVietnam.View
         public Vector2 PutAside(int i, bool alive)
         {
             if (i < 0 || i >= _lift.Length) return Vector2.zero;
-            return (alive ? _sep[i] : Vector2.zero) + new Vector2(0f, _wallOff[i]);
+            return (alive ? _sep[i] : Vector2.zero) + new Vector2(0f, _wallOff[i]) + (i < _hullOff.Length ? _hullOff[i] : Vector2.zero);
+        }
+
+        /// <summary>How far a man at (x, z) has to be moved to be out of every carrier's hull, and a hand's breadth clear (sim x, z).</summary>
+        private static Vector2 OutOfHulls(SimState st, int man, double x, double z)
+        {
+            const double clear = 0.3;
+            double hl = ArmourView.HalfLength + clear, hw = ArmourView.HalfWidth + clear;
+            var push = Vector2.zero;
+            foreach (var v in st.Vehicles)
+            {
+                if (v.Gunner == man && !v.Destroyed) continue;
+                double dx = x + push.x - v.X, dz = z + push.y - v.Z;
+                if (System.Math.Abs(dx) >= hl || System.Math.Abs(dz) >= hw) continue;
+                // (Out the nearer way: across it, or off an end.)
+                if (hw - System.Math.Abs(dz) <= hl - System.Math.Abs(dx)) push.y += (float)((dz >= 0 ? 1 : -1) * hw - dz);
+                else push.x += (float)((dx >= 0 ? 1 : -1) * hl - dx);
+            }
+            return push;
         }
 
         /// <summary>And, from there, how he is laid on the ground: slid, turned about his body, lifted or let down (the world's metres).</summary>

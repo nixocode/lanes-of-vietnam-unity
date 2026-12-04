@@ -1385,7 +1385,37 @@ namespace LanesOfVietnam.View
                 g.SetPositionAndRotation(gunAt, gunTurn);
             }
             ReachLeft(_reach);
+            Grip();
             Mantle();
+        }
+
+        /// <summary>
+        /// Armour (PLAN §12.102): his hands on a carrier's .50, one on each spade grip, wherever the gun is turned (world
+        /// points, set each frame by the army from ArmourView); false, his arms are his clip's. There is no clip of a man
+        /// on a pintle gun: standing in the hatch in the rifle's aim with no rifle, his hands were up at his chest on
+        /// nothing (the owner, 2026-12-04: "clearly we need a new animation or smth"). His arms are bent to the grips
+        /// instead (Reach, as his left hand is put on a rifle's fore-end), his palms turned in on them, knuckles forward.
+        /// </summary>
+        public bool OnGrips;
+        public Vector3 GripAtL, GripAtR;
+
+        private void Grip()
+        {
+            if (!OnGrips || _baked || _deadFor >= 0 || LowerArmR == null || HandR == null || LowerArmL == null || HandL == null) return;
+            Reach(LowerArmR, HandR, GripAtR);
+            Reach(LowerArmL, HandL, GripAtL);
+            // (The grips stand upright: each hand's fingers turned ahead, round its grip, by the least turn from the clip's.)
+            var ahead = Vector3.ProjectOnPlane(transform.forward, Vector3.up).normalized;
+            if (ahead.sqrMagnitude < 1e-6f) return;
+            Fingers(HandR, ahead);
+            Fingers(HandL, ahead);
+        }
+
+        private static void Fingers(Transform hand, Vector3 ahead)
+        {
+            var along = hand.childCount > 0 ? hand.GetChild(0).position - hand.position : hand.up;
+            if (along.sqrMagnitude < 1e-8f) return;
+            hand.rotation = Quaternion.FromToRotation(along, ahead) * hand.rotation;
         }
 
         /// <summary>Over a trench's lip: how far he leans out over it at the middle of the crossing (degrees), how much

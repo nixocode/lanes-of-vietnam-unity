@@ -9833,3 +9833,74 @@ seeds it was worse: LZ X-Ray 2259.8 -> 2345.8, the firebase 707.2 -> 754.9 (men 
 (spreading them along it, or kneeling them in the hole) moves every match and needs a flag, its pins and the 192-seed
 balance. (3) Men on a knee and lying are in the ground 7–9% of their time on every map, not this map's alone.
 (4) The owner's own word on what is not smooth, once he has played the local build.
+
+### 12.102 Armour: the M113, a carrier men shelter behind, with a .50 on it (2026-12-04)
+
+**Asked.** The owner, 2026-11-18 ("do all 8 points"): armour, planned first; downloads allowed for it (an M113 model, an
+M3's sound). 2026-12-04: "keep working autonomously until the game is complete". Nothing was downloaded: the carrier is
+built in Blender from a script, as the firebase's trucks are (§12.43).
+
+**The rule, `MatchOptions.Armour` (e7d5473, `Sim/Armour.cs`).** A card, `us-m113` (SUPPORT, 48 points, 40 s wait): an
+M113 ACAV and three men, an M2 .50 and two M16s. The carrier goes with its squad's anchor at 1.6 m/s, within the
+lane. The man with the M2 is its gunner, standing in the cupola (crouched, out of cover). Behind his shield he takes
+45% of what a rifle round would do to him; a man within 3 m behind the hull, with it between him and the shooter,
+takes 20% (`Armour.Shelter`). The hull is hurt only by what bursts against it: an RPG's rocket 0.55, a satchel 0.8, a
+mortar bomb 0.12, a barrage's shell 0.2, a bomb burns it outright. At half strength it stops (`VehicleDisabled`),
+at none it burns (`VehicleDestroyed`): its gunner dies one time in two, or else bails out and lies 2 m behind it, pinned.
+If the gunner is killed, the nearest of his squad within 8 m takes the gun (`GunManned`). The VC's RPG men look
+for carriers first, and the computer's commander sends a rocket team against one that faces a lane unanswered. Nobody
+fights the gunner hand to hand. Events at the enum's end: `VehicleIn, VehicleHit, VehicleDisabled, VehicleDestroyed,
+GunManned`. A scenario has carriers with `Scenario.Carriers`. Only the firebase does: the 1st Cavalry had none at
+Ia Drang, and on the other maps the gun made the Americans too strong (below).
+
+**The balance** (`simcs scenario <id> 192 side=us level=veteran [carrier]`, `carrier` the stand-in buying one whenever
+it can). First version: the firebase 122 -> 134, The Wire 119 -> 139, First Light 115 -> 151, Rice Fields 123 -> 170.
+Taken apart on Rice Fields: without the hull 164, without the shield 167, without the gun 121. The gun is what
+counts, so it now hits as an M60 at 0.3 of its range (`Arms`, 30 m, pierce 0.35). Then the firebase 119, The Wire 134,
+First Light 131, Rice Fields 130: still over the US player's low end on three maps, so carriers stay on the firebase
+alone. There the US player wins 122 (not buying one) or 119 (buying them all match), and the VC 132 (130 before);
+computer against computer, the Americans 51 -> 55 of 96. `simcs carriers <id> <seed> [seeds=N]` reports them:
+carriers, hits, stops, burns, the .50's bursts and kills, rockets at them, and who killed their gunners
+(mostly rifles, which is why the relief).
+
+**Pins** (`simcs scenario hash 1`): the firebase 3969 `1078453695u` -> 4658 `3133914788u`; the other seven unmoved
+(The Wire 4830 `3054509907u`, First Light 3790 `85097931u`, The Earth Fights 8241 `1357472542u`, rice-fields 1743
+`4017562159u`, lz-x-ray 3794 `2845835949u`, creek-bed 4848 `2958443235u`, broken-arrow 6000 `2341637465u`). Every
+`hash` line in CLAUDE.md is unmoved: Armour is off in them. `SimTests`: The_m113_shelters_its_men_stops_at_half_and_burns,
+and the six tests that go through every card or every rule taught it (seven failures, all theirs); EditMode 165/165 (in Unity and through `tools/editrun`).
+
+**The view (this commit).** `tools/blender/armour_mesh.py` (new) builds the carrier: the hull with its glacis, trim vane,
+hatches, grille, ramp and stowage; road wheels, sprocket, idler and track; the gun on its ring, behind a front shield
+and two wings, an M2 with its ammunition can. 17,768 triangles the hull, 1,460 the gun, one 1024 atlas
+(`Art/Structures/armour.fbx`, `.json`, `armour_albedo/normal/mask.png`). `View/ArmourView.cs` (new) draws each
+carrier where the simulation has it, between ticks, its nose to the enemy, laid on the ground under its ends and sides.
+The gun is turned onto what its gunner last fired at (140°/s, held 3 s); the wreck is blackened. Its gunner (ArmyView)
+stands in the hatch 0.68 m behind the pintle, his chest and head out, his rifle put away, turning with the gun. His rounds
+leave the .50's muzzle. His hands are on its spade grips (`SoldierFigure.Grip`). There is no clip of a man on a pintle
+gun, and the rifle's aim with no rifle left his hands up at his chest, holding nothing. The owner, 2026-12-04, of that:
+"clearly we need a new animation or smth". So his arms are bent to the two grips with the solver that puts a left hand
+on a rifle's fore-end (`Reach`), and they follow the gun wherever it turns. Men the simulation has inside a carrier's
+hull are drawn just outside it, to its nearer side (`ArmyView.OutOfHulls`, eased as the walls' push is, and counted
+in `PutAside`). A VC rifleman had been standing in the glacis. CombatView: a stopped carrier trails grey smoke; one that burns goes up in a
+fireball, burns at its hatches for 40 s under a black column, and smoulders. The .50: 500 rounds a minute, its strike
+2.6 times an AK's, the biggest flash; its report the M60's recording pitched down to 0.74, a quarter louder (there is
+no .50 recording). The card's line: its men and the distance it fights from, as every squad card's line has them (UIAuditInterfaceTests
+failed twice on that), then what hurts it and what does not. Its key is K (M is the mark key). The probe's `off=armour`.
+`StructureSet.Armour`, the scene built with it.
+
+Found by looking (captures, seed 3 with `call=us-m113:0:0:60`, and seed 4, where the computer's carrier stops at
+tick 1816 and burns at 2030). The scene had to be rebuilt to have the carrier at all. The first HUD threw: seven unit
+cards against six keys. The gunner was invisible: standing on the ring, the pintle, receiver and shield hid him, and
+he was kneeling. The army draws its men before the carriers were placed, so his first frame was not mounted and was
+settled as the simulation has him, on a knee; ArmourView now places them when first asked. Then he was too far back,
+then too low. His rifle came back every frame: `MortarStand` turned on any rifle whose man had no tube set (now a mortar
+man's only). The wreck's flames were three round bursts in the air that read as the gun still firing; now they are low
+on its roof.
+
+**New files.** `Sim/Armour.cs` (its `.meta` made on the Mac), `View/ArmourView.cs`, `tools/blender/armour_mesh.py`,
+`Art/Structures/armour.fbx`, `armour.json`, `armour_albedo.png`, `armour_normal.png`, `armour_mask.png`.
+
+**Left.** (1) The simulation still lets men stand where a carrier is; the view only draws them outside it. Keeping them out in
+the simulation moves every firebase match (a flag's worth of pins and balance). (2) No hatch in the roof under the gunner. (3) The .50 has no recording of its own. (4) The
+card has no portrait of its own. (5) The other maps: a carrier there needs a weaker gun or a dearer card, measured
+again at 192.

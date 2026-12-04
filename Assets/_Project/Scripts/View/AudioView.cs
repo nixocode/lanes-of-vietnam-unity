@@ -145,7 +145,7 @@ namespace LanesOfVietnam.View
         /// </summary>
         public static bool Automatic(Man m) => m.Weapon == Weapon.Rifle
             ? (m.Id * 7 + 3) % 5 == 0
-            : m.Weapon == Weapon.M60 || m.Weapon == Weapon.Rpd || m.Weapon == Weapon.Smg;
+            : m.Weapon == Weapon.M60 || m.Weapon == Weapon.Rpd || m.Weapon == Weapon.M2 || m.Weapon == Weapon.Smg;
 
         /// <summary>The model a man carries (tools/blender/weapons.py), by his weapon and his side.</summary>
         public static string Model(Man m)
@@ -174,7 +174,7 @@ namespace LanesOfVietnam.View
                 case Weapon.M16: return Pick("m16");
                 case Weapon.Ak: return Pick("ak");
                 case Weapon.Sks: return Pick("sks");
-                case Weapon.M60: case Weapon.Rpd: return Pick("mg");
+                case Weapon.M60: case Weapon.Rpd: case Weapon.M2: return Pick("mg");
                 case Weapon.Smg: return Pick("smg");
                 // A bolt action each: the Marines' rifle (a .308), the VC marksman's Mosin-Nagant.
                 case Weapon.Sniper: return (m.Side == Side.Us ? Pick("sniper") : null) ?? Pick("bolt") ?? Pick("sks");
@@ -198,6 +198,9 @@ namespace LanesOfVietnam.View
             {
                 case Weapon.M60: gain = MgGain; return Own("mg1", m.Id);
                 case Weapon.Rpd: gain = MgGain; pitch = 1.06f; return Own("mg1", m.Id);
+                // Armour: the .50 is the Browning's own big brother: its round, deeper and louder. (No recording of
+                // one: the .30's, pitched down a fifth.)
+                case Weapon.M2: gain = MgGain * 1.25f; pitch = 0.74f; return Own("mg1", m.Id);
                 // The US submachine gun is an M3 in .45 and has a recording of its own cartridge now, where
                 // it played the VC's PPSh a fifth lower (§12.80, Day 7). Beyond RoundsHeardWithin a burst is
                 // one recording of a burst for both sides, as it was. Without the set — audio not rebuilt by

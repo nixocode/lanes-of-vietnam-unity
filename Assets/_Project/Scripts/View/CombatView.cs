@@ -87,6 +87,8 @@ namespace LanesOfVietnam.View
             {
                 case Weapon.M60: gap = 60f / 550f; break;
                 case Weapon.Rpd: gap = 60f / 650f; break;
+                // (Armour: the .50, slow and heavy, 450 to 550 a minute.)
+                case Weapon.M2: gap = 60f / 500f; break;
                 case Weapon.Smg: gap = side == Side.Us ? 60f / 450f : 60f / 900f; break;
                 case Weapon.Ak: gap = 60f / 600f; break;
                 default: gap = 60f / 700f; break;
@@ -111,6 +113,7 @@ namespace LanesOfVietnam.View
                 case Weapon.M60: return 1.4f;
                 case Weapon.Rpd: return 1.3f;
                 case Weapon.Sniper: return 1.9f;
+                case Weapon.M2: return 2.6f;
                 default: return 1f;
             }
         }
@@ -328,6 +331,7 @@ namespace LanesOfVietnam.View
             Forests(st, (float)now);
             if (_root.Ground.Params.Wear > 0) Atmosphere((float)now);
             DrawWrecks((float)now);
+            if (st.Armour) Carriers(st, (float)now);
             if (st.Satchel) Breaches(st, now);
             if (_markMesh != null) GroundMarks(st, now);
             Upload();
@@ -437,7 +441,7 @@ namespace LanesOfVietnam.View
             }
             // A burst is walked along its own line: each round lands a pace beyond the one before, the last where
             // the simulation says the shot went (or, if it killed, in the man: a belt-fed gun's last two).
-            bool gun = shooter.Weapon == Weapon.M60 || shooter.Weapon == Weapon.Rpd;
+            bool gun = shooter.Weapon == Weapon.M60 || shooter.Weapon == Weapon.Rpd || shooter.Weapon == Weapon.M2;
             int inHim = hit ? (gun && rounds > 2 ? 2 : 1) : 0;
             var flat = new Vector3(aim.x, 0, aim.z).normalized;
             for (int r = 0; r < rounds; r++)
@@ -538,7 +542,7 @@ namespace LanesOfVietnam.View
         /// </summary>
         public static int Rounds(SimEvent e, Man shooter)
             => e.Rounds > 0 ? e.Rounds : !AudioView.Automatic(shooter) ? 1
-             : shooter.Weapon == Weapon.M60 || shooter.Weapon == Weapon.Rpd ? BurstRounds + 2 : BurstRounds;
+             : shooter.Weapon == Weapon.M60 || shooter.Weapon == Weapon.Rpd || shooter.Weapon == Weapon.M2 ? BurstRounds + 2 : BurstRounds;
 
         /// <summary>What a round is drawn from: who fired it, with what, and where from.</summary>
         private struct Fired
@@ -598,6 +602,7 @@ namespace LanesOfVietnam.View
             switch (w)
             {
                 case Weapon.M60: tongue = 0.80f; fat = false; star = 0.50f; spikes = 5; break;
+                case Weapon.M2: tongue = 1.15f; fat = true; star = 0.75f; spikes = 5; break;
                 case Weapon.Rpd: tongue = 0.75f; fat = false; star = 0.34f; spikes = 4; break;
                 case Weapon.Sniper: tongue = 0.95f; fat = false; star = 0.46f; spikes = 4; break;
                 case Weapon.Smg: tongue = 0.34f; fat = true; star = 0.30f; spikes = 6; break;
@@ -655,7 +660,7 @@ namespace LanesOfVietnam.View
         private void Brass(int s, float age, Vector3 dir, in Fired by)
         {
             if (by.Weapon == Weapon.Sniper) return;
-            bool gun = by.Weapon == Weapon.M60 || by.Weapon == Weapon.Rpd;
+            bool gun = by.Weapon == Weapon.M60 || by.Weapon == Weapon.Rpd || by.Weapon == Weapon.M2;
             var flat = new Vector3(dir.x, 0, dir.z).normalized;
             var right = Vector3.Cross(Vector3.up, flat);
             var port = by.From - dir * (gun ? 0.62f : by.Weapon == Weapon.Smg ? 0.30f : 0.50f);
@@ -1962,6 +1967,81 @@ namespace LanesOfVietnam.View
                     }
             }
         }
+
+        /// <summary>
+        /// Armour (PLAN §12.102): a carrier stopped trails grey smoke from its engine deck; one that burns goes up in a
+        /// fireball, burns at its hatches for most of a minute under a column of black smoke, and smoulders after, its
+        /// wreck lying where it burned (ArmourView draws the carriers; this, what comes off them).
+        /// </summary>
+        private void Carriers(SimState st, float now)
+        {
+            _armourView ??= FindAnyObjectByType<ArmourView>();
+            if (_armourView == null || _armourView.Off) return;
+            for (int id = 0; id < st.Vehicles.Count; id++)
+            {
+                var body = _armourView.Body(id);
+                if (body == null || !body.gameObject.activeSelf) continue;
+                float stopped = _armourView.DisabledAt(id), burnt = _armourView.BurntAt(id);
+                int seed = 9100 + id * 37;
+                // (The engine deck is forward on the right, the grille: armour_mesh.py.)
+                var deck = body.TransformPoint(new Vector3(-1.2f, 1.95f, 0.78f));
+                if (burnt < 0f && stopped >= 0f)
+                {
+                    float age = now - stopped;
+                    for (int k = 0; k < 7; k++)
+                    {
+                        float phase = Mathf.Repeat(age * 0.28f + k / 7f + 0.05f * H(seed, k), 1f);
+                        var at = deck + new Vector3(2.5f * phase + (H(seed, 10 + k) - 0.5f) * 0.6f, 5f * phase, (H(seed, 20 + k) - 0.5f) * 0.6f);
+                        Hang(at, 0.8f + 2.6f * phase, new Color(0.30f, 0.29f, 0.27f, 0.55f * (1 - phase) * Mathf.Clamp01(phase / 0.08f)), H(seed, 30 + k), age + 5f * k);
+                    }
+                    continue;
+                }
+                if (burnt < 0f) continue;
+                float b = now - burnt;
+                if (b < 0f) continue;
+                var mid = body.TransformPoint(new Vector3(0f, 1.5f, 0f));
+                // Its fuel and its ammunition going up.
+                if (b < 1.4f)
+                {
+                    float t = b / 1.4f;
+                    for (int k = 0; k < 3; k++)
+                    {
+                        var at = body.TransformPoint(new Vector3((k - 1) * 1.6f, 1.6f, 0f)) + Vector3.up * (1.6f * b);
+                        float size = 3.5f + 4f * t;
+                        AddPuff(Sheet.Blast, t * 24f, at, size, size, new Color(1f, 1f, 1f, Mathf.Clamp01((1 - t) / 0.5f)), (H(seed, 40 + k) - 0.5f) * 0.6f, false, 1.5f);
+                        if (t < 0.45f) AddSprite(FxSheets.Fire, t * 24f, at, size, Lit(Color.white, 3f * (1 - t / 0.45f)), H(seed, 43 + k));
+                    }
+                    if (b < 0.4f) _flashes.Add((mid + Vector3.up * 1.5f, 60f * Mathf.Exp(-b * 8f)));
+                }
+                // Burning at its hatches for most of a minute.
+                float burn = b < 40f ? 1f : Mathf.Clamp01(1 - (b - 40f) / 20f);
+                if (burn > 0f)
+                {
+                    // (At its hatches, standing on the roof: set higher and brighter they were three round bursts in the air,
+                    // which read as the gun still firing. A capture, seed 4, tick 2500.)
+                    for (int k = 0; k < 3; k++)
+                    {
+                        var at = body.TransformPoint(new Vector3(-0.9f + 1.1f * k, 1.88f, (k == 1 ? -0.35f : 0.3f)));
+                        float flick = 0.85f + 0.15f * Mathf.Sin(b * (9f + 4f * H(seed, 55 + k)) + k);
+                        float size = (0.5f + 0.4f * H(seed, 60 + k)) * flick * (0.5f + 0.5f * burn);
+                        AddSprite(FxSheets.Flame, H(seed, 65 + k) * 32f + b * (18f + 6f * H(seed, 70 + k)), at + Vector3.up * size * 0.45f, size,
+                                  Lit(new Color(1f, 0.62f, 0.32f), 0.9f * burn), H(seed, 75 + k) * 0.6f - 0.3f);
+                    }
+                    AddGlow(mid + Vector3.up * 0.8f, 3f, new Color(1f, 0.45f, 0.15f) * (0.7f * burn * (0.85f + 0.15f * Mathf.Sin(b * 11f))), 2, H(seed, 80));
+                }
+                // Black smoke going up and leaning off downwind; thinning to a smoulder that lasts as long as the wreck.
+                float thick = b < 50f ? Mathf.Clamp01(b / 0.8f) : Mathf.Lerp(1f, 0.25f, Mathf.Clamp01((b - 50f) / 30f));
+                for (int k = 0; k < 12; k++)
+                {
+                    float phase = Mathf.Repeat(b * 0.2f + k / 12f + 0.03f * H(seed, 85 + k), 1f);
+                    var at = mid + new Vector3(4f * phase + (H(seed, 100 + k) - 0.5f) * 1.6f, 1.2f + 13f * phase * (0.5f + 0.5f * thick), (H(seed, 115 + k) - 0.5f) * 1.6f);
+                    var col = Color.Lerp(new Color(0.25f, 0.24f, 0.22f), new Color(0.045f, 0.04f, 0.035f), thick);
+                    col.a = 0.9f * thick * (1 - phase) * Mathf.Clamp01(phase / 0.06f);
+                    Hang(at, 1.5f + 6f * phase * thick, col, H(seed, 130 + k), b + 7f * k);
+                }
+            }
+        }
+        private ArmourView _armourView;
 
         // --- what is in the air, as things --------------------------------------------------
 

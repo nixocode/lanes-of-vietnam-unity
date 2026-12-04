@@ -105,6 +105,8 @@ namespace LanesOfVietnam.View
                     case "aircraft": foreach (var c in FindObjectsByType<CombatView>()) c.NoAircraft = true; break;
                     // The tower drawn whole, whatever is done to it.
                     case "tower": foreach (var t in FindObjectsByType<TowerView>()) t.Off = true; break;
+                    // The carriers not drawn (MatchOptions.Armour); their gunners stand on the ground where they are.
+                    case "armour": foreach (var t in FindObjectsByType<ArmourView>()) t.Off = true; break;
                     // The men's feet where their clips put them, not on the ground (SoldierFigure.PlaceFeet, PLAN §12.87).
                     case "feet": ArmyView.NoFeet = true; break;
                     case "combat":

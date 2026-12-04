@@ -29,7 +29,8 @@ namespace LanesOfVietnam.View
 
         // (Y: NAPALM, on the forest, MatchOptions.Strike.)
         public static readonly KeyCode[] CallKeys = { KeyCode.Q, KeyCode.W, KeyCode.E, KeyCode.R, KeyCode.T, KeyCode.Y };
-        public static readonly KeyCode[] UnitKeys = { KeyCode.Z, KeyCode.X, KeyCode.C, KeyCode.V, KeyCode.B, KeyCode.N };
+        // (A seventh for the Americans' M113, MatchOptions.Armour: M is the mark key, so K, the one free letter near it.)
+        public static readonly KeyCode[] UnitKeys = { KeyCode.Z, KeyCode.X, KeyCode.C, KeyCode.V, KeyCode.B, KeyCode.N, KeyCode.K };
 
         /// <summary>The card in hand, or null.</summary>
         public Card Armed { get; private set; }

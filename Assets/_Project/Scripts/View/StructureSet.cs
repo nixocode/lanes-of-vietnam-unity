@@ -30,6 +30,8 @@ namespace LanesOfVietnam.View
         public Material Clutter;
         /// <summary>What a landing zone's termite mounds and a foxhole's thrown-up earth wear (tools/blender/landing_zone_mesh.py, LZ X-Ray, PLAN §12.85): termite_*, spoil_*.</summary>
         public Material LandingZone;
+        /// <summary>What the M113 wears (tools/blender/armour_mesh.py, MatchOptions.Armour, PLAN §12.102): m113_*. Drawn by ArmourView.</summary>
+        public Material Armour;
         public string TowerPrefix;
         public float TowerDeck;
 
@@ -68,7 +70,8 @@ namespace LanesOfVietnam.View
             go.transform.localScale = scale ?? Vector3.one;
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
             var r = go.AddComponent<MeshRenderer>();
-            r.sharedMaterial = LandingZone != null && (name.StartsWith("termite_") || name.StartsWith("spoil_")) ? LandingZone
+            r.sharedMaterial = Armour != null && name.StartsWith("m113") ? Armour
+                             : LandingZone != null && (name.StartsWith("termite_") || name.StartsWith("spoil_")) ? LandingZone
                              : Clutter != null && (name.StartsWith("clutter_") || name.StartsWith("wire_")) ? Clutter
                              : name.StartsWith("m35") || name.StartsWith("jeep") ? Vehicles
                              : Lowlands != null && (name.StartsWith("bamboo_") || name.StartsWith("sluice") || name.StartsWith("ox_cart")) ? Lowlands : Timber;

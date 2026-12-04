@@ -248,6 +248,8 @@ namespace LanesOfVietnam.Tools
             game.AddComponent<AudioView>();
             // The watchtower hit, leaning and brought down (MatchOptions.Destruction, PLAN §12.51).
             game.AddComponent<TowerView>();
+            // The carriers (MatchOptions.Armour, PLAN §12.102).
+            game.AddComponent<ArmourView>();
             // QUALITY: AUTO, the resolution by the frame time.
             game.AddComponent<AutoQuality>();
 
@@ -553,7 +555,18 @@ namespace LanesOfVietnam.Tools
                 Debug.Log($"[LOV] landing zone: {lz.Length} meshes, {lz.Sum(x => x.triangles.Length / 3)} triangles ({string.Join(", ", lz.Select(x => x.name))})");
             }
             else Debug.LogWarning("[LOV] no landing zone meshes: LZ X-Ray's positions are sandbags (run tools/blender/landing_zone_mesh.py)");
-            var set = new StructureSet { Meshes = meshes, Vehicles = Worn("Vehicles", "vehicles"), Timber = Worn("Structure Timber", "timber"), Clutter = clutter, LandingZone = landingZone };
+            // The M113 (armour_mesh.py, MatchOptions.Armour, PLAN §12.102), drawn by ArmourView where the simulation has one.
+            Material armour = null;
+            if (AssetDatabase.LoadAssetAtPath<TextAsset>($"{dir}/armour.json") != null)
+            {
+                AssetDatabase.ImportAsset($"{dir}/armour.fbx", ImportAssetOptions.ForceUpdate);
+                var m113 = AssetDatabase.LoadAllAssetsAtPath($"{dir}/armour.fbx").OfType<Mesh>().OrderBy(x => x.name).ToArray();
+                meshes = meshes.Concat(m113).ToArray();
+                armour = Worn("Armour", "armour");
+                Debug.Log($"[LOV] armour: {m113.Length} meshes, {m113.Sum(x => x.triangles.Length / 3)} triangles ({string.Join(", ", m113.Select(x => x.name))})");
+            }
+            else Debug.LogWarning("[LOV] no armour meshes: a carrier is two boxes (run tools/blender/armour_mesh.py)");
+            var set = new StructureSet { Meshes = meshes, Vehicles = Worn("Vehicles", "vehicles"), Timber = Worn("Structure Timber", "timber"), Clutter = clutter, LandingZone = landingZone, Armour = armour };
             _lowlandSet = set;
             // The lowlands' (tools/blender/lowlands_mesh.py, Rice Fields): the firebase's trucks and bunker timbers, and its own
             // bamboo tower, sluice gates and cart.
@@ -565,7 +578,7 @@ namespace LanesOfVietnam.Tools
                 var deck = JsonUtility.FromJson<LowlandLayout>(json.text).deck;
                 _lowlandSet = new StructureSet
                 {
-                    Meshes = meshes.Concat(own).ToArray(), Vehicles = set.Vehicles, Timber = set.Timber, Clutter = clutter, LandingZone = landingZone,
+                    Meshes = meshes.Concat(own).ToArray(), Vehicles = set.Vehicles, Timber = set.Timber, Clutter = clutter, LandingZone = landingZone, Armour = armour,
                     Lowlands = Worn("Lowlands", "lowlands"), TowerPrefix = "bamboo_", TowerDeck = deck,
                 };
                 Debug.Log($"[LOV] lowlands: {own.Length} meshes, {own.Sum(x => x.triangles.Length / 3)} triangles, its tower's deck at {deck} m");

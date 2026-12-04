@@ -32,7 +32,7 @@ namespace LanesOfVietnam.View.UI
         {
             Weapon.M16 => "M16", Weapon.Ak => "AK-47", Weapon.Sks => "SKS", Weapon.M60 => "M60", Weapon.Rpd => "RPD",
             Weapon.Smg => side == Side.Us ? "M3" : "PPSH", Weapon.Sniper => side == Side.Us ? "M40" : "MOSIN",
-            Weapon.M79 => "M79", Weapon.Rpg => "RPG-7", Weapon.Mortar => "MORTAR", _ => "RIFLE",
+            Weapon.M79 => "M79", Weapon.Rpg => "RPG-7", Weapon.Mortar => "MORTAR", Weapon.M2 => ".50 CAL", _ => "RIFLE",
         };
 
         /// <summary>The men and what they carry: "5 MEN: 4 M16, M60".</summary>
@@ -52,6 +52,8 @@ namespace LanesOfVietnam.View.UI
             var kit = Arms.For(card.Id);
             if (kit == null) return Men(card, side);
             string how = kit.Assaults ? "CLOSES AND GOES IN" : "STAYS BACK AND SHOOTS";
+            // Armour: and the carrier, which is the point of the card (after its men and its distance, as every squad card's line has them: UIAuditInterfaceTests).
+            if (card.Id == Armour.Card) return $"{Men(card, side)} IN AN M113 · FIGHTS FROM {kit.Reach:0} M · RIFLES CANNOT HURT IT, MEN SHELTER BEHIND IT · ROCKETS AND CHARGES STOP IT";
             return $"{Men(card, side)} · FIGHTS FROM {kit.Reach:0} M · {how}";
         }
 

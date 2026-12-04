@@ -1,0 +1,21 @@
+{
+ "ring": [
+  0.05,
+  -0.42,
+  1.85
+ ],
+ "meshes": {
+  "m113_hull": {
+   "length": 5.22,
+   "width": 2.81,
+   "height": 1.97,
+   "triangles": 17768
+  },
+  "m113_gun": {
+   "length": 1.75,
+   "width": 1.444,
+   "height": 0.88,
+   "triangles": 1460
+  }
+ }
+}
