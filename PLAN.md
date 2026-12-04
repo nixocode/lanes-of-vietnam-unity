@@ -9821,6 +9821,13 @@ level places at a hole's end, and they die there together. The pile is the simul
 four seeds show that are not this change's: seed 5 has 600 man-seconds of dead bodies through each other on LZ X-Ray
 in both versions, and seed 11 124 of dead floating in both.
 
+**Who the piled men were, and a longer hole.** The audit now names each man in a case (side, squad, weapon, place in
+cover, order). The pile at x -34 was not men without a place: men 3, 4 and 34 all held place 1 in cover, B Company's
+foxhole line, whose end place is half a place in from its end (Fieldcraft.Slots), so a man lying there had his head on
+the hole's end wall. The holes were dug 1.2 m past their cover's ends (the view's ground; no hash moved). Over the four
+seeds it was worse: LZ X-Ray 2259.8 -> 2345.8, the firebase 707.2 -> 754.9 (men lying alive floating there 76.4 ->
+111.2). Taken out.
+
 **Left.** (1) Done: see the four seeds above; `lz-lie` not merged.
 (2) The real cause is the simulation's: men without a place in cover lying at a full trench's end. A fix there
 (spreading them along it, or kneeling them in the hole) moves every match and needs a flag, its pins and the 192-seed

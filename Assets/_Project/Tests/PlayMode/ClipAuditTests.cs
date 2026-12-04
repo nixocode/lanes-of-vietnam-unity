@@ -68,6 +68,13 @@ namespace LanesOfVietnam.Tests
             (HumanBodyBones.LeftUpperArm, 0.06f), (HumanBodyBones.RightUpperArm, 0.06f),
         };
 
+        /// <summary>Who a man is, for the cases: his side, squad, weapon, his place in cover (-1 none), and his squad's order.</summary>
+        private static string Who(SimState st, int id)
+        {
+            var m = st.Men[id]; var q = st.Squads[m.Squad];
+            return $"{m.Side} sq{m.Squad} {m.Weapon} cover {m.Cover} {q.Order}";
+        }
+
         [UnityTest, Category("Clip")]
         public IEnumerator Men_are_not_drawn_through_the_ground_each_other_or_cover()
         {
@@ -193,7 +200,7 @@ namespace LanesOfVietnam.Tests
                                     parts += $"; tilted {Vector3.Angle(Vector3.up, f.transform.up):F0}";
                                 }
                                 var clip = a.GetCurrentAnimatorClipInfoCount(0) > 0 ? a.GetCurrentAnimatorClipInfo(0)[0].clip.name : "?";
-                                Note(Kinds[1], state, lying ? "body" : "feet", by, $"{sc.Id} t{st.Tick} man {i}: {by:F2} m up at ({hips.position.x:F1}, {Coords.SimZ(hips.position.z):F1}), slope {Slope(g, hips.position.x, Coords.SimZ(hips.position.z)):F2}; down {f.Down}, frozen {f.Baked}, laid {army.LyingOf(i)}, slid {army.Laid(i) - Vector3.up * army.LiftOf(i)}, lift {army.LiftOf(i):F2}, needs {army.NeedOf(f, g):F2}, root {f.transform.position.y - g.FootAt(wx, wz):F2} over its ground; hips {f.transform.InverseTransformPoint(hips.position)} in him; {clip} {a.GetCurrentAnimatorStateInfo(0).normalizedTime:F2};{parts}", i);
+                                Note(Kinds[1], state, lying ? "body" : "feet", by, $"{sc.Id} t{st.Tick} man {i} ({Who(st, i)}): {by:F2} m up at ({hips.position.x:F1}, {Coords.SimZ(hips.position.z):F1}), slope {Slope(g, hips.position.x, Coords.SimZ(hips.position.z)):F2}; down {f.Down}, frozen {f.Baked}, laid {army.LyingOf(i)}, slid {army.Laid(i) - Vector3.up * army.LiftOf(i)}, lift {army.LiftOf(i):F2}, needs {army.NeedOf(f, g):F2}, root {f.transform.position.y - g.FootAt(wx, wz):F2} over its ground; hips {f.transform.InverseTransformPoint(hips.position)} in him; {clip} {a.GetCurrentAnimatorStateInfo(0).normalizedTime:F2};{parts}", i);
                             }
                         }
                         // In cover.
@@ -241,7 +248,7 @@ namespace LanesOfVietnam.Tests
                             {
                                 if (into.Add(p.id)) table[map, 2, p.state] += dt;
                                 if (into.Add(q.id)) table[map, 2, q.state] += dt;
-                                Note(Kinds[2], p.state, "with " + States[q.state], -d, $"{sc.Id} t{st.Tick} man {p.id} into man {q.id} ({States[q.state]}) by {-d:F2} m at ({p.hips.x:F1}, {Coords.SimZ(p.hips.z):F1}), {Vector3.Distance(p.hips, q.hips):F2} m hips to hips", p.id);
+                                Note(Kinds[2], p.state, "with " + States[q.state], -d, $"{sc.Id} t{st.Tick} man {p.id} into man {q.id} ({States[q.state]}) by {-d:F2} m at ({p.hips.x:F1}, {Coords.SimZ(p.hips.z):F1}), {Vector3.Distance(p.hips, q.hips):F2} m hips to hips; {Who(st, p.id)} / {Who(st, q.id)}", p.id);
                             }
                         }
                 }
