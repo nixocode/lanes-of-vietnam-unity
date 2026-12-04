@@ -113,6 +113,27 @@ namespace LanesOfVietnam.View
             _speedTick = -1;
             for (int k = 0; k < _firedAt.Length; k++) _firedAt[k] = -1000;
             _eventCursor = 0;
+            // Everything else the view keeps for each man, given back empty: Track makes it again for the new match's men,
+            // each with its first value. Only some of it used to be cleared above, and man 7 of the next match inherited
+            // the rest from man 7 of the last: how he lay, how far he was let down, how far slid, whether he had settled.
+            // A man killed early in a second match, whose number had settled in the first, counted as settled the moment
+            // he was frozen, was never laid on the ground, and lay in the air wherever his death left him: the clip audit
+            // plays LZ X-Ray third, which is why it floated its dead there and nowhere else (§12.93, §12.100).
+            _speed = new float[0]; _vx = new float[0]; _vz = new float[0]; _yaw = new float[0];
+            _target = new int[0]; _shot = new bool[0]; _pinnedAt = new bool[0]; _rounds = new int[0];
+            _threw = new bool[0]; _bag = new bool[0]; _talkUntil = new int[0]; _reload = new bool[0];
+            _fall = new SoldierFigure.Fall[0]; _push = new float[0]; _burst = new Vector2[0]; _blown = new bool[0];
+            _burned = new bool[0]; _shook = new byte[0]; _hitBy = new float[0]; _hitWay = new Vector2[0];
+            _stood = new sbyte[0]; _idled = new int[0]; _task = new SquadTask[0]; _signal = new string[0];
+            _pending = new float[0]; _moving = new bool[0]; _front = new float[0]; _facing = new int[0];
+            _shotRounds = new int[0]; _turned = new bool[0]; _struck = new bool[0]; _climbUntil = new int[0];
+            _climbTicks = new int[0]; _climbStart = new int[0]; _climbWay = new int[0]; _climbFrom = new Vector2[0];
+            _drawn = new Vector2[0]; _pace = new Vector2[0]; _going = new bool[0]; _pivot = new bool[0];
+            _height = new float[0]; _high = new float[0]; _settle = new Quaternion[0]; _lift = new float[0];
+            _lying = new bool[0]; _wallOff = new float[0]; _sep = new Vector2[0]; _sepWant = new Vector2[0];
+            _slide = new Vector3[0]; _slideTo = new Vector3[0]; _turnOff = new Vector3[0]; _layAt = new float[0];
+            _layTo = new Quaternion[0]; _stepFrom = new Vector2[0]; _stepLeft = new float[0]; _wasOnLadder = new bool[0];
+            _tumbleFrom = new Vector3[0]; _tumbleAt = new float[0]; _firedAt = new int[0];
         }
 
         private float[] _speed = new float[0], _vx = new float[0], _vz = new float[0], _yaw = new float[0];

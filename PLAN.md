@@ -9648,3 +9648,98 @@ from anywhere a clip is consulted**. The audit now splits that line by where
 the turn comes from — the rig's y, the figure's y, and the yaw the view
 actually moved him through — so the next person can see in one line that the
 view asked for nothing, and does not buy a fourth round of clips for it.
+
+### 12.100 The floating dead were the last match's men (2026-12-04)
+
+§12.93 found the dead floating on LZ X-Ray, 7% of all dead-man time, and
+named the death clips that throw a body three or four metres as the cause. It
+also found that a body whose let-down was computed (`needs -1.20`) was never
+given it, and that making `Settled` ask whether he was down moved no number.
+Both are explained by one thing, and it is not the clips.
+
+#### Found by playing the map alone
+
+A diagnostic test followed every dead man on LZ X-Ray, played on its own, half
+a second at a time: how far his hips were over the ground, his lift, what
+`Need` asked for, whether he was frozen. **Nothing floated for longer than a
+moment.** The bodies thrown furthest (`death_blast_fwd`, hips 3 m from the
+root) came down within a few frames. The clip audit plays the firebase, then
+Rice Fields, then LZ X-Ray, and only the third map floated its dead.
+
+`ArmyView.ResetView` runs at every new match. It cleared 25 of the 59 arrays
+the view keeps by man (and two by squad), and not the other 34, among them
+everything `Lie` keeps: `_layAt`, `_settle`, `_layTo`, `_lift`, `_slide`, `_slideTo`,
+`_turnOff`, `_lying`. Man 0 of a new match inherited all of it from man 0 of
+the last. If that man had lain dead and settled, `Settled(0)` was true before
+the new man fired a shot. The moment he was killed and frozen, the draw loop
+skipped him as settled, so `Lie` never ran for him and he lay wherever his
+death left him, over a foxhole or the slope below it. That is man 0's
+`needs -1.20` with `lift -0.02`: the lift was the last match's.
+
+It is not only the audit's. **Every match after the first in a sitting had
+it**: the campaign's second battle, a restart, a new operation from the menu.
+The more men had died in the match before, the more men in the next were
+drawn wrong. The stale `_tumbleAt` (a man thrown off the tower as it falls)
+and `_wallOff`, `_sep`, `_height` and `_high` came across in the same way.
+
+#### What ships
+
+`ResetView` now gives all 59 back empty, and the view makes them again for the new match
+with their first values (`_settle` and `_layTo` the identity, `_tumbleAt` -1,
+`_firedAt` -1000, `_target` -1), exactly as for the first match. View only;
+no pin moves.
+
+#### Measured
+
+The clip audit (`-testCategory Clip`, seed 3, three minutes a map), the
+3 December run against this one, in man-seconds. The firebase is played first,
+so nothing was ever inherited there, and it is the same to the decimal. That
+also shows the audit repeats itself. Every number that moved:
+
+| | before | after |
+|---|---|---|
+| LZ X-Ray, floating, dead | 141.7 (4.9%, 26 men) | **25.4** (0.9%) |
+| LZ X-Ray, in another man, dead | 228.6 | **94.7** |
+| LZ X-Ray, floating, flat | 87.2 | 63.0 |
+| LZ X-Ray, in the ground, flat | 95.4 | 85.6 |
+| LZ X-Ray, in another man, flat | 94.2 | 110.0 |
+| LZ X-Ray, rifle in face, flat | 175.0 | 196.0 |
+| Rice Fields, floating, flat | 10.1 | 13.7 |
+| Rice Fields, rifle in face, flat | 34.7 | 23.6 |
+
+The rows for living men lying down move both ways by a few tens of
+man-seconds. They are now men drawn from a clean start rather than from the
+last match's state, and the firebase's numbers are what a clean start gives.
+The audit's figures for the second and third maps before today were partly
+the first map's leftovers. Taken twice since (the full PlayMode runs below
+include it), the after column was the same each time.
+
+#### What is left
+
+The 25.4 man-seconds are three cases. Each is a body held up by one hand or
+foot on the rim of a hole, with the rest of it over the hole:
+
+- man 37, `LeftFoot 0.02` and the rest 1.5 m up;
+- man 27, `RightHand 0.00`;
+- man 3, a `prone_death` with `RightHand 0.01`.
+
+`Need` is right by its own definition, and the tilt (`LieTilt` 50°) is not
+what holds them. The search does not find the lean that lets the body slump
+into the hole. Most of the frames are near the line: the middle is 0.32 m
+against the audit's 0.30. §12.93's other finding, that the blast deaths carry
+a body 3–4 m from its root, is true but not what kept it in the air.
+
+#### Green
+
+PlayMode in full three times:
+
+- 63 passed, 1 failed, 1 skipped;
+- 64 passed, 0 failed, 1 skipped;
+- 64 passed, 0 failed, 1 skipped.
+
+The one failure was `StrikeTests.Napalm_on_the_forest_burns_it_and_it_stays_burned`
+("the forest is not drawn burning", 6 fires against more than 20). It counts
+`CombatView`'s fires and touches nothing this changed. It passed on its own
+straight after and in both later runs: a flake seen once in its history, and
+recorded here in case it is seen again. EditMode was not run, because the
+simulation is untouched.
