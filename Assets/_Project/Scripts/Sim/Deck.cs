@@ -55,6 +55,9 @@ namespace LanesOfVietnam.Sim
             // deck with MatchOptions.Strike on a map with a forest. A last resort at first, to be had only while the
             // Americans were losing, once a match; the next day "make napalm available to buy at 80 points, same as airstrike".
             new Card { Id = "us-napalm", Group = CardGroup.Call, Name = "NAPALM", Cost = Tune.ForestCost, Pips = 0, Cooldown = Tune.StrikeCooldown },
+            // Appended (the release plan's first item after the week, PLAN §12.80 and §12.102): in the deck only with
+            // MatchOptions.Armour, on a map the Americans do not come to by helicopter.
+            new Card { Id = Armour.Card, Group = CardGroup.Support, Name = "M113", Cost = Tune.VehicleCost, Pips = 3, Cooldown = Tune.VehicleCooldown },
         });
 
         public static readonly Card[] Vc = Index(new[]
@@ -167,8 +170,10 @@ namespace LanesOfVietnam.Sim
             {
                 double x = Combat.Advance(st, side) == 1 ? -Tune.HalfLength * 0.92 : Tune.HalfLength * 0.92;
                 // AirCav: by helicopter, to the LZ (a squad sent up a post walks to it).
-                if (post < 0 && AirCav.Flies(st, side)) { AirCav.Call(st, side, lane, card.Id); return true; }
+                if (post < 0 && AirCav.Flies(st, side) && card.Id != Armour.Card) { AirCav.Call(st, side, lane, card.Id); return true; }
                 var raised = Match.SpawnSquad(st, side, lane, x, rng, card: card.Id);
+                // Armour: and its carrier.
+                if (card.Id == Armour.Card) Armour.Raise(st, raised, x);
                 if (post >= 0) Vantage.Send(st, raised, post);
                 return true;
             }

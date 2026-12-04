@@ -177,6 +177,8 @@ namespace LanesOfVietnam.Sim
         public bool Airframe;
         /// <summary>Part 2 rule: the Americans' squads come in by helicopter to the map's LZ (<see cref="Sim.AirCav"/>; with Inbound, on a map with an LZ). Off is the baseline.</summary>
         public bool AirCav;
+        /// <summary>Part 2 rule: the M113, a carrier with a .50 cal that men shelter behind (<see cref="Sim.Armour"/>). Off is the baseline.</summary>
+        public bool Armour;
         /// <summary>Part 2: a hill is climbed slower, its top sees further, and its crest hides what is behind it (<see cref="Sim.Slopes"/>). Nothing on a map without hills.</summary>
         public bool Slopes;
         /// <summary>Each side's doctrine: the ids of its perks (<see cref="Sim.Doctrine"/>), bought in a campaign. None is the match as it was.</summary>
@@ -381,6 +383,7 @@ namespace LanesOfVietnam.Sim
                 Airframe = opts.Airframe && opts.Shootdown && opts.Inbound,
                 Slopes = opts.Slopes,
                 AirCav = opts.AirCav && opts.Inbound && !double.IsNaN((opts.Map ?? Maps.Firebase).Lz),
+                Armour = opts.Armour && opts.Arms,
                 LzX = (opts.Map ?? Maps.Firebase).Lz,
                 Mind = opts.Mind && opts.Senses && opts.Fieldcraft,
                 ComputerPosts = opts.Vantage && opts.ComputerPosts,
@@ -403,6 +406,13 @@ namespace LanesOfVietnam.Sim
                 st.Barred[(int)side][Deck.Grenades(side).Index] = !opts.FragCard;
                 // NAPALM (on the forest) is the Americans', with MatchOptions.Strike, on a map with a forest.
                 if (side == Side.Us) st.Barred[(int)side][Deck.Find(side, "us-napalm").Index] = !(opts.Strike && opts.Inbound && (opts.Map ?? Maps.Firebase).Forests.Length > 0);
+                // M113 (MatchOptions.Armour): the Americans', where they do not come by helicopter, and in a deck that names it.
+                if (side == Side.Us)
+                {
+                    var m113 = Deck.Find(side, Armour.Card);
+                    bool flies = opts.AirCav && opts.Inbound && !double.IsNaN((opts.Map ?? Maps.Firebase).Lz);
+                    st.Barred[(int)side][m113.Index] = !(opts.Armour && opts.Arms && !flies) || (deck != null && Array.IndexOf(deck, Armour.Card) < 0);
+                }
             }
             // A fork reads the parent's state without drawing from it.
             if (opts.Frag || opts.Arms || opts.FragCard || opts.Satchel || opts.Destruction) st.FragRng = rng.Fork("frag");
@@ -936,6 +946,8 @@ namespace LanesOfVietnam.Sim
             }
 
             // --- grenades (Part 2, MatchOptions.Frag) -------------------------------
+            // --- carriers (Part 2, MatchOptions.Armour) ------------------------------
+            if (st.Armour) Armour.Tick(st);
             if ((st.Frag || st.Arms || st.FragCard || st.Satchel) && !opening) Frag.Tick(st);
             if (st.Satchel && !opening) Satchel.Tick(st);
             if (st.Water && !opening) Water.Tick(st);
@@ -1072,9 +1084,12 @@ namespace LanesOfVietnam.Sim
                     int lane = st.Commander ? Captain.Lane(st, side) : rng.Int(0, st.Lanes.Length);
                     double x = Combat.Advance(st, side) == 1 ? -Tune.HalfLength * 0.92 : Tune.HalfLength * 0.92;
                     string card = st.Commander && st.Arms ? Captain.Raise(st, side, lane) : null;
+                    // Armour: a carrier costs it what the card does, and waits as the card does; short of either, riflemen.
+                    if (card == Armour.Card) card = Armour.Afford(st, side) ? card : "us-rifle";
                     // AirCav: by helicopter, to the LZ.
                     if (AirCav.Flies(st, side)) { AirCav.Call(st, side, lane, card); continue; }
                     var raised = SpawnSquad(st, side, lane, x, rng, card: card);
+                    if (card == Armour.Card) Armour.Raise(st, raised, x);
                     // Vantage: against men up on a post, the squad brings a marksman of its own.
                     if (st.Vantage && st.Arms) Vantage.Answer(st, raised);
                     // Vantage: its machine gun or its sniper goes up its post, if nobody is on it.
@@ -1275,6 +1290,7 @@ namespace LanesOfVietnam.Sim
             });
             // Destruction: a shell's or a bomb's burst at a structure's foot (a bomb has twice a shell's power and more).
             if (st.Destruction) Destruction.Burst(st, bx, bz, 0, Tune.TowerShell * a.Power / Tune.TowerShellPower);
+            if (st.Armour) Armour.Burst(st, bx, bz, Tune.ArmourShell * a.Power / Tune.TowerShellPower);
             for (int j = 0; j < st.Men.Count; j++)
             {
                 var m = st.Men[j];

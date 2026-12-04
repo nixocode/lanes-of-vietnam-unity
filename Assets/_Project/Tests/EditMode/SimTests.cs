@@ -344,7 +344,9 @@ namespace LanesOfVietnam.Tests
                     bool grenades = card == Deck.Grenades(side);
                     // (NAPALM on the forest only with MatchOptions.Strike, on a map with a forest, and laid on it.)
                     bool napalm = card.Id == "us-napalm";
-                    var st = Match.Create(new MatchOptions { Seed = 7, Frag = grenades, FragCard = grenades, Strike = napalm, Inbound = napalm,
+                    // (The M113 only with MatchOptions.Armour, which needs the weapons of Arms.)
+                    bool m113 = card.Id == Armour.Card;
+                    var st = Match.Create(new MatchOptions { Seed = 7, Frag = grenades, FragCard = grenades, Strike = napalm, Inbound = napalm, Arms = m113, Armour = m113,
                                                              Map = napalm ? Maps.RiceFields : null, Cover = napalm ? Maps.RiceFields.Cover() : null });
                     st.Cp[(int)side] = 999;
                     foreach (var m in st.Men) m.Pin = 0.6;
@@ -1301,7 +1303,10 @@ namespace LanesOfVietnam.Tests
                 Assert.IsNotNull(kit, $"{card.Id} has no kit");
                 Assert.AreEqual(card.Pips, kit.Men.Length, $"{card.Id}: its pips and its kit disagree");
 
-                var m = new LiveMatch(Armed(3));
+                // (The M113 only with MatchOptions.Armour.)
+                var ao = Armed(3);
+                ao.Armour = card.Id == Armour.Card;
+                var m = new LiveMatch(ao);
                 m.State.Cp[(int)side] = 99;
                 int men = m.State.Men.Count;
                 m.Issue(Command.Buy(side, card.Id, 0, 0));
@@ -1335,7 +1340,10 @@ namespace LanesOfVietnam.Tests
             int launched = 0, burst = 0;
             for (int seed = 1; seed <= 10; seed++)
             {
-                var m = new LiveMatch(Armed(seed));
+                // (With MatchOptions.Armour, so the M113 is one of them and its .50 is fired.)
+                var ao = Armed(seed);
+                ao.Armour = true;
+                var m = new LiveMatch(ao);
                 var st = m.State;
                 // One of every squad a card can buy, so the mortar and the engineers take the field too.
                 st.Cp[0] = st.Cp[1] = 400;
@@ -3401,7 +3409,9 @@ namespace LanesOfVietnam.Tests
         // broken and 21 broken: seeds 4 and 53.)
         // (And again 2026-11-19: the game plays with MatchOptions.Mind, PLAN §12.77, and every operation at its new wills.
         // With nobody playing First Light, the line held in none of seeds 1 to 40: seeds 1, broken, and 15, taken.)
-        [TestCase("firebase", 1, 3969, 3401030688u, 859727591u, 1078453695u, "vc morale broke")]
+        // (And 2026-12-04: the firebase is played with the Americans' carriers, MatchOptions.Armour, PLAN §12.102. Before,
+        // 3969, 1078453695u.)
+        [TestCase("firebase", 1, 4658, 3401030688u, 859727591u, 3133914788u, "vc morale broke")]
         [TestCase("the-wire", 1, 4830, 1792467595u, 696437810u, 3054509907u, "us morale broke")]
         [TestCase("the-wire", 2, 6000, 145209146u, 1812804544u, 316211975u, "us held out")]
         [TestCase("first-light", 1, 3790, 1015965536u, 2197022072u, 85097931u, "vc morale broke")]
@@ -3449,6 +3459,7 @@ namespace LanesOfVietnam.Tests
             var o = Scenarios.Firebase.Options(5, Side.Vc, Difficulty.Elite, MatchLength.Long);
             Assert.IsTrue(o.Frag && o.SquadSmoke && o.Drill && o.Fieldcraft && o.Arms && o.Senses && o.Gunnery && o.Ammo
                           && o.Tactics && o.Fortune && o.FireControl && o.Ballistics && o.Vantage && o.Commander && o.Cohesion && o.Bearing && o.Inbound && o.FragCard && o.Emplace && o.Satchel && o.Destruction && o.Strike && o.Soldiering && o.Flank && o.Shock && o.Airframe && o.Mind, "a rule the game plays with is off");
+            Assert.IsTrue(o.Armour, "the firebase without its carriers");
             Assert.IsFalse(o.ComputerPosts);
             Assert.AreEqual(Scenario.CpRate, o.CpRate); Assert.AreEqual(Scenario.StartCp, o.StartCp); Assert.AreEqual(Scenario.OpeningStrength, o.OpeningStrength);
             Assert.AreEqual(Scenario.CostFor(Difficulty.Elite), o.MusterCost);
@@ -3466,6 +3477,8 @@ namespace LanesOfVietnam.Tests
             var kept = Borne(5, tempo: true);
             kept.Inbound = true; kept.FragCard = true; kept.Emplace = true; kept.Satchel = true; kept.Destruction = true; kept.Strike = true;
             kept.Soldiering = true; kept.Flank = true; kept.Shock = true; kept.Airframe = true; kept.Mind = true;
+            // (And the Americans' carriers, the firebase's alone of the operations so far: PLAN §12.102.)
+            kept.Armour = true;
             // (And the rules that do nothing on it until something happens: a medevac brought down, since the strike, in this one.)
             kept.Shootdown = true; kept.Water = true; kept.Heights = true;
             kept.MusterCost = Scenario.CostFor(Difficulty.Veteran); kept.MoraleRate = Scenario.RateFor(MatchLength.Standard);
@@ -3485,8 +3498,8 @@ namespace LanesOfVietnam.Tests
             foreach (var side in Match.Sides)
                 foreach (var card in Deck.For(side))
                     // (GRENADES is a card only with its rule, MatchOptions.FragCard, and NAPALM on the forest only with
-                    // MatchOptions.Strike: off here, as every rule is.)
-                    Assert.AreEqual(card != Deck.Grenades(side) && card.Id != "us-napalm", Deck.Has(st, side, card), $"{card.Id} is missing from a match that named no deck, or GRENADES or NAPALM is in one without its rule");
+                    // MatchOptions.Strike, and the M113 only with MatchOptions.Armour: off here, as every rule is.)
+                    Assert.AreEqual(card != Deck.Grenades(side) && card.Id != "us-napalm" && card.Id != Armour.Card, Deck.Has(st, side, card), $"{card.Id} is missing from a match that named no deck, or GRENADES or NAPALM is in one without its rule");
         }
 
         /// <summary>
@@ -3897,6 +3910,93 @@ namespace LanesOfVietnam.Tests
                 off.AirCav = false;
                 Assert.AreEqual(Played(off).hashes.Last(), Played(on).hashes.Last(), $"{sc.Id} moved with AirCav on");
             }
+        }
+
+        /// <summary>
+        /// Armour (MatchOptions.Armour, PLAN §12.102): the M113 card raises a squad and its carrier, its .50 gunner in the
+        /// hatch; the carrier goes with its squad and the gunner with it. A man behind it is sheltered from a round coming
+        /// past it, one in front of it is not. A hand grenade does nothing to it; a rocket close stops it at half, a second
+        /// burns it, and its wreck shelters anybody. Its gunner killed, a man of its squad close by takes the gun. Not in
+        /// the deck without the rule, nor on a map the Americans come to by helicopter.
+        /// </summary>
+        [Test]
+        public void The_m113_shelters_its_men_stops_at_half_and_burns()
+        {
+            // (The Wire is the 1st Cavalry's: no carriers.)
+            var off = new LiveMatch(Scenarios.TheWire.Options(3, Side.Us, Difficulty.Veteran));
+            var m113 = Deck.Find(Side.Us, Armour.Card);
+            Assert.IsNotNull(m113);
+            Assert.IsFalse(off.State.Armour);
+            Assert.IsNotNull(Deck.Blocked(off.State, Side.Us, m113), "the M113 in the deck without its rule");
+            var lzOpts = Scenarios.LzXRay.Options(3, Side.Us, Difficulty.Veteran);
+            lzOpts.Armour = true;
+            Assert.IsNotNull(Deck.Blocked(new LiveMatch(lzOpts).State, Side.Us, m113), "the M113 on a map the Americans fly to");
+
+            var o = Scenarios.Firebase.Options(3, Side.Us, Difficulty.Veteran);
+            var m = new LiveMatch(o);
+            var st = m.State;
+            Assert.IsTrue(st.Armour, "the firebase without its carriers");
+            m.Step();
+            st.Cp[(int)Side.Us] = 500;
+            Assert.IsTrue(Deck.Buy(st, Side.Us, m113, 0, new Rng(5), 0), "the M113 not bought");
+            Assert.AreEqual(1, st.Vehicles.Count);
+            var v = st.Vehicles[0];
+            var sq = st.Squads[v.Squad];
+            Assert.AreEqual(Armour.Card, sq.Card);
+            Assert.GreaterOrEqual(v.Gunner, 0);
+            Assert.AreEqual(Weapon.M2, st.Men[v.Gunner].Weapon);
+            Assert.IsTrue(st.Events.Any(e => e.Kind == EventKind.VehicleIn && e.Id == v.Id));
+
+            // It goes with its squad, and its gunner with it.
+            double x0 = v.X;
+            for (int i = 0; i < Tune.TickHz * 6; i++) m.Step();
+            Assert.AreNotEqual(x0, v.X, "the carrier did not move with its squad");
+            Assert.AreEqual(v.X, st.Men[v.Gunner].X, 1e-9, "the gunner is not in his hatch");
+            Assert.AreEqual(v.Z, st.Men[v.Gunner].Z, 1e-9);
+
+            // Behind it, sheltered from a round coming past it; in front of it, not.
+            var shooter = st.Men.First(x => x.Alive && x.Side == Side.Vc);
+            var friend = st.Men.First(x => x.Alive && x.Squad == sq.Id && x.Id != v.Gunner);
+            double way = Combat.Advance(st, Side.Us);
+            shooter.X = v.X + way * 15; shooter.Z = v.Z;
+            friend.X = v.X - way * 1.5; friend.Z = v.Z;
+            Assert.Less(Armour.Shelter(st, shooter, friend, 0), 0.5, "a man behind the carrier not sheltered");
+            friend.X = v.X + way * 1.5;
+            Assert.AreEqual(1.0, Armour.Shelter(st, shooter, friend, 0), "a man in front of the carrier sheltered");
+            Assert.Less(Armour.Shelter(st, shooter, st.Men[v.Gunner], 0), 1.0, "the gunner without his shield");
+
+            // A hand grenade: nothing. A rocket close: stopped at half. A second: it burns.
+            Armour.Burst(st, v.X, v.Z, Armour.Power(new Grenade { By = Weapon.Rifle }));
+            Assert.AreEqual(1.0, v.Strength, "a hand grenade hurt the carrier");
+            Armour.Burst(st, v.X, v.Z + 0.5, Armour.Power(new Grenade { By = Weapon.Rpg }));
+            Assert.IsTrue(v.Disabled && !v.Destroyed, "a rocket on the hull did not stop it, or burnt it at once");
+            double stopped = v.X;
+            for (int i = 0; i < Tune.TickHz * 3; i++) m.Step();
+            Assert.AreEqual(stopped, v.X, "a stopped carrier moved");
+            var gunner = st.Men[v.Gunner];
+            Armour.Burst(st, v.X, v.Z, Armour.Power(new Grenade { By = Weapon.Rpg }));
+            Assert.IsTrue(v.Destroyed, "two rockets on the hull did not burn it");
+            Assert.IsTrue(!gunner.Alive || gunner.Posture == Posture.Prone, "the gunner neither killed nor out of it");
+            Assert.IsNull(Armour.Mount(st, gunner));
+            // The wreck shelters anybody, the enemy too.
+            var foe = st.Men.First(x => x.Alive && x.Side == Side.Vc && x.Id != shooter.Id);
+            var us = st.Men.First(x => x.Alive && x.Side == Side.Us);
+            us.X = v.X - way * 10; us.Z = v.Z;
+            foe.X = v.X + way * 1.5; foe.Z = v.Z;
+            Assert.Less(Armour.Shelter(st, us, foe, 0), 0.5, "the wreck shelters nobody");
+
+            // A second carrier: its gunner killed, a man of its squad close by takes the gun.
+            st.CardCooldown[(int)Side.Us][m113.Index] = 0;
+            Assert.IsTrue(Deck.Buy(st, Side.Us, m113, 1, new Rng(6), 0));
+            var w = st.Vehicles[1];
+            m.Step();
+            int first = w.Gunner;
+            Combat.Kill(st, st.Men[first]);
+            m.Step();
+            Assert.AreNotEqual(first, w.Gunner, "nobody took the gun");
+            Assert.AreEqual(Weapon.M2, st.Men[w.Gunner].Weapon);
+            Assert.IsFalse(w.Disabled, "the carrier stopped though its gun was manned again");
+            Assert.IsTrue(st.Events.Any(e => e.Kind == EventKind.GunManned && e.Id == w.Id));
         }
 
         /// <summary>
@@ -4319,8 +4419,8 @@ namespace LanesOfVietnam.Tests
         public void Without_its_rule_the_soldiers_are_what_they_were()
         {
             var o = Scenarios.Firebase.Options(1, null, Difficulty.Veteran);
-            // (And without the rules that came after it: Warfare's, §12.76, and the mind, §12.77.)
-            o.Soldiering = false; o.Flank = false; o.Shock = false; o.Airframe = false; o.Mind = false;
+            // (And without the rules that came after it: Warfare's, §12.76, the mind, §12.77, and the carriers, §12.102.)
+            o.Soldiering = false; o.Flank = false; o.Shock = false; o.Airframe = false; o.Mind = false; o.Armour = false;
             var (h, m) = Played(o);
             Assert.AreEqual(6448, m.State.Tick);
             Assert.AreEqual(373562849u, h[h.Count - 1]);

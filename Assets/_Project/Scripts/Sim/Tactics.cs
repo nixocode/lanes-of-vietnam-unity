@@ -148,7 +148,7 @@ namespace LanesOfVietnam.Sim
         /// </summary>
         public static bool GoesForSniper(SimState st, Man a, Man otherwise)
         {
-            if (a.Weapon == Weapon.M60 || a.Weapon == Weapon.Rpd || a.Weapon == Weapon.Sniper || otherwise == null) return true;
+            if (a.Weapon == Weapon.M60 || a.Weapon == Weapon.Rpd || a.Weapon == Weapon.M2 || a.Weapon == Weapon.Sniper || otherwise == null) return true;
             double r = Arms.Of(st, a).Range, dx = a.X - otherwise.X, dz = a.Z - otherwise.Z;
             return dx * dx + dz * dz > r * r;
         }

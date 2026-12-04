@@ -67,6 +67,7 @@ namespace LanesOfVietnam.SimCs
                     "waits" => Waits(args),
                     "follow" => Follow(args),
                     "lifts" => Lifts(args),
+                    "carriers" => ArmourRun(args),
                     "gaits" => Gaits(args),
                     "covers" => Covers(args),
                     "replay" => ReplayMarks(args),
@@ -282,6 +283,72 @@ namespace LanesOfVietnam.SimCs
                 if (!quiet) Console.WriteLine($"  {sc.Id} seed {seed + k}: {st.Tick} ticks, {st.Reason}; us alive {st.Men.Count(x => x.Alive && x.Side == Side.Us)}, vc {st.Men.Count(x => x.Alive && x.Side == Side.Vc)}");
             }
             Console.WriteLine($"  {sc.Id}, {seeds} seeds: lifts called {called}, in {landed} (mean {(landed > 0 ? held / 20.0 / landed : 0):F1} s), held off a hot LZ {hot}, brought down {down}, limped home {limp}");
+            return 0;
+        }
+
+        /// <summary>
+        /// `carriers [scenario] [seed] [seeds=N] [side=us|vc] [flags]`: the carriers of MatchOptions.Armour in a scenario as the game
+        /// plays it against a Veteran (with `armour` among the flags): each one raised, hit, stopped and burnt, and what its gun killed.
+        /// </summary>
+        private static int ArmourRun(string[] a)
+        {
+            var sc = Scenarios.ById(a.Length > 1 && !a[1].Contains('=') ? a[1] : "firebase");
+            int seed = a.Length > 2 && int.TryParse(a[2], out int s0) ? s0 : 1;
+            int seeds = a.Where(x => x.StartsWith("seeds=")).Select(x => int.Parse(x.Substring(6))).FirstOrDefault();
+            string sideArg = a.Where(x => x.StartsWith("side=")).Select(x => x.Substring(5)).FirstOrDefault();
+            Side? player = sideArg == "us" ? Side.Us : sideArg == "vc" ? Side.Vc : (Side?)null;
+            bool quiet = seeds > 0;
+            if (seeds == 0) seeds = 1;
+            int raised = 0, hits = 0, stopped = 0, burnt = 0, gunKills = 0, gunnersKilled = 0, usWins = 0, bursts = 0, rockets = 0;
+            double life = 0;
+            var by = new Dictionary<string, int>();
+            for (int k = 0; k < seeds; k++)
+            {
+                var m = new LiveMatch(sc.Options(seed + k, player, Difficulty.Veteran).With(o => Rules(o, a)));
+                var st = m.State;
+                int seen = 0;
+                Card lineCard = player.HasValue ? Deck.For(player.Value).First(c => c.Group == CardGroup.Line && Deck.Has(st, player.Value, c)) : null;
+                var fired = new Dictionary<int, int>();   // target -> gunner, this tick
+                int firedTick = -1;
+                var cameAt = new Dictionary<int, int>();
+                var lastAt = new Dictionary<int, (int, string)>();
+                var lastBlast = new Dictionary<int, (int, string)>();
+                while (!st.Over && st.Tick < Tune.MaxTicks)
+                {
+                    // (With `side=`, the stand-in plays that side as `scenario` does.)
+                    if (player.HasValue) StandIn(m, player.Value, lineCard, Deck.Grenades(player.Value), null, a);
+                    m.Step();
+                    for (; seen < st.Events.Count; seen++)
+                    {
+                        var e = st.Events[seen];
+                        string line = null;
+                        if (e.Tick != firedTick) { fired.Clear(); firedTick = e.Tick; }
+                        if (e.Kind == EventKind.VehicleIn) { raised++; cameAt[e.Id] = e.Tick; line = $"carrier {e.Id} ({Match.Name(e.Side)}) on with squad {e.Target}, lane z {e.Z:F0}"; }
+                        else if (e.Kind == EventKind.VehicleHit) { hits++; line = $"carrier {e.Id} hit at {e.X:F1},{e.Z:F1}: {e.Amount:F2} left"; }
+                        else if (e.Kind == EventKind.VehicleDisabled) { stopped++; line = $"carrier {e.Id} stopped at {e.X:F0} ({e.Amount:F2} left)"; }
+                        else if (e.Kind == EventKind.VehicleDestroyed) { burnt++; life += e.Tick - cameAt.GetValueOrDefault(e.Id, e.Tick); line = $"carrier {e.Id} burns at {e.X:F0}"; }
+                        else if (e.Kind == EventKind.Fire && st.Vehicles.Any(v => v.Gunner == e.Id) && e.Target.HasValue) { fired[e.Target.Value] = e.Id; bursts++; }
+                        else if (e.Kind == EventKind.Launch && st.Men[e.Id].Weapon == Weapon.Rpg && e.Target.HasValue && st.Vehicles.Any(v => v.Gunner == e.Target)) { rockets++; line = $"  rocket from man {e.Id} at a carrier"; }
+                        else if (e.Kind == EventKind.Kill && fired.ContainsKey(e.Id)) { gunKills++; line = $"  the .50 of carrier {st.Vehicles.First(v => v.Gunner == fired[e.Id]).Id} kills man {e.Id}"; }
+                        if ((e.Kind == EventKind.Fire || e.Kind == EventKind.Melee) && e.Target.HasValue && st.Vehicles.Any(v => v.Gunner == e.Target)) lastAt[e.Target.Value] = (e.Tick, e.Kind == EventKind.Melee ? "hand to hand" : st.Men[e.Id].Weapon.ToString());
+                        if (e.Kind == EventKind.GrenadeBlast)
+                            foreach (var v in st.Vehicles)
+                                if (v.Gunner >= 0 && Math.Abs(st.Men[v.Gunner].X - (e.X ?? 0)) < 6 && Math.Abs(st.Men[v.Gunner].Z - (e.Z ?? 0)) < 6)
+                                    lastBlast[v.Gunner] = (e.Tick, "a grenade or round bursting");
+                        if (e.Kind == EventKind.Kill && st.Vehicles.Any(v => v.Gunner == e.Id))
+                        {
+                            string w = lastAt.TryGetValue(e.Id, out var la) && e.Tick - la.Item1 <= 30 ? la.Item2 : "a burst or a shell";
+                            if (lastBlast.TryGetValue(e.Id, out var lb) && lb.Item1 == e.Tick) w = lb.Item2;
+                            by[w] = by.GetValueOrDefault(w) + 1;
+                        }
+                        if (e.Kind == EventKind.Kill && st.Vehicles.Any(v => v.Gunner == e.Id)) { gunnersKilled++; line = $"  carrier {st.Vehicles.First(v => v.Gunner == e.Id).Id}'s gunner killed"; }
+                        if (line != null && !quiet) Console.WriteLine($"  {e.Tick,5} {line}");
+                    }
+                }
+                if (st.Winner == Side.Us) usWins++;
+                if (!quiet) Console.WriteLine($"  {sc.Id} seed {seed + k}: {st.Tick} ticks, {st.Reason}");
+            }
+            Console.WriteLine($"  {sc.Id}, {seeds} seeds: carriers {raised}, hits {hits}, stopped {stopped}, burnt {burnt} (mean {(burnt > 0 ? life / 20.0 / burnt : 0):F0} s on), the .50's bursts {bursts} and kills {gunKills}, rockets at a carrier {rockets}, gunners killed {gunnersKilled} (by {string.Join(", ", by.Select(kv => $"{kv.Key} {kv.Value}"))}); US won {usWins}");
             return 0;
         }
 
@@ -662,7 +729,7 @@ namespace LanesOfVietnam.SimCs
                 Mode = s.Mode, ClockSeconds = s.ClockSeconds, Attacker = s.Attacker, LineBack = s.LineBack, Plays = s.Plays, Length = s.Length,
                 Us = new Means { Income = s.Us.Income, Purse = s.Us.Purse, Will = s.Us.Will, Opening = s.Us.Opening },
                 Vc = new Means { Income = s.Vc.Income, Purse = s.Vc.Purse, Will = s.Vc.Will, Opening = s.Vc.Opening },
-                UsDeck = s.UsDeck, VcDeck = s.VcDeck,
+                UsDeck = s.UsDeck, VcDeck = s.VcDeck, Carriers = s.Carriers,
                 UsPlaying = s.UsPlaying == null ? null : new Means { Income = s.UsPlaying.Income, Purse = s.UsPlaying.Purse, Will = s.UsPlaying.Will, Opening = s.UsPlaying.Opening },
             };
             if (Arg("mode") is string mode) t.Mode = mode == "siege" ? MatchMode.Siege : mode == "assault" ? MatchMode.Assault : MatchMode.Standard;
@@ -1217,11 +1284,15 @@ namespace LanesOfVietnam.SimCs
         /// The stand-in player's turn, as `scenario` plays him (and `follow ... player=us`): every second, a squad up his
         /// watchtower if he keeps one there (`tower=`) and it is not manned, or else his line squad into the lanes in turn;
         /// and GRENADES (FragCard), played as his men used to throw of themselves, at an enemy in cover that one of them
-        /// could reach (`nofrag`: never).
+        /// could reach (`nofrag`: never). With `carrier`, an M113 (MatchOptions.Armour) whenever he can have one.
         /// </summary>
         private static void StandIn(LiveMatch m, Side side, Card card, Card frag, Card towerCard, string[] a)
         {
-            if (towerCard != null && m.State.Tick % 20 == 0 && Vantage.Blocked(m.State, side, towerCard.Id, 0) == null
+            // (`carrier`: an M113 whenever he can have one, before anything else: MatchOptions.Armour at its most.)
+            var m113 = a.Contains("carrier") ? Deck.Find(side, Armour.Card) : null;
+            if (m113 != null && m.State.Tick % 20 == 0 && Deck.Blocked(m.State, side, m113) == null)
+                m.Issue(Command.Buy(side, m113.Id, m.State.Squads.Count % 2, 0));
+            else if (towerCard != null && m.State.Tick % 20 == 0 && Vantage.Blocked(m.State, side, towerCard.Id, 0) == null
                 && Deck.Blocked(m.State, side, towerCard) == null)
                 m.Issue(Command.BuyTo(side, towerCard.Id, 0));
             else if (m.State.Tick % 20 == 0 && Deck.Blocked(m.State, side, card) == null)
@@ -1240,7 +1311,7 @@ namespace LanesOfVietnam.SimCs
         }
 
         /// <summary>The rules after Soldiering, by word (and `no<word>` to take one away): `flank`, `mind`.</summary>
-        private static readonly string[] RuleWords = { "flank", "noflank", "shock", "noshock", "airframe", "noairframe", "mind", "nomind", "slopes", "noslopes", "noheights", "aircav", "noaircav" };
+        private static readonly string[] RuleWords = { "flank", "noflank", "shock", "noshock", "airframe", "noairframe", "mind", "nomind", "slopes", "noslopes", "noheights", "aircav", "noaircav", "armour", "noarmour" };
 
         /// <summary>The rules after Soldiering, as the words on the command line ask: on with the word, off with `no` before it.</summary>
         private static void Rules(MatchOptions o, string[] a)
@@ -1257,6 +1328,8 @@ namespace LanesOfVietnam.SimCs
             if (a.Contains("noslopes")) o.Slopes = false;
             if (a.Contains("aircav")) o.AirCav = true;
             if (a.Contains("noaircav")) o.AirCav = false;
+            if (a.Contains("armour")) o.Armour = true;
+            if (a.Contains("noarmour")) o.Armour = false;
             // (`noheights`: a scenario without the higher ground's rule, to measure what it does there.)
             if (a.Contains("noheights")) o.Heights = false;
             // `usperks=<id>,<id>` and `vcperks=...`: each side's doctrine (Sim.Doctrine), as a campaign gives it.

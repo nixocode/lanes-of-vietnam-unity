@@ -254,7 +254,7 @@ namespace LanesOfVietnam.Sim
         /// </summary>
         public static Man Suppress(SimState st, Man a)
         {
-            if (a.Weapon != Weapon.M60 && a.Weapon != Weapon.Rpd) return null;
+            if (a.Weapon != Weapon.M60 && a.Weapon != Weapon.Rpd && a.Weapon != Weapon.M2) return null;
             var sq = st.Squads[a.Squad];
             double reach = Arms.Of(st, a).Range;
             Man best = null;

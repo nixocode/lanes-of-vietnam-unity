@@ -883,6 +883,29 @@ namespace LanesOfVietnam.Sim
         /// <summary>With the radio man killed, his side's call-ins take this many times as long, for this many ticks (twenty seconds).</summary>
         public const double NetDownWait = 1.6;
         public const int NetDownTicks = TickHz * 20;
+
+        // --- Armour (MatchOptions.Armour, Sim.Armour) ---------------------------------------------------------------
+        /// <summary>The M113 card: its price and the wait after it (a carrier is worth a squad and a half).</summary>
+        public const int VehicleCost = 48, VehicleCooldown = TickHz * 40;
+        /// <summary>Its pace (m/s), at its squad's anchor this many metres ahead; and how near it is heard if not seen (m).</summary>
+        public const double VehicleSpeed = 1.6, VehicleAhead = 0, VehicleHeard = 18;
+        /// <summary>
+        /// What the hull takes off a round at a man behind it, and the gun's shield at its gunner (each before a round's
+        /// pierce); how near behind it a man is sheltered (m, along the lane and across it).
+        /// </summary>
+        public const double Hull = 0.8, GunShield = 0.55, HullBehind = 3.0;
+        /// <summary>
+        /// A burst's power at point blank against a carrier (1 is the whole of it), falling to nothing at ArmourHitRadius:
+        /// two rockets close or one charge and a rocket burn it; a mortar bomb or a shell takes a little.
+        /// </summary>
+        public const double ArmourRocket = 0.55, ArmourSatchel = 0.8, ArmourMortar = 0.12, ArmourShell = 0.2, ArmourHitRadius = 3.0;
+        /// <summary>Stopped at this strength; the gunner's chance of dying when it burns.</summary>
+        public const double VehicleDisabledAt = 0.5, VehicleCrewKill = 0.5;
+        /// <summary>The hull's half length and half width (m); a rocket's scatter at it, of what it is at men.</summary>
+        public const double HullHalfLength = 2.4, HullHalfWidth = 1.35, RocketAtHull = 0.5;
+        /// <summary>How near the carrier a man of its squad has to be to take its gun, and how long climbing up takes him.</summary>
+        public const double GunRelief = 8.0;
+        public const int GunReliefTicks = TickHz * 2;
     }
 
     /// <summary>

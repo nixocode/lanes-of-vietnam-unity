@@ -80,7 +80,7 @@ namespace LanesOfVietnam.Sim
 
         [ThreadStatic] private static bool[] _known, _seen;
 
-        private static bool Gun(Weapon w) => w == Weapon.M60 || w == Weapon.Rpd;
+        private static bool Gun(Weapon w) => w == Weapon.M60 || w == Weapon.Rpd || w == Weapon.M2;
         private static bool Bursts(Weapon w) => w == Weapon.M79 || w == Weapon.Rpg || w == Weapon.Mortar;
 
         /// <summary>
@@ -194,6 +194,8 @@ namespace LanesOfVietnam.Sim
             // Soldiering: the bridge in this lane down with nobody of its own there to put it back, or the enemy on it with
             // nobody of its own there to bring it down: engineers, or sappers.
             if (st.Soldiering && Soldiering.Bridgework(st, side, lane)) return us ? "us-engineer" : "vc-sapper";
+            // Armour: a carrier of the enemy's in the lane and no rocket of its own there to meet it: an RPG team.
+            if (!us && st.Armour && Armour.Faces(st, side, lane) && !Armour.Answered(st, side, lane)) return "vc-rpg";
             // (A support team goes where there are riflemen for it to support: four of them for each.)
             // A marksman for his guns.
             if (v.Supports && v.FoeGuns > 0 && v.OwnSnipers == 0) return us ? "us-sniper" : "vc-marksman";
@@ -201,6 +203,8 @@ namespace LanesOfVietnam.Sim
             if (v.FoeHolding && v.FoeInCover >= Tune.DugInMen)
             {
                 if (v.Supports && v.OwnBursts == 0) return us ? "us-mortar" : "vc-rpg";
+                // Armour: a carrier, if there is none of its own in the lane (Raise turns it into riflemen where it may not have one).
+                if (us && st.Armour && !Armour.InLane(st, side, lane)) return Armour.Card;
                 if (v.OwnClose == 0 && v.Own >= v.Foe) return us ? "us-engineer" : "vc-sapper";
             }
             // Riflemen with no machine gun of their own.

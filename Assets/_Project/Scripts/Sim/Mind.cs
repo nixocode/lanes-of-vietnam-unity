@@ -458,7 +458,7 @@ namespace LanesOfVietnam.Sim
                 if (dx * dx + dz * dz > reach * reach) continue;
                 // (Across the bank between the lanes it reaches half as often.)
                 double across = Math.Abs(e.Z - z) > 6.5 ? 0.5 : 1;
-                double weight = e.Weapon == Weapon.M60 || e.Weapon == Weapon.Rpd ? 2 : 1;
+                double weight = e.Weapon == Weapon.M60 || e.Weapon == Weapon.Rpd || e.Weapon == Weapon.M2 ? 2 : 1;
                 guns += across * weight * (1 - 0.7 * Math.Min(1, e.Pin));
             }
             return guns;

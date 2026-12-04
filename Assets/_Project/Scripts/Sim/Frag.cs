@@ -159,6 +159,7 @@ namespace LanesOfVietnam.Sim
             if (g.Satchel) Satchel.Burst(st, g);
             // Destruction: a rocket's, a mortar's or a charge's burst at a structure.
             if (st.Destruction) Destruction.Burst(st, g.X, g.Z, g.High, Destruction.Power(g));
+            if (st.Armour && g.High <= 0) Armour.Burst(st, g.X, g.Z, Armour.Power(g));
             for (int j = 0; j < st.Men.Count; j++)
             {
                 var m = st.Men[j];

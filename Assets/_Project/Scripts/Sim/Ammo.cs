@@ -72,6 +72,7 @@ namespace LanesOfVietnam.Sim
                 case Weapon.M79: return new Load(12, 0);
                 case Weapon.Rpg: return new Load(3, 0);
                 case Weapon.Mortar: return new Load(10, 0);
+                case Weapon.M2: return new Load(100, 160, burst: 4, longBurst: 8, gap: 30, longGap: 14);
                 default: return new Load(20, 50);
             }
         }

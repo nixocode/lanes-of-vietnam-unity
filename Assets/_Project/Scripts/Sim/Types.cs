@@ -535,6 +535,24 @@ namespace LanesOfVietnam.Sim
         // AirCav (MatchOptions.AirCav): the lift of call Id, Side's, holds off the LZ at X, Z: there is an enemy too near it.
         // It comes in when the LZ is quiet, or in Amount ticks at the most.
         LzHot,
+        // Armour (MatchOptions.Armour): carrier Id of Side comes on with squad Target at X, Z; is hit by a burst at X, Z
+        // and has Amount of its strength left; is disabled (it stops; Amount left); is destroyed (it burns) at X, Z.
+        VehicleIn, VehicleHit, VehicleDisabled, VehicleDestroyed,
+        // Armour: man Target of its squad takes carrier Id's gun, its gunner dead.
+        GunManned,
+    }
+
+    /// <summary>A carrier (MatchOptions.Armour, <see cref="Sim.Armour"/>): an M113 and the squad it carries.</summary>
+    public sealed class Vehicle
+    {
+        public int Id;
+        public Side Side;
+        /// <summary>The squad it came with, the lane it is in, and its gunner (a man's id; -1 none).</summary>
+        public int Squad, Lane, Gunner = -1;
+        public double X, Z;
+        /// <summary>1 whole; at Tune.VehicleDisabledAt it stops; at nothing it burns.</summary>
+        public double Strength = 1;
+        public bool Disabled, Destroyed;
     }
 
     public struct SimEvent
@@ -681,6 +699,9 @@ namespace LanesOfVietnam.Sim
         public List<Lift> Lifts = new List<Lift>();
         /// <summary>AirCav's own random stream: the men of a squad off a helicopter (a fork: no other stream moves).</summary>
         public Rng LiftRng;
+        /// <summary>Part 2: the M113 (MatchOptions.Armour), and the carriers on the map.</summary>
+        public bool Armour;
+        public List<Vehicle> Vehicles = new List<Vehicle>();
         /// <summary>Each side's multiplier for each Doctrine Effect ([side][effect]); null when neither side has a perk.</summary>
         public double[][] Doctrine;
         /// <summary>Each side's veterans still waiting to be raised (Sim.Campaign), [side]; null when neither side had any.</summary>

@@ -44,6 +44,7 @@ namespace LanesOfVietnam.Sim
             st.Events.Add(new SimEvent { Kind = EventKind.Shell, Tick = st.Tick, Side = a.Side, Id = a.Id, X = bx, Z = bz, Rounds = Inbound.Jet });
             // What stands near it comes down: the tower, the bridge.
             if (st.Destruction) Destruction.Flatten(st, bx, bz, Tune.BombTower);
+            if (st.Armour) Armour.Flatten(st, bx, bz, Tune.BombTower);
             if (st.Water) Water.Flatten(st, bx, bz, Tune.BombBridge);
             for (int j = 0; j < st.Men.Count; j++)
             {

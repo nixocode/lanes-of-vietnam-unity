@@ -121,6 +121,8 @@ namespace LanesOfVietnam.Sim
                 p *= 1 - worth * (1 - arm.Pierce);
                 if (c.RangedIn >= 1) p *= Tune.RangedInBonus;
             }
+            // Armour: behind a carrier's hull, or in its hatch behind the gun's shield.
+            if (st.Armour) p *= Sim.Armour.Shelter(st, a, b, arm.Pierce);
             // Vantage: a man up on a post has its bags round him (one on its ladder has nothing).
             if (st.Vantage && Vantage.Up(b)) p *= 1 - Tune.PostCover * (1 - arm.Pierce);
             if (st.Fieldcraft && d < Tune.CloseRange) p *= 1 + Tune.CloseBonus * (1 - d / Tune.CloseRange);
@@ -244,7 +246,7 @@ namespace LanesOfVietnam.Sim
             int rounds = st.Ammo ? Ammo.Spend(st, a, target, arm.Cooldown) : 0;
             bool automatic = st.Ammo && Ammo.Of(st, a).Automatic;
             // Senses: at a man he cannot himself see, on his squad's word, a rifleman fires slower.
-            if (st.Senses && !blind && a.Weapon != Weapon.M60 && a.Weapon != Weapon.Rpd && !automatic && !Senses.Sees(st, a, target))
+            if (st.Senses && !blind && a.Weapon != Weapon.M60 && a.Weapon != Weapon.Rpd && a.Weapon != Weapon.M2 && !automatic && !Senses.Sees(st, a, target))
                 a.Cooldown = (int)(arm.Cooldown * Tune.BlindCooldown);
             // Tactics: a long shot is a deliberate one, and pins less (below). Not at a sniper: him they mean to keep down.
             bool longShot = Tactics.Long(st, a, target) && target.Weapon != Weapon.Sniper;

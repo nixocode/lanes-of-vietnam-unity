@@ -77,9 +77,9 @@ namespace LanesOfVietnam.Sim
     {
         /// <summary>A crew-served or special weapon: what a sniper looks for, and what a rocket is not wasted on.</summary>
         public static bool Crew(Weapon w)
-            => w == Weapon.M60 || w == Weapon.Rpd || w == Weapon.Sniper || w == Weapon.M79 || w == Weapon.Rpg || w == Weapon.Mortar;
+            => w == Weapon.M60 || w == Weapon.Rpd || w == Weapon.M2 || w == Weapon.Sniper || w == Weapon.M79 || w == Weapon.Rpg || w == Weapon.Mortar;
 
-        private static bool Gun(Weapon w) => w == Weapon.M60 || w == Weapon.Rpd;
+        private static bool Gun(Weapon w) => w == Weapon.M60 || w == Weapon.Rpd || w == Weapon.M2;
 
         [ThreadStatic] private static List<int> _marks;
 

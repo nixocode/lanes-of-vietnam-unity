@@ -3,7 +3,7 @@ using System;
 namespace LanesOfVietnam.Sim
 {
     /// <summary>What a man carries (MatchOptions.Arms). Appended to, never reordered: the number is in replays' hashes.</summary>
-    public enum Weapon { Rifle, M16, Ak, Sks, M60, Rpd, Smg, Sniper, M79, Rpg, Mortar }
+    public enum Weapon { Rifle, M16, Ak, Sks, M60, Rpd, Smg, Sniper, M79, Rpg, Mortar, M2 }
 
     /// <summary>What a weapon does, as numbers.</summary>
     public readonly struct Arm
@@ -94,6 +94,11 @@ namespace LanesOfVietnam.Sim
                 // A rocket into a position: cover is no help at all.
                 case Weapon.Rpg: return new Arm(24, 110, 0, 0, minRange: 7, blast: 4.5, kill: 0.6, coverFactor: 1.0, flight: 6, scatter: 0.08);
                 case Weapon.Mortar: return new Arm(50, 100, 0, 0, minRange: 16, blast: 6.0, kill: 0.5, coverFactor: 0.6, flight: 50, scatter: 0.10);
+                // Armour: the .50 cal on a carrier's roof. A machine gun's reach and rate, a round that goes through a
+                // parapet's bags, and fewer of them on their man than a gunner lying behind an M60 puts there (he is
+                // up in a hatch on something moving). At an M60's own hit, the player who bought a carrier whenever he
+                // could won Rice Fields 145 of 192, at its first numbers (34 m, 0.55) 170; at this, 130 (123 without).
+                case Weapon.M2: return new Arm(30, 9, 0.3, 1.5, atRange: 0.3, pierce: 0.35);
                 default: return Baseline;
             }
         }
@@ -122,6 +127,8 @@ namespace LanesOfVietnam.Sim
             K("vc-rpg", 16, false, Weapon.Ak, Weapon.Rpg),
             K("vc-marksman", 32, false, Weapon.Sniper),
             K("vc-sapper", 6, true, Weapon.Smg, Weapon.Smg, Weapon.Smg),
+            // Armour: the carrier's gunner first (he is the carrier: Sim.Armour), and two riflemen with it.
+            K(Armour.Card, 20, false, Weapon.M2, Weapon.M16, Weapon.M16),
         };
 
         public static Kit For(string card)
@@ -164,6 +171,9 @@ namespace LanesOfVietnam.Sim
             if (st.Ammo && a.Rounds <= 0) { a.Cooldown = Tune.ScanIdle * 4; return false; }
             Man target = null;
             double best = arm.Range * arm.Range, min2 = arm.MinRange * arm.MinRange;
+            // Armour: a rocket man fires at a carrier in his reach before he fires at men.
+            var carrier = Armour.Target(st, a, arm);
+            if (carrier != null) return LaunchAt(st, a, arm, rng, carrier);
             // FireControl: where the round will find the most men, and not at one rifleman by himself.
             if (st.FireControl)
             {
@@ -207,6 +217,29 @@ namespace LanesOfVietnam.Sim
                 Kind = EventKind.Launch, Tick = st.Tick, Side = a.Side, Id = a.Id, Target = target.Id,
                 X = g.X, Z = g.Z, Amount = g.Ticks,
             });
+            return true;
+        }
+
+        /// <summary>Armour: a rocket at a carrier (its gunner the round's mark, for the view's sake).</summary>
+        private static bool LaunchAt(SimState st, Man a, Arm arm, Rng rng, Vehicle v)
+        {
+            double d = JsMath.Hypot(a.X - v.X, a.Z - v.Z);
+            // (Aimed at something the size of a truck, not lobbed at men: half the scatter.)
+            double sd = (0.5 + arm.Scatter * d) * Tune.RocketAtHull;
+            double sx = (rng.Next() + rng.Next() - 1) * sd * 2.45 * st.UsSign;
+            double sz = (rng.Next() + rng.Next() - 1) * sd * 2.45;
+            var g = new Grenade
+            {
+                Id = st.GrenadeId++, Side = a.Side, Thrower = a.Id,
+                X = v.X + sx, Z = v.Z + sz, Ticks = Math.Max(2, arm.Flight),
+                Radius = arm.Blast, Kill = arm.Kill, CoverFactor = arm.CoverFactor, By = a.Weapon,
+            };
+            st.Grenades.Add(g);
+            if (st.Ammo) a.Rounds--;
+            a.Cooldown = arm.Cooldown;
+            a.Seen = true;
+            a.FiredAt = st.Tick;
+            st.Events.Add(new SimEvent { Kind = EventKind.Launch, Tick = st.Tick, Side = a.Side, Id = a.Id, Target = v.Gunner >= 0 ? v.Gunner : (int?)null, X = g.X, Z = g.Z, Amount = g.Ticks });
             return true;
         }
 

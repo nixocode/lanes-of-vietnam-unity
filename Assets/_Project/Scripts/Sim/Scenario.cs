@@ -56,6 +56,12 @@ namespace LanesOfVietnam.Sim
         /// <summary>Each side's cards, by id. Null: all of its side's.</summary>
         public string[] UsDeck, VcDeck;
 
+        /// <summary>
+        /// The Americans have carriers here (MatchOptions.Armour, PLAN §12.102). Not where they are the 1st Cavalry, who
+        /// came by helicopter and had none in the Highlands in 1965: of the operations so far, the firebase alone.
+        /// </summary>
+        public bool Carriers;
+
         /// <summary>Named, and nothing yet: the rules come with the maps that need them.</summary>
         public string Weather = "", TimeOfDay = "";
 
@@ -91,7 +97,7 @@ namespace LanesOfVietnam.Sim
                 Seed = seed, Map = Map, Cover = Map.Cover(), Length = len,
                 Frag = true, SquadSmoke = true, Drill = true, Fieldcraft = true, Arms = true, Senses = true,
                 Gunnery = true, Ammo = true, Tactics = true, Fortune = true, FireControl = true, Ballistics = true,
-                Vantage = true, Commander = true, Cohesion = true, Bearing = true, Inbound = true, FragCard = true, Emplace = true, Satchel = true, Destruction = true, Shootdown = true, Water = true, Heights = true, Strike = true, Soldiering = true, Flank = true, Shock = true, Airframe = true, Mind = true, Slopes = true, AirCav = true,
+                Vantage = true, Commander = true, Cohesion = true, Bearing = true, Inbound = true, FragCard = true, Emplace = true, Satchel = true, Destruction = true, Shootdown = true, Water = true, Heights = true, Strike = true, Soldiering = true, Flank = true, Shock = true, Airframe = true, Mind = true, Slopes = true, AirCav = true, Armour = Carriers,
                 CpRate = CpRate, StartCp = StartCp, OpeningStrength = OpeningStrength,
                 MusterCost = CostFor(level), MoraleRate = RateFor(len),
                 Player = player,
@@ -136,6 +142,7 @@ namespace LanesOfVietnam.Sim
             Briefing = "A firebase on a red-dirt track, and the jungle that wants it back. Two lanes: the perimeter, dug in and built up, and the track verge under the treeline, where the only cover is what the fighting left.\n\nNo clock but the men's own will. Break theirs before they break yours.",
             Orders = new[] { "Break the enemy's will to fight", "Hold what you take: ground lost costs will", "Follow your field orders at the top of the screen" },
             UsPlaying = new Means { Opening = Means.None, Will = 0.85 },
+            Carriers = true,
         };
 
         /// <summary>

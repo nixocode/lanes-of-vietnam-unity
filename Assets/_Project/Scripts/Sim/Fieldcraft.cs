@@ -670,6 +670,8 @@ namespace LanesOfVietnam.Sim
         public static Man Quarry(SimState st, Man m, Squad sq)
         {
             if (sq.Order == Order.Fallback || m.Pin >= Tune.PinDrop) return null;
+            // Armour: the gunner stays at his gun.
+            if (st.Armour && Armour.Mount(st, m) != null) return null;
             bool waits = m.Cover >= 0 && sq.Order == Order.Hold;
             // Tactics: only a man with a place in it. One passing through went for his man out of the
             // cover and waited for him in it, and at its edge did each on alternate ticks.
@@ -692,6 +694,8 @@ namespace LanesOfVietnam.Sim
                 if (!e.Alive || e.Side == m.Side) continue;
                 // Vantage: nobody goes for a man up on a post.
                 if (st.Vantage && e.High > 0) continue;
+                // Armour: nor for a man in a carrier's hatch.
+                if (st.Armour && Armour.Mount(st, e) != null) continue;
                 double dx = e.X - m.X, dz = e.Z - m.Z, d2 = dx * dx + dz * dz;
                 if (d2 >= best2) continue;
                 double half = Tune.ChargeRange * 0.5;
@@ -706,6 +710,8 @@ namespace LanesOfVietnam.Sim
         /// <summary>The nearest living enemy within arm's reach, or null. Smoke and grass hide nobody at two metres.</summary>
         public static Man InReach(SimState st, Man m)
         {
+            // Armour: a man in a carrier's hatch fights from it, and nobody reaches him there.
+            if (st.Armour && Armour.Mount(st, m) != null) return null;
             Man best = null;
             double best2 = Tune.MeleeRange * Tune.MeleeRange;
             for (int i = 0; i < st.Men.Count; i++)
@@ -714,6 +720,7 @@ namespace LanesOfVietnam.Sim
                 if (!e.Alive || e.Side == m.Side) continue;
                 // Vantage: nor is a man up there within arm's length of one below him.
                 if (st.Vantage && !Vantage.Reaches(m.High, e)) continue;
+                if (st.Armour && Armour.Mount(st, e) != null) continue;
                 double dx = e.X - m.X, dz = e.Z - m.Z, d2 = dx * dx + dz * dz;
                 if (d2 < best2) { best = e; best2 = d2; }
             }
