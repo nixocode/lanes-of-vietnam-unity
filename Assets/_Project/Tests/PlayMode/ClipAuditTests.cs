@@ -34,6 +34,17 @@ namespace LanesOfVietnam.Tests
         private static GameRoot Root => GameRoot.Instance;
 
         public const int Seed = 3;
+        /// <summary>
+        /// LOV_CLIP_SEED and LOV_CLIP_MAPS (map ids, comma-separated): another seed, some maps only, written to
+        /// Logs/clip-s{seed}.txt. One seed is one course of a match, and a view change can settle one crowded place
+        /// better and another worse: measure a change over several (PLAN §12.101).
+        /// </summary>
+        private static int RunSeed => int.TryParse(System.Environment.GetEnvironmentVariable("LOV_CLIP_SEED"), out int s) ? s : Seed;
+        private static bool Runs(string map)
+        {
+            var only = System.Environment.GetEnvironmentVariable("LOV_CLIP_MAPS");
+            return string.IsNullOrEmpty(only) || System.Array.IndexOf(only.Split(','), map) >= 0;
+        }
         /// <summary>Three minutes of each match (a minute saw four men killed on Rice Fields), after two seconds to settle in after the fast-forward.</summary>
         public const int Frames = 60 * 180, Settle = 120;
 
@@ -68,6 +79,8 @@ namespace LanesOfVietnam.Tests
             var why = new Dictionary<string, List<float>>();
             // (The worst of each man, and of them the three worst.)
             var cases = new Dictionary<string, Dictionary<int, (float depth, string at)>>();
+            // (And how long each man was so: the case that lasts is the one seen.)
+            var lasted = new Dictionary<(string, int), int>();
             // (And how many men each is: a body that lies wrong from early on is many man-seconds, one man.)
             var menIn = new HashSet<(int map, int kind, int state, int man)>();
             var menSeen = new HashSet<(int map, int state, int man)>();
@@ -83,10 +96,12 @@ namespace LanesOfVietnam.Tests
                 string ck = $"{kind} · {States[state]} · {at.Substring(0, at.IndexOf(' '))}";
                 if (!cases.TryGetValue(ck, out var c)) cases[ck] = c = new Dictionary<int, (float, string)>();
                 if (!c.TryGetValue(man, out var had) || depth > had.depth) c[man] = (depth, at);
+                lasted.TryGetValue((ck, man), out int fr); lasted[(ck, man)] = fr + 1;
             }
             foreach (var sc in new[] { Scenarios.Firebase, Scenarios.RiceFields, Scenarios.LzXRay })
             {
-                Root.NewMatch(Side.Vc, MatchLength.Standard, Seed, scenario: sc);
+                if (!Runs(sc.Id)) { map++; continue; }
+                Root.NewMatch(Side.Vc, MatchLength.Standard, RunSeed, scenario: sc);
                 var army = Root.ArmyView;
                 var st = Root.Driver.State;
                 st.Player = null;                       // both sides raise their own squads: a full fight
@@ -178,7 +193,7 @@ namespace LanesOfVietnam.Tests
                                     parts += $"; tilted {Vector3.Angle(Vector3.up, f.transform.up):F0}";
                                 }
                                 var clip = a.GetCurrentAnimatorClipInfoCount(0) > 0 ? a.GetCurrentAnimatorClipInfo(0)[0].clip.name : "?";
-                                Note(Kinds[1], state, lying ? "body" : "feet", by, $"{sc.Id} t{st.Tick} man {i}: {by:F2} m up at ({hips.position.x:F1}, {Coords.SimZ(hips.position.z):F1}), slope {Slope(g, hips.position.x, Coords.SimZ(hips.position.z)):F2}; down {f.Down}, frozen {f.Baked}, laid {army.LyingOf(i)}, lift {army.LiftOf(i):F2}, needs {army.NeedOf(f, g):F2}, root {f.transform.position.y - g.FootAt(wx, wz):F2} over its ground; hips {f.transform.InverseTransformPoint(hips.position)} in him; {clip} {a.GetCurrentAnimatorStateInfo(0).normalizedTime:F2};{parts}", i);
+                                Note(Kinds[1], state, lying ? "body" : "feet", by, $"{sc.Id} t{st.Tick} man {i}: {by:F2} m up at ({hips.position.x:F1}, {Coords.SimZ(hips.position.z):F1}), slope {Slope(g, hips.position.x, Coords.SimZ(hips.position.z)):F2}; down {f.Down}, frozen {f.Baked}, laid {army.LyingOf(i)}, slid {army.Laid(i) - Vector3.up * army.LiftOf(i)}, lift {army.LiftOf(i):F2}, needs {army.NeedOf(f, g):F2}, root {f.transform.position.y - g.FootAt(wx, wz):F2} over its ground; hips {f.transform.InverseTransformPoint(hips.position)} in him; {clip} {a.GetCurrentAnimatorStateInfo(0).normalizedTime:F2};{parts}", i);
                             }
                         }
                         // In cover.
@@ -234,7 +249,7 @@ namespace LanesOfVietnam.Tests
                 map++;
             }
 
-            var lines = new List<string> { "clip audit: man-seconds, and the share of the men in that state, seed " + Seed };
+            var lines = new List<string> { "clip audit: man-seconds, and the share of the men in that state, seed " + RunSeed };
             var maps = Maps;
             for (int mp = 0; mp < Maps.Length; mp++)
             {
@@ -253,12 +268,16 @@ namespace LanesOfVietnam.Tests
             {
                 lines.Add($"    {kv.Key}:");
                 lines.AddRange(kv.Value.Values.OrderByDescending(c => c.depth).Take(3).Select(c => "      " + c.at));
+                // (The longest, with how long, man by man.)
+                var longest = kv.Value.OrderByDescending(c => lasted[(kv.Key, c.Key)]).Take(4).ToList();
+                lines.Add("      longest: " + string.Join(", ", longest.Select(c => $"man {c.Key} {lasted[(kv.Key, c.Key)] / 60f:F1} s")));
+                foreach (var c in longest.Take(2)) if (lasted[(kv.Key, c.Key)] > 120) lines.Add($"      ({lasted[(kv.Key, c.Key)] / 60f:F1} s) " + c.Value.at);
             }
             Directory.CreateDirectory("Logs");
-            File.WriteAllLines("Logs/clip.txt", lines);
+            File.WriteAllLines(System.Environment.GetEnvironmentVariable("LOV_CLIP_SEED") != null ? $"Logs/clip-s{RunSeed}.txt" : "Logs/clip.txt", lines);
             foreach (var l in lines.Take(16)) Debug.Log("[LOV] " + l);
             for (int mp = 0; mp < Maps.Length; mp++)
-                Assert.Greater(seconds[mp, 0] + seconds[mp, 1] + seconds[mp, 2], 600, $"hardly anyone was watched on {Maps[mp]}");
+                if (Runs(Maps[mp])) Assert.Greater(seconds[mp, 0] + seconds[mp, 1] + seconds[mp, 2], 600, $"hardly anyone was watched on {Maps[mp]}");
         }
 
 

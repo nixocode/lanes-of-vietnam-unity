@@ -9743,3 +9743,68 @@ The one failure was `StrikeTests.Napalm_on_the_forest_burns_it_and_it_stays_burn
 straight after and in both later runs: a flake seen once in its history, and
 recorded here in case it is seen again. EditMode was not run, because the
 simulation is untouched.
+
+### 12.101 LZ X-Ray seen from higher, a camera that follows the fighting, and men lying at a hole's end (2026-12-04)
+
+**Asked.** The owner, 2026-12-04: "fix the gameplay now. make sure everything is smooth. Also on the new map we cant
+really see the line, so elevate it more to get that perspective (we also need a moving camera that tracks where the
+action is - helping with ram/CPU/GPU load)"; then "really work on this new map", and "run a local host to test".
+
+**The view raised (c1eebf9).** `MapDef.CameraLift` and `CameraBack`, the view's: the battle view's eye raised and set
+back by the map, pitched down by as much more as keeps the lanes where they sit in the picture (`CameraRig.LiftPitch`).
+LZ X-Ray: 12 m up, 10 m back. Up alone, the near and back lanes spread too far apart for HudTests' rule of the lanes
+(at 8 m up the near lane 0.7% clear of the deck and the back lane 1% under the top bar, against 3%); with 10 m back
+every lift tried passes. Captures take `lift=` and `back=`, the probe `lift=`. Other maps unmoved.
+
+**The fight camera (c1eebf9).** `View/FightWatch.cs` (new): shots, kills, hand to hand, grenades and shells added where
+they happen into 2 m bins along the line, halving every 4 s of match time, spread over a 9 m Gaussian. It keeps to the
+fight it is on and follows it as it moves; it changes only for one 1.8 times as hot, or when its own goes quiet;
+nothing happening, it stays. `Commander`: on from the start of every match a player plays, **O** turns it off and on,
+a pan by hand lets go and it takes the camera again after 20 s left alone (not with a card in hand nor while following
+a squad). Off under captures, the probe and batch tests; the probe's `follow=fight` turns it on. HUD line "FOLLOWING THE
+FIGHT", O in the keys sheet. `Tests/PlayMode/FightWatchTests.cs` (new). PlayMode 65/0/1; `scenario hash 1` unmoved for
+all eight operations.
+
+**What it does to load: nothing.** The stress probe on LZ X-Ray at the owner's screen (WebGL, headless Chrome, `perf=1
+stress=1 seed=3`, Logs/perf/lz-163146), still camera against `follow=fight`: mean 6.3–6.9 ms against 6.7–7.2, the worst
+frame 16 against 20 ms, nothing over 33 ms in either, memory to 382 MB in both. A camera that moves draws as much as one
+that does not; the game has the headroom (60 fps is 16.7 ms). What it gives is seeing the fight.
+
+**Smooth.** By frame time the game is: no frame over 33 ms in the whole stress match. So "not smooth" on this map is
+read as the men; the clip audit says where.
+
+**Men lying at a hole's end (on the branch `lz-lie`, not merged: it does not yet win on every count; see below).** On LZ X-Ray the
+men floating while lying alive were men prone at the ends of B Company's foxhole lines (x -34 and -25, z -5.5): the
+simulation puts a man with no place in cover prone where his squad stands (`Match.cs:651`, `m.Cover < 0`), and with a
+line full the extras lie at its end, across the hole's end wall. The lie tilts a man 50 degrees and no more, then lifts
+all of him clear of the ground: up to 1.7 m over the hole's floor. `ArmyView.LieDownAt`: a living man going down is slid
+(0.8 m at most along him, 0.4 aside) to where the ground under his length and his shoulders' width is most nearly level,
+only where it is more than 0.5 m uneven and only for a clear gain, not onto a man lying there or going down to lie
+(`Going`), at 4 m/s within the drop; up again he keeps the slide until he walks. A body killed where he was slid counts
+its own slide from there (`_slideDied`).
+
+Measured (the clip audit, `-testCategory Clip`, seed 3; man-seconds):
+
+| | before | after |
+|---|---|---|
+| LZ X-Ray, lying alive, floating | 63.0 | 17.9 |
+| LZ X-Ray, dead, floating | 25.4 | 65.5 |
+| LZ X-Ray, lying alive, into another man | 110.0 | 164.1 |
+| LZ X-Ray, dead, into another man | 94.7 | 139.4 |
+| firebase, lying alive, floating | 41.1 | 36.5 |
+
+The audit is repeatable (two runs of the same code gave the same numbers to the decimal), and the losses are one place:
+four men (3, 4, 34, 48) piled within two metres of the end of the foxhole line at x -34. One dead body there floats for
+61 s in one version and not in another. Versions along the way (a slower slide, after he was down) had LZ X-Ray's dead
+floating at 3.8 and lying alive 38.2 with overlap near the old level, but glided: the motion audit's limit is 2% of
+travelling, and the firebase went to 2.1–2.5%. The version above passes the motion audit (firebase 1.7%, LZ X-Ray 2.0%).
+One seed is one course of a match: the clip audit now takes `LOV_CLIP_SEED` and `LOV_CLIP_MAPS` (written to
+Logs/clip-s{seed}.txt) and reports how long each case lasted. The comparison of the old code over seeds 3, 5, 7 and 11 was
+stopped unfinished when the session ended; the new code's seeds 5, 7, 11 are in Logs/clipseeds-new.txt, **whose row
+headed "rice-fields" is LZ X-Ray** (an indexing slip since fixed).
+
+**Left.** (1) Finish the four-seed comparison, old against new, and keep the lie change only if it wins on the sum.
+(2) The real cause is the simulation's: men without a place in cover lying at a full trench's end. A fix there
+(spreading them along it, or kneeling them in the hole) moves every match and needs a flag, its pins and the 192-seed
+balance. (3) Men on a knee and lying are in the ground 7–9% of their time on every map, not this map's alone.
+(4) The owner's own word on what is not smooth, once he has played the local build.
