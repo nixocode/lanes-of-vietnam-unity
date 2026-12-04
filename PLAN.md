@@ -9803,7 +9803,25 @@ Logs/clip-s{seed}.txt) and reports how long each case lasted. The comparison of 
 stopped unfinished when the session ended; the new code's seeds 5, 7, 11 are in Logs/clipseeds-new.txt, **whose row
 headed "rice-fields" is LZ X-Ray** (an indexing slip since fixed).
 
-**Left.** (1) Finish the four-seed comparison, old against new, and keep the lie change only if it wins on the sum.
+**The four seeds (2026-12-04, later).** The clip audit over seeds 3, 5, 7 and 11, LZ X-Ray and the firebase, `release`
+against `lz-lie` (Logs/clipseeds-old.txt, -new.txt; man-seconds summed over the four):
+
+| | old | new |
+|---|---|---|
+| LZ X-Ray, lying alive, floating | 342.5 | 191.4 (lower on every seed) |
+| LZ X-Ray, dead, floating | 154.5 | 194.1 (all of it seed 3) |
+| LZ X-Ray, lying alive, into another man | 470.0 | 544.1 |
+| LZ X-Ray, dead, into another man | 826.0 | 923.4 |
+| LZ X-Ray, lying and dead, every kind | 2259.8 | 2313.0 |
+| firebase, lying and dead, every kind | 707.2 | 697.1 |
+
+On the sum it loses on LZ X-Ray, so by the rule set above `lz-lie` stays unmerged. What it trades is a man in the air
+(the middle of it 0.4–0.5 m up) for men into each other (the middle of it 0.1–0.17 m): it gathers the men to the few
+level places at a hole's end, and they die there together. The pile is the simulation's to undo. Two things the
+four seeds show that are not this change's: seed 5 has 600 man-seconds of dead bodies through each other on LZ X-Ray
+in both versions, and seed 11 124 of dead floating in both.
+
+**Left.** (1) Done: see the four seeds above; `lz-lie` not merged.
 (2) The real cause is the simulation's: men without a place in cover lying at a full trench's end. A fix there
 (spreading them along it, or kneeling them in the hole) moves every match and needs a flag, its pins and the 192-seed
 balance. (3) Men on a knee and lying are in the ground 7–9% of their time on every map, not this map's alone.
