@@ -200,6 +200,30 @@ namespace LanesOfVietnam.Sim
         }
 
         /// <summary>How far a point is from a carrier's hull (0 on it): it lies along the lane.</summary>
+        /// <summary>
+        /// Nobody is inside a carrier's hull but its gunner in his hatch (§12.102). Until this, the simulation let a man
+        /// stand where one was: its own squad, whose places were round its anchor, which is where the carrier drives;
+        /// and the enemy charging through. A man whose step took him into a hull goes along its side, or stops at its
+        /// end (he was beside it, or before it, a tick ago); one it came onto (he was inside it already: it moved, he did
+        /// not) is put off the nearer side. A wreck the same.
+        /// </summary>
+        public static void Keep(SimState st, Man m, double wasX, double wasZ)
+        {
+            for (int i = 0; i < st.Vehicles.Count; i++)
+            {
+                var v = st.Vehicles[i];
+                if (v.Gunner == m.Id && !v.Destroyed) continue;
+                double hl = Tune.HullHalfLength, hw = Tune.HullHalfWidth;
+                double dx = m.X - v.X, dz = m.Z - v.Z;
+                if (Math.Abs(dx) >= hl || Math.Abs(dz) >= hw) continue;
+                double ox = wasX - v.X, oz = wasZ - v.Z;
+                if (Math.Abs(oz) >= hw) m.Z = wasZ;
+                else if (Math.Abs(ox) >= hl) m.X = wasX;
+                else if (hw - Math.Abs(dz) <= hl - Math.Abs(dx)) m.Z = v.Z + (dz >= 0 ? hw : -hw);
+                else m.X = v.X + (dx >= 0 ? hl : -hl);
+            }
+        }
+
         public static double FromHull(Vehicle v, double x, double z)
         {
             double ax = Math.Max(0, Math.Abs(x - v.X) - Tune.HullHalfLength), az = Math.Max(0, Math.Abs(z - v.Z) - Tune.HullHalfWidth);

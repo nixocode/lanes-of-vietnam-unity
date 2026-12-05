@@ -292,6 +292,45 @@ namespace LanesOfVietnam.View
                 Object.Destroy(f.gameObject);
                 yield return null;
             }
+            // Armour (§12.102): the M113's card shows its carrier, not a man; three-quarters from ahead and a little above,
+            // its .50 trained ahead, the sun across its front as across a man's face.
+            var set = GameRoot.Instance != null && GameRoot.Instance.CoverView != null ? GameRoot.Instance.CoverView.Structures : default;
+            Mesh hull = set.Armour != null ? set.Of("m113_hull") : null, gunMesh = set.Armour != null ? set.Of("m113_gun") : null;
+            if (hull != null && gunMesh != null)
+            {
+                var carrier = new GameObject("portrait m113");
+                carrier.layer = Layer;
+                carrier.AddComponent<MeshFilter>().sharedMesh = hull;
+                carrier.AddComponent<MeshRenderer>().sharedMaterial = set.Armour;
+                var gunGo = new GameObject("gun") { layer = Layer };
+                gunGo.transform.SetParent(carrier.transform, false);
+                gunGo.transform.localPosition = ArmourView.Ring;
+                gunGo.AddComponent<MeshFilter>().sharedMesh = gunMesh;
+                gunGo.AddComponent<MeshRenderer>().sharedMaterial = set.Armour;
+                // (Its nose is the mesh's -x: turned to the sun as a man's face is.)
+                var nose = Quaternion.Euler(0f, 100f, 0f) * toSun;
+                carrier.transform.SetPositionAndRotation(at, Quaternion.FromToRotation(Vector3.left, nose));
+                yield return null;
+                var look = at + Vector3.up * 1.0f + nose * -0.3f;
+                var from = look + (Quaternion.Euler(0f, -38f, 0f) * nose) * 15f + Vector3.up * 3.4f;
+                cam.transform.SetPositionAndRotation(from, Quaternion.LookRotation(look - from));
+                var back = look - Flat(from - look) * 4f;
+                backdrop.transform.SetPositionAndRotation(back, Quaternion.LookRotation(Flat(back - from)));
+                backdrop.transform.localScale = new Vector3(16f, 9f, 1f);
+                paint.color = new Color(0.34f, 0.36f, 0.27f);
+                cam.targetTexture = rt;
+                RenderPipeline.SubmitRenderRequest(cam, new RenderPipeline.StandardRequest { destination = rt });
+                Graphics.Blit(rt, small);
+                var prev = RenderTexture.active;
+                RenderTexture.active = small;
+                tex.ReadPixels(new Rect(0, 0, Width, Height), 0, 0);
+                tex.Apply(false);
+                RenderTexture.active = prev;
+                File.WriteAllBytes(Path.Combine(dir, Sim.Armour.Card + ".png"), tex.EncodeToPNG());
+                Debug.Log($"[LOV] portrait {Sim.Armour.Card}: the carrier");
+                Object.Destroy(carrier);
+                yield return null;
+            }
             cam.targetTexture = null;
             Object.Destroy(go);
             Object.Destroy(backdrop);

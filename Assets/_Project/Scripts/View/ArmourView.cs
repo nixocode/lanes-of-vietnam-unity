@@ -22,11 +22,11 @@ namespace LanesOfVietnam.View
         /// <summary>
         /// The gun's ring on the hull, in the hull's own space (armour_mesh.py's RING, Blender's (x, y, z) as the game
         /// has them: (-x, z, -y)); where its gunner stands, in the gun's own space, which turns with it: behind the pintle
-        /// at the grips (the barrel is the gun's -x); and how far below the roof he has his feet, so that his chest and head
+        /// in his hatch, which turns with it (the barrel is the gun's -x); and how far below the roof he has his feet, so that his chest and head
         /// are out of the hatch (seen in a capture: standing on the ring itself, the pintle, receiver and shield hid him).
         /// </summary>
         public static readonly Vector3 Ring = new Vector3(-0.05f, 1.85f, 0.42f);
-        public static readonly Vector3 Grips = new Vector3(0.68f, 0f, 0f);
+        public static readonly Vector3 Grips = new Vector3(0.72f, 0f, 0f);
         /// <summary>The middle of each spade grip in the gun's own space (armour_mesh.py: the grips at x -0.36 to -0.40, y ±0.07,
         /// 0.55 to 0.62 up; the gun's right is the game's +z).</summary>
         public static readonly Vector3 SpadeL = new Vector3(0.38f, 0.585f, -0.07f), SpadeR = new Vector3(0.38f, 0.585f, 0.07f);

@@ -3410,8 +3410,8 @@ namespace LanesOfVietnam.Tests
         // (And again 2026-11-19: the game plays with MatchOptions.Mind, PLAN §12.77, and every operation at its new wills.
         // With nobody playing First Light, the line held in none of seeds 1 to 40: seeds 1, broken, and 15, taken.)
         // (And 2026-12-04: the firebase is played with the Americans' carriers, MatchOptions.Armour, PLAN §12.102. Before,
-        // 3969, 1078453695u.)
-        [TestCase("firebase", 1, 4658, 3401030688u, 859727591u, 3133914788u, "vc morale broke")]
+        // 3969, 1078453695u; with the carriers and before Armour.Keep, nobody in a hull, 4658, 3133914788u.)
+        [TestCase("firebase", 1, 5064, 3401030688u, 859727591u, 2772541688u, "vc morale broke")]
         [TestCase("the-wire", 1, 4830, 1792467595u, 696437810u, 3054509907u, "us morale broke")]
         [TestCase("the-wire", 2, 6000, 145209146u, 1812804544u, 316211975u, "us held out")]
         [TestCase("first-light", 1, 3790, 1015965536u, 2197022072u, 85097931u, "vc morale broke")]

@@ -63,6 +63,7 @@ def log(msg):
 def own_materials():
     fm.painted("od_m113", (0.064, 0.070, 0.040), 0.62)
     fm.painted("od_gun", (0.040, 0.042, 0.032), 0.45, chips=False)
+    fm.painted("hatch_dark", (0.006, 0.006, 0.005), 0.9, chips=False)   # down a hatch: the dark inside the hull
     fm.flat("track", (0.050, 0.047, 0.043), 0.7, 0.35)
 
 
@@ -201,6 +202,14 @@ def gun(k):
     """The ACAV's .50, its origin the cupola ring's middle on the roof, its barrel along +x."""
     # The ring and the cupola's low hatch ring.
     k.lathe([(0.0, 0.0), (0.0, 0.42), (0.10, 0.42), (0.13, 0.38), (0.13, 0.30), (0.10, 0.30), (0.10, 0.0)], (0, 0, 0), (0, 0, 1), "od_m113", 28)
+    # The gunner's hatch behind the gun, which he stands in and which turns with it (ArmourView.Grips, 0.72 m back):
+    # the dark of the hull's inside, a coaming round it and its lid standing open behind him. (Without it he stood on
+    # the roof's plate, cut off at the waist.)
+    hx, hr = -0.72, 0.28
+    k.cyl((hx, 0.0, 0.004), (hx, 0.0, 0.016), hr, "hatch_dark", 24)
+    k.lathe([(0.0, hr), (0.06, hr), (0.06, hr + 0.04), (0.0, hr + 0.04)], (hx, 0.0, 0.0), (0, 0, 1), "od_m113", 24)
+    k.cyl((hx - hr - 0.06, 0.0, hr + 0.06), (hx - hr - 0.10, 0.0, hr + 0.06), hr + 0.02, "od_m113", 20, bevel=0.008)
+    k.cyl((hx - hr - 0.05, -0.12, 0.05), (hx - hr - 0.05, 0.12, 0.05), 0.03, "od_dark", 10)
     # The shield: three plates bent round the gun, the middle one with its slot, standing on the ring's front.
     # (The front plate 0.9 m wide with the barrel's slot; a wing each side bent back 40 degrees, 0.35 m long.)
     h0, h1, fx, half = 0.14, 0.88, 0.40, 0.45

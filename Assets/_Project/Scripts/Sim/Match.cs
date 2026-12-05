@@ -777,6 +777,8 @@ namespace LanesOfVietnam.Sim
                 }
                 m.X = Math.Max(-Tune.HalfLength, Math.Min(Tune.HalfLength, m.X));
             }
+            // Armour: nobody walks into a carrier, and a carrier that comes onto a man puts him off its side.
+            if (st.Armour) Armour.Keep(st, m, wasX, wasZ);
             m.Rest = m.X != wasX || m.Z != wasZ ? 0 : m.Rest + 1;
             if (st.Bearing && m.Rest > 0) m.Pace = 0;
             // (For the measures: why he did not step.)

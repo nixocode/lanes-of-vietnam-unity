@@ -151,6 +151,10 @@ and say so:
   a landing zone, `MapDef.Lz`, so the firebase's four and Rice Fields are unmoved): `scenario hash 1` lz-x-ray 3794
   `2845835949u` (its Americans' will 0.675, 119 of 192); creek-bed 4848 `2958443235u`; broken-arrow 6000 `2341637465u`. `simcs lifts <id> <seed>` (each lift, as
   it comes in). LZ X-Ray's look (worn ground, `GroundParams.Wear`) is the view's alone and moves nothing.
+- On `release` (PLAN §12.102-103: the rule `Armour`, `MatchOptions.Armour`, on in the game; carriers only where a
+  scenario has them, `Scenario.Carriers`, which is the firebase alone): `scenario hash 1` the firebase 5064
+  `2772541688u`, the other seven unmoved. Balance at 192: the firebase as the US 122 (124 buying carriers all match),
+  as the VC 132. `simcs carriers <id> <seed> [seeds=N]` (what the carriers did); the stand-in word `carrier`.
 - **To find out why a squad does something, use `simcs follow`, not the `turn=`/`why` sample lines.**
   `tools/simcs/run.sh follow <seed> <squad> <from> <to> <every> squad think ${=BASE} mind` prints the whole squad
   tick by tick — anchor, every man's X/Z, his place and cover, and the squad's line as the thinking view shows it.
@@ -166,7 +170,7 @@ and say so:
 - **Every Part 2 rule sits behind a `MatchOptions` flag** (Frag, SquadSmoke,
   Drill, Fieldcraft, Arms, Senses, Gunnery, Ammo, Tactics, Fortune, FireControl, Ballistics,
   Vantage, Commander, Cohesion, Bearing, Inbound, FragCard, Emplace, Satchel, Destruction, Shootdown, Water, Heights, Strike, Soldiering,
-  Flank, Shock, Airframe, Mind, Slopes, AirCav: all on in the game). With a
+  Flank, Shock, Airframe, Mind, Slopes, AirCav, Armour: all on in the game). With a
   flag off the match is what it was to the bit: check with `simcs hash` that
   only the layers you meant to change have moved.
 - **A scenario is data** (`Sim/Scenario.cs`, on a map from `Sim/Maps.cs`), and

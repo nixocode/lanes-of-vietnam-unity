@@ -9904,3 +9904,39 @@ on its roof.
 the simulation moves every firebase match (a flag's worth of pins and balance). (2) No hatch in the roof under the gunner. (3) The .50 has no recording of its own. (4) The
 card has no portrait of its own. (5) The other maps: a carrier there needs a weaker gun or a dearer card, measured
 again at 192.
+
+### 12.103 Nobody in a carrier's hull, its hatch, its card's picture (2026-12-05)
+
+**Asked.** The owner, 2026-12-05: "carry on". Three of §12.102's open items.
+
+**Nobody in the hull (`Armour.Keep`, under `MatchOptions.Armour`).** Until now the simulation let a man stand where a
+carrier was: its own squad, whose places are round its anchor, which is where the carrier drives; and the enemy
+charging through it. The view drew them outside it (§12.102), which hid the fault but left it in the rules.
+Now a man whose step takes him into a hull goes along its side, or stops at its end. One the carrier comes onto is put
+off its nearer side. Its gunner in his hatch is left where he is, and a wreck is a hull like any other. Called after
+every man's step, in `Match`. `simcs determinism`: ok.
+
+Pins (`simcs scenario hash 1`): the firebase 4658 `3133914788u` -> 5064 `2772541688u` (at100 and at1000 unmoved:
+seed 1's carrier comes at tick 3600). The other seven unmoved. `SimTests` re-pinned. EditMode 165/165 (`tools/editrun`).
+
+Balance (`simcs scenario firebase 192 level=veteran`): the US player not buying carriers 122, the VC player 132, both
+as before. A US player buying them all match went from 119 to 129. Taken apart: the hull's shelter at 0.6 instead of
+0.8 still gave 129, and keeping only the carrier's own men out of it (enemies through it as before) still gave 129. So
+the gain is the carrier's own squad. It used to stand inside the hull, out of its shelter; now it stands round it, and
+the men behind it are sheltered, which is what the carrier is for. So the rule stays and the card is slowed instead:
+the wait after it 40 s -> 75 s (`Tune.VehicleCooldown`). Its price had done nothing in §12.102, because the points bank
+at the force cap. Buying carriers all match: 124, against 122 without. Computer against computer at 40 s
+(`simcs carriers firebase 1 seeds=96`): 28 carriers, 15 stopped, 11 burnt, the .50's 17 kills, the Americans 49 of 96.
+
+**The hatch.** `armour_mesh.py`: the gunner's hatch is the gun's, and turns with it. It has the dark of the hull's
+inside (a new paint, `hatch_dark`), a coaming round it and its lid standing open behind him, 0.72 m behind the pintle
+(`ArmourView.Grips` moved to it). Before, he stood in the roof's plate, cut off at the waist. The gun mesh is now 2,012
+triangles.
+
+**The card's picture.** `Portraiture.Render` draws the M113's card from its carrier, three-quarters from ahead and a
+little above, on the American cards' dark, its sun across its front as across a man's face. Its file is
+`Resources/Portraits/us-m113.png`, its `.meta` the other portraits' import with its own guid. It was rendered into a
+scratch folder (`capture.sh portraits=<dir>`) and only that file copied in, so the others are not rewritten. Seen on
+the deck in a capture (`ui=1,hovercard=us-m113`).
+
+**Left.** The .50's own sound (a download, the owner's word). Carriers on the other maps (§12.102).

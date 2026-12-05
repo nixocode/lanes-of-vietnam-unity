@@ -886,7 +886,7 @@ namespace LanesOfVietnam.Sim
 
         // --- Armour (MatchOptions.Armour, Sim.Armour) ---------------------------------------------------------------
         /// <summary>The M113 card: its price and the wait after it (a carrier is worth a squad and a half).</summary>
-        public const int VehicleCost = 48, VehicleCooldown = TickHz * 40;
+        public const int VehicleCost = 48, VehicleCooldown = TickHz * 75;
         /// <summary>Its pace (m/s), at its squad's anchor this many metres ahead; and how near it is heard if not seen (m).</summary>
         public const double VehicleSpeed = 1.6, VehicleAhead = 0, VehicleHeard = 18;
         /// <summary>
