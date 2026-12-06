@@ -9945,3 +9945,27 @@ Fields 131 against 123. The VC player with carriers in the game: The Wire 125, R
 Americans on all three, so carriers stay on the firebase alone; §12.102 found the gun is what counts there.
 
 **Left.** The .50's own sound (a download, the owner's word). Carriers on the other maps: a weaker gun there, measured.
+
+### 12.104 The look checklist: every map in one command (2026-12-06)
+
+**Asked.** The audit's "Tokens" (Docs/audit/EARLY-ACCESS-AUDIT.md): a look checklist per map, captured by one command,
+the audit's frames plus a close-up of the men, as the baseline every later change to the look is checked against.
+
+**Built.** `tools/lookmaps.sh <label> [ids]` captures every scenario in `Sim/Scenario.cs` (a new one is in it without
+touching the script) twice through `tools/capture.sh`: the audit's frame (`scenario=<id>,seed=3,tick=1400,ui=1`) and the
+same moment with `men=1`, a new capture key that raises the field glasses on the thickest knot of living men (the living
+man with the most living men within 5 m, the lowest id on a tie), so a close-up needs no hand-placed camera. The pictures
+go to `captures/maps/<label>/`, and `tools/lookmaps.py a b` writes `captures/maps/a-b.html` with two sets side by side.
+Each capture's .json now also has `over` (the match ended before the tick), `menInFrame`, `manPixelsMedian` (a standing
+figure, 1.8 m at `ArmyView.FigureSize`, at each living man's place, through the camera that took the picture: the
+framing's measure for the audit's item 1) and `menOnPicture` (each man's feet on the picture and his height there).
+
+**Rice Fields.** Seed 3 is over at tick 1114: the Americans' will breaks with nobody playing them (`simcs scenario hash 3`:
+the firebase 4540, The Wire 5058, First Light 3819, The Earth Fights 5106, Rice Fields 1114, LZ X-Ray 3089, The Creek Bed
+7652, Broken Arrow 6000). The audit's own picture of it is the end screen. The checklist takes it at tick 800.
+
+**Measured** (`tools/lookmaps.sh base`, 133 s for all sixteen; men in frame, a standing man's median height in px at
+1843 x 1000): the firebase 7, 111; The Wire 13, 88; First Light 8, 116; The Earth Fights 9, 87; Rice Fields 10, 84;
+LZ X-Ray 12, 80; The Creek Bed 10, 68; Broken Arrow 25, 80. The close-ups: 183 to 325 px.
+
+**Left.** Item 1 (framing) and every view stream after it: `tools/lookmaps.sh after`, then `tools/lookmaps.py base after`.

@@ -67,6 +67,11 @@ namespace LanesOfVietnam.View
         /// <summary>Raise the field glasses on the radio man who answers the last call (radioman=1).</summary>
         public bool RadioMan;
         /// <summary>
+        /// Raise the field glasses on the thickest knot of living men at the tick (men=1): a close-up of the men on any map,
+        /// for the look checklist (tools/lookmaps.sh), without knowing where they are.
+        /// </summary>
+        public bool Men;
+        /// <summary>
         /// Run the match on until a man on his feet has gone up ground at least this steep for a second (slope=0.35), or
         /// down it for a slope below naught (slope=-0.25), then raise the field glasses on him: his feet on the slope, PLAN
         /// §12.87. With movie= and frames= he is seen going on.
@@ -351,6 +356,7 @@ namespace LanesOfVietnam.View
                         break;
                     case "gunner": c.Gunner = v == "1" || v == "true"; break;
                     case "radioman": c.RadioMan = v == "1" || v == "true"; break;
+                    case "men": c.Men = v == "1" || v == "true"; break;
                     case "slope": c.Slope = float.Parse(v, inv); break;
                     case "hide": c.Hide = v.Split('+'); break;
                     case "feet": c.NoFeet = v == "0" || v == "false"; break;
