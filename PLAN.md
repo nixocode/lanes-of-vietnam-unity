@@ -9969,3 +9969,28 @@ the firebase 4540, The Wire 5058, First Light 3819, The Earth Fights 5106, Rice 
 LZ X-Ray 12, 80; The Creek Bed 10, 68; Broken Arrow 25, 80. The close-ups: 183 to 325 px.
 
 **Left.** Item 1 (framing) and every view stream after it: `tools/lookmaps.sh after`, then `tools/lookmaps.py base after`.
+
+### 12.105 The fight framed nearer, and a short deck without its empty group (2026-12-06)
+
+**Asked.** The audit's items 1 and 5: the fight a strip along the bottom of the picture, four fifths of it jungle and
+sky, the men specks; and Broken Arrow's SPECIAL header hanging under its deck, which has no special cards.
+
+**Built.** The battle view per map (`MapDef.CameraBack`, `CameraLift`, `CameraDrop`; the view's alone, the simulation
+does not read them): the firebase 8 m nearer, 4 m higher and 3.5 degrees down in place of 1.4; Rice Fields 5 m nearer
+and 5.45 down in place of 5.1. LZ X-Ray is as it was: 4 m nearer, its back lane over the knoll, seen from x -16, was
+0.9% of the screen under the top bar at 2592 x 1370, and looking less far down to clear it puts the near lane on the
+cards. The HUD hides a deck group, header and all, when none of its cards is in the match (`Hud`, `_groups`).
+The capture's .json gains `lanesUp` (each lane's ground on the picture at the camera's x) and `laneManPixels` (a
+standing man there, in px): the framing's measure whoever is in the picture.
+
+**Measured.** A standing man at x 0, px at 1843 x 1000 (`tools/capture.sh ...,back=,lift=,drop=`, then the maps' own
+with `tools/lookmaps.sh after`): the firebase's four operations, near lane 116 → 140, far 86 → 98, the lanes 1.8% of
+the picture apart → 17%; Rice Fields 113, 85, 68 → 130, 94, 73; the Ia Drang three 79, 65, unchanged. HudTests
+(PlayMode, category Hud) all pass: the firebase's near lane at x 51 3.9% over the cards at 2592 x 1370, Rice Fields'
+back lane at x 34 3.4% under the top bar and its near lane at x 13 3.6% over the cards, LZ X-Ray 3.3% and 7.7%.
+Tried and left: the firebase 12 m in and 6 up (near lane 0.092 of the picture up, under the cards); Rice Fields with
+2 m up and 7 down (its back lane 10% over the top bar at x 34).
+
+**Left.** The owner's eye on the new framing: no sky over the firebase now, the far jungle a band. The Ia Drang maps'
+men are still the smallest (79 px): nearer needs the knoll framed differently (a lower lift with the far lane seen
+past it), not a number. `captures/maps/base-after.html` has the two sets side by side.

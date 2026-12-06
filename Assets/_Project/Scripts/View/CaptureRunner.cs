@@ -498,6 +498,20 @@ namespace LanesOfVietnam.View
                 where.Append(where.Length > 0 ? " " : "").Append(System.FormattableString.Invariant(
                     $"{m.Id}@{feet.x * cap.Width:F0}:{(1 - feet.y) * cap.Height:F0}:{tall[tall.Count - 1]:F0}"));
             }
+            // Where each lane's ground is on the picture at the camera's x, as a share of its height from the bottom (HudTests'
+            // rule wants the near lane 3% over the deck and the back lane's heads 3% under the top bar), and how tall a
+            // standing man is there in pixels: the framing's measure, whoever happens to be in the picture.
+            var lanesAt = new System.Text.StringBuilder();
+            var lanePx = new System.Text.StringBuilder();
+            foreach (var lz in st.Lanes)
+            {
+                float lx = root.CameraRig.X;
+                float ly = (float)root.Ground.HeightAt(lx, lz);
+                var lp = cam.WorldToViewportPoint(Coords.World(lx, lz, ly));
+                var lh = cam.WorldToViewportPoint(Coords.World(lx, lz, ly + 1.8f * ArmyView.FigureSize));
+                lanesAt.Append(lanesAt.Length > 0 ? " " : "").Append(lp.y.ToString("F3", CultureInfo.InvariantCulture));
+                lanePx.Append(lanePx.Length > 0 ? " " : "").Append(((lh.y - lp.y) * cap.Height).ToString("F0", CultureInfo.InvariantCulture));
+            }
             tall.Sort();
             float medianTall = tall.Count == 0 ? 0 : tall[tall.Count / 2];
             string json = "{\n"
@@ -509,6 +523,8 @@ namespace LanesOfVietnam.View
                 + $"  \"menInFrame\": {tall.Count},\n"
                 + $"  \"manPixelsMedian\": {medianTall.ToString("F1", CultureInfo.InvariantCulture)},\n"
                 + $"  \"menOnPicture\": \"{where}\",\n"
+                + $"  \"lanesUp\": \"{lanesAt}\",\n"
+                + $"  \"laneManPixels\": \"{lanePx}\",\n"
                 + $"  \"renderCounters\": {(stats.Available ? "true" : "false")},\n"
                 + $"  \"drawCalls\": {stats.DrawCalls},\n"
                 + $"  \"srpBatcherDraws\": {stats.SrpBatcherDraws},\n"

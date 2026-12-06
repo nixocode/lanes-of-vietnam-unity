@@ -299,7 +299,12 @@ namespace LanesOfVietnam.Sim
             Id = "firebase", Name = "THE FIREBASE",
             // The near lane's ground was at the cards' top edge, and under it at the lane's ends (PLAN §12.84: 11% of the
             // screen up at its lowest, the cards' bar 14 to 14.5%): looking 1.4 degrees further down puts it 3.8% clear.
-            CameraDrop = 1.4,
+            CameraDrop = 3.5,
+            // The fight framed nearer and from higher (audit item 1, PLAN §12.105): 8 m in, 4 m up, and 3.5 degrees down in
+            // place of 1.4. A standing man at x 0 on the near lane 116 px tall at 1843 x 1000 and on the far lane 86 became
+            // 140 and 98; the jungle a band over the lanes, not four fifths of the picture. The near lane's end at x 51 is
+            // then 3.9% of the screen over the cards at 2592 x 1370 (HudTests' rule: 3%).
+            CameraBack = -8, CameraLift = 4,
             Pieces = new[]
             {
             // --- near lane: the firebase and the ground in front of it --------
@@ -348,7 +353,11 @@ namespace LanesOfVietnam.Sim
             // (3.6 until PLAN §12.84, which took the lanes' rule at 16:9 with the camera every 2 m: on the terraces, the
             // camera risen with them, the lower paddies at the view's left edge were 4.0% of the screen under the cards at
             // 2592 x 1370, and 1.5% at 1920 x 1080. At 5.1 they are 3.9% and 6.3% over them.)
-            CameraDrop = 5.1,
+            CameraDrop = 5.45,
+            // Nearer (audit item 1, PLAN §12.105): 5 m in and 5.45 degrees down. A standing man at x 0 on the three lanes
+            // 113, 85 and 68 px tall at 1843 x 1000 became 130, 94 and 73. What holds it: the back lane on the top step at
+            // x 34 is 3.4% of the screen under the top bar at 2592 x 1370, the near lane at x 13 3.6% over the cards.
+            CameraBack = -5, CameraLift = 0,
             // Three lanes (W2, the owner 2026-10-17: "a third lane for this map ... behind, second bridge"): the near lane over
             // the first bridge, the far lane through the water, and the back lane, 13 m behind it, over a second bridge.
             Lanes = new[] { 7.0, -6.0, -19.0 },
@@ -437,6 +446,9 @@ namespace LanesOfVietnam.Sim
         /// the mountain's slope, one of them was under the cards or the top bar however the camera rode, HudTests' rule of
         /// the lanes. 5 m is what the picture holds with the lanes clear of both.)
         /// <summary>LZ X-Ray's battle view, raised so the far lane is seen over the knoll, and back so both lanes fit (MapDef.CameraLift, CameraBack).</summary>
+        /// (PLAN §12.105 tried it nearer, for bigger men: 4 m in, the back lane over the knoll, seen from x -16, was 0.9% of
+        /// the screen under the top bar at 2592 x 1370, and looking less far down to clear it puts the near lane on the
+        /// cards. It holds no nearer than this.)
         private const double LzXRayLift = 12.0, LzXRayBack = 10.0;
 
         private static readonly Hill[] XRayHills =
