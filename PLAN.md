@@ -6062,7 +6062,7 @@ were re-measured first and reproduced exactly, so the comparisons are honest.
   rather than patch a cause at a time — one layout that the goal, the anchor's stop, the file on the way and the
   places in the cover are all derived from, instead of four layouts that each know where the squad is going. That
   is a rewrite of `Mind.Move`, not an edit to it, and it should be costed before it is started.
-- **Nothing is committed from the thirteen.** The tree is back at §12.69's `f4464cd`; the mind stays **off** in the
+- **Nothing is committed from the thirteen.** The tree is back at §12.69's `934373c`; the mind stays **off** in the
   game; EditMode is unchanged at 138/138 and the pins are untouched. The dead ends are written into `Mind.cs`'s
   own comments beside the code each one touched, with its numbers, so the eleventh attempt does not repeat them.
 - **A harness note.** `simcs follow <seed> <squad> <from> <to> <every> squad think` is what broke this open, after
@@ -6637,13 +6637,13 @@ Built on the branch `warfare` (from `main` 516ec2c), in seven stages. The plan i
 
 The owner, 2026-11-18, of the eight points of the audit: merge `mind` and switch it on.
 
-- **The merge** (0b02c3e) is the merge alone, both branches kept to the bit.
+- **The merge** (afd522f) is the merge alone, both branches kept to the bit.
   - Every pin of both branches (30 `hash` and `scenario hash` lines) is the same in the merge as on its own branch.
   - With the mind on and Warfare's rules off, the merge is `mind`'s match (`hash 1 … shootdown mind` 2864
     `669838008u`).
   - One test was re-measured: `With_the_mind_a_squad_coming_on_does_not_go_back_for_cover` now plays 24 seeds, where
     six were too few (4.07 turns about a minute with the mind, 6.21 without; the bound is 5.15).
-- **The mind on** (cf1f718): `MatchOptions.Mind` is on in `Scenario.Options`. Three rules the mind lacked, found by
+- **The mind on** (1384a30): `MatchOptions.Mind` is on in `Scenario.Options`. Three rules the mind lacked, found by
   following stalled matches with `simcs follow … all`:
   - **Over the river** (`Way.Cross`, `Mind.CanCross`/`GoOver`, `Tune.CrossMost` 30 s). A squad that has waited
     Soldiering's `BankWait` at a crossing the enemy covers goes over, all together at a run, to the nearest cover past
@@ -6694,7 +6694,7 @@ The owner, 2026-11-18, of the eight points of the audit: merge `mind` and switch
 
 The owner, 2026-11-20: "work on camera angles and pans (new rice fiels map is still jumpy when entering and the camera
 is panning), also add different perspectives and camera modes (the F feature doesnt quite work) you should be able to
-zoom in the map". Built in `View/` (76be6cb); nothing in the simulation moved.
+zoom in the map". Built in `View/` (fb9b184); nothing in the simulation moved.
 
 - **Why Rice Fields jumped.** The camera rides the lanes' ground on a map whose ground climbs (`MapDef.CameraRides`).
   It took that height as eighteen samples each frame, and each stepped as it crossed a terrace's edge. And the opening's
@@ -8289,7 +8289,7 @@ determinism` ok.
   its side on its own map, won, paid and sent on to the next, and the campaign won; the editor's own saved campaign put
   back after). `HudTests` waits for LZ X-Ray's lifts before looking at the squads (they are in the air).
   On the last of it, with §12.87 on top (2026-11-27): 61 passed, 0 failed, 1 skipped (the capture, which runs only
-  under `capture.sh`), in 220 s. The run before, on 2ab8927, was 59 passed and 1 failed (that HUD test, fixed since).
+  under `capture.sh`), in 220 s. The run before, on ab6829c, was 59 passed and 1 failed (that HUD test, fixed since).
 
 **New files**: `Scripts/Sim/AirCav.cs` (its `.meta` made by Unity here).
 
@@ -8925,8 +8925,8 @@ input"*. §12.90 left the release measured and waiting on exactly that.
 
 `tools/deploy.sh prod`, and nothing else (§12.28). What was deployed is the
 build in `Builds/web` dated 1 December 13:13 — **the one batch D and batch E
-were measured on**, built from `68e25fc`'s code. The only commit after it,
-`e89ada6`, touched `PLAN.md` and `deploy.sh` and no game code, so the build and
+were measured on**, built from `d132f78`'s code. The only commit after it,
+`f8e067b`, touched `PLAN.md` and `deploy.sh` and no game code, so the build and
 the deployed tree are the same game to the byte. Rebuilding would have put
 something *unmeasured* on the host; this way the numbers in §12.90 describe
 what a player now downloads.
@@ -9750,13 +9750,13 @@ simulation is untouched.
 really see the line, so elevate it more to get that perspective (we also need a moving camera that tracks where the
 action is - helping with ram/CPU/GPU load)"; then "really work on this new map", and "run a local host to test".
 
-**The view raised (c1eebf9).** `MapDef.CameraLift` and `CameraBack`, the view's: the battle view's eye raised and set
+**The view raised (660dfc6).** `MapDef.CameraLift` and `CameraBack`, the view's: the battle view's eye raised and set
 back by the map, pitched down by as much more as keeps the lanes where they sit in the picture (`CameraRig.LiftPitch`).
 LZ X-Ray: 12 m up, 10 m back. Up alone, the near and back lanes spread too far apart for HudTests' rule of the lanes
 (at 8 m up the near lane 0.7% clear of the deck and the back lane 1% under the top bar, against 3%); with 10 m back
 every lift tried passes. Captures take `lift=` and `back=`, the probe `lift=`. Other maps unmoved.
 
-**The fight camera (c1eebf9).** `View/FightWatch.cs` (new): shots, kills, hand to hand, grenades and shells added where
+**The fight camera (660dfc6).** `View/FightWatch.cs` (new): shots, kills, hand to hand, grenades and shells added where
 they happen into 2 m bins along the line, halving every 4 s of match time, spread over a 9 m Gaussian. It keeps to the
 fight it is on and follows it as it moves; it changes only for one 1.8 times as hot, or when its own goes quiet;
 nothing happening, it stays. `Commander`: on from the start of every match a player plays, **O** turns it off and on,
@@ -9840,7 +9840,7 @@ balance. (3) Men on a knee and lying are in the ground 7–9% of their time on e
 M3's sound). 2026-12-04: "keep working autonomously until the game is complete". Nothing was downloaded: the carrier is
 built in Blender from a script, as the firebase's trucks are (§12.43).
 
-**The rule, `MatchOptions.Armour` (e7d5473, `Sim/Armour.cs`).** A card, `us-m113` (SUPPORT, 48 points, 40 s wait): an
+**The rule, `MatchOptions.Armour` (fe63246, `Sim/Armour.cs`).** A card, `us-m113` (SUPPORT, 48 points, 40 s wait): an
 M113 ACAV and three men, an M2 .50 and two M16s. The carrier goes with its squad's anchor at 1.6 m/s, within the
 lane. The man with the M2 is its gunner, standing in the cupola (crouched, out of cover). Behind his shield he takes
 45% of what a rifle round would do to him; a man within 3 m behind the hull, with it between him and the shooter,
