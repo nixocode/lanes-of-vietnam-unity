@@ -905,3 +905,28 @@ Still to source: the UH-1 and voices.
 | `rpg_0.m4a`, `rpg_1.m4a` | `1055c7a1…`, `ad79d20c…` |
 | `mortar_0.m4a`, `mortar_1.m4a` | `794a73fc…`, `44893c60…` |
 | `music_0.m4a`, `music_1.m4a` | `5a3767f9…`, `0c9f7e60…` |
+
+## Sketchfab, round 2 (approved by the owner 2026-12-06, not yet fetched)
+
+All CC BY 4.0 and downloadable, confirmed by Sketchfab's public API on 2026-12-06. To go to the ignored
+`SourceArt/sketchfab/<name>/`, the smallest GLB of each, with its size, SHA-256 and credit logged here when fetched.
+Fetching needs a signed-in browser (the Chrome extension was not connected on 2026-12-06).
+
+| # | use | model | author | uid | faces |
+|---|---|---|---|---|---|
+| 1 | banana plants | Banana Plant | evolveduk | 85695b82c7ba4b3497a663616cc3bf25 | 4,402 |
+| 2 | undergrowth | Elephant Ear Plant | BAND_ANNA | 9cd6cf1553844d4999530f8916991cef | 1,514 |
+| 3 | palms | Coconut Palm | evolveduk | 26e787f2ff2e4c0fb004c3b0210805a3 | 7,432 |
+| 4 | palm groves | Realistic Palm Tree 2 Free | NextSpring | d05c8ffb6ec64a7184c4b673e21f7224 | 60,764 |
+| 5 | undergrowth | Tropical Plants Pack M02P | mozzarellaARC | 2f093afb792742438f0f7ba7eaab90f0 | 46,575 |
+| 6 | LZ X-Ray's forest | Jungle Tree | kobaltsecond | 46f83ec5f6c04abf9d509c1070f67d1e | 30,720 |
+| 7 | broadleaf trees | Tree GN | Node_Art | 40da979cb23f492583ec89c4196cff4e | 22,577 |
+| 8 | termite mounds | Termite Mound | chaitanyak | 1479964b7e2a4190b107a0d2e0bc2cf8 | 64,250 |
+| 9 | log cover | Mossy old tree log | julianmalik | c65a00ca4a174653beb4c59cb42b9143 | 20,390 |
+| 10 | log cover | Fallen Tree | SmallpolyArt | 975cf39d12074ee68cd337fa3a4d6818 | 19,999 |
+| 11 | rocks | Mossy Beach Boulder Photoscan | evan4129 | 26d9808f1ff64dc2a7e2d27bc9ab6ffe | 72,588 |
+| 12 | firebase dressing | Old Ammo Crate | pajamakeke | 6a834e917e4f4194a29e9f66e6915d8a | 1,102 |
+| 13 | firebase dressing | Crates And Barrels | jeandiz | 5ae3c72285474862a89d69c2f2ad2246 | 7,509 |
+| 14 | firebase dressing | Game Ready Jerry Cans | liamch | 01fea903b3464194a4d0eec7d9a1a5d1 | 4,728 |
+| 15 | firebase dressing | Tent | venik42 | 979c0784868b4fdeb2b4563f65e0b5b4 | 5,360 |
+| 16 | armour (reference) | M113 | arc4de | 7fe132c071584049b51d3569726021a0 | 65,735 |
