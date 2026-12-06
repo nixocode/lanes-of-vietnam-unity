@@ -1,7 +1,8 @@
 # Working on Lanes of Vietnam '65
 
 A real-time lane-tactics game in Unity 6 (6000.6.3f1), built for WebGL. Read
-`README.md` first, then `PLAN.md` §12.17 onward: the sections after it are the
+`Docs/STATE.md` first: one page of what is built and what is open, each line pointing to its PLAN section, with
+every pin below re-taken on `main` (2026-12-06). Then `README.md`, then `PLAN.md` §12.17 onward: the sections after it are the
 owner's playtests in order and what was built for each. The plan from here is
 §12.27: polish, then scenarios on the firebase map, then maps one at a time,
 and what the owner still has to decide. The latest work is §12.29 to §12.42 (fire control,
@@ -121,7 +122,8 @@ and say so:
 - On `lanes` (W2: a map's lanes are its own, `MapDef.Lanes` → `SimState.Lanes`, and the banks between them; Rice Fields'
   third lane, behind the far one, over a second bridge; every line above with the firebase or its four operations is
   unmoved): `scenario hash 1` rice-fields 5035 `3595252491u` (without Soldiering, `scenario rice-fields hash 1
-  nosoldiering`, 2566 `11572162u`); `hash 1 ... shootdown water heights map=ricefields` 4146 `4094085984u`; with `strike
+  nosoldiering`, 2566 `11572162u`, at Rice Fields' wills before §12.77; on `main` the pin is `nosoldiering noflank
+  noshock noairframe nomind`, 1975 `2845348889u`); `hash 1 ... shootdown water heights map=ricefields` 4146 `4094085984u`; with `strike
   soldiering` as well 2724 `4191710836u`. `simcs mirror 12 rice-fields`: a mirror throughout 12/12.
 - On `mind` (W3 M, PLAN §12.69: one place decides where a squad means to be and how it goes, `MatchOptions.Mind`,
   **on in the game since §12.77**, every operation balanced with it; every line above with it off is unmoved, which is
