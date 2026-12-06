@@ -97,7 +97,7 @@ namespace LanesOfVietnam.Sim
                 Seed = seed, Map = Map, Cover = Map.Cover(), Length = len,
                 Frag = true, SquadSmoke = true, Drill = true, Fieldcraft = true, Arms = true, Senses = true,
                 Gunnery = true, Ammo = true, Tactics = true, Fortune = true, FireControl = true, Ballistics = true,
-                Vantage = true, Commander = true, Cohesion = true, Bearing = true, Inbound = true, FragCard = true, Emplace = true, Satchel = true, Destruction = true, Shootdown = true, Water = true, Heights = true, Strike = true, Soldiering = true, Flank = true, Shock = true, Airframe = true, Mind = true, Slopes = true, AirCav = true, Armour = Carriers,
+                Vantage = true, Commander = true, Cohesion = true, Bearing = true, Inbound = true, FragCard = true, Emplace = true, Satchel = true, Destruction = true, Shootdown = true, Water = true, Heights = true, Strike = true, Soldiering = true, Flank = true, Shock = true, Airframe = true, Mind = true, Slopes = true, AirCav = true, Armour = Carriers, Spread = true,
                 CpRate = CpRate, StartCp = StartCp, OpeningStrength = OpeningStrength,
                 MusterCost = CostFor(level), MoraleRate = RateFor(len),
                 Player = player,
@@ -239,6 +239,10 @@ namespace LanesOfVietnam.Sim
         /// map's end. At 0.66, 119; at 0.72, 94; at 0.78, 67 (and 118 at 0.66 once a lift brought down came down on the
         /// map, not past its end). Measured again for Day 6's batch B (PLAN §12.86) on the rules as committed: 128 at 0.66,
         /// 123 at 0.67, 115 at 0.68, 107 at 0.7; their will is 0.675, 119.
+        /// With Spread (PLAN §12.104: nobody piled at a trench's end, the Americans' extras on a foxhole line's lip or on a
+        /// knee in it) the 0.675 held 104 of 192, and 107 of the next 192 seeds (`from=193`), where without the rule they
+        /// held 107 too: 113 a block without it, 105.5 with it. At 0.665, 109 and 109; at 0.66, 109 and 111; at 0.65, 117
+        /// and 115; at 0.64, 122 and 120. Their will is 0.65.
         /// </summary>
         public static readonly Scenario LzXRay = new Scenario
         {
@@ -247,7 +251,7 @@ namespace LanesOfVietnam.Sim
             Orders = new[] { "Hold until the clock runs out", "If your will breaks first, X-Ray is overrun", "The knoll's crest sees both ways: men going up it are slow" },
             Map = Maps.LzXRay,
             Mode = MatchMode.Siege, ClockSeconds = 300, Attacker = Side.Vc, Plays = Side.Us, Length = MatchLength.Standard,
-            Us = new Means { Opening = 4, Will = 0.675 },
+            Us = new Means { Opening = 4, Will = 0.65 },
             Vc = new Means { Opening = 12, Income = 1.5, Will = 0.6 },
         };
 

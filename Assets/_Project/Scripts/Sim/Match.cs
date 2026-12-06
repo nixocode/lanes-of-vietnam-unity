@@ -179,6 +179,8 @@ namespace LanesOfVietnam.Sim
         public bool AirCav;
         /// <summary>Part 2 rule: the M113, a carrier with a .50 cal that men shelter behind (<see cref="Sim.Armour"/>). Off is the baseline.</summary>
         public bool Armour;
+        /// <summary>Part 2: a man with no place in a trench goes on its lip, not to its end (<see cref="Sim.Spread"/>; with Fieldcraft). Off is the baseline.</summary>
+        public bool Spread;
         /// <summary>Part 2: a hill is climbed slower, its top sees further, and its crest hides what is behind it (<see cref="Sim.Slopes"/>). Nothing on a map without hills.</summary>
         public bool Slopes;
         /// <summary>Each side's doctrine: the ids of its perks (<see cref="Sim.Doctrine"/>), bought in a campaign. None is the match as it was.</summary>
@@ -384,6 +386,7 @@ namespace LanesOfVietnam.Sim
                 Slopes = opts.Slopes,
                 AirCav = opts.AirCav && opts.Inbound && !double.IsNaN((opts.Map ?? Maps.Firebase).Lz),
                 Armour = opts.Armour && opts.Arms,
+                Spread = opts.Spread && opts.Fieldcraft,
                 LzX = (opts.Map ?? Maps.Firebase).Lz,
                 Mind = opts.Mind && opts.Senses && opts.Fieldcraft,
                 ComputerPosts = opts.Vantage && opts.ComputerPosts,
@@ -679,6 +682,8 @@ namespace LanesOfVietnam.Sim
             if (st.Gunnery) want = Gunnery.Carry(st, m, sq, want, quarry != null, stalking || (st.Mind && quarry == null && Mind.Crawls(st, m, sq, JsMath.Hypot(tx - m.X, tz - m.Z))), JsMath.Hypot(tx - m.X, tz - m.Z));
             // Bearing: and a man who is flat is not got onto a knee and put flat again.
             if (st.Bearing) want = Bearing.Keep(st, m, sq, want, quarry == null && sq.Order != Order.Fallback && !stalking);
+            // Spread: a man between two places in a trench is on a knee there.
+            if (st.Spread) want = Spread.Kneel(st, m, want);
             // Water: a man in the river is upright in it, and at once.
             if (swim || flee) want = Posture.Standing;
             if (want != m.Posture && (m.Dwell >= Tune.PostureDwell || swim || flee))

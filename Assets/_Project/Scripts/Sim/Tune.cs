@@ -884,6 +884,14 @@ namespace LanesOfVietnam.Sim
         public const double NetDownWait = 1.6;
         public const int NetDownTicks = TickHz * 20;
 
+        // --- Spread (MatchOptions.Spread, Sim.Spread) ---------------------------------------------------------------
+        /// <summary>
+        /// A man with no place in a trench, whose place to be is in it or within SpreadEnd of either end (m), goes on its lip
+        /// instead: SpreadBank to one side of its line (outside the hole's 0.9), level with one of its places; not where a
+        /// man of another squad already is within SpreadClear.
+        /// </summary>
+        public const double SpreadEnd = 2.0, SpreadBank = 1.6, SpreadClear = 1.0;
+
         // --- Armour (MatchOptions.Armour, Sim.Armour) ---------------------------------------------------------------
         /// <summary>The M113 card: its price and the wait after it (a carrier is worth a squad and a half).</summary>
         public const int VehicleCost = 48, VehicleCooldown = TickHz * 75;
