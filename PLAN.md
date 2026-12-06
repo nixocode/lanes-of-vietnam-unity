@@ -9939,4 +9939,9 @@ little above, on the American cards' dark, its sun across its front as across a 
 scratch folder (`capture.sh portraits=<dir>`) and only that file copied in, so the others are not rewritten. Seen on
 the deck in a capture (`ui=1,hovercard=us-m113`).
 
-**Left.** The .50's own sound (a download, the owner's word). Carriers on the other maps (§12.102).
+**The other maps, again** (2026-12-06, with Keep and the 75 s wait: `simcs scenario <id> 192 side=us [carrier] armour
+level=veteran`). Buying carriers all match against not: The Wire 135 against 119, First Light 149 against 115, Rice
+Fields 131 against 123. The VC player with carriers in the game: The Wire 125, Rice Fields 139. Still too strong for the
+Americans on all three, so carriers stay on the firebase alone; §12.102 found the gun is what counts there.
+
+**Left.** The .50's own sound (a download, the owner's word). Carriers on the other maps: a weaker gun there, measured.
