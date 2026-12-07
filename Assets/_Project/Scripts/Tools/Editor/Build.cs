@@ -94,14 +94,16 @@ namespace LanesOfVietnam.Tools
         /// <summary>
         /// The phone's data (PLAN §12.105). A phone's graphics read ASTC and not the desktop's DXT, and given DXT the engine
         /// unpacks every texture to raw pixels: four to eight times the memory, which is what a phone's browser closes a tab
-        /// for. So the game is built a second time with ASTC, into the Library, and only its data file is kept, beside the
+        /// for. So the game is built a second time with ASTC, into Builds/.phone, and only its data file is kept, beside the
         /// desktop's as <c>web-astc.data.br</c>; the page fetches it on a phone that reads ASTC (index.html). The code is the
         /// same build's, so the loader, the framework and the WebAssembly are shared (Unity's manual, "Texture compression"
         /// in the Web section, builds desktop and mobile this way). The theatres' bundles too, as <c>Theatres-astc</c>.
         /// </summary>
         private static void Phone(string scene, string outDir, bool development)
         {
-            const string tmp = "Library/LovPhoneBuild";
+            // (Not in the Library: Unity refuses to build into its own work folders, "Invalid build path", and the build
+            // failed there on the Mac, 2026-12-07. Builds/ is ignored by git as the Library is.)
+            const string tmp = "Builds/.phone";
             // (Named as the desktop build is, so its files are web.*: its loader is not used, but the names are its own.)
             string phoneOut = Path.Combine(tmp, Path.GetFileName(Path.GetFullPath(outDir)));
             var saved = EditorUserBuildSettings.webGLBuildSubtarget;

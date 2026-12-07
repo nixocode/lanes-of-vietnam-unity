@@ -10326,7 +10326,7 @@ only if the window is under 560 px high); `?touch=0` the other way.
 thrifty smoke and men, shadows 75 m) and climbs as a computer does. Not measured on a phone.
 
 **The data for a phone** (`Build.cs`, `Theatre.cs`). The build is made twice: the desktop's, and an ASTC one in
-`Library/LovPhoneBuild` whose data file alone is kept beside the desktop's as `Build/web-astc.data.br`, with the
+`Builds/.phone` (first `Library/LovPhoneBuild`, which Unity refuses to build into, §12.109) whose data file alone is kept beside the desktop's as `Build/web-astc.data.br`, with the
 theatres' bundles packed the same way in `StreamingAssets/Theatres-astc/`. A phone whose browser reads ASTC fetches
 those (`window.lovAstc`, `Page.Astc`); `?astc=0|1` overrides. The loader, framework and WebAssembly are shared, as in
 Unity's manual (Web, "Texture compression"). `-lovNoPhone` skips the second build. `size.json` gains `initialPhoneBytes`.
