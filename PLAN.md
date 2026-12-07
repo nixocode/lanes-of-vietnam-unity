@@ -10704,6 +10704,179 @@ the trigger pulled since his last round, so one goes; cleared by the round, a re
 with his aim. A new test, `A_click_is_a_round`; 177 of 177. `PossessWalkPin` `371394452u`, `PossessFirePin`
 `2314668419u` (the new flag hashed); `scenario hash 1` all eight unmoved.
 
+### 12.104 The look checklist: every map in one command (2026-12-06)
+
+**Asked.** The audit's "Tokens" (Docs/audit/EARLY-ACCESS-AUDIT.md): a look checklist per map, captured by one command,
+the audit's frames plus a close-up of the men, as the baseline every later change to the look is checked against.
+
+**Built.** `tools/lookmaps.sh <label> [ids]` captures every scenario in `Sim/Scenario.cs` (a new one is in it without
+touching the script) twice through `tools/capture.sh`: the audit's frame (`scenario=<id>,seed=3,tick=1400,ui=1`) and the
+same moment with `men=1`, a new capture key that raises the field glasses on the thickest knot of living men (the living
+man with the most living men within 5 m, the lowest id on a tie), so a close-up needs no hand-placed camera. The pictures
+go to `captures/maps/<label>/`, and `tools/lookmaps.py a b` writes `captures/maps/a-b.html` with two sets side by side.
+Each capture's .json now also has `over` (the match ended before the tick), `menInFrame`, `manPixelsMedian` (a standing
+figure, 1.8 m at `ArmyView.FigureSize`, at each living man's place, through the camera that took the picture: the
+framing's measure for the audit's item 1) and `menOnPicture` (each man's feet on the picture and his height there).
+
+**Rice Fields.** Seed 3 is over at tick 1114: the Americans' will breaks with nobody playing them (`simcs scenario hash 3`:
+the firebase 4540, The Wire 5058, First Light 3819, The Earth Fights 5106, Rice Fields 1114, LZ X-Ray 3089, The Creek Bed
+7652, Broken Arrow 6000). The audit's own picture of it is the end screen. The checklist takes it at tick 800.
+
+**Measured** (`tools/lookmaps.sh base`, 133 s for all sixteen; men in frame, a standing man's median height in px at
+1843 x 1000): the firebase 7, 111; The Wire 13, 88; First Light 8, 116; The Earth Fights 9, 87; Rice Fields 10, 84;
+LZ X-Ray 12, 80; The Creek Bed 10, 68; Broken Arrow 25, 80. The close-ups: 183 to 325 px.
+
+**Left.** Item 1 (framing) and every view stream after it: `tools/lookmaps.sh after`, then `tools/lookmaps.py base after`.
+
+### 12.105 The fight framed nearer, and a short deck without its empty group (2026-12-06)
+
+**Asked.** The audit's items 1 and 5: the fight a strip along the bottom of the picture, four fifths of it jungle and
+sky, the men specks; and Broken Arrow's SPECIAL header hanging under its deck, which has no special cards.
+
+**Built.** The battle view per map (`MapDef.CameraBack`, `CameraLift`, `CameraDrop`; the view's alone, the simulation
+does not read them): the firebase 8 m nearer, 4 m higher and 3.5 degrees down in place of 1.4; Rice Fields 5 m nearer
+and 5.45 down in place of 5.1. LZ X-Ray is as it was: 4 m nearer, its back lane over the knoll, seen from x -16, was
+0.9% of the screen under the top bar at 2592 x 1370, and looking less far down to clear it puts the near lane on the
+cards. The HUD hides a deck group, header and all, when none of its cards is in the match (`Hud`, `_groups`).
+The capture's .json gains `lanesUp` (each lane's ground on the picture at the camera's x) and `laneManPixels` (a
+standing man there, in px): the framing's measure whoever is in the picture.
+
+**Measured.** A standing man at x 0, px at 1843 x 1000 (`tools/capture.sh ...,back=,lift=,drop=`, then the maps' own
+with `tools/lookmaps.sh after`): the firebase's four operations, near lane 116 → 140, far 86 → 98, the lanes 1.8% of
+the picture apart → 17%; Rice Fields 113, 85, 68 → 130, 94, 73; the Ia Drang three 79, 65, unchanged. HudTests
+(PlayMode, category Hud) all pass: the firebase's near lane at x 51 3.9% over the cards at 2592 x 1370, Rice Fields'
+back lane at x 34 3.4% under the top bar and its near lane at x 13 3.6% over the cards, LZ X-Ray 3.3% and 7.7%.
+Tried and left: the firebase 12 m in and 6 up (near lane 0.092 of the picture up, under the cards); Rice Fields with
+2 m up and 7 down (its back lane 10% over the top bar at x 34).
+
+**Left.** The owner's eye on the new framing: no sky over the firebase now, the far jungle a band. The Ia Drang maps'
+men are still the smallest (79 px): nearer needs the knoll framed differently (a lower lift with the far lane seen
+past it), not a number. `captures/maps/base-after.html` has the two sets side by side.
+
+### 12.106 The field and the bases dressed with the sourced models (2026-12-07, on the Mac, `mac/map-dressing`)
+
+**Asked.** The owner, 2026-12-07: "keep working on additions to all maps", after the sixteen Sketchfab models of round 2
+(ASSETS.md) were fetched. This is the first half: the seven that are things on the ground. The seven plants are next.
+
+**Built.**
+- `tools/blender/dressing_import.py` (Blender, ~25 s): termite mound, mossy boulder, log, ammunition crate, crates and
+  drums under a tarpaulin, jerrycans, squad tent, each scaled to its real size, the scans' ground cut away and their
+  faces turned out (the boulder's faced in, and drawn from the front only it was the black of its inside), each cut to
+  what the game can afford and its colour, the shade of its hollows and its lost relief baked from the original onto a
+  square of one 2048 x 1024 atlas (`Art/Structures/dressing*`). Each square brought to the game's colours where the
+  model was far from them (the termite scan's orange to the built mounds' red-brown; the boulder's moss greyed).
+  `LOV_SOURCE_ART` names the folder the models are in, for a worktree, which has no `SourceArt/`.
+- `SceneBuilder.Structures` loads it as the material `Dressing`; `StructureSet.Place` gives it to every `dress_` mesh.
+- `WorldDressing.Strewn`, every map: 28 boulders and logs, never in a lane, by a position, on the track or dug earth,
+  in water, a base or a landing zone's clearing. Nearly half in front of the near lane, small (under 0.65 m); the rest
+  behind, a boulder there in a clearing of its own (`Plant` keeps off it, drawing as it always did, so every other
+  plant stands where it stood). From its own fork: nothing else moved.
+- The bases (`Stores`): the tarpaulin stack, jerrycans and crate stacks in six more spots, and two tents at the back
+  where the ground is level within 0.35 m (the firebase's four operations; Rice Fields' base had no room). They go in
+  `Parked`, so a falling tower rests on them.
+- LZ X-Ray's three operations (`LandingZone`): six scanned mounds among the built ones and crate stacks and jerrycans
+  by the Americans' positions, from a fork of their own: the built mounds and stores are where they were.
+- Credits: the seven models' authors in the settings' credits (`Screens.Credits`, the line FIELD).
+- `Build.cs`: the phone build (§12.105, Phones) did not compile on the Mac: `report` was used outside the block it was
+  declared in. Fixed.
+
+**Measured** (`tools/lookmaps.sh nodress` with `dressing.json` set aside, then `tools/lookmaps.sh dress`; the page is
+`captures/maps/nodress-dress.html`): at each operation's frame, 3 more draw calls (one material, merged) and 8 to 14%
+more triangles (the firebase 1.43 M to 1.60 M; LZ X-Ray 1.78 M to 1.95 M; Rice Fields 0.92 M to 1.05 M). A first cut at
+the scans' old sizes (5,000 triangles a mound) was 25%. Nothing in `Sim/` changed, so no hash moved.
+
+**Left for the Mac.** Frame times in the WebGL build at the owner's screen; the settings' credits, now five lines, seen
+in the build; the owner's look at the bases' tents and the field's rocks.
+
+### 12.107 The sourced plants on every map (2026-12-07, on the Mac, `mac/map-dressing`)
+
+**Asked.** The second half of §12.106: the seven plant models of round 2 (ASSETS.md), "keep working on additions to all
+maps".
+
+**Built.**
+- `tools/blender/plant_bake.py`, four new species, each baked to cards like the scanned ones (Blender, ~2 min for all):
+  - `banana`: evolveduk's banana plant, the tropical pack's two bananas and its three young fan palms (six variants);
+  - `understory`: the pack's four monsteras and three ferns, and BANDANNA's elephant ear (eight);
+  - `palm`: eight of Next Spring's grove and evolveduk's pair of coconut palms (nine; four of the grove lost their
+    leaves on import and are left out, as are its S-bent ones);
+  - `jungle_tree`: kobaltsecond's vine-hung jungle tree (its Spanish moss left off: cards that bake black, and a
+    swamp's, not Vietnam's) and Node_Art's buttress-rooted broadleaf (two).
+  Four species, not nine: each species is its own meshes, material and shadows. Nine, one a model, cost 42 to 52 draw
+  calls a frame; four cost half that. The recipes gained `strict` (only what the group names is the plant), `keep` (these
+  variants of a model with many), `exclude_mat`, `unit` (metres a source unit, one a source) and `tone` (per variant, the
+  albedo it is moved three quarters of the way to: Sketchfab's bananas and monsteras were a lime twice as saturated as
+  any scan in the set, green over red 2.5 to 3 against their 1.1 to 1.5). `LOV_SOURCE_ART`, as in §12.106. Every atlas
+  2048 square or under.
+- `WorldDressing`: the new species added to the choices where they belong, on every map (the treeline and the forest's
+  canopy, a third of it now the big trees; the palms standing out of it, two thirds the sourced ones; the bananas and fan
+  palms at the jungle's edge, in the undergrowth and the scrub; the understory in the clumps, the undergrowth, the scrub
+  and the foreground's low plants). `Plant` draws the same numbers whatever the choices, so every plant stands where it
+  stood: only what it is changed.
+- Credits: TREES AND PLANTS, the seven models' authors (`Screens.Credits`).
+
+**Measured** (`tools/lookmaps.sh plants` against §12.106's `dress`; the page is `captures/maps/dress-plants.html`): at
+each operation's frame 18 to 27 more draw calls (the firebase 225 to 247, LZ X-Ray 344 to 371, Rice Fields 251 to 269,
+Broken Arrow 408 to 435), and the same triangles (cards). Nothing in `Sim/` changed, so no hash moved.
+
+**Left for the Mac.** Frame times in the WebGL build at the owner's screen, and the build's size with four more atlases
+(eight PNGs, 1 to 3 MB each before Unity's crunch); Broken Arrow and Creek Bed were over §2's 400 draws before this and are
+further over now: if the frame time says so, the plants' meshes could be merged across species into one atlas array.
+The owner's look at the new trees.
+
+### 12.108 The field's grass: a meadow, not a lawn (2026-12-07, on the Mac, `mac/map-dressing`)
+
+**Asked.** The owner, 2026-12-07, on the firebase in `map-dressing.jpg`: "these fields look too generic, they need grass
+textures etc".
+
+**Why.** The grass floor everywhere was one scan, ambientCG Grass003: an even turf, a lawn. Brightness noise was all
+that varied it, so a field read as one mown green.
+
+**Built.**
+- `tools/art/terrain_pack.py`: a fifth layer, `dry_grass`, from Poly Haven's `grass_ground` (CC0, already in
+  `SourceArt/`, no download): a rough meadow, sparse green through dried straw and bare earth, flattened less than the
+  lawn (its blotches are the feature). Its scan size is not published: 2.4 m, from its grain. `LOV_SOURCE_ART` for a
+  worktree. The four layers before it come out of the pack byte for byte as they were.
+- `Ground.shader`: the meadow laid over the grass floor where a noise of its own (patches tens of metres across, never
+  repeating) says so, up to three quarters of it, height-blended into the lawn like the other layers; read only where it
+  has weight, as they are. Then clumps a stride or two across, darker in their gaps, over both grasses, faded out beyond
+  40 to 90 m where a clump is under a pixel. `_Field` (patch scale, share, clump strength, clump scale) and `_DryTint`.
+- `SceneBuilder.GroundMaterial`: five layers.
+
+**Measured** (`tools/lookmaps.sh field` against §12.107's `plants`; the page is `captures/maps/plants-field.html`): the
+same draw calls on all eight operations; ground textures 14.4 to 17.9 MB in memory. LZ X-Ray's worn ground is mostly mud
+and changes least.
+
+**Left for the Mac.** Frame time in the WebGL build at the owner's screen (the ground was most of the frame, §12.82; the
+meadow adds reads only where it meets the lawn, and two noises everywhere). The owner's eye on the straw's colour.
+
+### 12.109 The soldier's view made to look its part (2026-12-07, on the Mac, `mac/playtest-2026-12-07`)
+
+**Asked.** The owner, 2026-12-07, after taking a man (§12.107): "now fix graphics issues in this mode (adapt it
+accordingly) and make it look stunning."
+
+**Seen first** (the WebGL build in headless Chrome, the firebase: a rifle squad deployed, S, U, W, D, Space): the
+selected squad's rings, which face the lens at the chest, were hoops a metre and more across the picture, the nearest
+a third of it; squad labels and position plates hung in the sky down the track; the sky a white sheet and the distance
+grey, the look being set for a camera 44 m off and high; and a squadmate passing the lens a dark shape cut open by the
+near plane.
+
+**Built (the view alone; nothing in `Sim/` changed).**
+- `SelectionRings`: over a man's shoulder the rings lie on the ground at the men's feet, 0.9 m, none on the man the
+  camera is over and none within 3 m of the lens.
+- `SquadTags`: in this view no tag on the watched man's squad (its row says it) and on others only what is news
+  (contact, a flank, a squad come in) or the one under the pointer; a tag is placed over the men in front of the lens.
+- `PositionPlates`: in this view a plate more than 45 m off is shown only under the pointer.
+- `SoldierLook` (new, added by `CameraRig` to its camera; `CameraRig.SoldierWeight` eases it in and out with the
+  crane): the sky half a stop down; the haze from 120 m, thinner (0.0022, at most 0.42); a volume over the scene's
+  with contrast 16 (8), saturation -2 (-10), the vignette 0.3, and a Gaussian depth of field from 70 to 260 m at the
+  detail's top three steps; a man other than the watched one within 2 m of the lens not drawn (`forceRenderingOff`).
+
+**Measured.** Pictures before and after: `captures/soldier-look-before-after.jpg` (not committed). Frame times in
+this view not measured yet: the depth of field is the one new pass.
+
+**Left for the Mac.** Measure the soldier's view's frame time at 2592 x 1370 against the battle view; look at Rice
+Fields and LZ X-Ray from a shoulder; the plant cards' cut-out edges at eye level are the next thing to look at.
+
 ### 12.110 One build of every thread's work, its balance, and where an order sends a squad (2026-12-07, a cloud session; on `claude/project-thread-6r3nfo`)
 
 **Asked.** The owner, 2026-12-07: "work endlessly to keep adding and polishing the game", then "make sure the work is

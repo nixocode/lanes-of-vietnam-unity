@@ -438,9 +438,13 @@ namespace LanesOfVietnam.View.UI
             return l;
         }
 
+        /// <summary>The deck's groups (LINE, SUPPORT, SPECIAL and the call-ins), hidden when none of their cards is in the match.</summary>
+        private readonly System.Collections.Generic.List<VisualElement> _groups = new System.Collections.Generic.List<VisualElement>();
+
         private VisualElement Group(VisualElement parent, string side)
         {
             var g = new VisualElement(); g.AddToClassList("group");
+            _groups.Add(g);
             var head = new VisualElement(); head.AddToClassList("group-head");
             var title = new Label(side); title.AddToClassList("group-title");
             var rule = new VisualElement(); rule.AddToClassList("group-rule");
@@ -741,6 +745,7 @@ namespace LanesOfVietnam.View.UI
             double cpNow = st.Cp[(int)Root.PlayerSide];
             int cpInt = Mathf.FloorToInt((float)cpNow);
             if (cpInt != _cpShown) { _cpShown = cpInt; CpValue.text = cpInt.ToString(); }
+            bool groupsDirty = false;
             foreach (var v in Cards)
             {
                 int cd = Deck.CooldownLeft(st, Root.PlayerSide, v.Card);
@@ -750,9 +755,19 @@ namespace LanesOfVietnam.View.UI
                 v.ShowVeteran(VeteranWaiting(st, v.Card));
                 // (A card this match has not got is not shown: the napalm, on a map with no forest.)
                 var show = Deck.Has(st, Root.PlayerSide, v.Card) ? DisplayStyle.Flex : DisplayStyle.None;
-                if (v.style.display != show) v.style.display = show;
+                if (v.style.display != show) { v.style.display = show; groupsDirty = true; }
                 v.Set(cpNow < cost, wait > 0 ? (float)cd / wait : 0f, Deployer.Armed == v.Card, Mathf.CeilToInt((float)(cd * Tune.Dt)));
             }
+            // A group with none of its cards in this match is not shown, header and all (audit item 5: Broken Arrow's deck
+            // has no special cards, and its SPECIAL was left hanging under the row).
+            if (groupsDirty)
+                foreach (var g in _groups)
+                {
+                    bool any = false;
+                    foreach (var c in g.Q(className: "group-cards").Children()) any |= c.style.display != DisplayStyle.None;
+                    var gs = any ? DisplayStyle.Flex : DisplayStyle.None;
+                    if (g.style.display != gs) g.style.display = gs;
+                }
             RefreshTip(st, replay);
 
             PlaceCallTags(st);

@@ -339,6 +339,62 @@ namespace LanesOfVietnam.View
                     Debug.Log($"[LOV] capture: the glasses on gunner {g.Id} ({g.Weapon}, {g.Side}), who fired at tick {fired.Tick}");
                 }
             }
+            if (cap.Men)
+            {
+                // The living man with the most living men within five metres of him (either side), the lowest id on a tie:
+                // the same man every run, wherever the fight has got to on the map.
+                var sim = root.Driver.State;
+                Man best = null;
+                int most = -1;
+                foreach (var m in sim.Men)
+                {
+                    if (!m.Alive) continue;
+                    int n = 0;
+                    foreach (var o in sim.Men)
+                        if (o.Alive && (o.X - m.X) * (o.X - m.X) + (o.Z - m.Z) * (o.Z - m.Z) < 25.0) n++;
+                    if (n > most) { most = n; best = m; }
+                }
+                if (best != null)
+                {
+                    root.CameraRig.Focus((float)best.X, instant: true);
+                    yield return null;
+                    var vp = cam.WorldToViewportPoint(Coords.World(best.X, best.Z, (float)root.Ground.HeightAt(best.X, best.Z) + 0.8f));
+                    cap.Glasses = new[] { vp.x, vp.y };
+                    Debug.Log($"[LOV] capture: the glasses on man {best.Id} ({best.Side}) at {best.X:F1},{best.Z:F1}, {most} men within 5 m, tick {sim.Tick}");
+                }
+                else Debug.Log($"[LOV] capture: nobody alive to raise the glasses on, tick {sim.Tick}");
+            }
+            if (cap.SpreadKind >= 0)
+            {
+                // On until a man spread along a trench (Spread.Lip, Spread.Hole) has stood still there a second, then the glasses on him.
+                var sim = root.Driver.State;
+                var was = new System.Collections.Generic.Dictionary<int, (double x, double z)>();
+                var on = new System.Collections.Generic.Dictionary<int, int>();
+                int second = (int)System.Math.Round(1.0 / Tune.Dt);
+                Man found = null;
+                for (int i = 0; i < 12000 && !sim.Over && found == null; i++)
+                {
+                    foreach (var m in sim.Men) if (m.Alive) was[m.Id] = (m.X, m.Z);
+                    root.Driver.FastForward(1);
+                    foreach (var m in sim.Men)
+                    {
+                        bool still = m.Alive && m.GoKind == cap.SpreadKind && was.TryGetValue(m.Id, out var p)
+                                     && System.Math.Abs(m.X - p.x) + System.Math.Abs(m.Z - p.z) < 0.005;
+                        if (!still) { on.Remove(m.Id); continue; }
+                        on[m.Id] = on.TryGetValue(m.Id, out var n) ? n + 1 : 1;
+                        if (on[m.Id] >= second) { found = m; break; }
+                    }
+                }
+                if (found != null)
+                {
+                    root.CameraRig.Focus((float)found.X, instant: true);
+                    yield return null;
+                    var vp = cam.WorldToViewportPoint(Coords.World(found.X, found.Z, (float)root.Ground.HeightAt(found.X, found.Z) + 0.4f));
+                    cap.Glasses = new[] { vp.x, vp.y };
+                    Debug.Log($"[LOV] capture: the glasses on man {found.Id} ({found.Side}, {found.Posture}, kind {found.GoKind}, cover {found.Cover}, place {found.Place}@{found.PlaceCover}, squad {found.Squad}) at {found.X:F2},{found.Z:F2}, tick {sim.Tick}");
+                }
+                else Debug.Log($"[LOV] capture: nobody spread (kind {cap.SpreadKind}) kept still a second, to tick {sim.Tick}");
+            }
             ArmyView.NoFeet = cap.NoFeet;
             ArmyView.ShowMantle = cap.Mantle;
             if (cap.Slope.HasValue)
@@ -456,11 +512,50 @@ namespace LanesOfVietnam.View
             foreach (var m in st.Men)
                 if (m.Alive && root.ArmyView.FigureOf(m.Id) is SoldierFigure rf && rf.Reloading)
                     reloading.Append(reloading.Length > 0 ? " " : "").Append($"{m.Id}@{m.X.ToString("F1", CultureInfo.InvariantCulture)}:{m.Z.ToString("F1", CultureInfo.InvariantCulture)}");
+            // How tall a man stands on the picture (audit item 1, the framing): a standing figure (1.8 m at FigureSize, as
+            // ArmyView sizes its tags) at each living man's place, feet to head through the camera as it took the
+            // picture, in pixels; the median of those in the frame. Kneeling or flat he is less: this is the framing's.
+            var tall = new System.Collections.Generic.List<float>();
+            var where = new System.Text.StringBuilder();
+            foreach (var m in st.Men)
+            {
+                if (!m.Alive) continue;
+                float gy = (float)root.Ground.HeightAt(m.X, m.Z);
+                var feet = cam.WorldToViewportPoint(Coords.World(m.X, m.Z, gy));
+                var head = cam.WorldToViewportPoint(Coords.World(m.X, m.Z, gy + 1.8f * ArmyView.FigureSize));
+                if (feet.z <= 0 || feet.x < 0 || feet.x > 1 || feet.y < 0 || feet.y > 1) continue;
+                tall.Add(Mathf.Abs(head.y - feet.y) * cap.Height);
+                // Each one's feet on the picture (x:y in pixels from its top left) and his height there, to check by eye.
+                where.Append(where.Length > 0 ? " " : "").Append(System.FormattableString.Invariant(
+                    $"{m.Id}@{feet.x * cap.Width:F0}:{(1 - feet.y) * cap.Height:F0}:{tall[tall.Count - 1]:F0}"));
+            }
+            // Where each lane's ground is on the picture at the camera's x, as a share of its height from the bottom (HudTests'
+            // rule wants the near lane 3% over the deck and the back lane's heads 3% under the top bar), and how tall a
+            // standing man is there in pixels: the framing's measure, whoever happens to be in the picture.
+            var lanesAt = new System.Text.StringBuilder();
+            var lanePx = new System.Text.StringBuilder();
+            foreach (var lz in st.Lanes)
+            {
+                float lx = root.CameraRig.X;
+                float ly = (float)root.Ground.HeightAt(lx, lz);
+                var lp = cam.WorldToViewportPoint(Coords.World(lx, lz, ly));
+                var lh = cam.WorldToViewportPoint(Coords.World(lx, lz, ly + 1.8f * ArmyView.FigureSize));
+                lanesAt.Append(lanesAt.Length > 0 ? " " : "").Append(lp.y.ToString("F3", CultureInfo.InvariantCulture));
+                lanePx.Append(lanePx.Length > 0 ? " " : "").Append(((lh.y - lp.y) * cap.Height).ToString("F0", CultureInfo.InvariantCulture));
+            }
+            tall.Sort();
+            float medianTall = tall.Count == 0 ? 0 : tall[tall.Count / 2];
             string json = "{\n"
                 + $"  \"capture\": \"{cap}\",\n"
                 + $"  \"tick\": {st.Tick},\n"
+                + $"  \"over\": {(st.Over ? "true" : "false")},\n"
                 + $"  \"menAlive\": {Sim.Match.AliveCount(st, Sim.Side.Us) + Sim.Match.AliveCount(st, Sim.Side.Vc)},\n"
                 + $"  \"reloading\": \"{reloading}\",\n"
+                + $"  \"menInFrame\": {tall.Count},\n"
+                + $"  \"manPixelsMedian\": {medianTall.ToString("F1", CultureInfo.InvariantCulture)},\n"
+                + $"  \"menOnPicture\": \"{where}\",\n"
+                + $"  \"lanesUp\": \"{lanesAt}\",\n"
+                + $"  \"laneManPixels\": \"{lanePx}\",\n"
                 + $"  \"renderCounters\": {(stats.Available ? "true" : "false")},\n"
                 + $"  \"drawCalls\": {stats.DrawCalls},\n"
                 + $"  \"srpBatcherDraws\": {stats.SrpBatcherDraws},\n"

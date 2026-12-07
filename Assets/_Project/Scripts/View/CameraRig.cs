@@ -215,6 +215,8 @@ namespace LanesOfVietnam.View
         private Pose _pose;
 
         public Camera Camera => _cam != null ? _cam : (_cam = GetComponent<Camera>());
+        /// <summary>How far the picture is over a man's shoulder, 0..1, easing with the crane in and out (SoldierLook).</summary>
+        public float SoldierWeight { get; private set; }
 
         private void Awake()
         {
@@ -227,6 +229,7 @@ namespace LanesOfVietnam.View
             _targetX = X;
             _targetZoom = _zoom;
             Apply();
+            if (GetComponent<SoldierLook>() == null) gameObject.AddComponent<SoldierLook>().Rig = this;
         }
 
         /// <summary>Jump there now (capture, selection), or glide there.</summary>
@@ -676,6 +679,8 @@ namespace LanesOfVietnam.View
             // The plant cards face this camera while it is over a man's shoulder, and turn back as it cranes out; in every
             // other view they stay as they were built, facing the lens, and the shader is given 0, which is that exactly.
             float weight = soldier ? 1f : _blendFromSoldier && _blend < 1f ? 1f - Mathf.SmoothStep(0f, 1f, _blend) : 0f;
+            // (Into the view the look eases in as the crane comes down; SoldierLook reads it.)
+            SoldierWeight = soldier && _blend < 1f && !_blendFromSoldier ? Mathf.SmoothStep(0f, 1f, _blend) : weight;
             float turn = SoldierView.CardTurn(rot, weight);
             if (turn != _cardTurn) { _cardTurn = turn; Shader.SetGlobalFloat(CardTurnId, turn); }
         }

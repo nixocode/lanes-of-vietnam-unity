@@ -14,6 +14,8 @@ namespace LanesOfVietnam.View.UI
     /// </summary>
     public sealed class PositionPlate : VisualElement
     {
+        /// <summary>Over a man's shoulder, how far off a position's plate is still shown (m).</summary>
+        public const float SoldierReach = 45f;
         /// <summary>The most places drawn as pips; a position with more room says it in figures.</summary>
         public const int MaxPips = 8;
 
@@ -345,6 +347,9 @@ namespace LanesOfVietnam.View.UI
                 bool nearSquad = sq != null && (c.Id == sq.Target || c.Id == sq.GoalCover
                                  || p.Lane == sq.Lane && System.Math.Abs(c.X - sq.AnchorX) < NearSquad);
                 bool shown = on || lever != Lever.Auto || d < NearRadius || nearSquad || p.Objective;
+                // Over a man's shoulder (PLAN §12.109) the track runs to the horizon and every position down it is a plate
+                // stacked in the sky: there only those within reach of him, or the one under the pointer.
+                if (shown && !on && _root.CameraRig.Soldier.On && (world - cam.transform.position).sqrMagnitude > PositionPlate.SoldierReach * PositionPlate.SoldierReach) shown = false;
                 if (!shown) { Hide(p); continue; }
                 if (p.style.display != DisplayStyle.Flex) p.style.display = DisplayStyle.Flex;
                 if (on && d < openD) { open = p; openD = d; }
