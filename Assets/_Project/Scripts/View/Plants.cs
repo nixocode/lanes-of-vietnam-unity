@@ -85,6 +85,9 @@ namespace LanesOfVietnam.View
             /// and, for a plant that a body lying on it presses flat, its height in metres (0 for one that stands).</summary>
             public readonly List<Vector2> Across = new List<Vector2>();
             public readonly List<Color32> Col = new List<Color32>();
+            /// <summary>How far along its card from the root a vertex is, metres: what the soldier's view turns a card by, round
+            /// its root, to face a camera that has turned from the lens (Foliage's _LovCardTurn; 0 in every other view).</summary>
+            public readonly List<Vector2> Card = new List<Vector2>();
         }
 
         /// <summary>
@@ -114,6 +117,7 @@ namespace LanesOfVietnam.View
                 q.Plant.Add(new Vector2(Mathf.Max(0, y) / top, m));
                 q.Across.Add(new Vector2(x == x0 ? 0f : 1f, s.Presses ? top : 0f));
                 q.Col.Add(c);
+                q.Card.Add(new Vector2(x, 0f));
             }
             Vtx(x0, y0, u0, v.Uv.yMin);
             Vtx(x1, y0, u1, v.Uv.yMin);
@@ -144,11 +148,16 @@ namespace LanesOfVietnam.View
                 mesh.SetUVs(0, q.Uv);
                 mesh.SetUVs(1, q.Plant);
                 mesh.SetUVs(2, q.Across);
+                mesh.SetUVs(3, q.Card);
                 mesh.SetColors(q.Col);
                 mesh.SetTriangles(idx, 0);
                 mesh.RecalculateBounds();
                 var bnd = mesh.bounds;
                 bnd.Expand(new Vector3(1f, 0, 0));          // room for the sway
+                // And for a card turned round its root to face the soldier's view: as deep as the widest card is wide.
+                float widest = 0f;
+                foreach (var c in q.Card) widest = Mathf.Max(widest, Mathf.Abs(c.x));
+                bnd.Expand(new Vector3(0, 0, 2f * widest));
                 mesh.bounds = bnd;
                 mesh.UploadMeshData(true);
                 var go = new GameObject(mesh.name);

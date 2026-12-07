@@ -170,6 +170,7 @@ namespace LanesOfVietnam.View
             if (Input.GetKeyDown(KeyCode.Escape) && !cardInHand && UI.Hud.EscapeTakenFrame != Time.frameCount)
             {
                 if (_glassesByKey && rig.FieldGlasses) { LowerGlasses(); GlassesDownFrame = Time.frameCount; }
+                else if (rig.Soldier.On) { ToggleSoldierView(); SoldierOutFrame = Time.frameCount; }
                 else Clear();
             }
             // Space: the camera follows the selected squad along the line, until Space again or a pan by hand.
@@ -178,6 +179,8 @@ namespace LanesOfVietnam.View
                 if (rig.Follow != null && !FollowingFight) { rig.StopFollow(); Log.Add("follow off"); }
                 else if (!FollowSelected() && FollowingFight) { rig.StopFollow(); Log.Add("follow off"); }
             }
+            // S: the soldier's view, over a man's shoulder, and out of it.
+            if (Input.GetKeyDown(KeyCode.S)) ToggleSoldierView();
             // O: the camera follows the fighting, or stops (and stays stopped until O again).
             if (Input.GetKeyDown(KeyCode.O))
             {
@@ -216,6 +219,23 @@ namespace LanesOfVietnam.View
             if (_glassesByKey) rig.AimGlasses(Cam.ScreenToViewportPoint(Input.mousePosition));
             if (Selected >= 0 && !Squads.AnyAlive(State, Selected)) Clear();
         }
+
+        /// <summary>
+        /// The soldier's view (S, the HUD's SOLDIER; the owner, 2026-12-07: "a soldiers view ... like a gta perspective"):
+        /// over the shoulder of the selected squad's leader, or with none selected of the man nearest the middle of the
+        /// picture; and out again, to the view it came from. Only the player's own men. Returns whether it is on.
+        /// </summary>
+        public bool ToggleSoldierView()
+        {
+            var eye = Root.CameraRig.Soldier;
+            if (eye.On) { eye.Leave(); Log.Add("soldier's view off"); return false; }
+            if (Root.Driver == null || !eye.Enter(State, Root.PlayerSide, Selected, Root.CameraRig.X)) return false;
+            Log.Add($"soldier's view: man {eye.Man}");
+            return true;
+        }
+
+        /// <summary>The frame Escape took the camera out of the soldier's view, so the same press does not open the settings too (Screens).</summary>
+        public int SoldierOutFrame { get; private set; } = -1;
 
         /// <summary>
         /// World position of a man's chest this frame, by posture: a ring at a
@@ -320,6 +340,8 @@ namespace LanesOfVietnam.View
             if (id == Selected) return;
             Selected = id;
             Log.Add(why);
+            // (Over a man's shoulder, another squad selected: over its leader's.)
+            if (id >= 0 && Root != null && Root.CameraRig != null) Root.CameraRig.Soldier.ToSquad(id);
             // (The camera following the squad that was selected follows the one that is; with none, it stops.)
             if (Root != null && Root.CameraRig != null && Root.CameraRig.Follow != null)
             {

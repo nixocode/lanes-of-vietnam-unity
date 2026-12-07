@@ -19,6 +19,10 @@ namespace LanesOfVietnam.View
     /// </list>
     /// In every view the zoom goes on past the dolly with the lens alone, until a man fills the frame. The camera
     /// follows the selected squad on Space (Commander), and the field glasses look where the pointer is.
+    /// <para>
+    /// And over the views, the soldier's view (<see cref="Soldier"/>, S): the camera over one man's shoulder, turned as
+    /// he turns. It is the one that turns away from the lens the world was built for (PLAN §12.106 says what that costs).
+    /// </para>
     /// </summary>
     [RequireComponent(typeof(Camera))]
     public sealed class CameraRig : MonoBehaviour
@@ -30,6 +34,19 @@ namespace LanesOfVietnam.View
         public Look Mode { get; private set; }
         /// <summary>Raised when the view changes (the HUD says which).</summary>
         public event System.Action<Look> LookChanged;
+
+        /// <summary>
+        /// The soldier's view (S; the owner, 2026-12-07): while it is on, the camera is over a man's shoulder, whatever
+        /// <see cref="Mode"/> is, and the pan follows him. Out of it, the view it came from, craned back to.
+        /// </summary>
+        public readonly SoldierView Soldier = new SoldierView();
+        // The seconds the frame's moves are for (Apply's soldier pose); the plant cards' turn as last set, and whether the
+        // camera was over a man's shoulder when the crane now under way began (the cards turn back with it).
+        private float _dt;
+        private float _cardTurn;
+        private bool _soldierShown, _blendFromSoldier;
+        private static readonly int CardTurnId = Shader.PropertyToID("_LovCardTurn");
+        private Vector2 _dragLast;
 
         /// <summary>Pan position along the line, metres: the point every view looks at.</summary>
         public float X;
@@ -226,6 +243,8 @@ namespace LanesOfVietnam.View
         /// <summary>Change the view: craned there over <see cref="BlendSeconds"/>, or at once. The aim comes back to the lanes.</summary>
         public void SetLook(Look look, bool instant = false)
         {
+            // (A view chosen, L or VIEW, is the way out of the soldier's view too: to that view.)
+            Soldier.Leave();
             if (look == Mode) return;
             var cam = Camera;
             _fromPos = transform.position;
@@ -269,8 +288,10 @@ namespace LanesOfVietnam.View
         private void LateUpdate()
         {
             float dt = Mathf.Min(Time.unscaledDeltaTime, MaxStep);
+            _dt = dt;
             if (CaptureSettings.Active == null) HandleInput(dt);
-            if (Follow != null)
+            // (Over a man's shoulder the man is what the camera follows: Space's squad and the fight camera wait.)
+            if (Follow != null && !Soldier.On)
             {
                 float? fx = Follow();
                 if (fx.HasValue) _targetX = Mathf.Clamp(fx.Value, -PanLimit, PanLimit);
@@ -328,6 +349,7 @@ namespace LanesOfVietnam.View
             if (steering && _lastMouse.x >= 0) { steerX = mouse.x - _lastMouse.x; steerY = _lastMouse.y - mouse.y; }
             _lastMouse = mouse;
 #endif
+            if (Soldier.On) { SoldierInput(zoom, sideways, drag, steering, steerX, steerY, cssToScreen); return; }
             // The glasses up: the wheel turns their magnification (up, closer). Else the zoom goes in toward what is
             // under the pointer, not the middle of the picture.
             if (zoom != 0 && FieldGlasses)
@@ -357,6 +379,31 @@ namespace LanesOfVietnam.View
 
             // Drag with the right or middle button (the left is Commander's: it
             // starts a drag only when the press was not a click on a man). Not one that began on the HUD.
+            if ((Input.GetMouseButtonDown(1) || Input.GetMouseButtonDown(2)) && !_pressOnHud) BeginDrag(Input.mousePosition);
+            if (_dragging && !(Input.GetMouseButton(0) || Input.GetMouseButton(1) || Input.GetMouseButton(2))) _dragging = false;
+            if (_dragging) DragTo(Input.mousePosition);
+        }
+
+        /// <summary>
+        /// The keys, wheel and drags over a man's shoulder (<see cref="SoldierView"/>): nothing pans, since the man is what
+        /// the camera follows. A and D go to the man before or after in his squad; the wheel brings the camera in or takes
+        /// it back (the glasses up, it turns them, as anywhere); a drag turns it round him, and Option (or Cmd) and the
+        /// mouse turn it and raise it.
+        /// </summary>
+        private void SoldierInput(float zoom, float sideways, float drag, bool steering, float steerX, float steerY, float cssToScreen)
+        {
+            if (Input.GetKeyDown(KeyCode.A) || Input.GetKeyDown(KeyCode.LeftArrow)) Soldier.Step(-1);
+            if (Input.GetKeyDown(KeyCode.D) || Input.GetKeyDown(KeyCode.RightArrow)) Soldier.Step(1);
+            if (zoom != 0 && FieldGlasses)
+                _glassesFov = Mathf.Clamp(_glassesFov * Mathf.Pow(2f, -Mathf.Clamp(zoom, -0.6f, 0.6f) * 2f), GlassesMin, GlassesMax);
+            else if (zoom != 0) Soldier.Dolly(Mathf.Clamp(zoom, -0.6f, 0.6f));
+            float deg = (float)SoldierShot.DegreesPerPixel * 1080f / Mathf.Max(1, Screen.height);
+            if ((Input.GetMouseButtonDown(0) || Input.GetMouseButtonDown(1) || Input.GetMouseButtonDown(2)) && HudHasPointer()) _pressOnHud = true;
+            else if (!(Input.GetMouseButton(0) || Input.GetMouseButton(1) || Input.GetMouseButton(2)) && !BrowserDragging) _pressOnHud = false;
+            // (A drag takes hold of the world, as it does to pan: the finger to the right, the view turns to the left.)
+            if (drag != 0 && !_pressOnHud) Soldier.Look(-drag * cssToScreen * deg, 0f);
+            if (sideways != 0) Soldier.Look(sideways * cssToScreen * deg * 0.5f, 0f);
+            if (steering) Soldier.Look(steerX * cssToScreen * deg, steerY * cssToScreen * deg);
             if ((Input.GetMouseButtonDown(1) || Input.GetMouseButtonDown(2)) && !_pressOnHud) BeginDrag(Input.mousePosition);
             if (_dragging && !(Input.GetMouseButton(0) || Input.GetMouseButton(1) || Input.GetMouseButton(2))) _dragging = false;
             if (_dragging) DragTo(Input.mousePosition);
@@ -407,15 +454,24 @@ namespace LanesOfVietnam.View
         /// <summary>Start a drag at a screen point: the ground under it stays under it.</summary>
         public void BeginDrag(Vector2 screen)
         {
-            StopFollow();
+            if (!Soldier.On) StopFollow();
             _dragging = true;
             _dragFrom = screen;
+            _dragLast = screen;
             _dragX = _targetX;
         }
 
+        /// <summary>Drag on: the line pans under the pointer; over a man's shoulder, the camera turns round him.</summary>
         public void DragTo(Vector2 screen)
         {
             if (!_dragging) return;
+            if (Soldier.On)
+            {
+                float deg = (float)SoldierShot.DegreesPerPixel * 1080f / Mathf.Max(1, Screen.height);
+                Soldier.Look(-(screen.x - _dragLast.x) * deg, (screen.y - _dragLast.y) * deg);
+                _dragLast = screen;
+                return;
+            }
             _targetX = Mathf.Clamp(_dragX - (screen.x - _dragFrom.x) * MetresPerPixel(), -PanLimit, PanLimit);
         }
 
@@ -560,6 +616,17 @@ namespace LanesOfVietnam.View
             var cam = Camera;
             float aspect = cam != null ? cam.aspect : 16f / 9f;
             _pose = PoseOf(Mode, X, _zoom, AimUp);
+            // Over a man's shoulder: his camera, in place of the view's (the glasses and the shake on it as on any). In, out,
+            // or on to another man, the camera is craned there from where it is.
+            Vector3 sPos = default; Quaternion sRot = Quaternion.identity; float sFov = 0f;
+            bool soldier = Soldier.On && Soldier.TryPose(_dt, out sPos, out sRot, out sFov);
+            if (Soldier.TakeCut()) BeginBlend();
+            if (soldier)
+            {
+                _pose.Pos = sPos; _pose.Rot = sRot; _pose.Fov = sFov; _pose.Turn = 0f;
+                X = _targetX = Mathf.Clamp(Soldier.AlongX, -PanLimit, PanLimit);
+            }
+            _soldierShown = soldier;
             // The glasses: from the lens as it is, toward the point the aim showed in it, by the angle it stood off the
             // middle of that lens; at least twice as close as the lens.
             float e = Zoom * Zoom * (3f - 2f * Zoom);
@@ -587,6 +654,22 @@ namespace LanesOfVietnam.View
                 _trauma = Mathf.Max(0, _trauma - Time.unscaledDeltaTime * 2.2f);
             }
             transform.SetPositionAndRotation(pos, rot);
+            // The plant cards face this camera while it is over a man's shoulder, and turn back as it cranes out; in every
+            // other view they stay as they were built, facing the lens, and the shader is given 0, which is that exactly.
+            float weight = soldier ? 1f : _blendFromSoldier && _blend < 1f ? 1f - Mathf.SmoothStep(0f, 1f, _blend) : 0f;
+            float turn = SoldierView.CardTurn(rot, weight);
+            if (turn != _cardTurn) { _cardTurn = turn; Shader.SetGlobalFloat(CardTurnId, turn); }
+        }
+
+        // A crane from where the camera is now to wherever the view puts it.
+        private void BeginBlend()
+        {
+            var cam = Camera;
+            _fromPos = transform.position;
+            _fromRot = transform.rotation;
+            _fromFov = cam != null ? cam.fieldOfView : Coords.Camera.Fov;
+            _blendFromSoldier = _soldierShown;
+            _blend = 0f;
         }
 
         /// <summary>
