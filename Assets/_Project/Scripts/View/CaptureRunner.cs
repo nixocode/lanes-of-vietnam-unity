@@ -364,6 +364,37 @@ namespace LanesOfVietnam.View
                 }
                 else Debug.Log($"[LOV] capture: nobody alive to raise the glasses on, tick {sim.Tick}");
             }
+            if (cap.SpreadKind >= 0)
+            {
+                // On until a man spread along a trench (Spread.Lip, Spread.Hole) has stood still there a second, then the glasses on him.
+                var sim = root.Driver.State;
+                var was = new System.Collections.Generic.Dictionary<int, (double x, double z)>();
+                var on = new System.Collections.Generic.Dictionary<int, int>();
+                int second = (int)System.Math.Round(1.0 / Tune.Dt);
+                Man found = null;
+                for (int i = 0; i < 12000 && !sim.Over && found == null; i++)
+                {
+                    foreach (var m in sim.Men) if (m.Alive) was[m.Id] = (m.X, m.Z);
+                    root.Driver.FastForward(1);
+                    foreach (var m in sim.Men)
+                    {
+                        bool still = m.Alive && m.GoKind == cap.SpreadKind && was.TryGetValue(m.Id, out var p)
+                                     && System.Math.Abs(m.X - p.x) + System.Math.Abs(m.Z - p.z) < 0.005;
+                        if (!still) { on.Remove(m.Id); continue; }
+                        on[m.Id] = on.TryGetValue(m.Id, out var n) ? n + 1 : 1;
+                        if (on[m.Id] >= second) { found = m; break; }
+                    }
+                }
+                if (found != null)
+                {
+                    root.CameraRig.Focus((float)found.X, instant: true);
+                    yield return null;
+                    var vp = cam.WorldToViewportPoint(Coords.World(found.X, found.Z, (float)root.Ground.HeightAt(found.X, found.Z) + 0.4f));
+                    cap.Glasses = new[] { vp.x, vp.y };
+                    Debug.Log($"[LOV] capture: the glasses on man {found.Id} ({found.Side}, {found.Posture}, kind {found.GoKind}, cover {found.Cover}, place {found.Place}@{found.PlaceCover}, squad {found.Squad}) at {found.X:F2},{found.Z:F2}, tick {sim.Tick}");
+                }
+                else Debug.Log($"[LOV] capture: nobody spread (kind {cap.SpreadKind}) kept still a second, to tick {sim.Tick}");
+            }
             ArmyView.NoFeet = cap.NoFeet;
             ArmyView.ShowMantle = cap.Mantle;
             if (cap.Slope.HasValue)
