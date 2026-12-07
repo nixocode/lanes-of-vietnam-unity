@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Nullable>disable</Nullable>
+    <DefineConstants>UNITY_6000_6_3;UNITY_6000;UNITY_2021_3_OR_NEWER;UNITY_2022_3_OR_NEWER;UNITY_2023_1_OR_NEWER;UNITY_6000_0_OR_NEWER;UNITY_WEBGL;ENABLE_LEGACY_INPUT_MANAGER</DefineConstants>
+    <NoWarn>CS0169;CS0649;CS0282;CS0414;CS0067;CS0162;CS0219;CS0168</NoWarn>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <UnityRef Condition="'$(UnityRef)' == ''">/tmp/unityref</UnityRef>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)../../Assets/_Project/Scripts/Sim/**/*.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)../../Assets/_Project/Scripts/View/**/*.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <Reference Include="$(UnityRef)/*.dll" />
+  </ItemGroup>
+</Project>
