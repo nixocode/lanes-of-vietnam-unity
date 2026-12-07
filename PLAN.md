@@ -10443,3 +10443,29 @@ Broken Arrow 408 to 435), and the same triangles (cards). Nothing in `Sim/` chan
 (eight PNGs, 1 to 3 MB each before Unity's crunch); Broken Arrow and Creek Bed were over §2's 400 draws before this and are
 further over now: if the frame time says so, the plants' meshes could be merged across species into one atlas array.
 The owner's look at the new trees.
+
+### 12.108 The field's grass: a meadow, not a lawn (2026-12-07, on the Mac, `mac/map-dressing`)
+
+**Asked.** The owner, 2026-12-07, on the firebase in `map-dressing.jpg`: "these fields look too generic, they need grass
+textures etc".
+
+**Why.** The grass floor everywhere was one scan, ambientCG Grass003: an even turf, a lawn. Brightness noise was all
+that varied it, so a field read as one mown green.
+
+**Built.**
+- `tools/art/terrain_pack.py`: a fifth layer, `dry_grass`, from Poly Haven's `grass_ground` (CC0, already in
+  `SourceArt/`, no download): a rough meadow, sparse green through dried straw and bare earth, flattened less than the
+  lawn (its blotches are the feature). Its scan size is not published: 2.4 m, from its grain. `LOV_SOURCE_ART` for a
+  worktree. The four layers before it come out of the pack byte for byte as they were.
+- `Ground.shader`: the meadow laid over the grass floor where a noise of its own (patches tens of metres across, never
+  repeating) says so, up to three quarters of it, height-blended into the lawn like the other layers; read only where it
+  has weight, as they are. Then clumps a stride or two across, darker in their gaps, over both grasses, faded out beyond
+  40 to 90 m where a clump is under a pixel. `_Field` (patch scale, share, clump strength, clump scale) and `_DryTint`.
+- `SceneBuilder.GroundMaterial`: five layers.
+
+**Measured** (`tools/lookmaps.sh field` against §12.107's `plants`; the page is `captures/maps/plants-field.html`): the
+same draw calls on all eight operations; ground textures 14.4 to 17.9 MB in memory. LZ X-Ray's worn ground is mostly mud
+and changes least.
+
+**Left for the Mac.** Frame time in the WebGL build at the owner's screen (the ground was most of the frame, §12.82; the
+meadow adds reads only where it meets the lawn, and two noises everywhere). The owner's eye on the straw's colour.

@@ -346,12 +346,12 @@ namespace LanesOfVietnam.Tools
             var json = AssetDatabase.LoadAssetAtPath<TextAsset>(dir + "ground_layers.json");
             if (json == null) throw new System.Exception("ground_layers.json missing — run tools/art/terrain_pack.py");
             var info = JsonUtility.FromJson<TerrainLayers>(json.text);
-            if (info.layers.Length != 4) throw new System.Exception($"the ground shader takes 4 layers, the pack has {info.layers.Length}");
+            if (info.layers.Length != 5) throw new System.Exception($"the ground shader takes 5 layers, the pack has {info.layers.Length}");
 
             var m = Mat("Ground", Shader.Find("LOV/Ground"), null);
             var tile = Vector4.zero;
             long bytes = 0;
-            for (int i = 0; i < 4; i++)
+            for (int i = 0; i < 5; i++)
             {
                 foreach (var map in new[] { "albedo", "normal" })
                 {
@@ -363,7 +363,8 @@ namespace LanesOfVietnam.Tools
                     bytes += UnityEngine.Profiling.Profiler.GetRuntimeMemorySizeLong(tex);
                     if (i == 0) Debug.Log($"[LOV] ground {map}: {tex.width}x{tex.height} {tex.graphicsFormat}");
                 }
-                tile[i] = info.layers[i].tile_m;
+                if (i < 4) tile[i] = info.layers[i].tile_m;
+                else m.SetFloat("_Tile4", info.layers[i].tile_m);
             }
             m.SetVector("_Tile", tile);
             // One mip level of bias. Measured on a still frame (TAA on): near-ground
@@ -371,7 +372,7 @@ namespace LanesOfVietnam.Tools
             // field glasses the softening at 2 is barely visible.
             m.SetFloat("_GradScale", 2f);
             EditorUtility.SetDirty(m);
-            Debug.Log($"[LOV] ground layers: 4 x (albedo + normal), {bytes / 1048576f:F1} MB in memory");
+            Debug.Log($"[LOV] ground layers: 5 x (albedo + normal), {bytes / 1048576f:F1} MB in memory");
             return m;
         }
 
