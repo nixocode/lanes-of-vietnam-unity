@@ -174,7 +174,7 @@ and say so:
 - On `claude/project-thread-mucfl4` (PLAN §12.106-107: the soldier's view, and the rule `Possess`, `MatchOptions.Possess`,
   on in the game: the player takes a man and walks him, and since §12.108 aims and fires his rifle, down the sights and
   in a sniper's scope; with nobody taken nothing moves, so every line above holds, `scenario hash 1` included). Its pins
-  are a scripted walk and a scripted fight in `SimTests` (`PossessWalkPin` `371394452u`, `PossessFirePin` `2314668419u`);
+  are a scripted walk and a scripted fight in `SimTests` (`PossessWalkPin` `371394452u`, `PossessFirePin` `3411077258u`);
   `simcs scenario ... gunner=hip|sights|scope` measures a walked man's rifle.
 - On `claude/project-thread-gqpxvn` (PLAN §12.109: the rules `Eyes` (men seen at 16/26/38 m flat/kneeling/standing, 55 m
   when they fire; needs Senses) and `Overwatch` (a squad in reach goes by bounds, the assault by rushes of a half, long

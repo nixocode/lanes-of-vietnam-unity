@@ -5828,6 +5828,6 @@ namespace LanesOfVietnam.Tests
         }
 
         /// <summary>A_fight_with_his_rifle_replays_to_the_bit_and_is_pinned's final hash (PLAN §12.108).</summary>
-        private const uint PossessFirePin = 231980846u; // (2314668419u before Spread met Eyes and Overwatch, PLAN §12.110.)
+        private const uint PossessFirePin = 1076413057u; // (3411077258u on mucfl4 alone with the 0.3 s rifle; 231980846u before it; 2314668419u before Spread met Eyes and Overwatch, PLAN §12.110.)
     }
 }
