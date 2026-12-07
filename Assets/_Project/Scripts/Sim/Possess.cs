@@ -307,6 +307,32 @@ namespace LanesOfVietnam.Sim
         }
 
         /// <summary>
+        /// What each of his rounds pins, against a round of the drill's: worked faster than a man of the drill fires (a round
+        /// every <see cref="Gap"/> ticks for the drill's half again its weapon's cooldown), each pins that much less, so a
+        /// second of his fire keeps men down no more than a second of theirs. An automatic weapon's bursts are the drill's.
+        /// </summary>
+        public static double PinScale(SimState st, Man a, Arm arm, bool automatic)
+        {
+            if (automatic) return 1;
+            double drill = st.Ammo ? arm.Cooldown * 3 / 2 : arm.Cooldown;
+            return Math.Min(1.0, Gap(a) / Math.Max(1.0, drill));
+        }
+
+        /// <summary>
+        /// How much of an aimed round's chance a round has, by how long since his last: the whole after a second, and
+        /// <see cref="Tune.HeldQuickHit"/> fired straight after one (the rifle has come off the man and is brought back).
+        /// </summary>
+        public static double Settled(SimState st, Man a)
+        {
+            int since = st.Tick - a.FiredAt;
+            if (a.FiredAt < 0 || since >= Tune.HeldSettle) return 1;
+            return Tune.HeldQuickHit + (1 - Tune.HeldQuickHit) * since / (double)Tune.HeldSettle;
+        }
+
+        /// <summary>The ticks between two rounds of his rifle when the player works it (not an automatic weapon's bursts).</summary>
+        public static int Gap(Man a) => a.Weapon == Weapon.Sniper ? Tune.HeldBoltGap : Tune.HeldRifleGap;
+
+        /// <summary>
         /// The walked man's fire for this tick (Combat.Fire hands him here): nothing unless the player's finger is on the
         /// trigger, but hand to hand with a man within reach, as anyone. Then a round (a burst from an automatic weapon) at
         /// the man under the crosshair, with the rules' chance made better or worse by how he aims; or, with nobody there, at
@@ -332,10 +358,10 @@ namespace LanesOfVietnam.Sim
             if (target != null)
             {
                 int rounds = st.Ammo ? Ammo.Spend(st, a, target, arm.Cooldown) : 0;
-                // (A rifle as fast as he works it, not the half again a man in the drill takes over each round.)
-                if (!automatic) a.Cooldown = arm.Cooldown;
-                double p = Chance(st, a, target, off);
-                return Combat.Loose(st, a, target, p, rounds, automatic, false, false, arm, rng);
+                // (A rifle as fast as he works it: Tune.HeldRifleGap, a sniper's bolt HeldBoltGap.)
+                if (!automatic) a.Cooldown = Gap(a);
+                double p = Chance(st, a, target, off) * Settled(st, a);
+                return Combat.Loose(st, a, target, p, rounds, automatic, false, false, arm, rng, PinScale(st, a, arm, automatic));
             }
 
             // Nobody under the crosshair: the round goes where he aims, as far as it carries, and pins whoever is near it.
@@ -345,9 +371,9 @@ namespace LanesOfVietnam.Sim
                 var load = Ammo.Of(st, a);
                 spent = Math.Min(a.Rounds, automatic ? load.Burst : 1);
                 a.Rounds -= spent;
-                a.Cooldown = automatic ? load.Gap : arm.Cooldown;
+                a.Cooldown = automatic ? load.Gap : Gap(a);
             }
-            else a.Cooldown = arm.Cooldown;
+            else a.Cooldown = Gap(a);
             double ux = a.AimX - a.X, uz = a.AimZ - a.Z, ud = JsMath.Hypot(ux, uz);
             double reach = arm.Range * (a.Sights >= Sight.Scope ? Tune.AimReachScope : Tune.AimReach);
             double x = a.AimX, z = a.AimZ;
@@ -358,7 +384,7 @@ namespace LanesOfVietnam.Sim
             {
                 Kind = EventKind.Fire, Tick = st.Tick, Side = a.Side, Id = a.Id, Target = null, X = x, Z = z, Rounds = spent,
             });
-            double near = Tune.PinPerNearMiss * arm.Pin * Tune.AimLoosePin;
+            double near = Tune.PinPerNearMiss * arm.Pin * Tune.AimLoosePin * PinScale(st, a, arm, automatic);
             if (automatic && st.Ammo) near *= Math.Min(2.0, (double)Math.Max(1, spent) / Ammo.Of(st, a).Burst);
             double r2 = Tune.PinSplash * Tune.PinSplash;
             for (int i = 0; i < st.Men.Count; i++)

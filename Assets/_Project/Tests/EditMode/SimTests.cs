@@ -5433,6 +5433,6 @@ namespace LanesOfVietnam.Tests
         }
 
         /// <summary>A_fight_with_his_rifle_replays_to_the_bit_and_is_pinned's final hash (PLAN §12.108).</summary>
-        private const uint PossessFirePin = 2314668419u;
+        private const uint PossessFirePin = 3411077258u;
     }
 }

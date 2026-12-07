@@ -331,6 +331,17 @@ namespace LanesOfVietnam.Sim
         public const double AimReach = 1.5, AimReachScope = 2.2;
         /// <summary>A round that finds nobody still pins the men near where it comes down, by this much of a near miss.</summary>
         public const double AimLoosePin = 0.6;
+        /// <summary>
+        /// The player's rifle as fast as he works it: the ticks between two rounds of a rifle (0.3 s: the drill's second a
+        /// round is a man choosing his shots, not the rifle), and a sniper's bolt (2 s, not the drill's four).
+        /// </summary>
+        public const int HeldRifleGap = 6, HeldBoltGap = 40;
+        /// <summary>
+        /// The player's rifle: a round fired this soon after his last (ticks) is not aimed as the first was; at once after it,
+        /// it has <see cref="HeldQuickHit"/> of the chance, coming back to the whole over this second.
+        /// </summary>
+        public const int HeldSettle = 20;
+        public const double HeldQuickHit = 0.35;
         /// <summary>The player's grenade: the ticks before he can throw another (2 s).</summary>
         public const int HeldThrowGap = 40;
 
