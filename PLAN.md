@@ -10618,3 +10618,31 @@ end, `610894279u`).
 
 **Next.** Stage 2: his rifle (aim, fire, reload, a grenade), hits rolled by the rules with a bonus for aim, measured
 with a scripted player in `simcs` against the band.
+
+### 12.109 The soldier's view made to look its part (2026-12-07, on the Mac, `mac/playtest-2026-12-07`)
+
+**Asked.** The owner, 2026-12-07, after taking a man (§12.107): "now fix graphics issues in this mode (adapt it
+accordingly) and make it look stunning."
+
+**Seen first** (the WebGL build in headless Chrome, the firebase: a rifle squad deployed, S, U, W, D, Space): the
+selected squad's rings, which face the lens at the chest, were hoops a metre and more across the picture, the nearest
+a third of it; squad labels and position plates hung in the sky down the track; the sky a white sheet and the distance
+grey, the look being set for a camera 44 m off and high; and a squadmate passing the lens a dark shape cut open by the
+near plane.
+
+**Built (the view alone; nothing in `Sim/` changed).**
+- `SelectionRings`: over a man's shoulder the rings lie on the ground at the men's feet, 0.9 m, none on the man the
+  camera is over and none within 3 m of the lens.
+- `SquadTags`: in this view no tag on the watched man's squad (its row says it) and on others only what is news
+  (contact, a flank, a squad come in) or the one under the pointer; a tag is placed over the men in front of the lens.
+- `PositionPlates`: in this view a plate more than 45 m off is shown only under the pointer.
+- `SoldierLook` (new, added by `CameraRig` to its camera; `CameraRig.SoldierWeight` eases it in and out with the
+  crane): the sky half a stop down; the haze from 120 m, thinner (0.0022, at most 0.42); a volume over the scene's
+  with contrast 16 (8), saturation -2 (-10), the vignette 0.3, and a Gaussian depth of field from 70 to 260 m at the
+  detail's top three steps; a man other than the watched one within 2 m of the lens not drawn (`forceRenderingOff`).
+
+**Measured.** Pictures before and after: `captures/soldier-look-before-after.jpg` (not committed). Frame times in
+this view not measured yet: the depth of field is the one new pass.
+
+**Left for the Mac.** Measure the soldier's view's frame time at 2592 x 1370 against the battle view; look at Rice
+Fields and LZ X-Ray from a shoulder; the plant cards' cut-out edges at eye level are the next thing to look at.
