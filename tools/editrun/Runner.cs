@@ -28,6 +28,15 @@ public static class Runner
                 {
                     string name = mi.Name + (argv.Length > 0 ? "(" + string.Join(",", argv) + ")" : "");
                     var sw = Stopwatch.StartNew();
+                    // (Outside a test runner the assertion results of one test stay on the shared context, and NUnit
+                    // from NuGet reports every failure before it again in each failing test after it. Cleared by
+                    // reflection: the editor's NUnit is older and may not have the list.)
+                    try
+                    {
+                        var result = NUnit.Framework.Internal.TestExecutionContext.CurrentContext?.CurrentResult;
+                        (result?.GetType().GetProperty("AssertionResults")?.GetValue(result) as System.Collections.IList)?.Clear();
+                    }
+                    catch (Exception) { }
                     try
                     {
                         var inst = mi.IsStatic ? null : Activator.CreateInstance(type);

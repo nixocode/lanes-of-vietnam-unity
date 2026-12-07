@@ -1101,6 +1101,8 @@ namespace LanesOfVietnam.Sim
                     into.Add(at);
                 }
             }
+            // Spread: and nobody without a place in a trench piles at its end; he goes on its lip.
+            if (st.Spread) Spread.Bank(st, sq, live, into, dir, laneZ);
         }
 
         /// <summary>

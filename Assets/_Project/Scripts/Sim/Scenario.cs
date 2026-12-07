@@ -97,7 +97,7 @@ namespace LanesOfVietnam.Sim
                 Seed = seed, Map = Map, Cover = Map.Cover(), Length = len,
                 Frag = true, SquadSmoke = true, Drill = true, Fieldcraft = true, Arms = true, Senses = true,
                 Gunnery = true, Ammo = true, Tactics = true, Fortune = true, FireControl = true, Ballistics = true,
-                Vantage = true, Commander = true, Cohesion = true, Bearing = true, Inbound = true, FragCard = true, Emplace = true, Satchel = true, Destruction = true, Shootdown = true, Water = true, Heights = true, Strike = true, Soldiering = true, Flank = true, Shock = true, Airframe = true, Mind = true, Slopes = true, AirCav = true, Armour = Carriers, Formation = true,
+                Vantage = true, Commander = true, Cohesion = true, Bearing = true, Inbound = true, FragCard = true, Emplace = true, Satchel = true, Destruction = true, Shootdown = true, Water = true, Heights = true, Strike = true, Soldiering = true, Flank = true, Shock = true, Airframe = true, Mind = true, Slopes = true, AirCav = true, Armour = Carriers, Formation = true, Spread = true,
                 CpRate = CpRate, StartCp = StartCp, OpeningStrength = OpeningStrength,
                 MusterCost = CostFor(level), MoraleRate = RateFor(len),
                 Player = player,
@@ -245,6 +245,10 @@ namespace LanesOfVietnam.Sim
         /// map, not past its end). Measured again for Day 6's batch B (PLAN §12.86) on the rules as committed: 128 at 0.66,
         /// 123 at 0.67, 115 at 0.68, 107 at 0.7; their will is 0.675, 119.
         /// With Formation (PLAN §12.105) the Americans' will is 0.58: at 0.675 they won 78 of 192, 113 at 0.6, 122 at 0.58, 135 at 0.55.
+        /// With Spread (PLAN §12.104: nobody piled at a trench's end, the Americans' extras on a foxhole line's lip or on a
+        /// knee in it) the 0.675 held 104 of 192, and 107 of the next 192 seeds (`from=193`), where without the rule they
+        /// held 107 too: 113 a block without it, 105.5 with it. At 0.665, 109 and 109; at 0.66, 109 and 111; at 0.65, 117
+        /// and 115; at 0.64, 122 and 120. Their will alone was 0.65.
         /// </summary>
         public static readonly Scenario LzXRay = new Scenario
         {

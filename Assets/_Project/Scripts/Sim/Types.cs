@@ -699,6 +699,8 @@ namespace LanesOfVietnam.Sim
         public List<Lift> Lifts = new List<Lift>();
         /// <summary>AirCav's own random stream: the men of a squad off a helicopter (a fork: no other stream moves).</summary>
         public Rng LiftRng;
+        /// <summary>Part 2: a man with no place in a trench goes on its lip, not to its end (MatchOptions.Spread).</summary>
+        public bool Spread;
         /// <summary>Part 2: the M113 (MatchOptions.Armour), and the carriers on the map.</summary>
         public bool Armour;
         public List<Vehicle> Vehicles = new List<Vehicle>();

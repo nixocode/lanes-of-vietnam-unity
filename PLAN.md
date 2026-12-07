@@ -10105,3 +10105,180 @@ is. To look at in a playtest, on all three maps:
 fire and movement, or keep a base of fire on him with its machine gun; that is a rule of its own, measured with `brain`'s
 breakdown. A machine gun's place on the line (the doctrine puts it where it covers the other team's bound). And the
 trench: places run along the lane, so check fire exempts men in cover (§12.104's spread is the place for that).
+### 12.104 Nobody piled at a trench's end: Spread (2026-12-06, a cloud session, on `cloud/trench-spread`)
+
+**Asked.** The owner, 2026-12-06, on the early-access audit (`Docs/audit/EARLY-ACCESS-AUDIT.md`, its sixth item, "men in
+the ground and in each other"): the simulation's half of it, which §12.101 left open as its item (2): men who find no
+place along a full trench pile at its end. Spread them along it or kneel them in the hole, behind a flag, with new pins
+and the balance at 192 seeds.
+
+**What the pile was.** `simcs ends` (new) counts, every tick of every match, the living who are at a trench's end (in
+line with it, within 1.2 m of its line, between its end place and 2 m past its end) with no place in it; of them the men
+lying down, the ones the view floats over the hole's end wall (§12.101); of those the men *put there to stay* (the
+mind's formations 4, waiting behind a full trench, and 7, down where he is while his squad holds, and 6 while it holds;
+the rest are men on the move who went down there); and pairs of men within 1 m of each other at a trench's end, place
+or none, which is the pile itself. Its `where down` lists the trenches, formations and postures, the most first. Two
+causes, both in `Mind.Places` (and the first in `Fieldcraft.Slots` with the mind off): a squad whose trench is full
+waits in a file whose first man is 1.8 m past the trench's rear end; and a squad holding beside a trench lays its line
+abreast where it stands and each man near his place in it goes down where he is, which beside a trench is in the end of
+the hole. B Company's foxhole lines on LZ X-Ray (trenches 1 and 3) were the worst of it.
+
+**Built: `MatchOptions.Spread` (`Sim/Spread.cs`, new; on in the game, `Scenario.Options`).** A man who is to stay where
+his squad puts him (formations 4 and 7, and 6 while his squad holds), with no place in a trench, whose place to be is
+within `Tune.SpreadEnd` (2 m) of either of its ends or in its end place, is spread along it instead:
+
+- *in the hole*: a man whose place to be was in the hole stays in it, between two of its places, the rear pair first,
+  and on a knee there (`Spread.Kneel`, after Bearing in `Match`): lying, he is as long as a place and lies into the men
+  in them. He was in cover and still is; only where he is along the hole changes.
+- *on its lip*: a man whose place to be was outside the hole, behind its end, goes on its lip instead,
+  `Tune.SpreadBank` (1.6 m) to one side of its line, level with one of its places, the rear places first and the side
+  he is on first; not in another trench's hole, not within the lane's `MindWide`, not within `Tune.SpreadClear` (1 m) of
+  a man of another squad of his side. He was out of the hole and still is.
+
+A file marching past a trench goes past it. When there is nowhere left he stays where he was put. Nothing is drawn from
+the random streams and no state is added. `Man.GoKind` (the measures', not hashed) has two new values, 8 on a lip and 9
+in a hole (`Spread.Lip`, `Spread.Hole`); with the mind off, `Fieldcraft.Slots` sets 4 on its waiting men under Spread
+so the rule finds them. No new `EventKind`.
+
+A first version put every man found at a trench's end on its lip. It took the men who had been lying in the end of the
+hole out of cover: LZ X-Ray as the US went from 119 to 95 of 192, the Americans' extras in B Company's foxholes now out
+of them. Hence the two cases above.
+
+**The pile, before and after** (`simcs ends all 1 seeds=8 [nospread]`: each operation's first eight seeds as the game
+plays them against a Veteran, nobody playing; man-seconds; the LZ X-Ray rows at its new will, below, both ways):
+
+| | at a trench's end | lying there | put there to stay, lying | pairs within 1 m |
+|---|---|---|---|---|
+| the firebase | 3016.6 -> 2874.6 | 531.7 -> 193.1 | 201.2 -> 40.0 | 921.6 -> 999.2 |
+| The Wire | 4954.6 -> 5282.7 | 718.2 -> 670.5 | 350.0 -> 175.6 | 933.9 -> 1082.9 |
+| First Light | 4392.7 -> 3081.6 | 820.6 -> 223.7 | 466.9 -> 18.8 | 2105.3 -> 1405.2 |
+| The Earth Fights | 6818.2 -> 7363.6 | 683.8 -> 457.4 | 370.4 -> 137.5 | 3801.6 -> 4285.0 |
+| Rice Fields | 2050.0 -> 2348.6 | 256.4 -> 53.9 | 193.9 -> 25.9 | 505.9 -> 667.0 |
+| LZ X-Ray | 11002.6 -> 15616.2 | 2745.9 -> 2211.0 | 1246.0 -> 601.6 | 3922.1 -> 8149.6 |
+| the creek bed | 19978.5 -> 13985.3 | 3798.4 -> 1563.5 | 1845.5 -> 441.1 | 10198.0 -> 7116.1 |
+| Broken Arrow | 28656.3 -> 19841.5 | 8493.6 -> 2709.1 | 5809.4 -> 934.0 | 18562.0 -> 12629.5 |
+| all eight | 80869.7 -> 70394.0 | 18048.7 -> 8082.1 | 10483.2 -> 2374.7 | 40950.3 -> 36334.6 |
+
+The pile the rule is for, men put to stay lying at a trench's end, is down 77% over the eight; men lying there of any
+kind 55%. The men on a lip: 21,560 man-seconds in all. Matches run as long as they did (539,349 man-seconds alive before,
+518,132 after) except on LZ X-Ray, where they run longer (3.01 min a match before, 3.68 after) and the men at its ends
+and the pairs among them rise with them: its foxhole lines are where the fight is, and more of it is in them. What is
+left lying at the ends is men on the move who went down there (formation 6 out of a hold, 2 on the way to a place in
+another position, 1 his half staying while the other bounds): pinned, or crawling, not a pile of men put there.
+
+**Pins.** With the flag off every line in CLAUDE.md is unmoved (`simcs hash` on the baseline, playtest 8, the game on
+`smooth`, Warfare's `flank shock`, the mind's, Rice Fields'; `simcs scenario hash 1 nospread`: all eight as on
+`release`, with LZ X-Ray at its old will). `simcs determinism`: ok. `simcs mirror 12 lz-x-ray` and `rice-fields`: a
+mirror throughout 12/12. New (`SimTests.cs`):
+
+- `simcs scenario hash 1`: the firebase 3331 `3258598251u` (the US broken); The Wire 5831 `1779008960u`, seed 2 6000
+  `1050161422u` (held out); First Light 6115 `2868297363u`, and seed 9 2695 `3681727437u` (the line taken: seed 15 no
+  longer takes it, and seed 4, which does, meets the VC inside the assault test's forty ticks); The Earth Fights 6558
+  `460600794u` (the US broken); Rice Fields 1711 `136583049u`; LZ X-Ray 5713 `3682188562u`; the creek bed 4705
+  `1218239341u` (the VC took the line); Broken Arrow 3703 `1638603715u` (the US broken), and seed 2 6000 `1222982829u`
+  (held out, a case of its own now).
+- `simcs hash 1|7 frag smoke drill fieldcraft arms senses gunnery ammo tactics fortune firecontrol ballistics vantage
+  commander cohesion bearing inbound map emplace satchel destruction shootdown mind spread`: seed 1 2708 `4055738861u`,
+  seed 7 4078 `2261664761u` (`With_spread_a_match_is_pinned`; the hash line now names `spread`).
+- A doctrine (`scenario firebase hash 1 usperks=... vcperks=...`): 3838 `2708821925u`, the US broken. Veterans: 4330
+  `3063251970u`.
+- The siege test's seeds are 1 and 2 (seed 6 is now broken); the assault test's is 9.
+- `With_spread_nobody_piles_at_a_trenchs_end` (new): a man waiting behind a trench is put on its lip beside its rear
+  place, on his side, out of the hole; a man down in its end place's half is put between its two rear places, in it,
+  and on a knee; a man marching past is left; over LZ X-Ray's first eight seeds the men put to stay lying at a trench's
+  end fall by more than two fifths; and without the rule LZ X-Ray (at its old will) and the firebase are the matches
+  they were, to the bit.
+- The rule tests that turn later rules off (`Without_its_rule_the_air_strike_is_what_it_was`, `..._the_soldiers_...`)
+  turn Spread off too; the firebase scenario's own test has it on.
+
+EditMode, here through `tools/editrun` with NUnit from NuGet (the first time that path has been run): 169 passed.
+`tools/editrun/Runner.cs` clears the shared context's assertion results before each test: outside a runner, NUnit from
+NuGet reported every earlier failure again in each failing test after it. (By reflection, so the editor's older NUnit
+compiles it whether or not it has the list.)
+
+**Balance** (`simcs scenario <id> 192 level=veteran [nospread]`, each side the operation offers; `from=193` is new, the
+next 192 seeds):
+
+| | without | with |
+|---|---|---|
+| the firebase, as the US / as the VC | 122 / 132 | 123 / 129 |
+| The Wire | 119 | 121 |
+| First Light | 115 (seeds 193-384: 118) | 111 (121) |
+| The Earth Fights | 149 | 146 |
+| Rice Fields, as the US / as the VC | 123 / 139 | 127 / 144 |
+| LZ X-Ray (at 0.675) | 119 (107) | 104 (107) |
+| LZ X-Ray at 0.65 | | 117 (115) |
+| the creek bed | 139 | 146 |
+| Broken Arrow | 118 | 123 |
+
+First Light's 111 is the dice: over 384 seeds it is 233 without and 232 with. LZ X-Ray's fall is the rule, 113 a block
+to 105.5, and its own 107 on the second block shows how near the floor it already sat. Its Americans' will goes 0.675
+-> 0.65 (`Scenario.LzXRay`, measured at 0.665: 109 and 109; 0.66: 109 and 111; 0.65: 117 and 115; 0.64: 122 and 120).
+Every operation is in the band, the US player at its low end.
+
+Other measures: `simcs audit` fires one event kind fewer than on main, `BridgeFell`: the audit's matches no longer
+bring the bridge down. Over 64 seeds of Rice Fields (`simcs river 64 rice-fields [nospread]`) it falls 10 times with
+the rule and 11 without. The mind's crossing test (`With_the_mind_a_squad_waiting_at_the_bank_goes_over`) passes, on
+thin ground: over seeds 1 to 40 of Rice Fields the VC crossed under fire 5 times with the rule, 2 of them over, against
+8 and 5 without (`simcs xcheck upto=40 [nospread]`, a scratch command kept for it).
+
+**Files.** New: `Assets/_Project/Scripts/Sim/Spread.cs` (no `.meta`: Unity makes it). Changed: `Match.cs` (the option,
+`SimState.Spread = Spread && Fieldcraft`, `Spread.Kneel`), `Types.cs`, `Tune.cs` (`SpreadEnd`, `SpreadBank`,
+`SpreadClear`), `Mind.cs` and `Fieldcraft.cs` (`Spread.Bank` after the places are laid out), `Scenario.cs` (on in the
+game; LZ X-Ray's will), `SimTests.cs`, `tools/simcs/Program.cs` (`ends`, `xcheck`, `from=`, `spread`/`nospread`),
+`tools/editrun/Runner.cs`.
+
+**Left for the Mac.**
+1. Run the EditMode suite in Unity (165 + 4 new cases here).
+2. Look at a man on a trench's lip: 1.6 m from its line, lying along the lane beside a place. The view's hole was
+   widened once (§12.101) and dug 1.2 m past the cover's ends then taken out; if the hole's half-width at the lip is
+   more than about 1.3 m he lies over its edge, and `Tune.SpreadBank` should go out (it moves every pin above).
+3. A man between two places is on a knee (`Posture.Crouched`) in the hole: see that his knees are in it, not on the
+   men either side (a pitch of 1.75–2 m, him half a pitch from each).
+4. The clip audit of §12.101 over seeds 3, 5, 7, 11 on LZ X-Ray and the firebase, `release` against this branch: men
+   lying alive floating, and into another man. This is what the rule is for; it has not been seen.
+5. A playtest of LZ X-Ray as the US at its new will.
+
+**The Mac's check, and what changed for it (2026-12-07).** Unity on the Mac (`mac/trench-spread`, which adds
+`Spread.cs.meta` and a capture option): EditMode 169/169; two faults seen.
+1. *Nobody knelt.* `Spread.Kneel` asked that the man be in the hole's cover. The man sent between two places who was
+   still at the hole's end, pinned there or on his way, had none (`Cover` -1), and lay across its end wall on LZ X-Ray;
+   on the firebase he stood. Now he is on a knee from the moment he is sent there, in cover or not.
+2. *A man on the lip stood on the parapet.* A trench's parapet stands 1.05 m behind its line (-z, `CoverView`), 0.3 m
+   half-deep, and the view keeps a man 0.3 m clear of a wall (`ArmyView.WallRoom`): the -z lip at 1.6 m was in it. Now
+   that side's lip is `Tune.SpreadParapet`, 2.0 m out; the other side's stays 1.6 m. And no lip is in any position (the
+   next hole over, a sandbagged one beside it) or within `SpreadWallRoom` (0.6 m) of a position's wall where the view
+   stands one: a trench's parapet, a sandbag wall's or a bunker's 1.3 m behind it or 2.75 m behind its lane's middle,
+   and on a landing zone the mound in its place, taken as 1.0 m half-deep (`Tune.ParapetBehind`, `ParapetHalf`,
+   `WallBehind`, `WallBehindLane`, `WallHalf`: the view's numbers, named in the simulation so it puts nobody on them).
+3. *Men into each other.* The clip audit (seeds 3, 5, 7, 11) had LZ X-Ray better and the firebase worse, all of the
+   firebase's in seed 5. `simcs overlap` (new: pair-seconds of men within 0.6 m across and a man's length along, a man
+   lying or dead taken as 1.8 m long) over the firebase's seeds 1 to 16 said the same, and over 1 to 32 said it was
+   the course of the matches: 23.9 lying into another man a thousand man-seconds without the rule and 24.5 with it,
+   bodies 19,365 and 19,930. On LZ X-Ray it was the rule (34.2 against 40.0), and `kinds` named it: a man on a lip
+   lying into his own squad's line beside the trench (6-8), into the man on the next lip where the places are closer
+   than a man is long (8-8), and into a man of a place (2-8). The rule had looked only at other squads' men, within
+   1 m. Now a lip or a place in the hole is not taken where any man of his side is or is making for, his own squad's
+   places as laid out that tick among them, within a lying man's room: `SpreadLong` 1.9 m along, `SpreadWide` 0.8 m
+   across. Over 32 seeds: LZ X-Ray 35.9, the firebase 24.0. `simcs holes <id> <seed> seeds=N` (new) lists the men the
+   rule put somewhere: in the hole or not, in what cover, how they carry themselves, still or going.
+
+Measured again (`simcs ends all 1 seeds=8 [nospread]`): men put to stay lying at a trench's end 10,483 -> 2,292
+man-seconds (78% fewer), any man lying there 18,049 -> 8,647, pairs within 1 m there 40,950 -> 30,402. Flag off: every
+line unmoved, as above. `simcs determinism`: ok; `simcs mirror 12` LZ X-Ray and the firebase: 12/12.
+
+Pins again (`simcs scenario hash 1`): the firebase 4187 `3765478600u`; The Wire 5714 `3520004652u`, seed 2 6000
+`4168033350u`; First Light 5775 `1210800753u`, and seed 30 2921 `3457574843u` (the line taken: with nobody playing, the
+computer's Americans take it once in seeds 1 to 60 now; seed 30 for the assault test too); The Earth Fights 6923
+`133334266u`; Rice Fields 1865 `1657042758u`; LZ X-Ray 6000 `234991123u` (held out); the creek bed 2483 `3600126075u`;
+Broken Arrow 6000 `3751252099u` (held out: the case of its own for seed 2 is gone). `simcs hash 1|7 ... mind spread`
+2225 `3767564528u` / 3648 `2853772957u`. A doctrine 3484 `2032629509u`; veterans 5447 `2062884065u`. The medevac test's
+match with none brought down is the firebase's seed 3 (in seed 1 one is brought down now; in seed 2 one is hit and limps
+home). EditMode here: 168/168 (one case fewer).
+
+Balance at 192 (`simcs scenario <id> 192 level=veteran`, LZ X-Ray's Americans at 0.65): the firebase 122 / 130; The
+Wire 128; First Light 115 (seeds 193-384: 115); The Earth Fights 147; Rice Fields 124 / 139; LZ X-Ray 113 (seeds
+193-384: 116); the creek bed 146; Broken Arrow 126. Every operation in the band.
+
+**Left for the Mac, again.** The clip audit over seeds 3, 5, 7, 11, `release` against this branch, on LZ X-Ray and the
+firebase; a man on the parapet's side's lip, 2.0 m out; a man on a knee at a hole's end on his way between two places.
