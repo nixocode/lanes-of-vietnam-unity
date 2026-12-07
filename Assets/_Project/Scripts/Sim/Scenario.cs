@@ -97,7 +97,7 @@ namespace LanesOfVietnam.Sim
                 Seed = seed, Map = Map, Cover = Map.Cover(), Length = len,
                 Frag = true, SquadSmoke = true, Drill = true, Fieldcraft = true, Arms = true, Senses = true,
                 Gunnery = true, Ammo = true, Tactics = true, Fortune = true, FireControl = true, Ballistics = true,
-                Vantage = true, Commander = true, Cohesion = true, Bearing = true, Inbound = true, FragCard = true, Emplace = true, Satchel = true, Destruction = true, Shootdown = true, Water = true, Heights = true, Strike = true, Soldiering = true, Flank = true, Shock = true, Airframe = true, Mind = true, Slopes = true, AirCav = true, Armour = Carriers,
+                Vantage = true, Commander = true, Cohesion = true, Bearing = true, Inbound = true, FragCard = true, Emplace = true, Satchel = true, Destruction = true, Shootdown = true, Water = true, Heights = true, Strike = true, Soldiering = true, Flank = true, Shock = true, Airframe = true, Mind = true, Slopes = true, AirCav = true, Armour = Carriers, Formation = true,
                 CpRate = CpRate, StartCp = StartCp, OpeningStrength = OpeningStrength,
                 MusterCost = CostFor(level), MoraleRate = RateFor(len),
                 Player = player,
@@ -135,13 +135,14 @@ namespace LanesOfVietnam.Sim
         /// With the mind (PLAN §12.77) a player's Americans lose 0.85 of the will they would: at 0.75 he won 135 of 192 against a
         /// Veteran, at 0.85 122, at 0.9 112; a VC player wins 130 (the computer's Americans as they were: both sides alike
         /// with nobody playing, the match the game always had).
+        /// With Formation (PLAN §12.105) a player's Americans lose 1.1 of the will they would: at 0.85 he won 154 of 192, at 1.0 137, at 1.1 122. As the VC, 130.
         /// </summary>
         public static readonly Scenario Firebase = new Scenario
         {
             Id = "firebase", Title = "THE FIREBASE", DateLine = "CENTRAL HIGHLANDS · 1965",
             Briefing = "A firebase on a red-dirt track, and the jungle that wants it back. Two lanes: the perimeter, dug in and built up, and the track verge under the treeline, where the only cover is what the fighting left.\n\nNo clock but the men's own will. Break theirs before they break yours.",
             Orders = new[] { "Break the enemy's will to fight", "Hold what you take: ground lost costs will", "Follow your field orders at the top of the screen" },
-            UsPlaying = new Means { Opening = Means.None, Will = 0.85 },
+            UsPlaying = new Means { Opening = Means.None, Will = 1.1 },
             Carriers = true,
         };
 
@@ -150,6 +151,7 @@ namespace LanesOfVietnam.Sim
         /// (half as many again until 2026-10-15, PLAN §12.52) and is paid half as much again. Both sides' will lasts longer than in a standard match, so
         /// it is the clock that decides. (`simcs scenario the-wire 192`, 2026-10-15: 161, 124 and 86 of 192.)
         /// With the mind (PLAN §12.77) the Americans' will is 0.62: 127 of 192 at 0.6, 119 at 0.62, 110 at 0.65.
+        /// With Formation (PLAN §12.105) the Americans' will is 0.64: 136 of 192 at 0.62, 124 at 0.64, 113 at 0.66, 99 at 0.7.
         /// </summary>
         public static readonly Scenario TheWire = new Scenario
         {
@@ -157,7 +159,7 @@ namespace LanesOfVietnam.Sim
             Briefing = "They came out of the treeline an hour before dawn, and they have not stopped coming. A main-force battalion against one company behind sandbags and a single strand of wire.\n\nThe relief column is on the track and five minutes out. You do not have to beat them. You have to be here when it arrives.",
             Orders = new[] { "Hold until the clock runs out", "If your will breaks first, the firebase falls", "They have the numbers: make every position cost them" },
             Mode = MatchMode.Siege, ClockSeconds = 300, Attacker = Side.Vc, Plays = Side.Us, Length = MatchLength.Standard,
-            Us = new Means { Opening = 4, Will = 0.62 },
+            Us = new Means { Opening = 4, Will = 0.64 },
             Vc = new Means { Opening = 12, Income = 1.5, Will = 0.6 },
         };
 
@@ -171,6 +173,7 @@ namespace LanesOfVietnam.Sim
         /// below it no longer breaks, and the VC's at 0.55 gives 126.
         /// With the mind (PLAN §12.77) the VC's will is 0.75: 95 of 192 at 0.55, 112 at 0.65, 115 at 0.75. A longer clock did
         /// not help the Americans (at 0.65: 114 with 480 s, 111 with 540 s); the line is taken early or not at all.
+        /// With Formation (PLAN §12.105) the VC's will is 0.55: at 0.75 the Americans won 145 of 192, 121 at 0.55, 100 at 0.45; their own will moved it little (141 to 145 from 0.4 to 0.7).
         /// </summary>
         public static readonly Scenario FirstLight = new Scenario
         {
@@ -179,7 +182,7 @@ namespace LanesOfVietnam.Sim
             Orders = new[] { "Take the trench in the far lane and the berm in the near lane: hold BOTH at once", "Or break their will", "When the clock runs out the attack is called off" },
             Mode = MatchMode.Assault, ClockSeconds = 420, Attacker = Side.Us, LineBack = 1, Plays = Side.Us, Length = MatchLength.Standard,
             Us = new Means { Opening = 8, Income = 1.4, Will = 0.4 },
-            Vc = new Means { Opening = 8, Income = 0.9, Will = 0.75 },
+            Vc = new Means { Opening = 8, Income = 0.9, Will = 0.55 },
         };
 
         /// <summary>
@@ -189,6 +192,7 @@ namespace LanesOfVietnam.Sim
         /// (`simcs scenario earth-fights 192`, 2026-10-15: 159, 148 and 113 of 192.) Since Soldiering (PLAN §12.64) their
         /// will is 0.5, not 0.65: at 0.65 the VC player won 105 of 192 against a Veteran, at 0.52 127.
         /// With the mind (PLAN §12.77) the VC's will is 0.55: 155 of 192 at 0.5, 149 at 0.55, 144 at 0.6.
+        /// With Formation (PLAN §12.105) the VC's will is 0.7: at 0.55 the VC player won 164 of 192, 151 at 0.7, 143 at 0.8.
         /// </summary>
         public static readonly Scenario EarthFights = new Scenario
         {
@@ -197,7 +201,7 @@ namespace LanesOfVietnam.Sim
             Orders = new[] { "Break the Americans' will", "Lay traps ahead of their advance [Q] [W] [E]", "Dig a tunnel [R] to come up where they do not expect you" },
             Attacker = Side.Vc, Plays = Side.Vc, Length = MatchLength.Standard,
             Us = new Means { Income = 1.15 },
-            Vc = new Means { Purse = 2, Will = 0.55 },
+            Vc = new Means { Purse = 2, Will = 0.7 },
         };
 
         /// <summary>
@@ -213,6 +217,7 @@ namespace LanesOfVietnam.Sim
         /// With the mind (PLAN §12.77) both sides' wills are shorter, so fewer matches run to the clock: the VC's 1.2, a
         /// player's Americans' 0.8 (123 of 192, mean 400 s, 27 at the clock; at 0.6 against the VC's 0.9, 120 with 65 at
         /// the clock), the computer's Americans' 2.4 (a VC player wins 139; 132 at 2.2, 143 at 2.6).
+        /// With Formation (PLAN §12.105), unchanged: as the Americans 131 of 192, as the VC 144.
         /// </summary>
         public static readonly Scenario RiceFields = new Scenario
         {
@@ -239,6 +244,7 @@ namespace LanesOfVietnam.Sim
         /// map's end. At 0.66, 119; at 0.72, 94; at 0.78, 67 (and 118 at 0.66 once a lift brought down came down on the
         /// map, not past its end). Measured again for Day 6's batch B (PLAN §12.86) on the rules as committed: 128 at 0.66,
         /// 123 at 0.67, 115 at 0.68, 107 at 0.7; their will is 0.675, 119.
+        /// With Formation (PLAN §12.105) the Americans' will is 0.58: at 0.675 they won 78 of 192, 113 at 0.6, 122 at 0.58, 135 at 0.55.
         /// </summary>
         public static readonly Scenario LzXRay = new Scenario
         {
@@ -247,7 +253,7 @@ namespace LanesOfVietnam.Sim
             Orders = new[] { "Hold until the clock runs out", "If your will breaks first, X-Ray is overrun", "The knoll's crest sees both ways: men going up it are slow" },
             Map = Maps.LzXRay,
             Mode = MatchMode.Siege, ClockSeconds = 300, Attacker = Side.Vc, Plays = Side.Us, Length = MatchLength.Standard,
-            Us = new Means { Opening = 4, Will = 0.675 },
+            Us = new Means { Opening = 4, Will = 0.58 },
             Vc = new Means { Opening = 12, Income = 1.5, Will = 0.6 },
         };
 
@@ -260,6 +266,7 @@ namespace LanesOfVietnam.Sim
         /// higher in the band than an American (the owner, 2026-11-18): with the Americans' will 0.6 and his 0.75, 110; 0.6
         /// and 0.6, 116; 0.6 and 0.5, 125; 0.7 and 0.6, 130; 0.7 and 0.5, 141 (98 by taking the crest); 0.75 and 0.5, 144.
         /// At 0.7 and 0.5 once a lift brought down came down on the map, not past its end: 139.
+        /// With Formation (PLAN §12.105) the PAVN's will is 0.7: at 0.5 he won 166 of 192, 148 at 0.6, 138 at 0.7.
         /// </summary>
         public static readonly Scenario CreekBed = new Scenario
         {
@@ -269,7 +276,7 @@ namespace LanesOfVietnam.Sim
             Map = Maps.LzXRay,
             Mode = MatchMode.Assault, ClockSeconds = 420, Attacker = Side.Vc, LineBack = 2, Plays = Side.Vc, Length = MatchLength.Standard,
             Us = new Means { Opening = 8, Will = 0.7 },
-            Vc = new Means { Opening = 8, Income = 1.4, Will = 0.5 },
+            Vc = new Means { Opening = 8, Income = 1.4, Will = 0.7 },
         };
 
         /// <summary>
@@ -281,6 +288,7 @@ namespace LanesOfVietnam.Sim
         /// 184, the air breaking the North Vietnamese in 183; their will at 0.35 or 0.25 changed little (179, 179). With
         /// theirs at 0.3 it is the Americans' income: at 1.2, 128; 1.15, 107; 1.1, 114 (one block of seeds is ten off another).
         /// Day 6's batch B on the rules as committed (PLAN §12.86): 118 at 1.2, the band's low end, where it stays.
+        /// With Formation (PLAN §12.105) the Americans' will is 0.62: at 0.66 they won 111 of 192, 120 at 0.62.
         /// </summary>
         public static readonly Scenario BrokenArrow = new Scenario
         {
@@ -290,7 +298,7 @@ namespace LanesOfVietnam.Sim
             Map = Maps.LzXRay,
             Mode = MatchMode.Siege, ClockSeconds = 300, Attacker = Side.Vc, Plays = Side.Us, Length = MatchLength.Standard,
             UsDeck = new[] { "us-rifle", "us-weapons", "us-mg", "us-arty", "us-smoke", "us-medevac", "us-airstrike", "us-napalm", "us-frag" },
-            Us = new Means { Opening = 4, Income = 1.2, Purse = 2, Will = 0.66 },
+            Us = new Means { Opening = 4, Income = 1.2, Purse = 2, Will = 0.62 },
             Vc = new Means { Opening = 16, Income = 1.8, Will = 0.3 },
         };
 

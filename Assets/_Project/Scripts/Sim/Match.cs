@@ -192,6 +192,11 @@ namespace LanesOfVietnam.Sim
         /// </summary>
         public bool Mind;
         /// <summary>
+        /// Part 2: a squad in contact fights on line, its two fire teams side by side, its file opens on the march, and
+        /// nobody fires through his own man (<see cref="Sim.Formation"/>; with the mind). Off is the baseline.
+        /// </summary>
+        public bool Formation;
+        /// <summary>
         /// With Vantage: the computer's side mans its own posts too (its machine gun or its sniper). Off in the
         /// game: measured, it takes a Vietnamese player who buys line squads from 17 wins in 24 to 5 (PLAN §12.35).
         /// </summary>
@@ -386,6 +391,7 @@ namespace LanesOfVietnam.Sim
                 Armour = opts.Armour && opts.Arms,
                 LzX = (opts.Map ?? Maps.Firebase).Lz,
                 Mind = opts.Mind && opts.Senses && opts.Fieldcraft,
+                Formation = opts.Formation && opts.Mind && opts.Senses && opts.Fieldcraft,
                 ComputerPosts = opts.Vantage && opts.ComputerPosts,
                 CpRate = opts.CpRate, MusterCost = opts.MusterCost, Player = opts.Player,
                 Mode = opts.Mode, Attacker = opts.Attacker,

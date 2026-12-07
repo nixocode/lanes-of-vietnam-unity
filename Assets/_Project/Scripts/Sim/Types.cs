@@ -710,6 +710,8 @@ namespace LanesOfVietnam.Sim
         public readonly int[] NetDown = { 0, 0 };
         /// <summary>Part 2: one mind decides, for a squad and its men, where to be and how to get there (MatchOptions.Mind).</summary>
         public bool Mind;
+        /// <summary>Part 2: on line in contact, the file opened on the march, no fire through a friend (MatchOptions.Formation).</summary>
+        public bool Formation;
         /// <summary>MatchOptions.Strike: the map's forests, and what of them has burned (the napalm on the forest).</summary>
         public List<Forest> Forests = new List<Forest>();
         public List<Burn> Burnt = new List<Burn>();

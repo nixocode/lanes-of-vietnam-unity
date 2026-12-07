@@ -1311,7 +1311,7 @@ namespace LanesOfVietnam.SimCs
         }
 
         /// <summary>The rules after Soldiering, by word (and `no<word>` to take one away): `flank`, `mind`.</summary>
-        private static readonly string[] RuleWords = { "flank", "noflank", "shock", "noshock", "airframe", "noairframe", "mind", "nomind", "slopes", "noslopes", "noheights", "aircav", "noaircav", "armour", "noarmour" };
+        private static readonly string[] RuleWords = { "flank", "noflank", "shock", "noshock", "airframe", "noairframe", "mind", "nomind", "slopes", "noslopes", "noheights", "aircav", "noaircav", "armour", "noarmour", "formation", "noformation" };
 
         /// <summary>The rules after Soldiering, as the words on the command line ask: on with the word, off with `no` before it.</summary>
         private static void Rules(MatchOptions o, string[] a)
@@ -1330,6 +1330,8 @@ namespace LanesOfVietnam.SimCs
             if (a.Contains("noaircav")) o.AirCav = false;
             if (a.Contains("armour")) o.Armour = true;
             if (a.Contains("noarmour")) o.Armour = false;
+            if (a.Contains("formation")) o.Formation = true;
+            if (a.Contains("noformation")) o.Formation = false;
             // (`noheights`: a scenario without the higher ground's rule, to measure what it does there.)
             if (a.Contains("noheights")) o.Heights = false;
             // `usperks=<id>,<id>` and `vcperks=...`: each side's doctrine (Sim.Doctrine), as a campaign gives it.
@@ -2291,7 +2293,7 @@ namespace LanesOfVietnam.SimCs
             var where = new Dictionary<string, double>();
             var flips = new Dictionary<string, double>();
             var kinds = new Dictionary<string, double>();
-            double postures = 0, starts = 0, hops = 0, orders = 0, targets = 0, goals = 0, manSeconds = 0, squadSeconds = 0, closingBack = 0, bunched = 0, openSeconds = 0;
+            double postures = 0, starts = 0, hops = 0, orders = 0, targets = 0, goals = 0, manSeconds = 0, squadSeconds = 0, closingBack = 0, bunched = 0, openSeconds = 0, masked = 0, contactOpen = 0;
             var stillFor = new Dictionary<(int, int), int>(); var movedFor = new Dictionary<(int, int), int>(); var hops0 = new Dictionary<(int, int), int>();
             var turned = new Dictionary<string, double>();
             // `how`: at each turn, what changed since his last step — his place, where he was making for, his squad's way.
@@ -2369,6 +2371,22 @@ namespace LanesOfVietnam.SimCs
                                 close = j != i && live[j].Squad == b0.Squad && (live[j].X - b0.X) * (live[j].X - b0.X) + (live[j].Z - b0.Z) * (live[j].Z - b0.Z) < 1.5 * 1.5;
                             if (close) bunched += Tune.Dt;
                             openSeconds += Tune.Dt;
+                            // Masked: in contact, one of his own squad in his line of fire, between him and the enemy
+                            // (ahead of him within 10 m and within 0.7 m of his line across the lane).
+                            var q0 = st.Squads[b0.Squad];
+                            if (st.Senses && q0.Threat >= 0 && Senses.InContact(q0))
+                            {
+                                double dir0 = Combat.Advance(st, b0.Side);
+                                bool mask = false;
+                                for (int j = 0; j < live.Count && !mask; j++)
+                                {
+                                    if (j == i || live[j].Squad != b0.Squad) continue;
+                                    double ah = (live[j].X - b0.X) * dir0;
+                                    mask = ah > 0.5 && ah < 10 && Math.Abs(live[j].Z - b0.Z) < 0.7;
+                                }
+                                if (mask) masked += Tune.Dt;
+                                contactOpen += Tune.Dt;
+                            }
                         }
                     }
                     for (int i = 0; i < live.Count; i++)
@@ -2485,6 +2503,7 @@ namespace LanesOfVietnam.SimCs
             Console.WriteLine($"  crossed a squadmate       {crossed / minutes:F1}");
             Console.WriteLine($"  turned about              {about / minutes:F1}");
             Console.WriteLine($"  bunched                   {100 * bunched / Math.Max(1e-9, openSeconds):F0}% of men's time in the open at the fight with one of their squad within 1.5 m");
+            Console.WriteLine($"  masked                    {100 * masked / Math.Max(1e-9, contactOpen):F0}% of men's time in the open in contact with one of their squad in their line of fire (ahead within 10 m, within 0.7 m across)");
             Console.WriteLine($"  a man, a minute: changes posture {postures / manSeconds * 60:F1}, sets off {starts / manSeconds * 60:F1}, of which hops under a second {hops / manSeconds * 60:F1}");
             Console.WriteLine($"  a squad, a minute: order changes {orders / squadSeconds * 60:F1}, changes of cover {targets / squadSeconds * 60:F1}, seconds closing with its anchor going back {closingBack / squadSeconds * 60:F1}{(goals > 0 ? $", new places to be {goals / squadSeconds * 60:F1}" : "")}");
             if (Mind.Changes != null) foreach (var kv in Mind.Changes.OrderByDescending(k => k.Value)) Console.WriteLine($"      {kv.Key,-60} {kv.Value / squadSeconds * 60:F2}");
@@ -2540,7 +2559,7 @@ namespace LanesOfVietnam.SimCs
                 double du = Front(u.State) - from, dt = Front(t.State) - from;
                 if (double.IsNaN(du) || double.IsNaN(dt)) { Console.WriteLine($"  seed {seed}: squad {id} gone"); continue; }
                 told++; if (dt > du + 1.5) on++;
-                Console.WriteLine($"  seed {seed}: t{at} squad {id} lane {found.Lane}: untold {du:+0.0;-0.0} m, told {dt:+0.0;-0.0} m");
+                Console.WriteLine($"  seed {seed}: t{at} squad {id} lane {found.Lane}: untold {du:+0.0;-0.0} m, told {dt:+0.0;-0.0} m (men {u.State.Men.Count(x => x.Alive && x.Squad == id)} untold, {t.State.Men.Count(x => x.Alive && x.Squad == id)} told, {probe.State.Men.Count(x => x.Alive && x.Squad == id)} at the order)");
                 foreach (var l in said) Console.WriteLine($"      {l}");
             }
             Console.WriteLine($"  told to advance, {on} of {told} went further than untold");

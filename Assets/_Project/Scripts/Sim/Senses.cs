@@ -267,6 +267,8 @@ namespace LanesOfVietnam.Sim
                 double dx = a.X - b.X, dz = a.Z - b.Z;
                 double d2 = dx * dx + dz * dz;
                 if (d2 > bestD2 || Combat.SmokeBlocks(st, a.X, a.Z, b.X, b.Z)) continue;
+                // Formation: not through one of his own.
+                if (st.Formation && Formation.Blocked(st, a, b)) continue;
                 bestD2 = d2; best = b;
             }
             return best;
