@@ -204,6 +204,14 @@ namespace LanesOfVietnam.Sim
         /// <summary>Ticks he has been on his feet with a man of his own side in his way and no way round (MatchOptions.Bearing).</summary>
         public int Balk;
 
+        // --- MatchOptions.Possess -------------------------------------------------
+        /// <summary>The player has taken him and walks him himself (<see cref="Sim.Possess"/>): his squad's mind no longer moves him.</summary>
+        public bool Held;
+        /// <summary>Held: the way the player steers him (sim x and z, a unit length, or 0 and 0 to stand), whether he runs, and how he is to carry himself.</summary>
+        public double SteerX, SteerZ;
+        public bool SteerRun;
+        public Posture Stance;
+
         /// <summary>
         /// Why he did not take a step this tick (<see cref="Idle"/>): for the measures (`simcs smooth`), which
         /// cannot see inside his move. No rule reads it and it is not hashed.
@@ -277,6 +285,9 @@ namespace LanesOfVietnam.Sim
 
         /// <summary>Which lane this squad works. Index into <see cref="SimState.Lanes"/>.</summary>
         public int Lane;
+
+        /// <summary>MatchOptions.Possess: "on me": its men keep with the man of its the player has taken (<see cref="Sim.Possess.Rally"/>).</summary>
+        public bool OnMe;
 
         /// <summary>Ticks since the squad last changed cover.</summary>
         public int Held;
@@ -710,6 +721,8 @@ namespace LanesOfVietnam.Sim
         public readonly int[] NetDown = { 0, 0 };
         /// <summary>Part 2: one mind decides, for a squad and its men, where to be and how to get there (MatchOptions.Mind).</summary>
         public bool Mind;
+        /// <summary>Part 2: the player may take one of his men and walk him himself (MatchOptions.Possess).</summary>
+        public bool Possess;
         /// <summary>MatchOptions.Strike: the map's forests, and what of them has burned (the napalm on the forest).</summary>
         public List<Forest> Forests = new List<Forest>();
         public List<Burn> Burnt = new List<Burn>();

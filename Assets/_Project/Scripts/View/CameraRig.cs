@@ -349,7 +349,7 @@ namespace LanesOfVietnam.View
             if (steering && _lastMouse.x >= 0) { steerX = mouse.x - _lastMouse.x; steerY = _lastMouse.y - mouse.y; }
             _lastMouse = mouse;
 #endif
-            if (Soldier.On) { SoldierInput(zoom, sideways, drag, steering, steerX, steerY, cssToScreen); return; }
+            if (Soldier.On) { SoldierInput(dt, zoom, sideways, drag, steering, steerX, steerY, cssToScreen); return; }
             // The glasses up: the wheel turns their magnification (up, closer). Else the zoom goes in toward what is
             // under the pointer, not the middle of the picture.
             if (zoom != 0 && FieldGlasses)
@@ -390,10 +390,21 @@ namespace LanesOfVietnam.View
         /// it back (the glasses up, it turns them, as anywhere); a drag turns it round him, and Option (or Cmd) and the
         /// mouse turn it and raise it.
         /// </summary>
-        private void SoldierInput(float zoom, float sideways, float drag, bool steering, float steerX, float steerY, float cssToScreen)
+        private void SoldierInput(float dt, float zoom, float sideways, float drag, bool steering, float steerX, float steerY, float cssToScreen)
         {
-            if (Input.GetKeyDown(KeyCode.A) || Input.GetKeyDown(KeyCode.LeftArrow)) Soldier.Step(-1);
-            if (Input.GetKeyDown(KeyCode.D) || Input.GetKeyDown(KeyCode.RightArrow)) Soldier.Step(1);
+            if (Soldier.Controlling)
+            {
+                // Walking him (Commander has W A S D): Q and E, or the arrows, turn the camera, and the way he walks with it.
+                float turn = 0f;
+                if (Input.GetKey(KeyCode.Q) || Input.GetKey(KeyCode.LeftArrow)) turn -= 1f;
+                if (Input.GetKey(KeyCode.E) || Input.GetKey(KeyCode.RightArrow)) turn += 1f;
+                if (turn != 0f) Soldier.Look(turn * SoldierView.TurnKeys * dt, 0f);
+            }
+            else
+            {
+                if (Input.GetKeyDown(KeyCode.A) || Input.GetKeyDown(KeyCode.LeftArrow)) Soldier.Step(-1);
+                if (Input.GetKeyDown(KeyCode.D) || Input.GetKeyDown(KeyCode.RightArrow)) Soldier.Step(1);
+            }
             if (zoom != 0 && FieldGlasses)
                 _glassesFov = Mathf.Clamp(_glassesFov * Mathf.Pow(2f, -Mathf.Clamp(zoom, -0.6f, 0.6f) * 2f), GlassesMin, GlassesMax);
             else if (zoom != 0) Soldier.Dolly(Mathf.Clamp(zoom, -0.6f, 0.6f));
