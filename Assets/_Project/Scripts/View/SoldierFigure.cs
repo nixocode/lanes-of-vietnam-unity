@@ -292,6 +292,15 @@ namespace LanesOfVietnam.View
         /// </summary>
         public const string BlastFall = "Blast fall", RubEyes = "Rub eyes", Dodge = "Dodge", KneelFlinch = "Flinch 1b", Dive = "Dive",
                             SignalFollow = "Signal follow", SignalStay = "Signal stay", LookAbout = "Look about", Inspect = "Inspect";
+        /// <summary>
+        /// The batch of 2026-12-07: a third flinch on his feet, hit at a run and walking with his rifle up (played on the
+        /// move), a leader's arm sending his men on and pointing from a knee, and knocked flat by a blast, which goes on
+        /// into getting up again (<see cref="GetUp"/>, a state the Animator goes to by itself).
+        /// </summary>
+        public const string HitStand = "Hit stand", HitRun = "Hit run", HitWalk = "Hit walk", Charge = "Charge", KneelPoint = "Kneel point",
+                            KnockDown = "Knocked down", GetUp = "Get up";
+        /// <summary>The acts played out on the move: everything else he stops when he has to go.</summary>
+        private static bool OnTheMove(string act) => act == Dive || act == BlastFall || act == KnockDown || act == HitRun || act == HitWalk;
         public string[] Acts = new string[0];
         /// <summary>How a man died, as the view can tell: shot, shot while running, or by a blast.</summary>
         public enum Fall { Shot, Running, Blast }
@@ -573,7 +582,7 @@ namespace LanesOfVietnam.View
             if (_act != null)
             {
                 _actFor += dt;
-                if (speed > 0.3f && _act != Dive && _act != BlastFall) Calm();
+                if (speed > 0.3f && !OnTheMove(_act)) Calm();
                 else if (_actFor > 0.3f && _reactLayer >= 0 && !Animator.IsInTransition(_reactLayer) && Animator.GetCurrentAnimatorStateInfo(_reactLayer).IsName("Calm")) _act = null;
             }
             // Eased over a tenth of a second, so he goes from standing to walking and from a walk to a run, not snaps.
@@ -1050,6 +1059,7 @@ namespace LanesOfVietnam.View
             // Not the same flinch every time: on his feet he dodges every other time, on a knee he has two.
             _flinches++;
             if (_flinches % 2 == 0 && ((_posture == 0 && Act(Dodge)) || (_posture == 1 && Act(KneelFlinch)))) return;
+            if (_flinches % 3 == 1 && _posture == 0 && Act(HitStand)) return;
             Animator.SetTrigger(HitId);
         }
         private int _flinches;
@@ -1065,7 +1075,7 @@ namespace LanesOfVietnam.View
             var now = Animator.GetCurrentAnimatorStateInfo(_reactLayer);
             if (now.shortNameHash == ClimbInState || now.shortNameHash == ClimbOutState || now.IsName("Melee 0") || now.IsName("Melee 1")) return false;
             // Nor across a reload, but for a burst throwing him down or a dive to the ground.
-            if (act != BlastFall && act != Dive && Reloading) return false;
+            if (!OnTheMove(act) && Reloading) return false;
             Animator.CrossFadeInFixedTime(act, blend, _reactLayer, from);
             _act = act; _actFor = 0f;
             return true;
