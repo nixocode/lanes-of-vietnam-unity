@@ -10935,3 +10935,33 @@ answered where it lands. Not drawn over a man's shoulder. `GoalShown` and `GoalA
 3. Look at the goal mark on the firebase and on LZ X-Ray from the battle view: is 2.4 m readable and not loud, does the
    ping read as an answer to the order, is it hidden behind the berm in the faint pass where it should be?
 4. Play The Creek Bed as the PAVN: the Americans now break a little sooner.
+
+### 12.110 New clips: hit on the move, the leader's arm, knocked flat and up, a throw from the ground (2026-12-07, on the Mac, `claude/project-thread-vu6jvr`)
+
+**Asked.** The owner, 2026-12-07: "we need new animations and textures", then "yes do it" to a list of twenty Mixamo
+clips, and later "work endlessly to keep adding and polishing the game".
+
+**Fetched.** Twenty Mixamo clips and six Poly Haven texture sets (CC0, 2K), logged in ASSETS.md (its last two sections).
+Three asked-for gaps were already filled (aim-walk, crouch-walk, prone crawl, reloads, deaths) and left out.
+
+**Wired (the view alone; nothing in `Sim/` changed).**
+- `SoldierBuilder.Mixamo`: all twenty roles. The React layer's throw now has a prone state (`grenade_prone`). New named
+  acts: `Hit stand` (`hit_rifle`), `Hit run` (`hit_run`), `Hit walk` (`hit_walk_aim`), `Charge` (`charge_point`),
+  `Kneel point` (`kneel_point`), `Knocked down` (`knocked_down`), which the Animator carries on into `Get up` (`get_up`)
+  and then to calm. The leader's two are imported left for right: with his right arm Mixamo's man threw our rifle at
+  the sky. The knock down and the getting up keep their travel in the root (they threw him over two metres).
+- `SoldierFigure`: the acts' names; `OnTheMove` (a dive, a fall, the knock down and both hits on the move are played
+  out at a run, everything else he stops when he goes); on his feet one flinch in six is `Hit stand`.
+- `ArmyView`: a man pinned while moving on his feet stumbles (`Hit run` above 2.2 m/s, else `Hit walk`); half of the men
+  a burst knocks over are knocked flat on their face and get up again; the lead man holding his squad where it is
+  points out what he has seen half the time; going in, the leader on his feet sends them on with his arm.
+
+**Measured.** `SoldierBuilder.Build` in batch: compiles, six men built, the log lists every new state.
+`SoldierPreview.RenderNew` (new): `captures/soldiers/us_a_new_a.png` and `_new_b.png` (not committed), looked at.
+PlayMode tests, the motion audit and a WebGL build were not run.
+
+**Not wired, on disk.** `wounded_ground`, `injured_walk`, `injured_idle`, `carry_walk`, `carried`, `cpr_give`,
+`cpr_get` (nothing in the simulation keeps a wounded man), `terrified`, `crawl_fear` (the Shock rule's broken men),
+`dig` (Emplace), `grenade_run`, `death_walk_aim`. The textures want a cloth mask baked per man first (the soldier's
+mask atlas has its blue channel free: `tools/blender/soldier_rig.py`), so that the weave's detail normal falls on his
+clothes and not his face; the ground's four want `Ground.shader`'s near layer.

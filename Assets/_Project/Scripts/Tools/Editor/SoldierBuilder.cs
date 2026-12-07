@@ -298,9 +298,23 @@ namespace LanesOfVietnam.Tools
             // nobody here does, and the climb onto one only begins, its hands on the box and a leg swung up, and rises
             // nowhere. Out of a trench a man still climbs as he did, its depth given by the ground.)
             ("crawl_back", true, true),
+            // 2026-12-07, on the owner's word ("we need new animations and textures", then "yes do it" to the list): hit on
+            // his feet, at a run and walking with his rifle up; a grenade from the ground and on the run; a leader sending his
+            // men on standing and pointing from a knee; knocked flat by a blast and getting up again; and, not wired yet
+            // (nothing in the simulation has them; ASSETS.md), the wounded, the medic and the carried, the shaken, and a
+            // man digging. The leader's arm is his left (imported left for right): the right one, which holds the
+            // rifle, threw it at the sky. Every clip made on the move, and the knock down and getting up (which threw him
+            // two metres and more), keep their travel in the root, which the Animator never applies:
+            // run in place, he stays where the simulation has him.
+            ("hit_rifle", false, false), ("hit_run", false, true), ("hit_walk_aim", false, true), ("death_walk_aim", false, true),
+            ("grenade_prone", false, false), ("grenade_run", false, true), ("charge_point", false, false), ("kneel_point", false, false),
+            ("knocked_down", false, true), ("get_up", false, true),
+            ("wounded_ground", true, false), ("injured_walk", true, true), ("injured_idle", true, false),
+            ("carry_walk", true, true), ("carried", true, true), ("cpr_give", true, false), ("cpr_get", true, false),
+            ("terrified", false, false), ("crawl_fear", true, true), ("dig", true, false),
         };
         /// <summary>Clips imported left for right, so that the hand that is free does what Mixamo's right hand does (ours holds the rifle).</summary>
-        private static readonly HashSet<string> LeftForRight = new HashSet<string> { "kneel_grenade", "radio_talk" };
+        private static readonly HashSet<string> LeftForRight = new HashSet<string> { "kneel_grenade", "radio_talk", "charge_point", "kneel_point" };
 
         /// <summary>
         /// A limb as a thing by itself: the part of his skin that follows this bone and the bones below it, as
@@ -773,7 +787,7 @@ namespace LanesOfVietnam.Tools
             {
                 (R("flinch", "hit_back"), 0, "Hit"), (R("kneel_hit"), 1, "Hit"), (R("prone_hit"), 2, "Hit"),
                 (R("reload"), 0, "Reload"), (R("kneel_reload"), 1, "Reload"), (R("prone_reload"), 2, "Reload"),
-                (R("grenade"), 0, "Throw"), (R("kneel_grenade", "grenade"), 1, "Throw"),
+                (R("grenade"), 0, "Throw"), (R("kneel_grenade", "grenade"), 1, "Throw"), (R("grenade_prone"), 2, "Throw"),
             }.Where(x => x.clip != null).ToArray();
             if (acts.Length > 0)
             {
@@ -817,13 +831,31 @@ namespace LanesOfVietnam.Tools
                     (SoldierFigure.Dive, R("dive"), 1.15f, 0.88f),
                     (SoldierFigure.SignalFollow, R("signal_follow"), 1.1f, 0.9f), (SoldierFigure.SignalStay, R("signal_stay"), 1.1f, 0.9f),
                     (SoldierFigure.LookAbout, R("idle_look"), 1f, 0.93f), (SoldierFigure.Inspect, R("idle_inspect"), 1f, 0.93f),
+                    // 2026-12-07: a third flinch on his feet, hit on the move, a leader's arm, knocked flat (and up again,
+                    // below).
+                    (SoldierFigure.HitStand, R("hit_rifle"), 1.1f, 0.85f), (SoldierFigure.HitRun, R("hit_run"), 1f, 0.85f),
+                    (SoldierFigure.HitWalk, R("hit_walk_aim"), 1f, 0.85f), (SoldierFigure.Charge, R("charge_point"), 1.15f, 0.88f),
+                    (SoldierFigure.KneelPoint, R("kneel_point"), 1.1f, 0.88f), (SoldierFigure.KnockDown, R("knocked_down"), 1.1f, 0.97f),
                 })
                 {
                     if (clip == null) continue;
                     var st = react.AddState(state);
                     st.motion = C(clip);
                     st.speed = rate;
-                    var back = st.AddTransition(calm);
+                    // Knocked flat, he gets up again (the clip ends on his stomach): into "Get up", which goes back to calm.
+                    var after = calm;
+                    if (state == SoldierFigure.KnockDown && R("get_up") != null)
+                    {
+                        after = react.AddState(SoldierFigure.GetUp);
+                        after.motion = C(R("get_up"));
+                        after.speed = 1.2f;
+                        var up = after.AddTransition(calm);
+                        up.hasExitTime = true; up.exitTime = 0.9f; up.hasFixedDuration = true; up.duration = 0.3f;
+                        var upDead = after.AddTransition(calm);
+                        upDead.hasExitTime = false; upDead.hasFixedDuration = true; upDead.duration = 0.1f;
+                        upDead.AddCondition(AnimatorConditionMode.If, 0, "Dead");
+                    }
+                    var back = st.AddTransition(after);
                     // (Off his back and up again takes longer to blend than putting a hand down.)
                     back.hasExitTime = true; back.exitTime = leave; back.hasFixedDuration = true; back.duration = state == SoldierFigure.BlastFall ? 0.55f : state == SoldierFigure.Dive ? 0.3f : 0.2f;
                     var dead = st.AddTransition(calm);

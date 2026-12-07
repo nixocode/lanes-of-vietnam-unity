@@ -193,6 +193,41 @@ namespace LanesOfVietnam.Tools
             States = orig; Play = null;
         }
 
+        /// <summary>
+        /// The acts of 2026-12-07 through their length: hit on his feet, at a run, walking with his rifle up; a leader's arm
+        /// standing and from a knee; knocked flat and up again; and the throw from the ground: captures/soldiers/us_a_new_a.png
+        /// and _new_b.png.
+        /// </summary>
+        public static void RenderNew()
+        {
+            Directory.CreateDirectory("captures/soldiers");
+            var orig = States;
+            foreach (var (suffix, acts) in new[]
+            {
+                ("_new_a", new (string act, int posture, float[] at)[]
+                {
+                    (SoldierFigure.HitStand, 0, new[] { 0.15f, 0.4f, 0.8f }), (SoldierFigure.HitRun, 0, new[] { 0.15f, 0.4f, 0.7f }),
+                    (SoldierFigure.HitWalk, 0, new[] { 0.15f, 0.4f, 0.7f }), (SoldierFigure.Charge, 0, new[] { 0.4f, 1.0f, 1.6f }),
+                    (SoldierFigure.KneelPoint, 1, new[] { 0.4f, 1.0f, 1.6f }),
+                }),
+                ("_new_b", new (string act, int posture, float[] at)[]
+                {
+                    (SoldierFigure.KnockDown, 0, new[] { 0.2f, 0.5f, 0.9f, 1.4f, 2.2f, 3.0f, 3.8f, 4.6f }),
+                }),
+            })
+            {
+                var states = new System.Collections.Generic.List<(string, float, int, bool, bool, int, float)>();
+                var play = new System.Collections.Generic.List<string>();
+                foreach (var (act, posture, at) in acts)
+                    foreach (float t in at) { states.Add(($"{act} {t:F2}", 0f, posture, false, false, 0, t)); play.Add(act); }
+                if (suffix == "_new_b")
+                    foreach (float t in new[] { 0.3f, 0.7f, 1.1f, 1.6f }) { states.Add(($"prone throw {t:F2}", 0f, 2, false, false, -3, t)); play.Add(null); }
+                States = states.ToArray(); Play = play.ToArray();
+                Sheet("us_a", 1.4f, suffix, 1.6f);
+            }
+            States = orig; Play = null;
+        }
+
         /// <summary>For RenderBatch: each column's walk on the march and at the double, and which way what killed him threw him.</summary>
         private static (int gait, int pace, float push)[] Own;
 

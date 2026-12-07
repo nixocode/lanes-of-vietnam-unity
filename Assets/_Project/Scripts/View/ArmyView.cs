@@ -1168,7 +1168,15 @@ namespace LanesOfVietnam.View
                     _shot[i] = false;
                 }
                 // Pinned while still: he flinches (a moving man keeps moving; the clip would slide him).
-                if (_pinnedAt[i]) { if (!away && !jump) f.React(); _pinnedAt[i] = false; }
+                // On his feet and on the move, the round makes him jerk and stumble on at his pace (2026-12-07: hit at a run,
+                // hit walking with his rifle up, their travel left in the root so he runs on where he is).
+                if (_pinnedAt[i])
+                {
+                    if (!away && !jump) f.React();
+                    else if (away && !jump && posture == 0 && m.Alive && m.Vault == 0 && f.Doing == null)
+                        f.Act(pace > 2.2f ? SoldierFigure.HitRun : SoldierFigure.HitWalk, 0.1f);
+                    _pinnedAt[i] = false;
+                }
                 // His reload. With the ammunition rule it is the simulation's: his magazine is empty, or low in a
                 // lull, and he does not fire until it is done. Without it, a lull after shooting, for the look of it.
                 if (st.Ammo) { if (_reload[i]) { if (m.Alive && !jump) f.Reload(); _reload[i] = false; } }
@@ -1182,7 +1190,11 @@ namespace LanesOfVietnam.View
                 {
                     // A burst that did not kill him: over he goes, or he has the dirt out of his eyes (not flat
                     // already, not in the middle of a climb, and nobody rubs his eyes on the move).
-                    if (_shook[i] == 1 && posture != 2 && m.Vault == 0) f.Act(SoldierFigure.BlastFall);
+                    // (Half the time knocked flat on his face and getting up again, 2026-12-07; the other half thrown over.)
+                    if (_shook[i] == 1 && posture != 2 && m.Vault == 0)
+                    {
+                        if (!(Hash(m.Id + st.Tick, 44) < 0.5f && f.Act(SoldierFigure.KnockDown))) f.Act(SoldierFigure.BlastFall);
+                    }
                     else if (_shook[i] == 2 && posture != 2 && !away && m.Vault == 0 && Hash(m.Id + st.Tick, 41) < 0.6f)
                         f.Act(SoldierFigure.RubEyes, 0.15f, posture == 1 ? 0.45f : 0f);
                     // Going to ground at a run: a dive, not a man lowering himself.
@@ -1190,7 +1202,13 @@ namespace LanesOfVietnam.View
                     // His squad's signal, if he is the man to give it: on a knee, at rest, his head up.
                     string sign = m.Squad < _signal.Length ? _signal[m.Squad] : null;
                     if (sign != null && posture == 1 && !away && !aiming && m.Pin < Tune.PinDrop && m.Rank == (sign == SoldierFigure.SignalFollow ? 1 : 0))
-                        f.Act(sign, 0.2f);
+                    {
+                        // The lead man holding them where they are points out what he has seen half the time (2026-12-07).
+                        if (!(sign == SoldierFigure.SignalStay && Hash(m.Id + st.Tick, 45) < 0.5f && f.Act(SoldierFigure.KneelPoint, 0.2f))) f.Act(sign, 0.2f);
+                    }
+                    // Going in, the leader on his feet sends them on with his arm (2026-12-07).
+                    else if (sign == SoldierFigure.SignalFollow && posture == 0 && !away && !aiming && m.Rank == 0 && m.Pin < Tune.PinDrop)
+                        f.Act(SoldierFigure.Charge, 0.2f);
                     // Standing about, out of the fight: now and then he looks behind him, or at his rifle.
                     if (posture == 0 && !away && !aiming && m.Pin < 0.05 && f.Doing == null && (!st.Senses || st.Squads[m.Squad].Task == SquadTask.March))
                     {
