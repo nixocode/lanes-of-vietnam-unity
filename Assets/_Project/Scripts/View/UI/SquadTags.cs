@@ -158,6 +158,9 @@ namespace LanesOfVietnam.View.UI
             var mouse = Input.mousePosition;
             var pointer = Pointer ?? RuntimePanelUtils.ScreenToPanel(_layer.panel, new Vector2(mouse.x, Screen.height - mouse.y));
             int selected = Selected();
+            var eye = _root.CameraRig != null ? _root.CameraRig.Soldier : null;
+            bool soldier = eye != null && eye.On;
+            int eyeSquad = soldier && eye.Man >= 0 && eye.Man < st.Men.Count ? st.Men[eye.Man].Squad : -1;
             _segments.Clear();
             _lines.style.display = Thinking ? DisplayStyle.Flex : DisplayStyle.None;
 
@@ -179,6 +182,7 @@ namespace LanesOfVietnam.View.UI
 
                 // Over the middle of the squad, above its tallest man; and is the pointer on any of them?
                 float sx = 0, top = float.MaxValue;
+                int inFront = 0;
                 bool on = false, any = false;
                 for (int i = 0; i < live.Count; i++)
                 {
@@ -190,16 +194,23 @@ namespace LanesOfVietnam.View.UI
                     if (vp.z <= 0.5f) continue;
                     any = true;
                     var p = new Vector2(vp.x * w, (1 - vp.y) * h);
-                    sx += p.x / live.Count;
+                    sx += p.x;
+                    inFront++;
                     top = Mathf.Min(top, p.y);
                     var feet = cam.WorldToViewportPoint(Coords.World(x, z, y));
                     var mid = new Vector2(p.x, (p.y + (1 - feet.y) * h) * 0.5f);
                     if (Vector2.Distance(mid, pointer) < HoverRadius) on = true;
                 }
+                // (Over the men in front of the lens only: over a man's shoulder some of a squad are behind it.)
+                if (inFront > 0) sx /= inFront;
                 bool contact = mine && _contactAt.TryGetValue(id, out int ct) && st.Tick - ct <= ContactTicks;
                 bool arrived = mine && _raisedAt.TryGetValue(id, out int rt) && st.Tick - rt <= ArrivedTicks;
                 bool flanked = _flankedAt.TryGetValue(id, out int ft) && st.Tick - ft <= ContactTicks;
                 bool show = any && sx > -40 && sx < w + 40 && (on || contact || flanked || arrived || ShowAll || Thinking || (mine && id == selected));
+                // Over a man's shoulder (PLAN §12.109): no tag on his own squad, which the HUD's row names, and on the others
+                // only what is news (contact, a flank, a squad come in) or the one under the pointer: a label hanging in
+                // the sky over every squad down the track is the battle view's, not this one's.
+                if (soldier && (id == eyeSquad || !(on || contact || flanked || arrived || Thinking))) show = false;
                 if (!show) { if (tag != null) tag.style.display = DisplayStyle.None; continue; }
                 if (tag == null)
                 {

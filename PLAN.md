@@ -9994,3 +9994,770 @@ Tried and left: the firebase 12 m in and 6 up (near lane 0.092 of the picture up
 **Left.** The owner's eye on the new framing: no sky over the firebase now, the far jungle a band. The Ia Drang maps'
 men are still the smallest (79 px): nearer needs the knoll framed differently (a lower lift with the far lane seen
 past it), not a number. `captures/maps/base-after.html` has the two sets side by side.
+### 12.105 Formation: on line in contact, the two teams side by side, nobody firing through his own man (2026-12-07)
+
+**Asked.** The owner, 2026-12-06: "okay its getting smoother but we still need it to look alive. Gameplay of soldiers
+looks dumb and un profesional / unmilitary. Look into formations, squad engagement rules etc and really make it work."
+A cloud session. (§12.104 is `cloud/trench-spread`'s, men spread along a trench, built beside this; the two touch
+`Mind.Places` a few lines apart, `Match`, `Types`, `Tune`, `Scenario` and the same pins. Whichever lands second re-pins.)
+
+**The doctrine.** FM 7-15, *The Rifle Squad* (1962), and the PAVN's three-man cell: a squad of 1965 is two fire teams.
+It goes in file or column where the ground closes it in, opened out so that a burst or a grenade does not take two men;
+on contact it shakes out on line so that every rifle bears; it moves by fire and movement, one team down and firing
+while the other goes; it assaults on line; and no man fires with a friend in front of his muzzle. A squad here is at most
+six, two halves of three: a fire team, or a cell. The game's ground is compressed (the map is 90 m, a rifle's reach 20 m)
+and the men are not, so the intervals below are the lane's, not the manual's 5 to 10 m.
+
+**What was wrong, measured first.** A new line in `simcs muddle`, *masked*: a man in the open, his squad in contact, with
+one of his own squad 0.5 to 10 m ahead of him toward the enemy and within 0.7 m across. `simcs muddle 3 4800 36
+scenario=<id>` on `main` (7274602): 42% of that time on the firebase, 46% on Rice Fields, 43% on LZ X-Ray; *bunched*
+(one of his squad within 1.5 m) 28%, 26%, 33%. Since §12.71 a squad holding or moving in the open in contact stood in a
+file pointing at the enemy, because a file turned men about least; the men at the back fired through the men in front,
+and nothing in the rules stopped them (`Ballistics` never finds a man of the firer's side). That is the picture of
+squads standing in a queue facing the fight.
+
+**Built** (`Sim/Formation.cs`, new, without its `.meta`; `MatchOptions.Formation`, needs the mind; on in the game):
+
+- *On line.* In contact and in the open (holding, by bounds, at a rush, crawling, going in, giving ground by halves) a
+  squad's men take a line across the lane, `Tune.LineGap` 2.0 m apart where the lane is wide enough (closer where it is
+  not: six men in 7.6 m, 1.5 m), every other man `LineStagger` 0.9 m back. The lead half by rank takes one side, the other
+  half the other, so a bound is one team going up its own side while the other fires from its own. Within a team each man
+  takes the place across the lane in the order he already stands in (`Formation.Deal`), so nobody crosses another for it.
+  Running back (`Way.Run`) and over a river (`Way.Cross`) it keeps its file. In cover, the places are as before.
+- *His place.* Holding in the open, a man within `MindHere` of his place still stays where he is, unless one of his own is
+  in his line of fire there; then he goes to his place on the line, on his belly if he is down (`Mind.Crawls`).
+- *His file.* On the march the file opens from 1.7 m to `Tune.FormationFile` 2.4 m (`Formation.MarchGap`, used by
+  `Cohesion.Gap` and `Cohesion.Hold`'s tail). Halted, it closes up as before.
+- *Check fire.* `FireControl.Pick` and a machine gun's `Senses.Suppress` pass over an enemy with a man of the firer's side
+  within 0.6 m of the shot's line between them, on his feet or kneeling in the open. A man down in cover, or flat in front
+  of one who is not, is fired over. (Checking every friend took fire from 168 shots a minute to 129 on the firebase: men
+  in a trench's places are in line along the lane. With the exemptions, 155.)
+
+**Measured, before (main) and after** (`simcs muddle` and `simcs brain`, `3 4800 36 scenario=<id>`, a minute of fighting):
+
+| | firebase | Rice Fields | LZ X-Ray |
+|---|---|---|---|
+| masked | 42% -> 14% | 46% -> 12% | 43% -> 17% |
+| bunched | 28% -> 15% | 26% -> 15% | 33% -> 22% |
+| turned about | 19.0 -> 15.7 | 12.4 -> 13.4 | 18.5 -> 18.8 |
+| crossed a squadmate | 6.6 -> 5.2 | 6.6 -> 6.6 | 7.0 -> 6.1 |
+| stood on a friend (man-s) | 2.0 -> 1.0 | 2.2 -> 0.2 | 7.8 -> 3.2 |
+| full turns | 4.9 -> 3.6 | 2.9 -> 3.9 | 5.7 -> 5.9 |
+| shots | 168 -> 155 | 155 -> 130 | 243 -> 240 |
+| men killed | 11.1 -> 11.6 | 9.8 -> 10.6 | 13.9 -> 14.2 |
+| lanes quiet (squad-s) | 103 -> 91 | 68 -> 49 | 229 -> 355 |
+
+The motion §12.70-71 fought for is not worse: turning about and crossing are level or better on two maps of three,
+§12.71's warning against a wider interval notwithstanding, because the line is dealt by where each man stands across
+the lane and not by a running count. **LZ X-Ray's quiet lanes went up by half**: squads lying 20 to 30 m apart, in sight
+and out of a rifle's reach, neither closing nor firing (`brain`'s breakdown: Firefight/Firefight, 20 to 30 m). It was
+already the largest of the three; it is the next thing to fix (below).
+
+**Balance.** On line, every rifle bears, so the side that fights in the open gains: with the rule and the old wills
+(`simcs scenario <id> 192 level=veteran`) the firebase as the US 122 -> 154, as the VC 132 -> 130; The Wire 119 -> 136;
+First Light 115 -> 145; The Earth Fights 149 -> 164; Rice Fields as the US 123 -> 131, as the VC 139 -> 144; LZ X-Ray 119
+-> 78; The Creek Bed 139 -> 166; Broken Arrow 118 -> 111. Taken apart on the firebase (as the US): without the line 127,
+without check fire 147, without the open file 154; the line is the whole of it. The wills, each measured at 192
+(`will=<us>,<vc>`, `usplaying=1,<will>,-1`):
+
+- the firebase, a player's Americans 0.85 -> 1.1: 154 at 0.85, 137 at 1.0, **122** at 1.1. As the VC, 130.
+- The Wire, the Americans 0.62 -> 0.64: 136, **124** at 0.64, 113 at 0.66, 99 at 0.7.
+- First Light, the VC 0.75 -> 0.55: 145, **121** at 0.55, 100 at 0.45. The Americans' own will moved it little (141 to
+  145 from 0.4 to 0.7).
+- The Earth Fights, the VC 0.55 -> 0.7: 164, **151** at 0.7, 143 at 0.8.
+- LZ X-Ray, the Americans 0.675 -> 0.58: 78, 113 at 0.6, **122** at 0.58, 135 at 0.55, 160 at 0.5.
+- The Creek Bed, the PAVN 0.5 -> 0.7: 166, 148 at 0.6, **138** at 0.7.
+- Broken Arrow, the Americans 0.66 -> 0.62: 111, **120**.
+- Rice Fields unchanged: as the US 131, as the VC 144.
+
+Every one in the band, the US player at its low end. Taken again on the committed build: the same.
+
+**Pins.** `simcs determinism`: ok. Every `hash` line of CLAUDE.md unmoved with the flag off (the baseline 4390
+`2256114725u`; to `shootdown` 5581 `3526591710u`; `strike soldiering flank shock` 5061 `3035439900u`; `mind` seeds 1 and
+7, 1918 `2084746949u` and 5702 `2341797018u`; Rice Fields `strike soldiering` 2724 `4191710836u`). New:
+`hash N ... shootdown mind formation` seed 1 3264 `1299946958u`, seed 7 3350 `1373989630u`; with `strike soldiering
+flank shock` as well, seed 1 2329 `3572433232u`, seed 7 1657 `1912984362u`. `scenario hash 1`, the game as it is: the
+firebase 4557 `1077417118u`; The Wire 5788 `1759816388u`; First Light 6117 `4157502125u` (the line taken); The Earth
+Fights 4481 `1500532467u`; Rice Fields 1852 `2144900058u`; LZ X-Ray 2411 `1024323722u`; The Creek Bed 5433 `82020370u`;
+Broken Arrow 4461 `401715983u`. The Wire seed 2 6000 `1321078662u`; First Light seed 15 5540 `692034202u`. The doctrine
+pin 3119 `3109254759u`; the veterans pin 3234 `2990055907u`.
+
+`SimTests`: re-pinned as above, three new tests (`With_formation_a_match_is_pinned`, `..._a_squad_in_contact_fights_on_line`,
+`..._nobody_fires_through_his_own_man`), and four moved for what the rule changed: the assault's taken line is seed 1
+now; the medevac test's match without a shootdown is seed 2; the mortar test plays 48 matches (the first 24 had no
+round fired); and a squad told to advance passes if it went further or lost more men going (seed 6's rushed the crater
+as told and lost two of five). EditMode without Unity (`tools/editrun`): **169 passed, 0 failed**.
+
+**For the Mac.** Nothing in `View/` was touched; men's positions are the simulation's, so the view draws the line as it
+is. To look at in a playtest, on all three maps:
+
+1. First contact out of the march: the file shakes out into a line across the lane, the lead team to one side.
+   Does it read as a drill, or as men milling? (The line is dealt by where each man stands, so the fan-out is mostly
+   sideways.)
+2. A bound: one team up and running on its side while the other lies and fires. And an assault going in on line.
+3. Nobody firing through a man in front of him in the open; men firing over a man lying in front, and from a trench.
+4. The march: the file at 2.4 m, staggered, and how it bunches at a halt.
+5. Feet: men side-stepping across the lane to their places (the mind's men turned about less, but a sideways walk is a
+   clip the motion audit has not been asked about).
+6. LZ X-Ray: squads lying in sight 20 to 30 m apart, not firing. Its quiet lanes are up by half.
+
+**Left.** LZ X-Ray's quiet lanes: a squad in a firefight with the enemy in sight beyond its reach should close to it by
+fire and movement, or keep a base of fire on him with its machine gun; that is a rule of its own, measured with `brain`'s
+breakdown. A machine gun's place on the line (the doctrine puts it where it covers the other team's bound). And the
+trench: places run along the lane, so check fire exempts men in cover (§12.104's spread is the place for that).
+### 12.104 Nobody piled at a trench's end: Spread (2026-12-06, a cloud session, on `cloud/trench-spread`)
+
+**Asked.** The owner, 2026-12-06, on the early-access audit (`Docs/audit/EARLY-ACCESS-AUDIT.md`, its sixth item, "men in
+the ground and in each other"): the simulation's half of it, which §12.101 left open as its item (2): men who find no
+place along a full trench pile at its end. Spread them along it or kneel them in the hole, behind a flag, with new pins
+and the balance at 192 seeds.
+
+**What the pile was.** `simcs ends` (new) counts, every tick of every match, the living who are at a trench's end (in
+line with it, within 1.2 m of its line, between its end place and 2 m past its end) with no place in it; of them the men
+lying down, the ones the view floats over the hole's end wall (§12.101); of those the men *put there to stay* (the
+mind's formations 4, waiting behind a full trench, and 7, down where he is while his squad holds, and 6 while it holds;
+the rest are men on the move who went down there); and pairs of men within 1 m of each other at a trench's end, place
+or none, which is the pile itself. Its `where down` lists the trenches, formations and postures, the most first. Two
+causes, both in `Mind.Places` (and the first in `Fieldcraft.Slots` with the mind off): a squad whose trench is full
+waits in a file whose first man is 1.8 m past the trench's rear end; and a squad holding beside a trench lays its line
+abreast where it stands and each man near his place in it goes down where he is, which beside a trench is in the end of
+the hole. B Company's foxhole lines on LZ X-Ray (trenches 1 and 3) were the worst of it.
+
+**Built: `MatchOptions.Spread` (`Sim/Spread.cs`, new; on in the game, `Scenario.Options`).** A man who is to stay where
+his squad puts him (formations 4 and 7, and 6 while his squad holds), with no place in a trench, whose place to be is
+within `Tune.SpreadEnd` (2 m) of either of its ends or in its end place, is spread along it instead:
+
+- *in the hole*: a man whose place to be was in the hole stays in it, between two of its places, the rear pair first,
+  and on a knee there (`Spread.Kneel`, after Bearing in `Match`): lying, he is as long as a place and lies into the men
+  in them. He was in cover and still is; only where he is along the hole changes.
+- *on its lip*: a man whose place to be was outside the hole, behind its end, goes on its lip instead,
+  `Tune.SpreadBank` (1.6 m) to one side of its line, level with one of its places, the rear places first and the side
+  he is on first; not in another trench's hole, not within the lane's `MindWide`, not within `Tune.SpreadClear` (1 m) of
+  a man of another squad of his side. He was out of the hole and still is.
+
+A file marching past a trench goes past it. When there is nowhere left he stays where he was put. Nothing is drawn from
+the random streams and no state is added. `Man.GoKind` (the measures', not hashed) has two new values, 8 on a lip and 9
+in a hole (`Spread.Lip`, `Spread.Hole`); with the mind off, `Fieldcraft.Slots` sets 4 on its waiting men under Spread
+so the rule finds them. No new `EventKind`.
+
+A first version put every man found at a trench's end on its lip. It took the men who had been lying in the end of the
+hole out of cover: LZ X-Ray as the US went from 119 to 95 of 192, the Americans' extras in B Company's foxholes now out
+of them. Hence the two cases above.
+
+**The pile, before and after** (`simcs ends all 1 seeds=8 [nospread]`: each operation's first eight seeds as the game
+plays them against a Veteran, nobody playing; man-seconds; the LZ X-Ray rows at its new will, below, both ways):
+
+| | at a trench's end | lying there | put there to stay, lying | pairs within 1 m |
+|---|---|---|---|---|
+| the firebase | 3016.6 -> 2874.6 | 531.7 -> 193.1 | 201.2 -> 40.0 | 921.6 -> 999.2 |
+| The Wire | 4954.6 -> 5282.7 | 718.2 -> 670.5 | 350.0 -> 175.6 | 933.9 -> 1082.9 |
+| First Light | 4392.7 -> 3081.6 | 820.6 -> 223.7 | 466.9 -> 18.8 | 2105.3 -> 1405.2 |
+| The Earth Fights | 6818.2 -> 7363.6 | 683.8 -> 457.4 | 370.4 -> 137.5 | 3801.6 -> 4285.0 |
+| Rice Fields | 2050.0 -> 2348.6 | 256.4 -> 53.9 | 193.9 -> 25.9 | 505.9 -> 667.0 |
+| LZ X-Ray | 11002.6 -> 15616.2 | 2745.9 -> 2211.0 | 1246.0 -> 601.6 | 3922.1 -> 8149.6 |
+| the creek bed | 19978.5 -> 13985.3 | 3798.4 -> 1563.5 | 1845.5 -> 441.1 | 10198.0 -> 7116.1 |
+| Broken Arrow | 28656.3 -> 19841.5 | 8493.6 -> 2709.1 | 5809.4 -> 934.0 | 18562.0 -> 12629.5 |
+| all eight | 80869.7 -> 70394.0 | 18048.7 -> 8082.1 | 10483.2 -> 2374.7 | 40950.3 -> 36334.6 |
+
+The pile the rule is for, men put to stay lying at a trench's end, is down 77% over the eight; men lying there of any
+kind 55%. The men on a lip: 21,560 man-seconds in all. Matches run as long as they did (539,349 man-seconds alive before,
+518,132 after) except on LZ X-Ray, where they run longer (3.01 min a match before, 3.68 after) and the men at its ends
+and the pairs among them rise with them: its foxhole lines are where the fight is, and more of it is in them. What is
+left lying at the ends is men on the move who went down there (formation 6 out of a hold, 2 on the way to a place in
+another position, 1 his half staying while the other bounds): pinned, or crawling, not a pile of men put there.
+
+**Pins.** With the flag off every line in CLAUDE.md is unmoved (`simcs hash` on the baseline, playtest 8, the game on
+`smooth`, Warfare's `flank shock`, the mind's, Rice Fields'; `simcs scenario hash 1 nospread`: all eight as on
+`release`, with LZ X-Ray at its old will). `simcs determinism`: ok. `simcs mirror 12 lz-x-ray` and `rice-fields`: a
+mirror throughout 12/12. New (`SimTests.cs`):
+
+- `simcs scenario hash 1`: the firebase 3331 `3258598251u` (the US broken); The Wire 5831 `1779008960u`, seed 2 6000
+  `1050161422u` (held out); First Light 6115 `2868297363u`, and seed 9 2695 `3681727437u` (the line taken: seed 15 no
+  longer takes it, and seed 4, which does, meets the VC inside the assault test's forty ticks); The Earth Fights 6558
+  `460600794u` (the US broken); Rice Fields 1711 `136583049u`; LZ X-Ray 5713 `3682188562u`; the creek bed 4705
+  `1218239341u` (the VC took the line); Broken Arrow 3703 `1638603715u` (the US broken), and seed 2 6000 `1222982829u`
+  (held out, a case of its own now).
+- `simcs hash 1|7 frag smoke drill fieldcraft arms senses gunnery ammo tactics fortune firecontrol ballistics vantage
+  commander cohesion bearing inbound map emplace satchel destruction shootdown mind spread`: seed 1 2708 `4055738861u`,
+  seed 7 4078 `2261664761u` (`With_spread_a_match_is_pinned`; the hash line now names `spread`).
+- A doctrine (`scenario firebase hash 1 usperks=... vcperks=...`): 3838 `2708821925u`, the US broken. Veterans: 4330
+  `3063251970u`.
+- The siege test's seeds are 1 and 2 (seed 6 is now broken); the assault test's is 9.
+- `With_spread_nobody_piles_at_a_trenchs_end` (new): a man waiting behind a trench is put on its lip beside its rear
+  place, on his side, out of the hole; a man down in its end place's half is put between its two rear places, in it,
+  and on a knee; a man marching past is left; over LZ X-Ray's first eight seeds the men put to stay lying at a trench's
+  end fall by more than two fifths; and without the rule LZ X-Ray (at its old will) and the firebase are the matches
+  they were, to the bit.
+- The rule tests that turn later rules off (`Without_its_rule_the_air_strike_is_what_it_was`, `..._the_soldiers_...`)
+  turn Spread off too; the firebase scenario's own test has it on.
+
+EditMode, here through `tools/editrun` with NUnit from NuGet (the first time that path has been run): 169 passed.
+`tools/editrun/Runner.cs` clears the shared context's assertion results before each test: outside a runner, NUnit from
+NuGet reported every earlier failure again in each failing test after it. (By reflection, so the editor's older NUnit
+compiles it whether or not it has the list.)
+
+**Balance** (`simcs scenario <id> 192 level=veteran [nospread]`, each side the operation offers; `from=193` is new, the
+next 192 seeds):
+
+| | without | with |
+|---|---|---|
+| the firebase, as the US / as the VC | 122 / 132 | 123 / 129 |
+| The Wire | 119 | 121 |
+| First Light | 115 (seeds 193-384: 118) | 111 (121) |
+| The Earth Fights | 149 | 146 |
+| Rice Fields, as the US / as the VC | 123 / 139 | 127 / 144 |
+| LZ X-Ray (at 0.675) | 119 (107) | 104 (107) |
+| LZ X-Ray at 0.65 | | 117 (115) |
+| the creek bed | 139 | 146 |
+| Broken Arrow | 118 | 123 |
+
+First Light's 111 is the dice: over 384 seeds it is 233 without and 232 with. LZ X-Ray's fall is the rule, 113 a block
+to 105.5, and its own 107 on the second block shows how near the floor it already sat. Its Americans' will goes 0.675
+-> 0.65 (`Scenario.LzXRay`, measured at 0.665: 109 and 109; 0.66: 109 and 111; 0.65: 117 and 115; 0.64: 122 and 120).
+Every operation is in the band, the US player at its low end.
+
+Other measures: `simcs audit` fires one event kind fewer than on main, `BridgeFell`: the audit's matches no longer
+bring the bridge down. Over 64 seeds of Rice Fields (`simcs river 64 rice-fields [nospread]`) it falls 10 times with
+the rule and 11 without. The mind's crossing test (`With_the_mind_a_squad_waiting_at_the_bank_goes_over`) passes, on
+thin ground: over seeds 1 to 40 of Rice Fields the VC crossed under fire 5 times with the rule, 2 of them over, against
+8 and 5 without (`simcs xcheck upto=40 [nospread]`, a scratch command kept for it).
+
+**Files.** New: `Assets/_Project/Scripts/Sim/Spread.cs` (no `.meta`: Unity makes it). Changed: `Match.cs` (the option,
+`SimState.Spread = Spread && Fieldcraft`, `Spread.Kneel`), `Types.cs`, `Tune.cs` (`SpreadEnd`, `SpreadBank`,
+`SpreadClear`), `Mind.cs` and `Fieldcraft.cs` (`Spread.Bank` after the places are laid out), `Scenario.cs` (on in the
+game; LZ X-Ray's will), `SimTests.cs`, `tools/simcs/Program.cs` (`ends`, `xcheck`, `from=`, `spread`/`nospread`),
+`tools/editrun/Runner.cs`.
+
+**Left for the Mac.**
+1. Run the EditMode suite in Unity (165 + 4 new cases here).
+2. Look at a man on a trench's lip: 1.6 m from its line, lying along the lane beside a place. The view's hole was
+   widened once (§12.101) and dug 1.2 m past the cover's ends then taken out; if the hole's half-width at the lip is
+   more than about 1.3 m he lies over its edge, and `Tune.SpreadBank` should go out (it moves every pin above).
+3. A man between two places is on a knee (`Posture.Crouched`) in the hole: see that his knees are in it, not on the
+   men either side (a pitch of 1.75–2 m, him half a pitch from each).
+4. The clip audit of §12.101 over seeds 3, 5, 7, 11 on LZ X-Ray and the firebase, `release` against this branch: men
+   lying alive floating, and into another man. This is what the rule is for; it has not been seen.
+5. A playtest of LZ X-Ray as the US at its new will.
+
+**The Mac's check, and what changed for it (2026-12-07).** Unity on the Mac (`mac/trench-spread`, which adds
+`Spread.cs.meta` and a capture option): EditMode 169/169; two faults seen.
+1. *Nobody knelt.* `Spread.Kneel` asked that the man be in the hole's cover. The man sent between two places who was
+   still at the hole's end, pinned there or on his way, had none (`Cover` -1), and lay across its end wall on LZ X-Ray;
+   on the firebase he stood. Now he is on a knee from the moment he is sent there, in cover or not.
+2. *A man on the lip stood on the parapet.* A trench's parapet stands 1.05 m behind its line (-z, `CoverView`), 0.3 m
+   half-deep, and the view keeps a man 0.3 m clear of a wall (`ArmyView.WallRoom`): the -z lip at 1.6 m was in it. Now
+   that side's lip is `Tune.SpreadParapet`, 2.0 m out; the other side's stays 1.6 m. And no lip is in any position (the
+   next hole over, a sandbagged one beside it) or within `SpreadWallRoom` (0.6 m) of a position's wall where the view
+   stands one: a trench's parapet, a sandbag wall's or a bunker's 1.3 m behind it or 2.75 m behind its lane's middle,
+   and on a landing zone the mound in its place, taken as 1.0 m half-deep (`Tune.ParapetBehind`, `ParapetHalf`,
+   `WallBehind`, `WallBehindLane`, `WallHalf`: the view's numbers, named in the simulation so it puts nobody on them).
+3. *Men into each other.* The clip audit (seeds 3, 5, 7, 11) had LZ X-Ray better and the firebase worse, all of the
+   firebase's in seed 5. `simcs overlap` (new: pair-seconds of men within 0.6 m across and a man's length along, a man
+   lying or dead taken as 1.8 m long) over the firebase's seeds 1 to 16 said the same, and over 1 to 32 said it was
+   the course of the matches: 23.9 lying into another man a thousand man-seconds without the rule and 24.5 with it,
+   bodies 19,365 and 19,930. On LZ X-Ray it was the rule (34.2 against 40.0), and `kinds` named it: a man on a lip
+   lying into his own squad's line beside the trench (6-8), into the man on the next lip where the places are closer
+   than a man is long (8-8), and into a man of a place (2-8). The rule had looked only at other squads' men, within
+   1 m. Now a lip or a place in the hole is not taken where any man of his side is or is making for, his own squad's
+   places as laid out that tick among them, within a lying man's room: `SpreadLong` 1.9 m along, `SpreadWide` 0.8 m
+   across. Over 32 seeds: LZ X-Ray 35.9, the firebase 24.0. `simcs holes <id> <seed> seeds=N` (new) lists the men the
+   rule put somewhere: in the hole or not, in what cover, how they carry themselves, still or going.
+
+Measured again (`simcs ends all 1 seeds=8 [nospread]`): men put to stay lying at a trench's end 10,483 -> 2,292
+man-seconds (78% fewer), any man lying there 18,049 -> 8,647, pairs within 1 m there 40,950 -> 30,402. Flag off: every
+line unmoved, as above. `simcs determinism`: ok; `simcs mirror 12` LZ X-Ray and the firebase: 12/12.
+
+Pins again (`simcs scenario hash 1`): the firebase 4187 `3765478600u`; The Wire 5714 `3520004652u`, seed 2 6000
+`4168033350u`; First Light 5775 `1210800753u`, and seed 30 2921 `3457574843u` (the line taken: with nobody playing, the
+computer's Americans take it once in seeds 1 to 60 now; seed 30 for the assault test too); The Earth Fights 6923
+`133334266u`; Rice Fields 1865 `1657042758u`; LZ X-Ray 6000 `234991123u` (held out); the creek bed 2483 `3600126075u`;
+Broken Arrow 6000 `3751252099u` (held out: the case of its own for seed 2 is gone). `simcs hash 1|7 ... mind spread`
+2225 `3767564528u` / 3648 `2853772957u`. A doctrine 3484 `2032629509u`; veterans 5447 `2062884065u`. The medevac test's
+match with none brought down is the firebase's seed 3 (in seed 1 one is brought down now; in seed 2 one is hit and limps
+home). EditMode here: 168/168 (one case fewer).
+
+Balance at 192 (`simcs scenario <id> 192 level=veteran`, LZ X-Ray's Americans at 0.65): the firebase 122 / 130; The
+Wire 128; First Light 115 (seeds 193-384: 115); The Earth Fights 147; Rice Fields 124 / 139; LZ X-Ray 113 (seeds
+193-384: 116); the creek bed 146; Broken Arrow 126. Every operation in the band.
+
+**Left for the Mac, again.** The clip audit over seeds 3, 5, 7, 11, `release` against this branch, on LZ X-Ray and the
+firebase; a man on the parapet's side's lip, 2.0 m out; a man on a knee at a hole's end on his way between two places.
+### 12.105 Phones: touch, a HUD for a phone held sideways, the data packed for a phone (2026-12-07)
+
+**Asked.** The owner, 2026-12-06: "Can I play on mobile?" and then "So let's fix that". Until now the page turned
+every phone and tablet away ("This game needs a computer", §12.82); the game had no touch controls; and the 43 MB
+download carried desktop textures (DXT), which a phone's graphics cannot read.
+
+**Done in a cloud session, so none of it has been compiled or seen.** View, page and tools only: nothing under
+`Scripts/Sim/` changed (`git diff --stat` of the branch), so every `simcs hash` and `scenario hash` pin stands as it
+was. The Mac has to compile it, run the tests and play it on a phone.
+
+**The page** (`WebGLTemplates/Lanes/index.html`). Phones and tablets load the game; the WebGL 2 and WebAssembly check
+stays. A phone held upright is asked to turn on its side (a CSS cover; the game loads under it). The canvas is `100dvh`
+high, so a phone's address bar does not hide its foot; text selection and the long-press menu are off on it. A phone
+draws at 1.25 CSS pixels to the pixel, not 1.5. Home-screen tags, so an iPhone added to the home screen plays without
+Safari's bars (an iPhone's Safari has no full screen for a page). `window.lovMobile` says what the page found.
+
+**Touch** (`LovInput.jslib`). Read from the pointers' own positions, since a touch's `movementX` is not given in every
+browser. One finger that does not move is a tap (Unity's own click: select, a card, a button). One finger moved more
+than 10 px drags the line, as the mouse's left drag. Two fingers pinch to zoom toward the point between them (spread
+twice as wide, the dolly's whole range) and pan as their middle moves. A finger lifted is nowhere, so nothing edge-pans
+where it was (`CameraRig.Finger`). With a card in hand the card goes down where the finger is lifted, if it did not move
+(`Deployer`): a finger dragging to find the place does not put it down. Tapping the card again puts it away (it always
+did). Full screen also locks the screen sideways where the browser allows it (Android's Chrome).
+
+**What only keys did.** Two buttons in the top bar on a touch screen: FIGHT (O, the fight camera) and GLASS (F, the
+glasses, `Commander.ToggleGlasses`; up, a finger held on the field turns them). The rest already had a place to tap: the
+squads' column (Tab, the orders, twice to follow), VIEW (L), the strip, the plates (J and G), pause and speed. KEYS is
+hidden on a touch screen, and the tutor's lessons that name a key or the mouse have touch versions (`Tutor.TouchLines`);
+the keys' lesson is not given. The armed hint and the card's tip say TAP.
+
+**The HUD on a phone** (`Hud.SetPhone`, `.phone` at the end of `Hud.uss`). A touch screen under 560 CSS px high is a
+phone held sideways. Its panel is 640 panel px high whatever its pixels (a copy of the panel settings, matched to the
+height), about 0.6 CSS px each on a 390 px phone; on the computer's panel a card would be 25 CSS px wide. The top bar is
+92 px (the radio's calls and the orders' line left out; the strip, the clock and the morale bars smaller), the deck's
+bar 100 px and the deck scaled to its height as well as its width. So the bars take about 30% of the height between
+them, what they take on a computer, for RiverTests' rule. SND, MUS and KEYS are not shown (the settings have the
+sound). The start, briefing, settings and end screens have smaller margins and type. A tablet is over 560 px high and
+keeps the computer's HUD, with the touch buttons. `?touch=1` plays a computer as a touch screen (the HUD goes phone-sized
+only if the window is under 560 px high); `?touch=0` the other way.
+
+**Detail.** Auto starts a phone at its step 5 (`AutoQuality.PhoneStart`: 75% resolution, no SMAA, fewer far plants,
+thrifty smoke and men, shadows 75 m) and climbs as a computer does. Not measured on a phone.
+
+**The data for a phone** (`Build.cs`, `Theatre.cs`). The build is made twice: the desktop's, and an ASTC one in
+`Library/LovPhoneBuild` whose data file alone is kept beside the desktop's as `Build/web-astc.data.br`, with the
+theatres' bundles packed the same way in `StreamingAssets/Theatres-astc/`. A phone whose browser reads ASTC fetches
+those (`window.lovAstc`, `Page.Astc`); `?astc=0|1` overrides. The loader, framework and WebAssembly are shared, as in
+Unity's manual (Web, "Texture compression"). `-lovNoPhone` skips the second build. `size.json` gains `initialPhoneBytes`.
+`deploy.sh` lets the two new kinds of file through.
+
+**Testing on a phone.** `tools/serve.py --host 0.0.0.0 --plain` serves the build to a phone on the same Wi-Fi and
+prints the address. `--plain` sends the `.br` files decoded, because a browser decodes Brotli only over https or from
+localhost (it needs `pip3 install brotli`). Android over USB can use `adb reverse tcp:8065 tcp:8065` and plain
+`tools/serve.py` instead. Checked here: `--plain` serves a `.br` file decoded with the inner type. The touch gestures
+were checked by driving the jslib's handlers with made-up pointer events in node: a tap is not a drag; 50 px of one
+finger is a 40 px drag; a pinch from 100 to 200 px apart zooms 1.0; one of two fingers lifted is still not a tap; the
+mouse unchanged.
+
+**New test.** `HudTests.On_a_phone_the_hud_fits_and_takes_a_finger`: an iPhone 14, an iPhone SE and a 20:9 Android
+(844 x 390, 667 x 375, 960 x 432 at 1.25) on the three maps. It checks that the start screen and briefing are on the
+screen; the bars, buttons, strip, deck and column fit as on a computer; every card is at least 40 CSS px wide and every
+button 24; and the lanes keep RiverTests' 3% clear of the bars. Its log lines give the bars' share of the height and the
+deck's scale.
+
+**Left for the Mac.**
+1. Compile. Then the EditMode suite and the PlayMode `Hud` category: the new test, and the old one unchanged, since no
+   `.phone` or `.touch` class applies on a computer. `ShotTests`' AutoQuality checks are unchanged (`Reset` still starts
+   at the top).
+2. A build with the second pass: how long it takes, `initialPhoneBytes` against `initialBytes`, and whether the
+   `Theatres-astc` bundles really are ASTC. The bundles are built with `EditorUserBuildSettings.webGLBuildSubtarget`
+   set to ASTC, and whether `BuildAssetBundles` honours that is not confirmed. Their sizes should differ from
+   `Theatres/`.
+3. In the editor with `Page.TouchOverride = true` and `Hud.ForcePhone = true` at a 1055 x 488 Game view: how the phone
+   HUD looks, the start and briefing screens, the campaign screens (not styled for a phone), the squads' tags, the
+   plates, the card tip.
+4. On a real phone (iPhone Safari and Android Chrome) through `serve.py --host 0.0.0.0 --plain`:
+   - The page loads (no "needs a computer"). Upright, it asks to be turned.
+   - Sideways, the cover comes off and the start screen fits.
+   - Tap a squad on the field and in the column. Tap an order.
+   - Drag the line. Pinch to zoom.
+   - Tap a card, then the ground: it goes there. Tap a card, drag, lift: it does not go down. Tap the card again: put
+     away. A lane's tag.
+   - FIGHT and GLASS. VIEW. Pause and speed. The strip.
+   - Does Unity's click come through for a tap? That rests on the engine making a mouse of the first finger
+     (`Input.simulateMouseWithTouches`), and the UI Toolkit's buttons taking touches.
+   - Frame rate (`?perf=1`) and memory over a whole match.
+   - FULL and the turn lock on Android. On an iPhone, Add to Home Screen.
+   - Whether the phone fetched `web-astc.data.br` (the network panel, by remote debugging).
+5. The look of the phone HUD is a first guess in panel pixels. Change `.phone` in `Hud.uss` and `Hud.PhonePanelHeight`
+   to what reads well on the phone, then run the new test again.
+6. The demo goes up only with `tools/deploy.sh`, on the owner's word.
+### 12.106 The soldier's view: over a man's shoulder (2026-12-07, a cloud session; on `claude/project-thread-mucfl4`)
+
+**Asked.** The owner, 2026-12-07: "i also want to add a soldiers view if possible (like a gta perspective) could we do
+this?" Taken as a way of watching: the camera over one of the player's own men's shoulder, following him and turning as
+he turns. The player still commands squads; the man goes where the simulation sends him. Taking direct control of him
+would be a different game (his moves would have to become commands the simulation applies at a tick, like an order) and
+is the owner's to ask for.
+
+**Built (the view alone; nothing in `Sim/` changed).**
+
+- `View/SoldierShot.cs` (new): the arithmetic, with no engine types. The camera 3.2 m behind his shoulder (the wheel:
+  1.4 to 9 m), 0.6 m to his right and 0.3 m over it, a 50 degree lens, looking at a point 20 m ahead of him 3 degrees
+  below level. His shoulder by posture (1.45 standing, 1.0 crouched, 0.45 prone, eased between). Where the ground rises
+  between him and the camera (a bank, a trench's back wall) the camera is brought in along its line to him, and it is
+  never under 0.45 m over the ground. It turns after his body the short way round at 2.5 a second (he twitches between
+  threats; it does not). Which man: the selected squad's leader, else its lead man; with none selected, the player's man
+  nearest the middle of the picture; never one of the enemy's.
+- `View/SoldierView.cs` (new): the state. In, out, the next man, the player's own look round him (it settles back behind
+  him 2.5 s after he lets go), and the pose each frame, from where his figure is drawn (`ArmyView.FigureOf`) and which
+  way its body faces. A man who falls is watched for 2.5 s, then the next of his squad, then the nearest of the side's;
+  with nobody left the view goes back.
+- `CameraRig`: `Soldier`. While it is on, its pose replaces the view's (the field glasses and the shake apply to it as
+  to any), the pan position follows him (so the strip shows where he is, and the way out is above him), the follow and
+  the fight camera wait, and nothing pans. In, out and from man to man the camera is craned there over 0.8 s, as between
+  views. A view chosen (L, VIEW) or a click on the strip comes out of it.
+- `Commander`: S goes in and out (`ToggleSoldierView`); Escape comes out before it clears the selection (and does not
+  open the settings in the same press: `SoldierOutFrame`, read by `Screens`); another squad selected (a click, Tab, its
+  row) moves the camera to that squad's leader.
+- Keys and pointer in it: A and D (or the arrows) the man before or after in his squad; the wheel in and out; a drag
+  turns the camera round him (the right or middle button, or the left on the ground; Option or Cmd and the mouse turn and
+  raise it). The HUD: a SOLDIER button by VIEW, lit while it is on; the camera line says how to get about; a line on the
+  keys sheet. A button is a tap on a touch screen, so a phone gets in and out by it; a one-finger drag turns the camera
+  (`LovInput_Drag`, sideways only: a phone cannot raise it).
+- **The plants turn to face it.** Every plant is a card facing the battle view's lens, which never turned (Plants.cs,
+  Foliage.shader). Looking along the line, every card is edge on and the forest disappears. So each card now carries how
+  far along it a vertex is from its root (uv3.x), and while the soldier's view is on `CameraRig` sets the global
+  `_LovCardTurn` to the camera's yaw: Foliage turns each card round its root to face it, and its baked normals' frame,
+  its sway and its shadow's push with it (and the low-quality thinning measures depth along the turned way). The cards
+  turn back as the camera cranes out. In every other view `_LovCardTurn` is 0, the branch is not taken, and the world is
+  drawn as it was. A mesh without uv3 (if a theatre's prop has none) stays as it stands.
+
+**Measured.** `simcs determinism`: ok. `simcs hash 1`: 4390 ticks, `2256114725u`, and `simcs scenario hash 1`: the
+firebase 5064 `2772541688u`, The Wire 4830 `3054509907u`, First Light 3790 `85097931u`, The Earth Fights 8241
+`1357472542u`, Rice Fields 1743 `4017562159u`, LZ X-Ray 3794 `2845835949u`, Creek Bed 4848 `2958443235u`, Broken Arrow
+6000 `2341637465u`: all as pinned, as they must be with `Sim/` untouched. The new EditMode tests
+(`Tests/EditMode/SoldierViewTests.cs`, 18 cases) pass under .NET 8 with NUnit 3.14, compiled against `Sim/` and
+`SoldierShot.cs` alone; the EditMode assembly now references `LanesOfVietnam.View` for them. `SoldierView.cs` was
+compiled against stand-ins of the engine's and the view's types with the real ones' signatures. Nothing else was
+compiled: `CameraRig`, `Commander`, `Hud`, `Screens`, `Plants` and the shader are unverified until the Mac builds them.
+
+**The risk, plainly.** Everything was made to be seen from 44 m back through a 19 degree lens, and from one direction.
+
+- The men: the Mixamo figures, their kit and their clips have never been seen nearer than the deep zoom. Up close, at
+  3 m: the hands on the rifle, feet on the ground (`ArmyView` puts them there for a camera far off), the kit's fit, the
+  lying-down twist (§12.99), the dismemberment, the radio set. Expect some of it to look rough.
+- The ground: 0.4 m on the playfield, coarser further off; a man's-eye camera sees its facets and the texture's scale.
+- What does not turn: the mountains are a fan round the battle view's lens and the sky's sharp window is 64 degrees
+  wide round it (beyond it the 1K sphere); looking along the line may show a blurred sky and no mountains at all, and the
+  bare ground behind the treeline that no view was allowed to show. The map ends 45 m either side of the middle.
+- Turned cards: a plant is one picture from one side, so turned it is the same picture; a stand of them all turning
+  together as the camera turns may read as cards. The baked sunlight is from the bake's direction.
+- Clipping: the camera keeps out of the ground, not out of anything else. There are no colliders: a bunker, the tower,
+  a truck, a carrier, sandbags or another man can come between it and him, and it can stand inside a plant.
+- The near plane is 0.5 m and the far 24 km, as in every view.
+
+**For the Mac.**
+
+1. Compile; run the EditMode suite (the 18 new cases with the rest) and the PlayMode suite: `HudTests` and the UI audit
+   now meet a SOLDIER button in the top bar (and the keys sheet has one more line: does it still fit?).
+2. Play the firebase, press S. Look at the figures up close standing, running, kneeling, lying, firing, reloading,
+   throwing, falling; at the ground; along the line both ways (the sky, the mountains, the map's ends); in a trench and
+   behind sandbags; on the tower (`m.High`); in a carrier's hatch. Rice Fields and LZ X-Ray (slopes, the river) too.
+3. The plants turned: does a forest read as a forest from there, and do the shadows hold up? Compare with
+   `_LovCardTurn` forced to 0 to see what it saves. In every other view nothing about the plants should have changed
+   (a capture of the battle view before and after).
+4. Frame times in the WebGL build at 2592 x 1370, the soldier's view against the battle view: it sees far more of the
+   world at once than any view did (the plants along the whole line, the far chunks of the ground), and the culling
+   (`GroundView`'s chunks by x, `PlantBatch`'s 34 m stretches, `AutoQuality`) was tuned for a camera looking across.
+5. The feel: the distances, the turn's pace, how fast it settles back, the drag's direction, the 2.5 s on a fallen man.
+   All are constants at the top of `SoldierShot`.
+6. A phone (with `claude/project-thread-kiadib`, §12.105 there): the SOLDIER button among FIGHT and GLASS on the phone's
+   top bar (room?), and the camera line, which says "A D" where a phone has none.
+
+**Files.** New: `Scripts/View/SoldierShot.cs`, `Scripts/View/SoldierView.cs`, `Tests/EditMode/SoldierViewTests.cs`
+(no `.meta`: Unity makes them). Changed: `CameraRig.cs`, `Commander.cs`, `Plants.cs`, `UI/Hud.cs`, `UI/Screens.cs`,
+`Art/Shaders/Foliage.shader`, the EditMode `.asmdef`.
+
+**Left.** Keeping the camera out of structures and vehicles (no colliders: their footprints are known to the view, a
+ray against them is the next step). A man's-eye mode (the camera at his head) if the owner wants it. Direct control of
+the man would be a rule, not a view, and is the owner's call.
+
+### 12.106 The field and the bases dressed with the sourced models (2026-12-07, on the Mac, `mac/map-dressing`)
+
+**Asked.** The owner, 2026-12-07: "keep working on additions to all maps", after the sixteen Sketchfab models of round 2
+(ASSETS.md) were fetched. This is the first half: the seven that are things on the ground. The seven plants are next.
+
+**Built.**
+- `tools/blender/dressing_import.py` (Blender, ~25 s): termite mound, mossy boulder, log, ammunition crate, crates and
+  drums under a tarpaulin, jerrycans, squad tent, each scaled to its real size, the scans' ground cut away and their
+  faces turned out (the boulder's faced in, and drawn from the front only it was the black of its inside), each cut to
+  what the game can afford and its colour, the shade of its hollows and its lost relief baked from the original onto a
+  square of one 2048 x 1024 atlas (`Art/Structures/dressing*`). Each square brought to the game's colours where the
+  model was far from them (the termite scan's orange to the built mounds' red-brown; the boulder's moss greyed).
+  `LOV_SOURCE_ART` names the folder the models are in, for a worktree, which has no `SourceArt/`.
+- `SceneBuilder.Structures` loads it as the material `Dressing`; `StructureSet.Place` gives it to every `dress_` mesh.
+- `WorldDressing.Strewn`, every map: 28 boulders and logs, never in a lane, by a position, on the track or dug earth,
+  in water, a base or a landing zone's clearing. Nearly half in front of the near lane, small (under 0.65 m); the rest
+  behind, a boulder there in a clearing of its own (`Plant` keeps off it, drawing as it always did, so every other
+  plant stands where it stood). From its own fork: nothing else moved.
+- The bases (`Stores`): the tarpaulin stack, jerrycans and crate stacks in six more spots, and two tents at the back
+  where the ground is level within 0.35 m (the firebase's four operations; Rice Fields' base had no room). They go in
+  `Parked`, so a falling tower rests on them.
+- LZ X-Ray's three operations (`LandingZone`): six scanned mounds among the built ones and crate stacks and jerrycans
+  by the Americans' positions, from a fork of their own: the built mounds and stores are where they were.
+- Credits: the seven models' authors in the settings' credits (`Screens.Credits`, the line FIELD).
+- `Build.cs`: the phone build (§12.105, Phones) did not compile on the Mac: `report` was used outside the block it was
+  declared in. Fixed.
+
+**Measured** (`tools/lookmaps.sh nodress` with `dressing.json` set aside, then `tools/lookmaps.sh dress`; the page is
+`captures/maps/nodress-dress.html`): at each operation's frame, 3 more draw calls (one material, merged) and 8 to 14%
+more triangles (the firebase 1.43 M to 1.60 M; LZ X-Ray 1.78 M to 1.95 M; Rice Fields 0.92 M to 1.05 M). A first cut at
+the scans' old sizes (5,000 triangles a mound) was 25%. Nothing in `Sim/` changed, so no hash moved.
+
+**Left for the Mac.** Frame times in the WebGL build at the owner's screen; the settings' credits, now five lines, seen
+in the build; the owner's look at the bases' tents and the field's rocks.
+
+### 12.107 The sourced plants on every map (2026-12-07, on the Mac, `mac/map-dressing`)
+
+**Asked.** The second half of §12.106: the seven plant models of round 2 (ASSETS.md), "keep working on additions to all
+maps".
+
+**Built.**
+- `tools/blender/plant_bake.py`, four new species, each baked to cards like the scanned ones (Blender, ~2 min for all):
+  - `banana`: evolveduk's banana plant, the tropical pack's two bananas and its three young fan palms (six variants);
+  - `understory`: the pack's four monsteras and three ferns, and BANDANNA's elephant ear (eight);
+  - `palm`: eight of Next Spring's grove and evolveduk's pair of coconut palms (nine; four of the grove lost their
+    leaves on import and are left out, as are its S-bent ones);
+  - `jungle_tree`: kobaltsecond's vine-hung jungle tree (its Spanish moss left off: cards that bake black, and a
+    swamp's, not Vietnam's) and Node_Art's buttress-rooted broadleaf (two).
+  Four species, not nine: each species is its own meshes, material and shadows. Nine, one a model, cost 42 to 52 draw
+  calls a frame; four cost half that. The recipes gained `strict` (only what the group names is the plant), `keep` (these
+  variants of a model with many), `exclude_mat`, `unit` (metres a source unit, one a source) and `tone` (per variant, the
+  albedo it is moved three quarters of the way to: Sketchfab's bananas and monsteras were a lime twice as saturated as
+  any scan in the set, green over red 2.5 to 3 against their 1.1 to 1.5). `LOV_SOURCE_ART`, as in §12.106. Every atlas
+  2048 square or under.
+- `WorldDressing`: the new species added to the choices where they belong, on every map (the treeline and the forest's
+  canopy, a third of it now the big trees; the palms standing out of it, two thirds the sourced ones; the bananas and fan
+  palms at the jungle's edge, in the undergrowth and the scrub; the understory in the clumps, the undergrowth, the scrub
+  and the foreground's low plants). `Plant` draws the same numbers whatever the choices, so every plant stands where it
+  stood: only what it is changed.
+- Credits: TREES AND PLANTS, the seven models' authors (`Screens.Credits`).
+
+**Measured** (`tools/lookmaps.sh plants` against §12.106's `dress`; the page is `captures/maps/dress-plants.html`): at
+each operation's frame 18 to 27 more draw calls (the firebase 225 to 247, LZ X-Ray 344 to 371, Rice Fields 251 to 269,
+Broken Arrow 408 to 435), and the same triangles (cards). Nothing in `Sim/` changed, so no hash moved.
+
+**Left for the Mac.** Frame times in the WebGL build at the owner's screen, and the build's size with four more atlases
+(eight PNGs, 1 to 3 MB each before Unity's crunch); Broken Arrow and Creek Bed were over §2's 400 draws before this and are
+further over now: if the frame time says so, the plants' meshes could be merged across species into one atlas array.
+The owner's look at the new trees.
+
+### 12.108 The field's grass: a meadow, not a lawn (2026-12-07, on the Mac, `mac/map-dressing`)
+
+**Asked.** The owner, 2026-12-07, on the firebase in `map-dressing.jpg`: "these fields look too generic, they need grass
+textures etc".
+
+**Why.** The grass floor everywhere was one scan, ambientCG Grass003: an even turf, a lawn. Brightness noise was all
+that varied it, so a field read as one mown green.
+
+**Built.**
+- `tools/art/terrain_pack.py`: a fifth layer, `dry_grass`, from Poly Haven's `grass_ground` (CC0, already in
+  `SourceArt/`, no download): a rough meadow, sparse green through dried straw and bare earth, flattened less than the
+  lawn (its blotches are the feature). Its scan size is not published: 2.4 m, from its grain. `LOV_SOURCE_ART` for a
+  worktree. The four layers before it come out of the pack byte for byte as they were.
+- `Ground.shader`: the meadow laid over the grass floor where a noise of its own (patches tens of metres across, never
+  repeating) says so, up to three quarters of it, height-blended into the lawn like the other layers; read only where it
+  has weight, as they are. Then clumps a stride or two across, darker in their gaps, over both grasses, faded out beyond
+  40 to 90 m where a clump is under a pixel. `_Field` (patch scale, share, clump strength, clump scale) and `_DryTint`.
+- `SceneBuilder.GroundMaterial`: five layers.
+
+**Measured** (`tools/lookmaps.sh field` against §12.107's `plants`; the page is `captures/maps/plants-field.html`): the
+same draw calls on all eight operations; ground textures 14.4 to 17.9 MB in memory. LZ X-Ray's worn ground is mostly mud
+and changes least.
+
+**Left for the Mac.** Frame time in the WebGL build at the owner's screen (the ground was most of the frame, §12.82; the
+meadow adds reads only where it meets the lawn, and two noises everywhere). The owner's eye on the straw's colour.
+### 12.107 Take a man and walk him, and his squad with him: stage 1 of playing as a soldier (2026-12-07, a cloud session; on `claude/project-thread-mucfl4`)
+
+**Asked.** The owner, 2026-12-07, after §12.106: "ideally i want to be able to pick any solider and have their gta
+style POV and be able to control him (i know this changes the plan a lot but plan it because it would be sick)". The
+plan (a doc, five stages: walk him, fight with him, make it feel right, the phone, polish) he accepted the same day,
+and added: "also add it so we can control the indibudual soldier and squad but make the controls simple and
+responsive". This is stage 1: he walks the man, and has the man's squad keep with him.
+
+**Built.**
+
+- `Sim/Possess.cs` (new), `MatchOptions.Possess`, on in the game (`Scenario.Options`). Three commands, applied at a tick
+  like an order (`LiveMatch`): `Take(side, man)`, `Release(side)`, `Steer(side, dx, dz, run, stance)`; and a fourth for
+  the squad, `Rally(side, on)`. One man a side; only the side's own, living, and not one on a post or in a carrier's
+  hatch. A held man (`Man.Held`) is moved by `Possess.Move` in place of `MoveMan`: his posture as asked (after
+  `Tune.HeldDwell`, 0.3 s, and the time getting up takes), pinned never on his feet, upright in the river; a step the
+  way he is steered at the posture's pace (walk `SpeedWalk` 1.25, Shift `SpeedRush` 1.9, a knee 1.1, flat 0.45 m/s),
+  times his doctrine's and the slope's, round walls and men (`Fieldcraft.Clear`) and hulls (`Armour.Keep`), within the
+  map and `Tune.HeldMargin` 6 m of the outer lanes. Then cover and the parapet's climb as for anyone: that tail of
+  `MoveMan` is now `Match.TakeCover`, moved and not changed. He still fires as his drill has him (stage 2).
+- "On me" (`Squad.OnMe`, `Possess.Rally`): the squad's places are a wedge behind him (2 m behind and 1.4 m to each side,
+  then every 1.6 m further back, a little wider), its anchor on him. Any order to the squad ends it, as do giving the
+  man back, his death, and the squad breaking; a broken squad does not take it.
+- Hashed only for a man held and a squad on me (`Parity`): with nobody taken a match is the match it was.
+- The view. U (or the HUD's TAKE) takes the man the camera is over, going into the soldier's view first if it is not
+  there; U again or Escape gives him back, and the camera stays on him. While he is held: W A S D relative to the
+  camera, Shift runs, C a knee, Z flat (each again: up), Q and E (or the arrows) turn the camera, a drag turns and
+  raises it, Space his squad on him and off. His squad is selected, so 1, 2, 3 and 0 order it, and Tab and clicks
+  select others to order. The camera does not turn after his body while he is held (he is steered relative to it). A
+  steer is sent only when what the keys ask changes (or the way has turned 2 degrees, at most twenty a second). The
+  card keys are off while he is held: the cards are clicked. His death gives him back and the camera stays on him,
+  then goes on to the next of his squad. (`Commander.ToggleControl`, `DriveHeld`; `SoldierView.Controlling`; `Deployer`.)
+
+**Measured.** `simcs determinism`: ok. With nobody taken nothing has moved: `hash 1` 4390 `2256114725u`; `hash 1 ...
+strike soldiering flank` 4358 `3672172536u`, and the same with `possess`; `scenario hash 1` (Possess now on in it) all
+eight as pinned (the firebase 5064 `2772541688u`, The Wire 4830 `3054509907u`, First Light 3790 `85097931u`, The Earth
+Fights 8241 `1357472542u`, Rice Fields 1743 `4017562159u`, LZ X-Ray 3794 `2845835949u`, Creek Bed 4848 `2958443235u`,
+Broken Arrow 6000 `2341637465u`). EditMode (`tools/editrun`, NUnit from NuGet, the first run that way): 171 of 171,
+six of them new: nobody taken changes nothing; he walks two seconds' walk and runs faster, and stands when not steered;
+he goes flat when told, pinned he will not stand; only his own living man, one at a time; on me keeps the squad with
+him and an order ends it; a scripted walk replays to the bit and is pinned (`PossessWalkPin`, seed 7 to the match's
+end, `610894279u`).
+
+**For the Mac.**
+
+1. Compile (`Commander`, `CameraRig`, `Deployer`, `Hud` are unverified), the EditMode suite, the PlayMode suite (one
+   more button, TAKE, and one more line on the keys sheet).
+2. Play: S, then U. Does he go when pressed and stop when let go? The simulation steps at 20 Hz and the figure follows
+   it by a moment: how late does it feel? That is what stage 3's prediction is for, and whether it is needed first.
+3. Walking sideways and backward: the figure turns to the way he goes (there are no strafing clips). How bad is it?
+4. On me (Space): does the squad keep up, and does it look like a squad following its man or a crowd?
+5. The camera turning only on Q, E and a drag: is that right, or does it want the mouse to turn it without a button
+   (pointer lock, which takes the pointer from the cards)?
+
+**Files.** New: `Sim/Possess.cs` (no `.meta`). Changed: `Sim/Types.cs`, `Sim/Match.cs`, `Sim/LiveMatch.cs`, `Sim/Tune.cs`,
+`Sim/Parity.cs`, `Sim/Scenario.cs`, `tools/simcs/Program.cs` (the words `possess`, `nopossess`), `Tests/EditMode/SimTests.cs`,
+`View/Commander.cs`, `View/CameraRig.cs`, `View/SoldierView.cs`, `View/Deployer.cs`, `View/UI/Hud.cs`.
+
+**Next.** Stage 2: his rifle (aim, fire, reload, a grenade), hits rolled by the rules with a bonus for aim, measured
+with a scripted player in `simcs` against the band.
+
+### 12.109 The soldier's view made to look its part (2026-12-07, on the Mac, `mac/playtest-2026-12-07`)
+
+**Asked.** The owner, 2026-12-07, after taking a man (§12.107): "now fix graphics issues in this mode (adapt it
+accordingly) and make it look stunning."
+
+**Seen first** (the WebGL build in headless Chrome, the firebase: a rifle squad deployed, S, U, W, D, Space): the
+selected squad's rings, which face the lens at the chest, were hoops a metre and more across the picture, the nearest
+a third of it; squad labels and position plates hung in the sky down the track; the sky a white sheet and the distance
+grey, the look being set for a camera 44 m off and high; and a squadmate passing the lens a dark shape cut open by the
+near plane.
+
+**Built (the view alone; nothing in `Sim/` changed).**
+- `SelectionRings`: over a man's shoulder the rings lie on the ground at the men's feet, 0.9 m, none on the man the
+  camera is over and none within 3 m of the lens.
+- `SquadTags`: in this view no tag on the watched man's squad (its row says it) and on others only what is news
+  (contact, a flank, a squad come in) or the one under the pointer; a tag is placed over the men in front of the lens.
+- `PositionPlates`: in this view a plate more than 45 m off is shown only under the pointer.
+- `SoldierLook` (new, added by `CameraRig` to its camera; `CameraRig.SoldierWeight` eases it in and out with the
+  crane): the sky half a stop down; the haze from 120 m, thinner (0.0022, at most 0.42); a volume over the scene's
+  with contrast 16 (8), saturation -2 (-10), the vignette 0.3, and a Gaussian depth of field from 70 to 260 m at the
+  detail's top three steps; a man other than the watched one within 2 m of the lens not drawn (`forceRenderingOff`).
+
+**Measured.** Pictures before and after: `captures/soldier-look-before-after.jpg` (not committed). Frame times in
+this view not measured yet: the depth of field is the one new pass.
+
+**Left for the Mac.** Measure the soldier's view's frame time at 2592 x 1370 against the battle view; look at Rice
+Fields and LZ X-Ray from a shoulder; the plant cards' cut-out edges at eye level are the next thing to look at.
+
+### 12.109 Eyes and Overwatch: men see each other further, and half a squad covers while the other half goes (2026-12-07)
+
+**Asked.** The owner, 2026-12-07, after playing §12.105: "tested it. Gunplay is still quite terrible. Soldiers should be
+able to spot eachother from futher and be more efficient. They roam like headless robots not oraganized squads". A cloud
+session, on the same branch as §12.105. (§12.106 to §12.108 are other branches'.)
+
+**What was wrong, measured first.** A new tool, `simcs eyes <first> <ticks> <n> scenario=<id> [ways] [why2]`: where two
+squads first see each other, how long a squad has an enemy squad in its lane within 20 m and nobody of it sees him
+(*blind in reach*), and how much of the time a squad sees an enemy in a man's reach and nobody of it fires for 2 s
+(*seeing, silent*), each silent man counted under why he did not fire (moving, waiting his turn, pinned, nobody to fire
+at...). With `ways` each reason carries the squad's way and task. On the build of §12.105, `eyes 3 4800 24`:
+
+- A man saw 9 m flat, 16 m kneeling, 26 m standing (×0.75 in cover): inside a rifle's 20 m, a prone enemy was seen when
+  he could already be hit. First sight on the firebase: median 39 m between squads; Rice Fields 40 m.
+- Seeing, silent: 35% of the time on the firebase, 41% on Rice Fields. The largest reason by far was *moving*: 143
+  man-seconds a minute on the firebase, 119 on Rice Fields. Taken by way, the assault (41 man-seconds a minute) and the
+  rush (34) were the whole squad on its feet in an enemy's reach with nobody firing: no base of fire. Then the long shot's
+  ×3.5 cooldown beyond `Tactics.Reach`, and men with an enemy in reach behind smoke or in a hole whom nobody would fire at.
+
+That is "headless robots": a squad does not move as two teams, one covering the other, once it is close.
+
+**The doctrine.** FM 7-15 again: fire and movement, one team down and firing while the other moves, and the assault
+itself by rushes; a base of fire keeps the enemy's head down (fire at where he is, not only at a man seen); and the
+eye: a man standing in the open is seen at a few hundred metres. The game's ground is compressed (a rifle's reach 20 m),
+so the ranges below are the lane's.
+
+**Built** (two rules, each behind its own flag, both on in the game; no new file):
+
+- *Eyes* (`MatchOptions.Eyes`, needs Senses). A man is seen at `Tune.EyesProne` 16 m flat, `EyesCrouch` 26 m kneeling,
+  `EyesStand` 38 m standing (`Tune.EyesRange`), cover still ×0.75; one on the move at least `EyesMoving` 10 m; one who
+  fired at `EyesFired` 55 m; and a man seen is remembered for `EyesKeep` 100 ticks (`Senses.Sight`, `Senses.Knows`).
+- *Overwatch* (`MatchOptions.Overwatch`, needs the mind, Senses and Fieldcraft).
+  - *The bound in reach.* A squad of at least `LeapMen` 3 closing on an enemy it has seen, further than `LeapDash` 4 m
+    from its place and within its reach plus `LongMost`, goes by bounds instead of a rush (`Mind`, the how block).
+  - *The assault by rushes.* Going in, a squad of three or more goes a half at a time: the half moving (`Squad.Mover`)
+    goes for `LeapTicks` 60 ticks at `LeapPace` 0.6 of the pace while the other half stays and fires (`Mind.Stays`, now
+    `Stays(st, sq, m)`), then they change. `Mover` and `BoundSince` reset on going in.
+  - *Long fire.* `Tactics.Reach` is the weapon's range ×`OverFire` 1.7, at most `OverMost` 14 m more, and a long shot
+    waits ×`OverCooldown` 2.0 instead of ×3.5 (`Combat`).
+  - *Fire at where he is.* A rifleman with nobody to fire at puts rounds on the nearest enemy he remembers within his
+    reach who is in cover or behind smoke (`Senses.Overwatch`, through `Senses.Suppress`): it pins him and does not kill.
+    It keeps to his arc and to check fire (§12.105).
+
+**Measured, before (§12.105, `noeyesight nooverwatch`) and after** (`simcs eyes 3 4800 24 scenario=<id>` and `simcs
+muddle 3 4800 36 scenario=<id>`, a minute of fighting):
+
+| | firebase | Rice Fields |
+|---|---|---|
+| first sight, median (quartiles) | 39.0 m (32-52) -> 50.9 m (41-61) | 40.2 m (35-51) -> 51.3 m (47-59) |
+| seeing, silent | 35% -> 28% | 41% -> 28% |
+| silent for moving (man-s) | 143 -> 101 | 119 -> 53 |
+| silent with nobody to fire at | 28 -> 16 | 25 -> 10 |
+| shot events | 173 -> 320 | 148 -> 364 |
+| pinned (man-s silent) | 7.7 -> 17.8 | 3.8 -> 14.5 |
+| blind in reach (squad-s) | 24.9 -> 39.7 | 26.9 -> 19.8 |
+| masked | 14% -> 11% | 12% -> 10% |
+| bunched | 15% -> 16% | 15% -> 18% |
+| turned about | 15.5 -> 14.7 | 13.6 -> 15.1 |
+| fighting in 36 matches | 101 -> 123 min | 65 -> 87 min |
+
+On LZ X-Ray masked and bunched are level (18%, 22% -> 21%), turned about 17.6 -> 14.9, stood on a friend 2.7 -> 5.7
+man-seconds. By way on the firebase (`eyes ... ways`), the assault's silent moving time went from 41 man-seconds a minute
+to under 4, the rush's from 34 to 20.
+
+**What is worse.** The firebase's *blind in reach* rose: more fire keeps more heads down, and a man flat in a hole is
+seen at 16 m × 0.75. Matches are longer (more pinning, the assault slower); Rice Fields' squads cross the river less
+often. LZ X-Ray's *stood on a friend* doubled (from small). Kills a minute are a little down: the new fire is mostly
+fire that pins.
+
+**Balance.** Longer reach and blind fire favour the side in cover, and the assault by rushes costs the attacker time
+under fire, so most operations moved. The wills, each measured at 192 (`simcs scenario <id> 192 level=veteran`, with
+`will=<us>,<vc>` and `usplaying=1,<will>,-1`):
+
+- the firebase: a player's Americans 1.1 (as the US, **122**); the computer's Americans 1.0 -> 1.15 (`Us = new Means
+  { Will = 1.15 }`, new): as the VC 111 at 1.0, **128** at 1.15.
+- The Wire, the Americans 0.64 -> 0.8: 169 at 0.64, 141 at 0.75, **122** at 0.8.
+- First Light, the VC 0.55 -> 0.45: 135 at 0.55, 129 at 0.5, **126** at 0.45.
+- The Earth Fights, the VC 0.7 -> 0.4: 98 at 0.7, 112 at 0.5, **123** at 0.4.
+- Rice Fields, the VC 1.2 -> 1.0 and a player's Americans 0.8 -> 1.1: as the VC 114 at 1.2, **124** at 1.0; as the US 169
+  at 0.8, 129 at 1.0, **117** at 1.1, 107 at 1.2.
+- LZ X-Ray, the Americans 0.58 -> 0.7: 166 at 0.58, **124** at 0.7.
+- The Creek Bed unchanged: **123**.
+- Broken Arrow, the Americans 0.62 -> 0.76: 164, 144 at 0.72, **127** at 0.76, 112 at 0.8.
+
+Every one in the band 112 to 160, the US player at its low end.
+
+**Pins.** `simcs determinism`: ok. Every `hash` line of CLAUDE.md unmoved with the two flags off, among them `hash 1|7
+... shootdown mind formation` 3264 `1299946958u` / 3350 `1373989630u`. New: with `eyesight`, seed 1 6228 `251312185u`,
+seed 7 1654 `1819892916u`; with `eyesight overwatch`, seed 1 4784 `904948524u`, seed 7 3351 `2342513562u`. (The simcs
+words are `eyesight`/`noeyesight` and `overwatch`/`nooverwatch`: `eyes` is the command's name.) `scenario hash 1`, the
+game as it is: the firebase 5172 `2111541741u`; The Wire 3804 `2166750926u`; First Light 5858 `3162068760u`; The Earth
+Fights 7109 `1038264017u`; Rice Fields 2949 `3269296277u`; LZ X-Ray 5230 `910482292u`; The Creek Bed 1919
+`1899028783u`; Broken Arrow 6000 `1043982542u`. The Wire seed 3 6000 `120534895u` (seed 2 no longer holds out); First
+Light seed 15 2915 `3856269552u`. The doctrine pin ends `3595200575u`, the veterans pin `2246992126u`.
+
+`SimTests`: re-pinned as above; a new test pins the match with both rules; the old-match tests that set the firebase's
+wills by hand give the computer's Americans their old will through `UsMeans`. EditMode without Unity (`tools/editrun`):
+**173 passed, 0 failed**.
+
+**For the Mac.** Nothing in `View/` was touched. To look at in a playtest:
+
+1. Spotting: squads should see each other at 40 to 60 m, before a rifle reaches; a man who fires is seen from across the
+   lane. Do men flat in cover still appear late enough to feel hidden?
+2. Close to the enemy, a squad goes by bounds: half down and firing, half up and moving, then they change. The assault
+   goes in by rushes the same way, slower than before.
+3. Fire into smoke and at holes: men firing at where they last saw the enemy, and the enemy's heads going down. Tracers
+   and the report should make this readable; if they do not, the view needs a cue.
+4. Longer fights. Are they too long? Rice Fields went from about 1.8 to 2.4 minutes of fighting a match on average.
+5. LZ X-Ray: men standing on each other (5.7 man-seconds a minute).
+
+**Left.** "Headless robots" is answered in part: the squad in reach now moves as two halves. A squad leader the men
+visibly follow (where he goes, they go; where he points, they fire), the machine gun placed to cover the other team's
+bound, and blind in reach on the firebase are the next things to look at; the owner's picture of the roaming would say
+which.

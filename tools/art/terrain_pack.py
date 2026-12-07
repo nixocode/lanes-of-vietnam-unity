@@ -39,10 +39,10 @@ import numpy as np
 from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-SRC = os.path.join(ROOT, "SourceArt")
+SRC = os.environ.get("LOV_SOURCE_ART") or os.path.join(ROOT, "SourceArt")   # (a worktree has none of its own)
 OUT = os.path.join(ROOT, "Assets", "_Project", "Art", "Terrain")
 
-# Slice order is the shader's: 0 grass floor, 1 verge, 2 track, 3 disturbed earth.
+# Slice order is the shader's: 0 grass floor, 1 verge, 2 track, 3 disturbed earth, 4 dry grass.
 # Chosen by measured hue, chroma and albedo against TARGET.jpg's ground and by
 # eye, tiled 2 x 2 (the survey is in ASSETS.md). The verge keeps half its broad
 # variation on purpose: its grass clumps on dirt are the feature, not a flaw.
@@ -66,6 +66,14 @@ LAYERS = [
          diff="polyhaven/brown_mud_03/brown_mud_03_diff_2k.png",
          nor="polyhaven/brown_mud_03/brown_mud_03_nor_gl_2k.png",
          disp="polyhaven/brown_mud_03/brown_mud_03_disp_2k.png"),
+    # The field's other grass (PLAN §12.108): Grass003 alone is a lawn, one even turf, and the owner's word on the maps
+    # was "too generic". Poly Haven's grass_ground (CC0, Rob Tuytel) is a rough meadow, sparse green through dried straw
+    # and bare earth; the shader lays it over the grass floor in broad patches. Its scan size is not published: 2.4 m
+    # from its grain against Grass003's 1.4. Flattened less than the lawn, as the verge: its blotches are the feature.
+    dict(name="dry_grass", source="polyhaven/grass_ground", scan_m=2.4, tile_m=2.6, flatten=0.5,
+         diff="polyhaven/grass_ground/grass_ground_diff_2k.png",
+         nor="polyhaven/grass_ground/grass_ground_nor_gl_2k.png",
+         disp="polyhaven/grass_ground/grass_ground_disp_2k.png"),
 ]
 
 

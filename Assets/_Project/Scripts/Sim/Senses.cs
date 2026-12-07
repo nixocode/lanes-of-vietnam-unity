@@ -64,10 +64,10 @@ namespace LanesOfVietnam.Sim
         /// </summary>
         public static double Sight(SimState st, Man observer, Man target)
         {
-            double r = Tune.SpotRange(target.Posture);
-            if (Squads.IsMoving(target)) r += Tune.SpotMovingBonus;
+            double r = st.Eyes ? Tune.EyesRange(target.Posture) : Tune.SpotRange(target.Posture);
+            if (Squads.IsMoving(target)) r += st.Eyes ? Tune.EyesMoving : Tune.SpotMovingBonus;
             if (target.Cover >= 0 && target.Posture != Posture.Standing) r *= Tune.SightInCover;
-            if (st.Tick - target.FiredAt <= Tune.SightFiredTicks) r = Math.Max(r, Tune.SightFired);
+            if (st.Tick - target.FiredAt <= Tune.SightFiredTicks) r = Math.Max(r, st.Eyes ? Tune.EyesFired : Tune.SightFired);
             if (observer.Pin >= Tune.PinStop) r *= Tune.SightPinned;
             if (observer.Weapon == Weapon.Sniper) r *= Tune.SightScope;
             // Vantage: a man up on a post sees further and into cover, and is seen from further.
@@ -112,7 +112,7 @@ namespace LanesOfVietnam.Sim
         }
 
         /// <summary>Has this squad that enemy squad in sight now: seen by it, or by a squad beside it, within the last few seconds?</summary>
-        public static bool Knows(SimState st, Squad sq, int enemy) => st.Tick - At(sq.KnownAt, enemy) <= Tune.SenseKeep;
+        public static bool Knows(SimState st, Squad sq, int enemy) => st.Tick - At(sq.KnownAt, enemy) <= (st.Eyes ? Tune.EyesKeep : Tune.SenseKeep);
 
         /// <summary>Does it still know where that squad was?</summary>
         public static bool Remembers(SimState st, Squad sq, int enemy) => st.Tick - At(sq.KnownAt, enemy) <= Tune.SenseMemory;
@@ -254,6 +254,8 @@ namespace LanesOfVietnam.Sim
         /// </summary>
         public static Man Suppress(SimState st, Man a)
         {
+            // Overwatch: every rifle and gun keeps fire on where the enemy went to ground, or into his smoke (PLAN §12.109).
+            if (st.Overwatch) return Overwatch(st, a);
             if (a.Weapon != Weapon.M60 && a.Weapon != Weapon.Rpd && a.Weapon != Weapon.M2) return null;
             var sq = st.Squads[a.Squad];
             double reach = Arms.Of(st, a).Range;
@@ -267,6 +269,35 @@ namespace LanesOfVietnam.Sim
                 double dx = a.X - b.X, dz = a.Z - b.Z;
                 double d2 = dx * dx + dz * dz;
                 if (d2 > bestD2 || Combat.SmokeBlocks(st, a.X, a.Z, b.X, b.Z)) continue;
+                // Formation: not through one of his own.
+                if (st.Formation && Formation.Blocked(st, a, b)) continue;
+                bestD2 = d2; best = b;
+            }
+            return best;
+        }
+
+        /// <summary>
+        /// Overwatch's base of fire: a rifle, a machine gun or a submachine gun with nobody it can see fires on the nearest
+        /// man, within his own reach, of a squad his own remembers, who is in cover or hidden by smoke. Blind: it pins and
+        /// does not kill.
+        /// </summary>
+        private static Man Overwatch(SimState st, Man a)
+        {
+            var arm = Arms.Of(st, a);
+            if (arm.Bursts || a.Weapon == Weapon.Sniper) return null;
+            var sq = st.Squads[a.Squad];
+            double reach = Tactics.Reach(st, a);
+            Man best = null;
+            double bestD2 = reach * reach;
+            for (int i = 0; i < st.Men.Count; i++)
+            {
+                var b = st.Men[i];
+                if (!b.Alive || b.Side == a.Side || !Remembers(st, sq, b.Squad)) continue;
+                if (st.Gunnery && !Gunnery.InArc(st, a, b)) continue;
+                double dx = a.X - b.X, dz = a.Z - b.Z, d2 = dx * dx + dz * dz;
+                if (d2 > bestD2) continue;
+                if (b.Cover < 0 && !Combat.SmokeBlocks(st, a.X, a.Z, b.X, b.Z)) continue;
+                if (st.Formation && Formation.Blocked(st, a, b)) continue;
                 bestD2 = d2; best = b;
             }
             return best;

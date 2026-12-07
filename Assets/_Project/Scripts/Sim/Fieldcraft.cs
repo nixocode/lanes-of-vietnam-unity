@@ -637,6 +637,7 @@ namespace LanesOfVietnam.Sim
             for (int i = 0; i < live.Count; i++)
             {
                 var m = live[i];
+                if (st.Spread) m.GoKind = 0;
                 double side = SideOf(m.Id - first);
                 if (near && m.PlaceCover == tc.Id && m.Place >= 0)
                 {
@@ -648,6 +649,8 @@ namespace LanesOfVietnam.Sim
                 if (near)
                 {
                     // No place left for him: he waits behind it, in his file.
+                    // (Spread: and is one it may put on the trench's lip. GoKind is the measures' and Spread's alone.)
+                    if (st.Spread) m.GoKind = 4;
                     into.Add(new Slot
                     {
                         X = tc.X - dir * (tc.Length * 0.5 + 1.5 + waiting * Cohesion.Gap(st, sq)),
@@ -658,6 +661,8 @@ namespace LanesOfVietnam.Sim
                 }
                 into.Add(new Slot { X = sq.AnchorX - dir * m.Rank * Cohesion.Gap(st, sq), Z = sq.AnchorZ + FileZ(sq) + side });
             }
+            // Spread: and nobody without a place in a trench piles at its end; he goes on its lip.
+            if (st.Spread) Spread.Bank(st, sq, live, into, dir, st.Lanes[sq.Lane]);
         }
 
         // --- the man's turn ------------------------------------------------------------

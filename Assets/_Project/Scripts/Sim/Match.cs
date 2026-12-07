@@ -179,6 +179,8 @@ namespace LanesOfVietnam.Sim
         public bool AirCav;
         /// <summary>Part 2 rule: the M113, a carrier with a .50 cal that men shelter behind (<see cref="Sim.Armour"/>). Off is the baseline.</summary>
         public bool Armour;
+        /// <summary>Part 2: a man with no place in a trench goes on its lip, not to its end (<see cref="Sim.Spread"/>; with Fieldcraft). Off is the baseline.</summary>
+        public bool Spread;
         /// <summary>Part 2: a hill is climbed slower, its top sees further, and its crest hides what is behind it (<see cref="Sim.Slopes"/>). Nothing on a map without hills.</summary>
         public bool Slopes;
         /// <summary>Each side's doctrine: the ids of its perks (<see cref="Sim.Doctrine"/>), bought in a campaign. None is the match as it was.</summary>
@@ -191,6 +193,20 @@ namespace LanesOfVietnam.Sim
         /// it was.
         /// </summary>
         public bool Mind;
+        /// <summary>
+        /// Part 2: a squad in contact fights on line, its two fire teams side by side, its file opens on the march, and
+        /// nobody fires through his own man (<see cref="Sim.Formation"/>; with the mind). Off is the baseline.
+        /// </summary>
+        public bool Formation;
+        /// <summary>Part 2: men see each other from further off, and a squad keeps an enemy in sight longer (<see cref="Sim.Senses"/>; with Senses). Off is the baseline.</summary>
+        public bool Eyes;
+        /// <summary>Part 2: with the enemy in sight and in reach a squad never moves all at once, and goes in by rushes, one half firing (<see cref="Sim.Mind"/>; with the mind). Off is the baseline.</summary>
+        public bool Overwatch;
+        /// <summary>
+        /// Part 2: the player may take one of his own men and walk him himself, and have his squad keep with him (<see
+        /// cref="Sim.Possess"/>, PLAN §12.107). With nobody taken, nothing in a match moves: it is on in the game.
+        /// </summary>
+        public bool Possess;
         /// <summary>
         /// With Vantage: the computer's side mans its own posts too (its machine gun or its sniper). Off in the
         /// game: measured, it takes a Vietnamese player who buys line squads from 17 wins in 24 to 5 (PLAN §12.35).
@@ -384,8 +400,13 @@ namespace LanesOfVietnam.Sim
                 Slopes = opts.Slopes,
                 AirCav = opts.AirCav && opts.Inbound && !double.IsNaN((opts.Map ?? Maps.Firebase).Lz),
                 Armour = opts.Armour && opts.Arms,
+                Spread = opts.Spread && opts.Fieldcraft,
                 LzX = (opts.Map ?? Maps.Firebase).Lz,
                 Mind = opts.Mind && opts.Senses && opts.Fieldcraft,
+                Formation = opts.Formation && opts.Mind && opts.Senses && opts.Fieldcraft,
+                Possess = opts.Possess,
+                Eyes = opts.Eyes && opts.Senses,
+                Overwatch = opts.Overwatch && opts.Mind && opts.Senses && opts.Fieldcraft,
                 ComputerPosts = opts.Vantage && opts.ComputerPosts,
                 CpRate = opts.CpRate, MusterCost = opts.MusterCost, Player = opts.Player,
                 Mode = opts.Mode, Attacker = opts.Attacker,
@@ -563,6 +584,8 @@ namespace LanesOfVietnam.Sim
 
         private static void MoveMan(SimState st, Man m, Squad sq, Slot slot, Plan plan)
         {
+            // Part 2 (MatchOptions.Possess): the man the player has taken goes where he is steered.
+            if (st.Possess && m.Held) { Possess.Move(st, m, sq, plan); return; }
             double dir = Combat.Advance(st, m.Side);
             m.Idle = Idle.No;
             // Water: in the river he swims, on to his place: no waiting his turn, no going to ground, no cover.
@@ -613,7 +636,7 @@ namespace LanesOfVietnam.Sim
             // Tactics: in contact a squad moves by halves. It is the other half's turn: he stays where he is, down, and fires.
             if (st.Tactics && !st.Mind && quarry == null && !swim && !flee && Tactics.Waits(st, sq, m, tx, tz, slot.InCover)) { tx = m.X; tz = m.Z; m.Idle = Idle.OtherHalf; }
             // Mind: his half stays, down, and fires (its slot is where he is).
-            if (st.Mind && quarry == null && Mind.Stays(sq, m)) m.Idle = Idle.OtherHalf;
+            if (st.Mind && quarry == null && Mind.Stays(st, sq, m)) m.Idle = Idle.OtherHalf;
             // Water: in the river, his place is out of it: he does not stop in it.
             if (swim && quarry == null) tx = Water.Out(st, sq, tx, dir);
             // (Soldiering: and a place a few centimetres up the bank is a pace up it: he stood at the water's edge, in it.)
@@ -679,6 +702,8 @@ namespace LanesOfVietnam.Sim
             if (st.Gunnery) want = Gunnery.Carry(st, m, sq, want, quarry != null, stalking || (st.Mind && quarry == null && Mind.Crawls(st, m, sq, JsMath.Hypot(tx - m.X, tz - m.Z))), JsMath.Hypot(tx - m.X, tz - m.Z));
             // Bearing: and a man who is flat is not got onto a knee and put flat again.
             if (st.Bearing) want = Bearing.Keep(st, m, sq, want, quarry == null && sq.Order != Order.Fallback && !stalking);
+            // Spread: a man between two places in a trench is on a knee there.
+            if (st.Spread) want = Spread.Kneel(st, m, want);
             // Water: a man in the river is upright in it, and at once.
             if (swim || flee) want = Posture.Standing;
             if (want != m.Posture && (m.Dwell >= Tune.PostureDwell || swim || flee))
@@ -790,7 +815,15 @@ namespace LanesOfVietnam.Sim
             // (On his way: his turn is spent, and he waits again the next time his squad stops and goes.)
             if (m.Rest == 0 && m.Wait < 0) m.Wait = 0;
             Squads.PushTrail(m);
+            TakeCover(st, m, plan, swim);
+        }
 
+        /// <summary>
+        /// Which cover a man is in now he has moved, and the climb into a trench or out of it that changes it (and the
+        /// events): for every man every tick, pinned or not, after his step (MoveMan; Possess.Move for a man the player walks).
+        /// </summary>
+        internal static void TakeCover(SimState st, Man m, Plan plan, bool swim)
+        {
             // Cover, for every man every tick, pinned or not. This once sat
             // after an early return taken by exactly the men being shot at, so
             // cover was never applied in the one moment it mattered: it cut
@@ -919,6 +952,8 @@ namespace LanesOfVietnam.Sim
                     // Part 2 (MatchOptions.Fieldcraft): the squad's cover, anchor and places, its own way. (Mind: the mind's.)
                     if (st.Mind && !opening) Mind.Move(st, sq, live, plan, slots);
                     else Fieldcraft.Move(st, sq, live, plan, prev, slots);
+                    // Part 2 (MatchOptions.Possess): a squad told "on me" keeps with the man the player walks.
+                    if (st.Possess) Possess.Rally(st, sq, live, slots);
                     for (int i = 0; i < live.Count; i++) MoveMan(st, live[i], sq, slots[i], plan);
                     continue;
                 }
@@ -944,6 +979,7 @@ namespace LanesOfVietnam.Sim
                 Squads.Reanchor(st, sq, live);
                 if (st.Drill) Drill.SlotsFor(st, sq, live, sq.AnchorX, sq.AnchorZ, slots);
                 else Squads.SlotsFor(st, sq, live, sq.AnchorX, sq.AnchorZ, slots);
+                if (st.Possess) Possess.Rally(st, sq, live, slots);
                 for (int i = 0; i < live.Count; i++) MoveMan(st, live[i], sq, slots[i], plan);
             }
 
@@ -1221,6 +1257,8 @@ namespace LanesOfVietnam.Sim
         {
             if (squadId < 0 || squadId >= st.Squads.Count) return false;
             var sq = st.Squads[squadId];
+            // (An order given ends "on me": MatchOptions.Possess.)
+            sq.OnMe = false;
             // A broken squad is not taking orders. Letting the player override
             // a fallback would make morale a suggestion, and §8 makes it the clock.
             if (sq.Order == Order.Fallback && order != Order.Fallback && sq.PlayerOrder == null) return false;

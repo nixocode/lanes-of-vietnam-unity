@@ -184,11 +184,16 @@ namespace LanesOfVietnam.Sim
                 if (far < 0.6) sq.Way = Way.Hold;
                 else if (!contact) sq.Way = Way.March;
                 else if (pin >= Tune.PinStop && far <= Tune.MindCrawl) sq.Way = Way.Crawl;
+                else if (st.Overwatch && live.Count >= Tune.LeapMen && far > Tune.LeapDash && sq.Threat >= 0 && sq.ThreatSeen && sq.ThreatGap <= sq.Reach + Tune.LongMost)
+                    // Overwatch: with the enemy in sight and in reach, never all up at once: one half down and firing.
+                    sq.Way = Way.Bound;
                 else if (far <= Tune.MindDash || EnemyDown(st, sq)) sq.Way = Way.Rush;
                 else if (live.Count < 3) sq.Way = Way.Rush;
                 else sq.Way = Way.Bound;
             }
             if ((sq.Way == Way.Bound || sq.Way == Way.Withdraw) && wasWay != sq.Way) { sq.Mover = 0; sq.BoundCover = -2; sq.BoundSince = st.Tick; }
+            // Overwatch: going in by rushes, the lead half first.
+            if (st.Overwatch && sq.Way == Way.Assault && wasWay != Way.Assault) { sq.Mover = 0; sq.BoundSince = st.Tick; }
 
             // What the rest of the simulation reads: its task and its order.
             SquadTask task;
@@ -819,6 +824,9 @@ namespace LanesOfVietnam.Sim
                     }
                 }
             }
+            // Overwatch: going in, a rush of LeapTicks by one half while the other fires, then the other.
+            bool leap = st.Overwatch && sq.Way == Way.Assault && live.Count >= Tune.LeapMen;
+            if (leap && st.Tick - sq.BoundSince >= Tune.LeapTicks) { sq.Mover = 1 - sq.Mover; sq.BoundSince = st.Tick; }
             sq.Target = to != null ? to.Id : -1;
 
             // The anchor, at the pace of how it goes.
@@ -827,7 +835,7 @@ namespace LanesOfVietnam.Sim
             if (d < 0.6) { sq.Halted = true; sq.Held++; }
             if (d > 0.05 && sq.Way != Way.Hold)
             {
-                double step = Math.Min(d, Tune.MarchSpeed * Pace(st, sq) * Tune.Dt);
+                double step = Math.Min(d, Tune.MarchSpeed * Pace(st, sq) * (leap ? Tune.LeapPace : 1) * Tune.Dt);
                 sq.AnchorX += dx / d * step;
                 sq.AnchorZ += dz / d * step;
             }
@@ -915,8 +923,12 @@ namespace LanesOfVietnam.Sim
         /// <summary>Which half a man is in: the lead element (the first half by rank) or the rest.</summary>
         private static int Half(Man m, int men) => m.Rank < (men + 1) / 2 ? 0 : 1;
 
+        /// <summary>Which half a man is in (for Formation: the lead team, or the other).</summary>
+        internal static int HalfOf(Man m, int men) => Half(m, men);
+
         /// <summary>Is it his half's turn to stay where he is, down, and fire?</summary>
-        public static bool Stays(Squad sq, Man m) => (sq.Way == Way.Bound || sq.Way == Way.Withdraw) && Half(m, sq.Men) != sq.Mover;
+        public static bool Stays(SimState st, Squad sq, Man m)
+            => (sq.Way == Way.Bound || sq.Way == Way.Withdraw || (st.Overwatch && sq.Way == Way.Assault && sq.Men >= Tune.LeapMen)) && Half(m, sq.Men) != sq.Mover;
 
         [ThreadStatic] private static List<Man> _byRank;
 
@@ -935,7 +947,7 @@ namespace LanesOfVietnam.Sim
             {
                 var byRank = _byRank ??= new List<Man>(Tune.SquadMax);
                 byRank.Clear();
-                for (int i = 0; i < live.Count; i++) if (!Stays(sq, live[i])) byRank.Add(live[i]);
+                for (int i = 0; i < live.Count; i++) if (!Stays(st, sq, live[i])) byRank.Add(live[i]);
                 // (The man furthest on takes the front place, and so on back: nobody crosses another for his place.)
                 //
                 // Keying this on his rank instead — which is what `Fieldcraft.Slots` does, and it turns about a
@@ -1028,11 +1040,14 @@ namespace LanesOfVietnam.Sim
             // bunched 20% -> 25%. It does fix the two small ones (point blank 0.4 -> 0.2 man-seconds, standing on a
             // friend 2.3 -> 1.0), so it is a trade and not a dead end, but not one worth the headline. PLAN §12.71b.
             int waiting = 0, open = 0;
+            // Formation: in contact in the open, on line, the two teams side by side (each man's number across the lane).
+            bool line = Formation.OnLine(st, sq);
+            var lineOf = line ? Formation.Deal(live) : null;
             for (int i = 0; i < live.Count; i++)
             {
                 var m = live[i];
                 // His half stays: where he is, down, firing.
-                if (Stays(sq, m)) { m.GoKind = 1; into.Add(new Slot { X = m.X, Z = m.Z, InCover = m.Cover >= 0 }); continue; }
+                if (Stays(st, sq, m)) { m.GoKind = 1; into.Add(new Slot { X = m.X, Z = m.Z, InCover = m.Cover >= 0 }); continue; }
                 if (near && m.PlaceCover >= 0 && m.Place >= 0 && (m.PlaceCover == tc.Id || (there && Beside(st, tc, st.Cover[m.PlaceCover], dir))))
                 {
                     // (Every other place a little to the side: two men lying down lie side by side, not head to feet.)
@@ -1068,6 +1083,18 @@ namespace LanesOfVietnam.Sim
                     into.Add(new Slot { X = sq.AnchorX - dir * m.Rank * Cohesion.Gap(st, sq), Z = sq.AnchorZ + FileZ(sq) + Fieldcraft.SideOf(m.Rank) });
                     continue;
                 }
+                // Formation: on line.
+                if (line)
+                {
+                    open++;
+                    m.GoKind = 6;
+                    var at = Formation.Place(st, sq, lineOf[m.Id], live.Count, dir, FileZ(sq));
+                    // (Holding in the open, a man near his place stays where he is, unless one of his own is in his line of fire there.)
+                    if (sq.Way == Way.Hold && tc == null && JsMath.Hypot(at.X - m.X, at.Z - m.Z) <= Tune.MindHere && !Formation.Masked(live, m, m.X, m.Z, dir))
+                    { at = new Slot { X = m.X, Z = m.Z }; m.GoKind = 7; }
+                    into.Add(at);
+                    continue;
+                }
                 // In the open: a line abreast across the lane, rows of four, the lead men in front.
                 {
                     int k = open++;
@@ -1083,6 +1110,8 @@ namespace LanesOfVietnam.Sim
                     into.Add(at);
                 }
             }
+            // Spread: and nobody without a place in a trench piles at its end; he goes on its lip.
+            if (st.Spread) Spread.Bank(st, sq, live, into, dir, laneZ);
         }
 
         /// <summary>
@@ -1124,7 +1153,9 @@ namespace LanesOfVietnam.Sim
                // (Pinned, or with his squad crawling. Not pinned, he gets up for a place more than a pace or two off, as he does
                // with the mind off (Gunnery): crawling to any place within MindCrawl, the mind's men spent 19.9 man-seconds a
                // minute crawling with a target in front of them, against 0.8, a third of it going in. PLAN §12.75.)
-               && (m.Pin >= Tune.PinDrop || sq.Way == Way.Crawl);
+               && (m.Pin >= Tune.PinDrop || sq.Way == Way.Crawl
+                   // (Formation: holding in the open, a man down shifts to his place on the line on his belly.)
+                   || (st.Formation && sq.Way == Way.Hold && m.GoKind == 6));
 
         /// <summary>
         /// How he carries himself (in place of MoveMan's posture rules): moving, on his feet (a crawl, flat; a sapper

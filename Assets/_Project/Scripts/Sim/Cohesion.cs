@@ -52,7 +52,7 @@ namespace LanesOfVietnam.Sim
     {
         /// <summary>Metres from a man to the man behind him in his squad's file.</summary>
         public static double Gap(SimState st, Squad sq)
-            => !st.Cohesion ? Tune.SlotGap : sq.Halted ? Tune.FileClosed : Tune.FileMarch;
+            => !st.Cohesion ? Tune.SlotGap : sq.Halted ? Tune.FileClosed : Formation.MarchGap(st);
 
         /// <summary>The squad's last man, as far forward as he is (along its own way).</summary>
         private static double Rear(IReadOnlyList<Man> live, double dir)
@@ -76,7 +76,7 @@ namespace LanesOfVietnam.Sim
             // Its tail.
             if (live.Count > 1)
             {
-                double most = Rear(live, dir) + (live.Count - 1) * Tune.FileMarch + Tune.TailSlack;
+                double most = Rear(live, dir) + (live.Count - 1) * Formation.MarchGap(st) + Tune.TailSlack;
                 if (at > most) at = Math.Max(from, most);
             }
             sq.AnchorX = at * dir;

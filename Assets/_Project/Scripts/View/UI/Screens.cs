@@ -144,7 +144,14 @@ namespace LanesOfVietnam.View.UI
             // The weapons: each its author's, under CC BY 4.0, changed here (turned, scaled, thinned, re-baked): ASSETS.md.
             "WEAPONS (Sketchfab, CC BY 4.0, adapted) M16A1 SeveN-Models · AK-47 billyjackman3d · SKS haoliu95 · M60 studiolab.dev · " +
             "RPD Polly_Hermiston · PPSh-41 Artem.Goyko · M3 XxRxX · Hunting Rifle Tnkii · Mosin PU Kazches · M79 denis1.eremin · RPG-7 javadbayat\n" +
-            "AIRCRAFT (Sketchfab, CC BY 4.0, adapted) F100 manilov.ap · UH-1 B TonyWony · RADIO PRC-77 hurraciodurrski";
+            "AIRCRAFT (Sketchfab, CC BY 4.0, adapted) F100 manilov.ap · UH-1 B TonyWony · RADIO PRC-77 hurraciodurrski\n" +
+            // The field's and the bases' things (tools/blender/dressing_import.py), likewise cut and re-baked.
+            "FIELD (Sketchfab, CC BY 4.0, adapted) Termite Mound Chaitanya Krishnan · Mossy Beach Boulder sixonetwo · " +
+            "Mossy old tree log Julian Malik · Old Ammo Crate SuperMopsek · Crates And Barrels SpatialNeglect · " +
+            "Game Ready Jerry Cans Liam3D · Tent VENIKAMEN\n" +
+            // The plants among them (tools/blender/plant_bake.py), baked to cards like the scanned ones.
+            "TREES AND PLANTS (Sketchfab, CC BY 4.0, adapted) Banana Plant, Coconut Palm evolveduk · Elephant Ear Plant BANDANNA · " +
+            "Realistic Palm Tree 2 Next Spring · Tropical Plants Pack M02P MozzarellaARC · Jungle Tree kobaltsecond · Tree GN Node_Art";
 
         private void BuildStart(VisualElement root)
         {
@@ -652,7 +659,8 @@ namespace LanesOfVietnam.View.UI
                     if (Input.GetKeyDown(KeyCode.P)) Hud.TogglePause();
                     if (Input.GetKeyDown(KeyCode.Escape) && Commander.Selected < 0 && Deployer.Armed == null
                         && Deployer.DisarmedFrame != Time.frameCount && !Root.CameraRig.FieldGlasses
-                        && Commander.GlassesDownFrame != Time.frameCount && Hud.EscapeTakenFrame != Time.frameCount) OpenSettings();
+                        && Commander.GlassesDownFrame != Time.frameCount && Hud.EscapeTakenFrame != Time.frameCount
+                        && !Root.CameraRig.Soldier.On && Commander.SoldierOutFrame != Time.frameCount) OpenSettings();
                     if (st != null && st.Over)
                     {
                         _overT += dt;

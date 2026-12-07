@@ -126,6 +126,7 @@ namespace LanesOfVietnam.View.UI
         private void OnEnable()
         {
             var doc = GetComponent<UIDocument>();
+            _asset ??= doc.panelSettings;
             _root = doc.rootVisualElement;
             if (Style != null && !_root.styleSheets.Contains(Style)) _root.styleSheets.Add(Style);
             _container = new VisualElement { name = "hud", pickingMode = PickingMode.Ignore };
@@ -166,7 +167,7 @@ namespace LanesOfVietnam.View.UI
             _stripTick = -1; _cpShown = int.MinValue;
             _speedShown = -1f;
             _hintFor = default; _aimFor = default; _tipFor = default;
-            _widthFitted = -1f; _fitDirty = true; _narrow = false;
+            _widthFitted = -1f; _heightFitted = -1f; _fitDirty = true; _narrow = false;
             HoveredCard = null;
             Build(_container);
             foreach (var part in OffParts) TakeOut(part);
@@ -267,7 +268,7 @@ namespace LanesOfVietnam.View.UI
             OrdersLine.AddToClassList("orders");
             centre.Add(OrdersLine);
             Strip = new TacticalStrip { name = "strip", Viewer = Root.PlayerSide };
-            Strip.Clicked += x => { Root.CameraRig.StopFollow(); Root.CameraRig.Focus(x); Tutor.Teach("strip"); };
+            Strip.Clicked += x => { Root.CameraRig.Soldier.Leave(); Root.CameraRig.StopFollow(); Root.CameraRig.Focus(x); Tutor.Teach("strip"); };
             centre.Add(Strip);
             top.Add(centre);
 
@@ -284,10 +285,21 @@ namespace LanesOfVietnam.View.UI
             AddButton(buttons, "mus", "MUS", () => Music = !Music);
             // The picture to the whole screen, and back (the owner, 2026-10-11; Alt and Enter do it too).
             AddButton(buttons, "full", "FULL", FullScreen.Toggle);
+            // Over a man's shoulder (SoldierView; the owner, 2026-12-07: "a soldiers view ... like a gta perspective"). S too.
+            AddButton(buttons, "soldier", "SOLDIER", () => Commander.ToggleSoldierView());
+            // And walk him yourself (MatchOptions.Possess, PLAN §12.107). U too.
+            AddButton(buttons, "take", "TAKE", () => Commander.ToggleControl());
             // The camera's views (CameraRig.Look; the owner, 2026-11-20: "add different perspectives and camera modes"). L too.
             AddButton(buttons, "view", "VIEW", () => Root.CameraRig.NextLook());
             // The sheet of the keys (H too).
             AddButton(buttons, "keys", "KEYS", ToggleKeys);
+            // A phone or a tablet (PLAN §12.105): the two the keys do that nothing else on the HUD did, the fight camera (O)
+            // and the field glasses (F). (KEYS and the sound buttons are not shown on a phone: the settings have the sound.)
+            if (Page.Touch)
+            {
+                AddButton(buttons, "fight", "FIGHT", () => Commander.ToggleFightCamera());
+                AddButton(buttons, "glass", "GLASS", () => { Commander.ToggleGlasses(); Tutor.Teach("glasses"); });
+            }
             AddButton(buttons, "settings", "", () => SettingsRequested?.Invoke());
             Buttons["settings"].Add(new Glyph(Glyph.Shape.Gear, "button-glyph"));
             vc.Add(buttons);
@@ -471,6 +483,8 @@ namespace LanesOfVietnam.View.UI
                 ("THE STRIP", "CLICK OR DRAG: LOOK THERE"), ("L", "THE NEXT VIEW (SHIFT: THE ONE BEFORE)"),
                 ("F", "FIELD GLASSES (TAP TO KEEP THEM UP)"), ("ALT + MOVE", "STEER THE ZOOM"),
                 ("O", "FOLLOW THE FIGHTING (ON AT THE START; A PAN LETS GO A WHILE)"),
+                ("S", "OVER A MAN'S SHOULDER, AND BACK (IN IT: A D THE NEXT MAN, DRAG TO LOOK ROUND)"),
+                ("U", "TAKE HIM AND WALK HIM: W A S D, SHIFT RUN, C KNEE, Z FLAT, Q E TURN, SPACE HIS SQUAD ON YOU"),
             }),
             ("YOUR SQUADS", new[]
             {
@@ -614,6 +628,13 @@ namespace LanesOfVietnam.View.UI
         private void Update()
         {
             _clock.Restart();
+            // (Asked every frame, the HUD shown or not: the start screen is laid out for a phone too, and a phone turned
+            // changes its height.)
+            if (Screen.width != _screenW || Screen.height != _screenH || ForcePhone != _forcedPhone || CurrentPanel() != _configured)
+            {
+                _screenW = Screen.width; _screenH = Screen.height; _forcedPhone = ForcePhone;
+                SetPhone(ForcePhone ?? (Page.Touch && Page.CssHeight() < PhoneBelow));
+            }
             Refresh();
             LastMs = (float)_clock.Elapsed.TotalMilliseconds;
         }
@@ -698,7 +719,13 @@ namespace LanesOfVietnam.View.UI
             if (rig.Mode != _lookShown) { _lookShown = rig.Mode; _lookUntil = Time.unscaledTime + LookSeconds; }
             bool away = rig.Mode != CameraRig.Look.Battle;
             if (Buttons.TryGetValue("view", out var viewButton) && viewButton.ClassListContains("on") != away) viewButton.EnableInClassList("on", away);
-            string camera = Commander != null && Commander.FollowingFight ? "FOLLOWING THE FIGHT · O OR A PAN LETS GO"
+            bool soldier = rig.Soldier.On, walking = rig.Soldier.Controlling;
+            if (Buttons.TryGetValue("soldier", out var soldierButton) && soldierButton.ClassListContains("on") != soldier) soldierButton.EnableInClassList("on", soldier);
+            if (Buttons.TryGetValue("take", out var takeButton) && takeButton.ClassListContains("on") != walking) takeButton.EnableInClassList("on", walking);
+            string camera = walking ? (Commander.OnMe ? "YOU HAVE HIM · W A S D · SHIFT RUN · C KNEE · Z FLAT · Q E TURN · SPACE: SQUAD ON YOU (ON) · U OR ESC: LET GO"
+                                                      : "YOU HAVE HIM · W A S D · SHIFT RUN · C KNEE · Z FLAT · Q E TURN · SPACE: SQUAD ON YOU · U OR ESC: LET GO")
+                          : soldier ? "OVER A MAN'S SHOULDER · A D: THE NEXT MAN · U: TAKE HIM · S OR ESC: BACK"
+                          : Commander != null && Commander.FollowingFight ? "FOLLOWING THE FIGHT · O OR A PAN LETS GO"
                           : rig.Follow != null ? "FOLLOWING THE SQUAD · SPACE OR A PAN LETS GO"
                           : Time.unscaledTime < _lookUntil ? $"VIEW · {CameraRig.LookNames[(int)rig.Mode]} · L FOR THE NEXT" : "";
             if (CameraLine.text != camera) { CameraLine.text = camera; Show(CameraLine, camera.Length > 0); }
@@ -752,6 +779,8 @@ namespace LanesOfVietnam.View.UI
             Buttons["snd"].EnableInClassList("on", Sound);
             Buttons["mus"].EnableInClassList("on", Music);
             Buttons["full"].EnableInClassList("on", FullScreen.On);
+            if (Buttons.TryGetValue("fight", out var fight)) fight.EnableInClassList("on", Commander.FollowingFight);
+            if (Buttons.TryGetValue("glass", out var glass)) glass.EnableInClassList("on", Root.CameraRig.FieldGlasses);
 
             // In hand, the hint says where the card goes. (What a card buys is said over it now, CardTip; with a card
             // under the pointer the hint gives way to it.)
@@ -761,6 +790,10 @@ namespace LanesOfVietnam.View.UI
                 _hintFor = hint;
                 int lanes = st.Lanes.Length;
                 ArmedHint.text = Deployer.Armed == null || HoveredCard != null ? ""
+                    : Page.Touch
+                        ? (Deployer.HasTarget && Deployer.TargetPost >= 0 ? $"{Deployer.Armed.Name} — {PostName(Deployer.TargetPost)} · TAP TO SEND THEM UP"
+                           : Deployer.HasTarget ? $"{Deployer.Armed.Name} — {LaneName(Deployer.TargetLane % lanes, lanes)} · TAP WHERE IT GOES, OR A LANE'S TAG · ITS CARD AGAIN TO CANCEL"
+                           : $"{Deployer.Armed.Name} — TAP THE GROUND · DRAG TO LOOK ALONG THE LINE")
                     : Deployer.HasTarget && Deployer.TargetPost >= 0
                         ? $"{Deployer.Armed.Name} — {PostName(Deployer.TargetPost)} · CLICK TO SEND THEM UP · DOWN KEY: A LANE · RIGHT CLICK TO CANCEL"
                     : Deployer.HasTarget
@@ -793,9 +826,10 @@ namespace LanesOfVietnam.View.UI
         {
             float w = _ui.resolvedStyle.width;
             if (float.IsNaN(w) || w <= 0) return;
-            if (Mathf.Abs(w - _widthFitted) > 0.5f)
+            float h = _ui.resolvedStyle.height;
+            if (Mathf.Abs(w - _widthFitted) > 0.5f || Mathf.Abs(h - _heightFitted) > 0.5f)
             {
-                _widthFitted = w;
+                _widthFitted = w; _heightFitted = h;
                 bool narrow = w < NarrowBelow;
                 if (narrow != _narrow) { _narrow = narrow; _ui.EnableInClassList("narrow", narrow); }
                 _fitDirty = true;
@@ -805,7 +839,70 @@ namespace LanesOfVietnam.View.UI
             float room = _bottom.contentRect.width, need = _deck.layout.width;
             if (float.IsNaN(room) || float.IsNaN(need) || room <= 0 || need <= 0) { _fitDirty = true; return; }
             float s = need > room ? room / need : 1f;
+            // On a phone the bar is lower than the cards are tall: scaled to its height too (the groups' titles over it).
+            if (Phone)
+            {
+                float roomH = _bottom.contentRect.height + PhoneDeckOverhang, needH = _deck.layout.height;
+                if (!float.IsNaN(roomH) && !float.IsNaN(needH) && needH > roomH && roomH > 0) s = Mathf.Min(s, roomH / needH);
+            }
             _deck.style.scale = new Scale(new Vector3(s, s, 1f));
+        }
+
+        // --- a phone (PLAN §12.105) ---------------------------------------------------------
+
+        /// <summary>
+        /// Below this height in CSS pixels a touch screen is a phone held sideways (320 to 430 of them) and the HUD is laid
+        /// out for it: a panel <see cref="PhonePanelHeight"/> high whatever the screen's pixels, so a card is a finger's
+        /// width, and the <c>phone</c> class in Hud.uss, which makes the bars lower and leaves out what a finger cannot use
+        /// (the radio, the keys). A tablet is taller: it has the computer's HUD, with the touch buttons.
+        /// </summary>
+        public const float PhoneBelow = 560f;
+        /// <summary>The panel's height on a phone, panel pixels: 640 on a phone 390 CSS pixels high makes a card 44 of them wide.</summary>
+        public const int PhonePanelHeight = 640;
+        /// <summary>How far the deck's group titles may stand over its bar on a phone, panel pixels.</summary>
+        public const float PhoneDeckOverhang = 8f;
+        /// <summary>A test's (or the editor's) say: the phone's HUD, or not, whatever the screen; null, the screen decides.</summary>
+        public static bool? ForcePhone;
+        /// <summary>The HUD is laid out for a phone now.</summary>
+        public bool Phone { get; private set; }
+        private float _heightFitted = -1f;
+        private PanelSettings _asset, _phonePanel, _configured;
+        private int _screenW = -1, _screenH = -1;
+        private bool? _forcedPhone;
+        private PanelSettings CurrentPanel() => _doc != null ? _doc.panelSettings : null;
+        private UIDocument _doc;
+
+        private void SetPhone(bool on)
+        {
+            var doc = _doc ??= GetComponent<UIDocument>();
+            if (_root == null) return;
+            _root.EnableInClassList("touch", Page.Touch || on);
+            Phone = on;
+            _root.EnableInClassList("phone", on);
+            var ps = doc.panelSettings;
+            if (ps == null || _asset == null) return;
+            if (on)
+            {
+                // (A copy, so the asset is never changed: in the editor a change to it would be saved. A test's own copy
+                // is changed where it is.)
+                if (ps == _asset)
+                {
+                    if (_phonePanel == null) { _phonePanel = Instantiate(_asset); _phonePanel.name = "HUD panel (phone)"; }
+                    doc.panelSettings = ps = _phonePanel;
+                }
+                ps.scaleMode = PanelScaleMode.ScaleWithScreenSize;
+                ps.screenMatchMode = PanelScreenMatchMode.MatchWidthOrHeight;
+                ps.match = 1f;
+                ps.referenceResolution = new Vector2Int(PhonePanelHeight * 16 / 9, PhonePanelHeight);
+            }
+            else if (ps == _phonePanel) doc.panelSettings = _asset;
+            else if (ps != _asset)
+            {
+                ps.scaleMode = _asset.scaleMode; ps.screenMatchMode = _asset.screenMatchMode;
+                ps.match = _asset.match; ps.referenceResolution = _asset.referenceResolution;
+            }
+            _configured = doc.panelSettings;
+            _fitDirty = true;
         }
 
         /// <summary>How much the deck is scaled down to fit (1: not at all).</summary>
@@ -873,6 +970,7 @@ namespace LanesOfVietnam.View.UI
         /// <summary>Why a card cannot be played now, in the player's words (Deck.Blocked's reasons); or how to play it.</summary>
         public static string WhyNot(string blocked, Card card, int cost, int cp, int coolSeconds, string key) => blocked switch
         {
+            null when Page.Touch => card.Group == CardGroup.Call ? "READY · TAP IT, THEN WHERE IT IS TO LAND" : "READY · TAP IT, THEN A LANE",
             null => card.Group == CardGroup.Call ? $"READY · CLICK IT (OR {key}), THEN WHERE IT IS TO LAND" : $"READY · CLICK IT (OR {key}), THEN A LANE",
             "not enough CP" => $"NOT ENOUGH CP: {cost} NEEDED, {cp} IN HAND",
             "cooling down" => $"COOLING DOWN: READY IN {Mathf.Max(1, coolSeconds)} S",
@@ -922,7 +1020,9 @@ namespace LanesOfVietnam.View.UI
                 double x = probe.x, z = Coords.Lanes[lane];
                 var vp = cam.WorldToViewportPoint(Coords.World(x, z, (float)Root.Ground.HeightAt(x, z)));
                 float panelH = _root.resolvedStyle.height;
-                float top = Mathf.Round(Mathf.Clamp((1f - vp.y) * panelH - LaneTagHeight * 0.5f, 190f + LaneTagHeight + 6f, panelH - 190f - lane * (LaneTagHeight + 6f)));
+                // (Between the bars: 190 panel pixels from each edge on a computer, the bars' own on a phone, PLAN §12.105.)
+                float margin = Phone ? 110f : 190f;
+                float top = Mathf.Round(Mathf.Clamp((1f - vp.y) * panelH - LaneTagHeight * 0.5f, margin + LaneTagHeight + 6f, panelH - margin - lane * (LaneTagHeight + 6f)));
                 tag.style.translate = new Translate(0, top);
                 tag.EnableInClassList("lit", Deployer.TargetLane == lane && Deployer.TargetPost < 0);
                 highest = Mathf.Min(highest, top);

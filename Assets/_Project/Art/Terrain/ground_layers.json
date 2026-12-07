@@ -60,6 +60,21 @@
    "albedo_luminance": 0.0768,
    "broad_variation_before": 0.1177,
    "broad_variation_after": 0.0418
+  },
+  {
+   "slice": 4,
+   "name": "dry_grass",
+   "source": "polyhaven/grass_ground",
+   "scan_m": 2.4,
+   "tile_m": 2.6,
+   "albedo_linear_rgb": [
+    0.1596,
+    0.1195,
+    0.0492
+   ],
+   "albedo_luminance": 0.123,
+   "broad_variation_before": 0.0121,
+   "broad_variation_after": 0.0091
   }
  ]
 }

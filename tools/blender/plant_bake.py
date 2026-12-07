@@ -56,7 +56,8 @@ import numpy as np
 import OpenImageIO as oiio
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-SRC = os.path.join(ROOT, "SourceArt")
+# A worktree has no SourceArt of its own (it is not in the repository): LOV_SOURCE_ART names the project folder's.
+SRC = os.environ.get("LOV_SOURCE_ART") or os.path.join(ROOT, "SourceArt")
 OUT = os.path.join(ROOT, "Assets", "_Project", "Art", "Plants")
 PREVIEW = os.path.join(ROOT, "captures", "plants")
 
@@ -121,6 +122,33 @@ GRASS_SRC = "ambientcg"
 RECIPES["coconut_palm"] = dict(build="palm", variants=4, ppm=48, ground="zero",
                                height=(13.0, 19.0), fronds=(20, 27), dead=(2, 5), frond_length=(4.2, 5.6),
                                leaflets=(80, 110), bark="polyhaven/palm_tree_bark/palm_tree_bark", blades="Foliage008")
+
+# Sketchfab round 2 (ASSETS.md, the owner's yes on 2026-12-06; CC BY, credited in Screens.Credits): the plants of a
+# Vietnamese field edge the Poly Haven set lacks. Four species, not nine: every species is a mesh, a material and its
+# shadows, so a draw call or five in every frame; one species of several models costs what one model does (PLAN §12.107).
+# tone: per variant (a regex on its key), the albedo it is moved most of the way to; unit: per source.
+SF = "sketchfab"
+TP = f"{SF}/tropicalplants/tropicalplants.glb"
+# Bananas, with the pack's young fan palms: what stands head-high to twice that at the jungle's edge.
+RECIPES["banana"] = dict(src=[f"{SF}/banana/banana.glb", TP], group=r"(Banana_B09\d|^Tree|Palm_B08\d)", strict=True,
+                         ppm=130, ground="zero",
+                         tone={r"Banana": (0.10, 0.14, 0.035), r"Tree": (0.10, 0.14, 0.035), r"Palm": (0.07, 0.11, 0.035)})
+# The low storey: monstera, the pack's ferns, elephant ear (Alocasia, the taro of every Vietnamese ditch).
+RECIPES["understory"] = dict(src=[TP, f"{SF}/elephantear/elephantear.glb"],
+                             group=r"(Monstera_B07\d|Fern_B05\d|^defaultMaterial)", strict=True, ppm=170, ground="min",
+                             tone={r"Monstera": (0.06, 0.10, 0.025), r"Fern": (0.08, 0.12, 0.03),
+                                   r"default": (0.10, 0.15, 0.045)})
+# Palms: eight of Next Spring's grove (drawn in its own units, 0.6 m each), and evolveduk's pair of coconut palms. (Four of
+# the grove lost their leaves on import, 23, 25, 30, 31; the S-bent ones read as drawn, not grown.)
+RECIPES["palm"] = dict(src=[f"{SF}/palm2/palm2.glb", f"{SF}/coconutpalm/coconutpalm.glb"], unit=[0.6, 1.0],
+                       group=r"(P2_\d+_|^Tree)", strict=True, exclude=["Break"], ppm=40, ground="min",
+                       keep=["P2_1_", "P2_3_", "P2_4_", "P2_10_", "P2_15_", "P2_16_", "P2_20_", "P2_21_", "Tree"],
+                       tone={r"P2": (0.15, 0.17, 0.08)})
+# Big trees for the canopy: kobaltsecond's vine-hung jungle tree (its Spanish moss left off: cards that bake black, and
+# a swamp's, not Vietnam's) and Node_Art's buttress-rooted broadleaf.
+RECIPES["jungle_tree"] = dict(src=[f"{SF}/jungletree/jungletree.glb", f"{SF}/treegn/treegn.glb"],
+                              group=r"^(Object|TreeGen)", strict=True, exclude_mat=["mousse"], ppm=38, ground="zero",
+                              tone={r"Object": (0.08, 0.10, 0.035)})
 
 PAD = 12            # texels of dilated border around every variant in an atlas
 SAMPLES = 96
@@ -247,13 +275,26 @@ def import_sources(recipe):
     if recipe.get("build") == "bamboo":
         return build_bamboo(recipe)
     srcs = recipe["src"] if isinstance(recipe["src"], list) else [recipe["src"]]
-    for s in srcs:
+    for i, s in enumerate(srcs):
+        before = set(bpy.data.objects)
         bpy.ops.import_scene.gltf(filepath=os.path.join(SRC, s))
+        # unit: metres a source unit (one, or one a source), for a model drawn at another scale, so ppm is texels a
+        # metre all the same.
+        unit = recipe.get("unit")
+        u = unit[i] if isinstance(unit, list) else unit
+        if u and u != 1.0:
+            for o in set(bpy.data.objects) - before:
+                if o.parent is None:
+                    o.scale = o.scale * u
+    bpy.context.view_layer.update()
     # Transmission and emission would change nothing in the passes, but the AO
     # pass needs every surface opaque to rays exactly as the leaves' alpha says.
     objs = [o for o in bpy.data.objects if o.type == "MESH"]
     exclude = recipe.get("exclude", [])
     objs = [o for o in objs if not any(x in o.name for x in exclude)]
+    # exclude_mat: material-name fragments that are not the plant (the cypress's Spanish moss, cards that bake black).
+    xm = recipe.get("exclude_mat", [])
+    objs = [o for o in objs if not any(x in (m.name if m else "") for m in o.data.materials for x in xm)]
     for o in bpy.data.objects:
         if o.type == "MESH" and o not in objs:
             o.hide_render = True
@@ -262,8 +303,15 @@ def import_sources(recipe):
         key = "a"
         if recipe.get("group"):
             m = re.search(recipe["group"], o.name)
+            if not m and recipe.get("strict"):      # strict: only what the group names is the plant
+                o.hide_render = True
+                continue
             key = m.group(1) if m else o.name
         groups.setdefault(key, []).append(o)
+    if recipe.get("keep"):                          # keep: these variants of a model with many
+        for k in [k for k in groups if k not in recipe["keep"]]:
+            for o in groups.pop(k):
+                o.hide_render = True
     return dict(sorted(groups.items()))
 
 
@@ -1336,6 +1384,20 @@ def lift_fatigue(albedo, a, target):
     return np.clip(out, 0, 1)
 
 
+def tone(albedo, a, target, strength=0.75):
+    """A sourced model's greens toward the game's: each channel scaled so the
+    plant's mean moves most of the way to the target (linear albedo), keeping
+    its own pattern. Sketchfab's bananas and monsteras are a lime twice as
+    saturated as any scan in the set (green over red 2.5-3 to their 1.1-1.5)."""
+    m = a > 0.5
+    if m.sum() < 50:
+        return albedo
+    mean = np.maximum(albedo[m].mean(0), 1e-4)
+    k = (np.array(target) / mean) ** strength
+    print(f"[plants] tone: mean {np.round(mean, 3).tolist()} -> {np.round(mean * k, 3).tolist()}", flush=True)
+    return np.clip(albedo * k[None, None, :], 0, 1)
+
+
 def bake_species(name, recipe, scene, co, preview_only):
     bpy.ops.object.select_all(action="DESELECT")
     for o in list(bpy.data.objects):
@@ -1352,6 +1414,10 @@ def bake_species(name, recipe, scene, co, preview_only):
         albedo = unpremultiply(col, a)
         if recipe.get("fatigue_to"):
             albedo = lift_fatigue(albedo, a, recipe["fatigue_to"])
+        for pat, target in recipe.get("tone", {}).items():
+            if re.search(pat, key):
+                albedo = tone(albedo, a, target)
+                break
         n = unpremultiply(nrm, a)
         # Into the bake camera's frame: x right, y up, z toward the camera.
         R, U, B = np.array(right), np.array(up), np.array(back)

@@ -309,6 +309,15 @@ namespace LanesOfVietnam.Sim
         public const int PostureDwell = 16;     // 0.8 s
 
         /// <summary>
+        /// MatchOptions.Possess: the dwell for a man the player walks (0.3 s): he goes down or gets up when he is told, a
+        /// little after, not the 0.8 s the squads' own chatter needs; how far beyond the outermost lanes he may go (m, sim z);
+        /// and "on me": how far behind him his squad's nearest men keep, the gap between them, and how far to each side.
+        /// </summary>
+        public const int HeldDwell = 6;
+        public const double HeldMargin = 6.0;
+        public const double OnMeBehind = 2.0, OnMeGap = 1.6, OnMeSide = 1.4;
+
+        /// <summary>
         /// Hit multiplier on a man moving with no cover. 1.4 by sweep: at 2.2
         /// the tool-using plan beat the floor 98% of the time, which makes the
         /// tools compulsory rather than valuable.
@@ -428,6 +437,26 @@ namespace LanesOfVietnam.Sim
         public const double SightScope = 1.5;
         /// <summary>Ticks a squad keeps another in sight after it last saw it (3 s), and remembers where it was (15 s).</summary>
         public const int SenseKeep = 60, SenseMemory = 300;
+        /// <summary>
+        /// Eyes (PLAN §12.109): a man is seen from EyesProne flat, EyesCrouch kneeling and EyesStand on his feet, EyesMoving
+        /// further moving, EyesFired for three seconds after he fires; and a squad keeps a squad in sight EyesKeep ticks
+        /// after it last saw it (a man watches where the enemy went to ground).
+        /// </summary>
+        public const double EyesProne = 16, EyesCrouch = 26, EyesStand = 38, EyesMoving = 10, EyesFired = 55;
+        public const int EyesKeep = 100;
+        public static double EyesRange(Posture p) => p == Posture.Standing ? EyesStand : p == Posture.Crouched ? EyesCrouch : EyesProne;
+        /// <summary>
+        /// Overwatch (PLAN §12.109): a squad of LeapMen or more with the enemy in sight and in reach never moves all at once
+        /// further than LeapDash: it goes by halves. Going in, a half rushes LeapTicks while the other fires, and the
+        /// squad's front comes on at LeapPace of its pace.
+        /// </summary>
+        public const int LeapMen = 3, LeapTicks = 60;
+        public const double LeapDash = 4, LeapPace = 0.6;
+        /// <summary>
+        /// Overwatch: a rifle's, a machine gun's or a submachine gun's reach is OverFire times its own distance, OverMost
+        /// metres further at most; a shot beyond its own distance waits OverCooldown times its pace (Tactics' 3.5).
+        /// </summary>
+        public const double OverFire = 1.7, OverMost = 14, OverCooldown = 2.0;
         /// <summary>Squads of a side this near each other pass the word of what they see.</summary>
         public const double WordRange = 30;
         /// <summary>An enemy squad in the other lane counts as this much further off when a squad picks the one it deals with.</summary>
@@ -634,6 +663,13 @@ namespace LanesOfVietnam.Sim
         /// abreast MindAbreast apart, rows of four MindRow behind each other, no further than MindWide from the lane's middle.
         /// </summary>
         public const double MindSide = 0.6, MindAbreast = 2.4, MindRow = 3, MindWide = 3.8;
+        /// <summary>
+        /// Formation (PLAN §12.105): on line, LineGap between men where the lane is wide enough, every other man LineStagger
+        /// back; on the march the file opens to FormationFile. A man has one of his own in his line of fire when one is
+        /// MaskNear to MaskFar ahead of him and within CheckFireWide across; and he does not fire past one within
+        /// CheckFireWide of the shot's line.
+        /// </summary>
+        public const double LineGap = 2.0, LineStagger = 0.9, FormationFile = 2.4, MaskNear = 0.5, MaskFar = 10, CheckFireWide = 0.6;
         public const int MarkTicks = 100;
         /// <summary>How much likelier a man is to stay on his own man than to change; and a machine gun, which traverses, to move on from him.</summary>
         public const double HoldMark = 1.3, Traverse = 0.6;
@@ -883,6 +919,23 @@ namespace LanesOfVietnam.Sim
         /// <summary>With the radio man killed, his side's call-ins take this many times as long, for this many ticks (twenty seconds).</summary>
         public const double NetDownWait = 1.6;
         public const int NetDownTicks = TickHz * 20;
+
+        // --- Spread (MatchOptions.Spread, Sim.Spread) ---------------------------------------------------------------
+        /// <summary>
+        /// A man with no place in a trench, whose place to be is in it or within SpreadEnd of either end (m), goes on its lip
+        /// instead: SpreadBank to one side of its line (outside the hole's 0.9), level with one of its places; not where a
+        /// man of his side is or is going, as much room as a man lying takes: SpreadLong along the lane, SpreadWide across.
+        /// </summary>
+        public const double SpreadEnd = 2.0, SpreadBank = 1.6, SpreadLong = 1.9, SpreadWide = 0.8;
+        /// <summary>
+        /// Spread: on the side of a trench its parapet stands (-z), its lip is SpreadParapet out, clear of the parapet. No lip
+        /// is within SpreadWallRoom (a man's room) of a position's wall: a trench's parapet ParapetBehind behind its line,
+        /// ParapetHalf half as deep; a sandbag wall's or a bunker's WallBehind behind it, or WallBehindLane behind its lane's
+        /// middle if that is further, WallHalf half as deep (a landing zone's mound, the deepest of what stands there). Where
+        /// the view stands them: CoverView.Build and Grown, ArmyView.WallRoom (PLAN §12.104).
+        /// </summary>
+        public const double SpreadParapet = 2.0, SpreadWallRoom = 0.6, ParapetBehind = 1.05, ParapetHalf = 0.3,
+                            WallBehind = 1.3, WallBehindLane = 2.75, WallHalf = 1.0;
 
         // --- Armour (MatchOptions.Armour, Sim.Armour) ---------------------------------------------------------------
         /// <summary>The M113 card: its price and the wait after it (a carrier is worth a squad and a half).</summary>
