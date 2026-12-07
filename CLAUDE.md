@@ -157,6 +157,14 @@ and say so:
   scenario has them, `Scenario.Carriers`, which is the firebase alone): `scenario hash 1` the firebase 5064
   `2772541688u`, the other seven unmoved. Balance at 192: the firebase as the US 122 (124 buying carriers all match),
   as the VC 132. `simcs carriers <id> <seed> [seeds=N]` (what the carriers did); the stand-in word `carrier`.
+- On `cloud/trench-spread` (PLAN §12.104: the rule `Spread`, `MatchOptions.Spread`, on in the game: a man with no place in
+  a trench goes on its lip, clear of its parapet and of any wall, or kneels in it between two places, not at its end; LZ
+  X-Ray's Americans at will 0.65; every line above with it off is unmoved): `scenario hash 1` the firebase 4187
+  `3765478600u`; The Wire 5714 `3520004652u`; First Light 5775 `1210800753u`; The Earth Fights 6923 `133334266u`;
+  rice-fields 1865 `1657042758u`; lz-x-ray 6000 `234991123u`; creek-bed 2483 `3600126075u`; broken-arrow 6000
+  `3751252099u`. `hash 1|7 ... shootdown mind spread` 2225 `3767564528u` / 3648 `2853772957u`. `simcs ends [id] [seed]
+  seeds=N [nospread] [where down]` (the pile at a trench's end); `simcs overlap <id> <seeds> [kinds|upright]` (men into
+  each other); `simcs holes <id> <seed> seeds=N` (where the rule put men); `simcs scenario ... from=N` (a second block).
 - **To find out why a squad does something, use `simcs follow`, not the `turn=`/`why` sample lines.**
   `tools/simcs/run.sh follow <seed> <squad> <from> <to> <every> squad think ${=BASE} mind` prints the whole squad
   tick by tick — anchor, every man's X/Z, his place and cover, and the squad's line as the thinking view shows it.
