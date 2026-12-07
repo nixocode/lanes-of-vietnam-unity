@@ -94,9 +94,12 @@ json.dump(config, open(os.path.join(stage, "vercel.json"), "w"), indent=2)
 allowed = [r"index\.html", r"vercel\.json",
            # The picture a pasted link shows (og:image), carried in the WebGL template beside the page.
            r"preview\.jpg", r"Build/web\.(loader\.js|framework\.js\.br|wasm\.br|data\.br)",
+           # A phone's data, its textures packed as ASTC (Build.cs, PLAN §12.105).
+           r"Build/web-astc\.data\.br",
            r"StreamingAssets/Audio/audio\.json", r"StreamingAssets/Audio/(licensed/)?[a-z0-9]+(_[a-z]+)?_\d+\.m4a",
            # Each theatre's own art, a bundle fetched when one of its maps is chosen (PLAN §12.82).
-           r"StreamingAssets/Theatres/[a-z]+"]
+           # (And packed as ASTC for a phone, PLAN §12.105.)
+           r"StreamingAssets/Theatres(-astc)?/[a-z]+"]
 bad, total, n = [], 0, 0
 for root, dirs, files in os.walk(stage):
     dirs[:] = [d for d in dirs if d != ".vercel"]

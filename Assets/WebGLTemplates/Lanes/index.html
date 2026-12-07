@@ -2,7 +2,12 @@
 <html lang="en-us">
   <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <!-- Added to a phone's home screen, the game opens without the browser's bars: an iPhone has no full screen
+         for a page otherwise, and its bars take a fifth of a landscape screen. -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black">
     <title>{{{ PRODUCT_NAME }}}</title>
     <meta name="description" content="Real-time lane tactics: a US firebase in the Central Highlands, 1965. Three maps, eight operations and a campaign, fought a squad at a time.">
     <!-- The tab's mark, a lane cutting across the dark, drawn inline: deploy.sh stages only the files a build is
@@ -26,7 +31,16 @@
       /* The game fills the window, and the page under it cannot scroll, bounce
          or be swiped back: a trackpad's two fingers belong to the camera. */
       html, body { margin: 0; height: 100%; background: #0c0e0a; overflow: hidden; overscroll-behavior: none; }
-      #unity-canvas { display: block; width: 100vw; height: 100vh; outline: none; touch-action: none; background: #0c0e0a; }
+      /* (dvh where there is one: a phone's 100vh is taller than what shows under its address bar.) */
+      #unity-canvas { display: block; width: 100vw; height: 100vh; height: 100dvh; outline: none; touch-action: none;
+                      -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; background: #0c0e0a; }
+      /* A phone held upright: the line runs across the screen, so the game asks to be turned (PLAN §12.105). It
+         goes on loading underneath. */
+      #turn { display: none; position: fixed; inset: 0; z-index: 5; flex-direction: column; align-items: center;
+              justify-content: center; background: #0c0e0a; color: #b9a56a; font: 600 15px/1.6 Georgia, serif;
+              letter-spacing: 0.2em; text-align: center; padding: 0 12vw; }
+      #turn svg { width: 64px; height: 64px; margin-bottom: 18px; }
+      @media (orientation: portrait) and (pointer: coarse) { #turn { display: flex; } }
       /* The cover, over the canvas until the game has drawn once what a match will draw (PLAN §12.81). */
       #loading { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
                  font: 600 15px/1 Georgia, serif; letter-spacing: 0.32em; color: #b9a56a; pointer-events: none;
@@ -45,6 +59,7 @@
   </head>
   <body>
     <canvas id="unity-canvas" tabindex="-1"></canvas>
+    <div id="turn"><svg viewBox="0 0 64 64" fill="none" stroke="#b9a56a" stroke-width="3"><rect x="10" y="20" width="44" height="26" rx="4"/><path d="M22 12a22 22 0 0 1 26 4l-1-7M42 52a22 22 0 0 1-26-4l1 7"/></svg>TURN YOUR PHONE ON ITS SIDE</div>
     <div id="loading"><div>LANES OF VIETNAM &rsquo;65</div><div id="bar"><div id="fill"></div></div><div id="status"></div><div id="needs"></div></div>
     <script src="Build/{{{ LOADER_FILENAME }}}"></script>
     <script>
@@ -59,15 +74,16 @@
         canvas.focus();
       }
       window.lovReady = reveal;
-      // A phone or a tablet, or a browser without WebGL 2 or WebAssembly: say what the game needs, and fetch nothing
-      // (PLAN §12.82). ?anyway=1 tries regardless.
+      // A phone or a tablet (PLAN §12.105: they play now, by touch). Asked once, here, and kept on the window for
+      // LovInput.jslib: the game reads it to lay out its HUD for a finger and to start its detail lower.
+      var ua = navigator.userAgent || "";
+      var touchMac = /Macintosh/.test(ua) && navigator.maxTouchPoints > 1;            // an iPad asks for the desktop page
+      var mobile = /Android|iPhone|iPad|iPod|Mobile|Silk|Kindle/i.test(ua) || touchMac;
+      window.lovMobile = mobile;
+      // A browser without WebGL 2 or WebAssembly: say what the game needs, and fetch nothing (PLAN §12.82). ?anyway=1
+      // tries regardless.
       function cannot() {
         if (/[?&]anyway=1/.test(location.search)) return null;
-        var ua = navigator.userAgent || "";
-        var touchMac = /Macintosh/.test(ua) && navigator.maxTouchPoints > 1;          // an iPad asks for the desktop page
-        if (/Android|iPhone|iPad|iPod|Mobile|Silk|Kindle|BlackBerry|Opera Mini/i.test(ua) || touchMac)
-          return "This game needs a computer: a desktop or laptop browser, a mouse or trackpad and a keyboard. "
-               + "It does not run on a phone or a tablet.";
         var gl = null;
         try { gl = document.createElement("canvas").getContext("webgl2"); } catch (e) { gl = null; }
         if (!gl || typeof WebAssembly !== "object")
@@ -81,9 +97,24 @@
         cover.classList.add("cannot");
         document.querySelector("#needs").textContent = why;
       }
+      // A phone's graphics read ASTC textures and not the desktop's DXT; given DXT, the engine unpacks every texture
+      // to raw pixels, four to eight times the memory, which is what closes a phone's tab. So Build.cs builds the data
+      // twice and a phone that can read ASTC fetches that one (Unity's manual, "Texture compression"). The page also
+      // tells the game, so it fetches the theatres' art packed the same way (Theatre.cs). ?astc=0 or 1 overrides.
+      var astc = false;
+      try {
+        var probe = document.createElement("canvas").getContext("webgl2");
+        astc = !!(probe && probe.getExtension("WEBGL_compressed_texture_astc"));
+      } catch (e) { astc = false; }
+      astc = astc && mobile;
+      if (/[?&]astc=1/.test(location.search)) astc = true;
+      if (/[?&]astc=0/.test(location.search)) astc = false;
+      window.lovAstc = astc;
+      var dataFile = "{{{ DATA_FILENAME }}}";
+      if (astc) dataFile = dataFile.replace(/\.data/, "-astc.data");
       var config = {
         arguments: [],
-        dataUrl: "Build/{{{ DATA_FILENAME }}}",
+        dataUrl: "Build/" + dataFile,
         frameworkUrl: "Build/{{{ FRAMEWORK_FILENAME }}}",
 #if USE_THREADS
         workerUrl: "Build/{{{ WORKER_FILENAME }}}",
@@ -99,8 +130,9 @@
         productName: {{{ JSON.stringify(PRODUCT_NAME) }}},
         productVersion: {{{ JSON.stringify(PRODUCT_VERSION) }}},
         // A retina window at its full 2x is four times the pixels to shade;
-        // 1.5x is sharp enough for the type and half the work.
-        devicePixelRatio: Math.min(window.devicePixelRatio || 1, 1.5),
+        // 1.5x is sharp enough for the type and half the work. A phone's 3x screen is small, and its graphics a
+        // fraction of a laptop's: 1.25x there.
+        devicePixelRatio: Math.min(window.devicePixelRatio || 1, mobile ? 1.25 : 1.5),
       };
       if (!why) createUnityInstance(canvas, config, function (progress) {
         document.querySelector("#fill").style.width = Math.round(progress * 100) + "%";

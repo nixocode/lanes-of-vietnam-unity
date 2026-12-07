@@ -101,10 +101,11 @@ namespace LanesOfVietnam.View
             }
             switch (Quality)
             {
-                // Auto starts at the top and AutoQuality takes it down from there, a step at a time.
+                // Auto starts at the top (on a phone lower, PLAN §12.105) and AutoQuality takes it down from there, a step
+                // at a time.
                 case QualityTier.Auto:
-                    AutoQuality.Reset();
-                    SetLevel(AutoQuality.Top);
+                    AutoQuality.ResetAt(AutoQuality.First);
+                    SetLevel(AutoQuality.First);
                     break;
                 case QualityTier.Low: Apply(Detail.Low); break;
                 case QualityTier.Medium: Apply(Detail.Medium); break;
