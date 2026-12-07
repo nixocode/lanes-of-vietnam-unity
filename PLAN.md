@@ -10373,3 +10373,93 @@ deck's scale.
 5. The look of the phone HUD is a first guess in panel pixels. Change `.phone` in `Hud.uss` and `Hud.PhonePanelHeight`
    to what reads well on the phone, then run the new test again.
 6. The demo goes up only with `tools/deploy.sh`, on the owner's word.
+### 12.106 The soldier's view: over a man's shoulder (2026-12-07, a cloud session; on `claude/project-thread-mucfl4`)
+
+**Asked.** The owner, 2026-12-07: "i also want to add a soldiers view if possible (like a gta perspective) could we do
+this?" Taken as a way of watching: the camera over one of the player's own men's shoulder, following him and turning as
+he turns. The player still commands squads; the man goes where the simulation sends him. Taking direct control of him
+would be a different game (his moves would have to become commands the simulation applies at a tick, like an order) and
+is the owner's to ask for.
+
+**Built (the view alone; nothing in `Sim/` changed).**
+
+- `View/SoldierShot.cs` (new): the arithmetic, with no engine types. The camera 3.2 m behind his shoulder (the wheel:
+  1.4 to 9 m), 0.6 m to his right and 0.3 m over it, a 50 degree lens, looking at a point 20 m ahead of him 3 degrees
+  below level. His shoulder by posture (1.45 standing, 1.0 crouched, 0.45 prone, eased between). Where the ground rises
+  between him and the camera (a bank, a trench's back wall) the camera is brought in along its line to him, and it is
+  never under 0.45 m over the ground. It turns after his body the short way round at 2.5 a second (he twitches between
+  threats; it does not). Which man: the selected squad's leader, else its lead man; with none selected, the player's man
+  nearest the middle of the picture; never one of the enemy's.
+- `View/SoldierView.cs` (new): the state. In, out, the next man, the player's own look round him (it settles back behind
+  him 2.5 s after he lets go), and the pose each frame, from where his figure is drawn (`ArmyView.FigureOf`) and which
+  way its body faces. A man who falls is watched for 2.5 s, then the next of his squad, then the nearest of the side's;
+  with nobody left the view goes back.
+- `CameraRig`: `Soldier`. While it is on, its pose replaces the view's (the field glasses and the shake apply to it as
+  to any), the pan position follows him (so the strip shows where he is, and the way out is above him), the follow and
+  the fight camera wait, and nothing pans. In, out and from man to man the camera is craned there over 0.8 s, as between
+  views. A view chosen (L, VIEW) or a click on the strip comes out of it.
+- `Commander`: S goes in and out (`ToggleSoldierView`); Escape comes out before it clears the selection (and does not
+  open the settings in the same press: `SoldierOutFrame`, read by `Screens`); another squad selected (a click, Tab, its
+  row) moves the camera to that squad's leader.
+- Keys and pointer in it: A and D (or the arrows) the man before or after in his squad; the wheel in and out; a drag
+  turns the camera round him (the right or middle button, or the left on the ground; Option or Cmd and the mouse turn and
+  raise it). The HUD: a SOLDIER button by VIEW, lit while it is on; the camera line says how to get about; a line on the
+  keys sheet. A button is a tap on a touch screen, so a phone gets in and out by it; a one-finger drag turns the camera
+  (`LovInput_Drag`, sideways only: a phone cannot raise it).
+- **The plants turn to face it.** Every plant is a card facing the battle view's lens, which never turned (Plants.cs,
+  Foliage.shader). Looking along the line, every card is edge on and the forest disappears. So each card now carries how
+  far along it a vertex is from its root (uv3.x), and while the soldier's view is on `CameraRig` sets the global
+  `_LovCardTurn` to the camera's yaw: Foliage turns each card round its root to face it, and its baked normals' frame,
+  its sway and its shadow's push with it (and the low-quality thinning measures depth along the turned way). The cards
+  turn back as the camera cranes out. In every other view `_LovCardTurn` is 0, the branch is not taken, and the world is
+  drawn as it was. A mesh without uv3 (if a theatre's prop has none) stays as it stands.
+
+**Measured.** `simcs determinism`: ok. `simcs hash 1`: 4390 ticks, `2256114725u`, and `simcs scenario hash 1`: the
+firebase 5064 `2772541688u`, The Wire 4830 `3054509907u`, First Light 3790 `85097931u`, The Earth Fights 8241
+`1357472542u`, Rice Fields 1743 `4017562159u`, LZ X-Ray 3794 `2845835949u`, Creek Bed 4848 `2958443235u`, Broken Arrow
+6000 `2341637465u`: all as pinned, as they must be with `Sim/` untouched. The new EditMode tests
+(`Tests/EditMode/SoldierViewTests.cs`, 18 cases) pass under .NET 8 with NUnit 3.14, compiled against `Sim/` and
+`SoldierShot.cs` alone; the EditMode assembly now references `LanesOfVietnam.View` for them. `SoldierView.cs` was
+compiled against stand-ins of the engine's and the view's types with the real ones' signatures. Nothing else was
+compiled: `CameraRig`, `Commander`, `Hud`, `Screens`, `Plants` and the shader are unverified until the Mac builds them.
+
+**The risk, plainly.** Everything was made to be seen from 44 m back through a 19 degree lens, and from one direction.
+
+- The men: the Mixamo figures, their kit and their clips have never been seen nearer than the deep zoom. Up close, at
+  3 m: the hands on the rifle, feet on the ground (`ArmyView` puts them there for a camera far off), the kit's fit, the
+  lying-down twist (§12.99), the dismemberment, the radio set. Expect some of it to look rough.
+- The ground: 0.4 m on the playfield, coarser further off; a man's-eye camera sees its facets and the texture's scale.
+- What does not turn: the mountains are a fan round the battle view's lens and the sky's sharp window is 64 degrees
+  wide round it (beyond it the 1K sphere); looking along the line may show a blurred sky and no mountains at all, and the
+  bare ground behind the treeline that no view was allowed to show. The map ends 45 m either side of the middle.
+- Turned cards: a plant is one picture from one side, so turned it is the same picture; a stand of them all turning
+  together as the camera turns may read as cards. The baked sunlight is from the bake's direction.
+- Clipping: the camera keeps out of the ground, not out of anything else. There are no colliders: a bunker, the tower,
+  a truck, a carrier, sandbags or another man can come between it and him, and it can stand inside a plant.
+- The near plane is 0.5 m and the far 24 km, as in every view.
+
+**For the Mac.**
+
+1. Compile; run the EditMode suite (the 18 new cases with the rest) and the PlayMode suite: `HudTests` and the UI audit
+   now meet a SOLDIER button in the top bar (and the keys sheet has one more line: does it still fit?).
+2. Play the firebase, press S. Look at the figures up close standing, running, kneeling, lying, firing, reloading,
+   throwing, falling; at the ground; along the line both ways (the sky, the mountains, the map's ends); in a trench and
+   behind sandbags; on the tower (`m.High`); in a carrier's hatch. Rice Fields and LZ X-Ray (slopes, the river) too.
+3. The plants turned: does a forest read as a forest from there, and do the shadows hold up? Compare with
+   `_LovCardTurn` forced to 0 to see what it saves. In every other view nothing about the plants should have changed
+   (a capture of the battle view before and after).
+4. Frame times in the WebGL build at 2592 x 1370, the soldier's view against the battle view: it sees far more of the
+   world at once than any view did (the plants along the whole line, the far chunks of the ground), and the culling
+   (`GroundView`'s chunks by x, `PlantBatch`'s 34 m stretches, `AutoQuality`) was tuned for a camera looking across.
+5. The feel: the distances, the turn's pace, how fast it settles back, the drag's direction, the 2.5 s on a fallen man.
+   All are constants at the top of `SoldierShot`.
+6. A phone (with `claude/project-thread-kiadib`, §12.105 there): the SOLDIER button among FIGHT and GLASS on the phone's
+   top bar (room?), and the camera line, which says "A D" where a phone has none.
+
+**Files.** New: `Scripts/View/SoldierShot.cs`, `Scripts/View/SoldierView.cs`, `Tests/EditMode/SoldierViewTests.cs`
+(no `.meta`: Unity makes them). Changed: `CameraRig.cs`, `Commander.cs`, `Plants.cs`, `UI/Hud.cs`, `UI/Screens.cs`,
+`Art/Shaders/Foliage.shader`, the EditMode `.asmdef`.
+
+**Left.** Keeping the camera out of structures and vehicles (no colliders: their footprints are known to the view, a
+ray against them is the next step). A man's-eye mode (the camera at his head) if the owner wants it. Direct control of
+the man would be a rule, not a view, and is the owner's call.

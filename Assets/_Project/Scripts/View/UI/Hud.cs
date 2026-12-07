@@ -268,7 +268,7 @@ namespace LanesOfVietnam.View.UI
             OrdersLine.AddToClassList("orders");
             centre.Add(OrdersLine);
             Strip = new TacticalStrip { name = "strip", Viewer = Root.PlayerSide };
-            Strip.Clicked += x => { Root.CameraRig.StopFollow(); Root.CameraRig.Focus(x); Tutor.Teach("strip"); };
+            Strip.Clicked += x => { Root.CameraRig.Soldier.Leave(); Root.CameraRig.StopFollow(); Root.CameraRig.Focus(x); Tutor.Teach("strip"); };
             centre.Add(Strip);
             top.Add(centre);
 
@@ -285,6 +285,8 @@ namespace LanesOfVietnam.View.UI
             AddButton(buttons, "mus", "MUS", () => Music = !Music);
             // The picture to the whole screen, and back (the owner, 2026-10-11; Alt and Enter do it too).
             AddButton(buttons, "full", "FULL", FullScreen.Toggle);
+            // Over a man's shoulder (SoldierView; the owner, 2026-12-07: "a soldiers view ... like a gta perspective"). S too.
+            AddButton(buttons, "soldier", "SOLDIER", () => Commander.ToggleSoldierView());
             // The camera's views (CameraRig.Look; the owner, 2026-11-20: "add different perspectives and camera modes"). L too.
             AddButton(buttons, "view", "VIEW", () => Root.CameraRig.NextLook());
             // The sheet of the keys (H too).
@@ -479,6 +481,7 @@ namespace LanesOfVietnam.View.UI
                 ("THE STRIP", "CLICK OR DRAG: LOOK THERE"), ("L", "THE NEXT VIEW (SHIFT: THE ONE BEFORE)"),
                 ("F", "FIELD GLASSES (TAP TO KEEP THEM UP)"), ("ALT + MOVE", "STEER THE ZOOM"),
                 ("O", "FOLLOW THE FIGHTING (ON AT THE START; A PAN LETS GO A WHILE)"),
+                ("S", "OVER A MAN'S SHOULDER, AND BACK (IN IT: A D THE NEXT MAN, DRAG TO LOOK ROUND)"),
             }),
             ("YOUR SQUADS", new[]
             {
@@ -713,7 +716,10 @@ namespace LanesOfVietnam.View.UI
             if (rig.Mode != _lookShown) { _lookShown = rig.Mode; _lookUntil = Time.unscaledTime + LookSeconds; }
             bool away = rig.Mode != CameraRig.Look.Battle;
             if (Buttons.TryGetValue("view", out var viewButton) && viewButton.ClassListContains("on") != away) viewButton.EnableInClassList("on", away);
-            string camera = Commander != null && Commander.FollowingFight ? "FOLLOWING THE FIGHT · O OR A PAN LETS GO"
+            bool soldier = rig.Soldier.On;
+            if (Buttons.TryGetValue("soldier", out var soldierButton) && soldierButton.ClassListContains("on") != soldier) soldierButton.EnableInClassList("on", soldier);
+            string camera = soldier ? "OVER A MAN'S SHOULDER · A D: THE NEXT MAN · S OR ESC: BACK"
+                          : Commander != null && Commander.FollowingFight ? "FOLLOWING THE FIGHT · O OR A PAN LETS GO"
                           : rig.Follow != null ? "FOLLOWING THE SQUAD · SPACE OR A PAN LETS GO"
                           : Time.unscaledTime < _lookUntil ? $"VIEW · {CameraRig.LookNames[(int)rig.Mode]} · L FOR THE NEXT" : "";
             if (CameraLine.text != camera) { CameraLine.text = camera; Show(CameraLine, camera.Length > 0); }

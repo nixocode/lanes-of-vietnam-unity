@@ -3,6 +3,7 @@
   "rootNamespace": "LanesOfVietnam.Tests",
   "references": [
     "LanesOfVietnam.Sim",
+    "LanesOfVietnam.View",
     "UnityEngine.TestRunner",
     "UnityEditor.TestRunner"
   ],
