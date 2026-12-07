@@ -194,6 +194,15 @@ namespace LanesOfVietnam.Sim
         /// </summary>
         public bool Mind;
         /// <summary>
+        /// Part 2: a squad in contact fights on line, its two fire teams side by side, its file opens on the march, and
+        /// nobody fires through his own man (<see cref="Sim.Formation"/>; with the mind). Off is the baseline.
+        /// </summary>
+        public bool Formation;
+        /// <summary>Part 2: men see each other from further off, and a squad keeps an enemy in sight longer (<see cref="Sim.Senses"/>; with Senses). Off is the baseline.</summary>
+        public bool Eyes;
+        /// <summary>Part 2: with the enemy in sight and in reach a squad never moves all at once, and goes in by rushes, one half firing (<see cref="Sim.Mind"/>; with the mind). Off is the baseline.</summary>
+        public bool Overwatch;
+        /// <summary>
         /// With Vantage: the computer's side mans its own posts too (its machine gun or its sniper). Off in the
         /// game: measured, it takes a Vietnamese player who buys line squads from 17 wins in 24 to 5 (PLAN §12.35).
         /// </summary>
@@ -389,6 +398,9 @@ namespace LanesOfVietnam.Sim
                 Spread = opts.Spread && opts.Fieldcraft,
                 LzX = (opts.Map ?? Maps.Firebase).Lz,
                 Mind = opts.Mind && opts.Senses && opts.Fieldcraft,
+                Formation = opts.Formation && opts.Mind && opts.Senses && opts.Fieldcraft,
+                Eyes = opts.Eyes && opts.Senses,
+                Overwatch = opts.Overwatch && opts.Mind && opts.Senses && opts.Fieldcraft,
                 ComputerPosts = opts.Vantage && opts.ComputerPosts,
                 CpRate = opts.CpRate, MusterCost = opts.MusterCost, Player = opts.Player,
                 Mode = opts.Mode, Attacker = opts.Attacker,
@@ -616,7 +628,7 @@ namespace LanesOfVietnam.Sim
             // Tactics: in contact a squad moves by halves. It is the other half's turn: he stays where he is, down, and fires.
             if (st.Tactics && !st.Mind && quarry == null && !swim && !flee && Tactics.Waits(st, sq, m, tx, tz, slot.InCover)) { tx = m.X; tz = m.Z; m.Idle = Idle.OtherHalf; }
             // Mind: his half stays, down, and fires (its slot is where he is).
-            if (st.Mind && quarry == null && Mind.Stays(sq, m)) m.Idle = Idle.OtherHalf;
+            if (st.Mind && quarry == null && Mind.Stays(st, sq, m)) m.Idle = Idle.OtherHalf;
             // Water: in the river, his place is out of it: he does not stop in it.
             if (swim && quarry == null) tx = Water.Out(st, sq, tx, dir);
             // (Soldiering: and a place a few centimetres up the bank is a pace up it: he stood at the water's edge, in it.)

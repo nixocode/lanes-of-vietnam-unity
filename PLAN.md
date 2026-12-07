@@ -10123,3 +10123,230 @@ Wire 128; First Light 115 (seeds 193-384: 115); The Earth Fights 147; Rice Field
 
 **Left for the Mac, again.** The clip audit over seeds 3, 5, 7, 11, `release` against this branch, on LZ X-Ray and the
 firebase; a man on the parapet's side's lip, 2.0 m out; a man on a knee at a hole's end on his way between two places.
+
+### 12.105 Formation: on line in contact, the two teams side by side, nobody firing through his own man (2026-12-07)
+
+**Asked.** The owner, 2026-12-06: "okay its getting smoother but we still need it to look alive. Gameplay of soldiers
+looks dumb and un profesional / unmilitary. Look into formations, squad engagement rules etc and really make it work."
+A cloud session. (§12.104 is `cloud/trench-spread`'s, men spread along a trench, built beside this; the two touch
+`Mind.Places` a few lines apart, `Match`, `Types`, `Tune`, `Scenario` and the same pins. Whichever lands second re-pins.)
+
+**The doctrine.** FM 7-15, *The Rifle Squad* (1962), and the PAVN's three-man cell: a squad of 1965 is two fire teams.
+It goes in file or column where the ground closes it in, opened out so that a burst or a grenade does not take two men;
+on contact it shakes out on line so that every rifle bears; it moves by fire and movement, one team down and firing
+while the other goes; it assaults on line; and no man fires with a friend in front of his muzzle. A squad here is at most
+six, two halves of three: a fire team, or a cell. The game's ground is compressed (the map is 90 m, a rifle's reach 20 m)
+and the men are not, so the intervals below are the lane's, not the manual's 5 to 10 m.
+
+**What was wrong, measured first.** A new line in `simcs muddle`, *masked*: a man in the open, his squad in contact, with
+one of his own squad 0.5 to 10 m ahead of him toward the enemy and within 0.7 m across. `simcs muddle 3 4800 36
+scenario=<id>` on `main` (7274602): 42% of that time on the firebase, 46% on Rice Fields, 43% on LZ X-Ray; *bunched*
+(one of his squad within 1.5 m) 28%, 26%, 33%. Since §12.71 a squad holding or moving in the open in contact stood in a
+file pointing at the enemy, because a file turned men about least; the men at the back fired through the men in front,
+and nothing in the rules stopped them (`Ballistics` never finds a man of the firer's side). That is the picture of
+squads standing in a queue facing the fight.
+
+**Built** (`Sim/Formation.cs`, new, without its `.meta`; `MatchOptions.Formation`, needs the mind; on in the game):
+
+- *On line.* In contact and in the open (holding, by bounds, at a rush, crawling, going in, giving ground by halves) a
+  squad's men take a line across the lane, `Tune.LineGap` 2.0 m apart where the lane is wide enough (closer where it is
+  not: six men in 7.6 m, 1.5 m), every other man `LineStagger` 0.9 m back. The lead half by rank takes one side, the other
+  half the other, so a bound is one team going up its own side while the other fires from its own. Within a team each man
+  takes the place across the lane in the order he already stands in (`Formation.Deal`), so nobody crosses another for it.
+  Running back (`Way.Run`) and over a river (`Way.Cross`) it keeps its file. In cover, the places are as before.
+- *His place.* Holding in the open, a man within `MindHere` of his place still stays where he is, unless one of his own is
+  in his line of fire there; then he goes to his place on the line, on his belly if he is down (`Mind.Crawls`).
+- *His file.* On the march the file opens from 1.7 m to `Tune.FormationFile` 2.4 m (`Formation.MarchGap`, used by
+  `Cohesion.Gap` and `Cohesion.Hold`'s tail). Halted, it closes up as before.
+- *Check fire.* `FireControl.Pick` and a machine gun's `Senses.Suppress` pass over an enemy with a man of the firer's side
+  within 0.6 m of the shot's line between them, on his feet or kneeling in the open. A man down in cover, or flat in front
+  of one who is not, is fired over. (Checking every friend took fire from 168 shots a minute to 129 on the firebase: men
+  in a trench's places are in line along the lane. With the exemptions, 155.)
+
+**Measured, before (main) and after** (`simcs muddle` and `simcs brain`, `3 4800 36 scenario=<id>`, a minute of fighting):
+
+| | firebase | Rice Fields | LZ X-Ray |
+|---|---|---|---|
+| masked | 42% -> 14% | 46% -> 12% | 43% -> 17% |
+| bunched | 28% -> 15% | 26% -> 15% | 33% -> 22% |
+| turned about | 19.0 -> 15.7 | 12.4 -> 13.4 | 18.5 -> 18.8 |
+| crossed a squadmate | 6.6 -> 5.2 | 6.6 -> 6.6 | 7.0 -> 6.1 |
+| stood on a friend (man-s) | 2.0 -> 1.0 | 2.2 -> 0.2 | 7.8 -> 3.2 |
+| full turns | 4.9 -> 3.6 | 2.9 -> 3.9 | 5.7 -> 5.9 |
+| shots | 168 -> 155 | 155 -> 130 | 243 -> 240 |
+| men killed | 11.1 -> 11.6 | 9.8 -> 10.6 | 13.9 -> 14.2 |
+| lanes quiet (squad-s) | 103 -> 91 | 68 -> 49 | 229 -> 355 |
+
+The motion §12.70-71 fought for is not worse: turning about and crossing are level or better on two maps of three,
+§12.71's warning against a wider interval notwithstanding, because the line is dealt by where each man stands across
+the lane and not by a running count. **LZ X-Ray's quiet lanes went up by half**: squads lying 20 to 30 m apart, in sight
+and out of a rifle's reach, neither closing nor firing (`brain`'s breakdown: Firefight/Firefight, 20 to 30 m). It was
+already the largest of the three; it is the next thing to fix (below).
+
+**Balance.** On line, every rifle bears, so the side that fights in the open gains: with the rule and the old wills
+(`simcs scenario <id> 192 level=veteran`) the firebase as the US 122 -> 154, as the VC 132 -> 130; The Wire 119 -> 136;
+First Light 115 -> 145; The Earth Fights 149 -> 164; Rice Fields as the US 123 -> 131, as the VC 139 -> 144; LZ X-Ray 119
+-> 78; The Creek Bed 139 -> 166; Broken Arrow 118 -> 111. Taken apart on the firebase (as the US): without the line 127,
+without check fire 147, without the open file 154; the line is the whole of it. The wills, each measured at 192
+(`will=<us>,<vc>`, `usplaying=1,<will>,-1`):
+
+- the firebase, a player's Americans 0.85 -> 1.1: 154 at 0.85, 137 at 1.0, **122** at 1.1. As the VC, 130.
+- The Wire, the Americans 0.62 -> 0.64: 136, **124** at 0.64, 113 at 0.66, 99 at 0.7.
+- First Light, the VC 0.75 -> 0.55: 145, **121** at 0.55, 100 at 0.45. The Americans' own will moved it little (141 to
+  145 from 0.4 to 0.7).
+- The Earth Fights, the VC 0.55 -> 0.7: 164, **151** at 0.7, 143 at 0.8.
+- LZ X-Ray, the Americans 0.675 -> 0.58: 78, 113 at 0.6, **122** at 0.58, 135 at 0.55, 160 at 0.5.
+- The Creek Bed, the PAVN 0.5 -> 0.7: 166, 148 at 0.6, **138** at 0.7.
+- Broken Arrow, the Americans 0.66 -> 0.62: 111, **120**.
+- Rice Fields unchanged: as the US 131, as the VC 144.
+
+Every one in the band, the US player at its low end. Taken again on the committed build: the same.
+
+**Pins.** `simcs determinism`: ok. Every `hash` line of CLAUDE.md unmoved with the flag off (the baseline 4390
+`2256114725u`; to `shootdown` 5581 `3526591710u`; `strike soldiering flank shock` 5061 `3035439900u`; `mind` seeds 1 and
+7, 1918 `2084746949u` and 5702 `2341797018u`; Rice Fields `strike soldiering` 2724 `4191710836u`). New:
+`hash N ... shootdown mind formation` seed 1 3264 `1299946958u`, seed 7 3350 `1373989630u`; with `strike soldiering
+flank shock` as well, seed 1 2329 `3572433232u`, seed 7 1657 `1912984362u`. `scenario hash 1`, the game as it is: the
+firebase 4557 `1077417118u`; The Wire 5788 `1759816388u`; First Light 6117 `4157502125u` (the line taken); The Earth
+Fights 4481 `1500532467u`; Rice Fields 1852 `2144900058u`; LZ X-Ray 2411 `1024323722u`; The Creek Bed 5433 `82020370u`;
+Broken Arrow 4461 `401715983u`. The Wire seed 2 6000 `1321078662u`; First Light seed 15 5540 `692034202u`. The doctrine
+pin 3119 `3109254759u`; the veterans pin 3234 `2990055907u`.
+
+`SimTests`: re-pinned as above, three new tests (`With_formation_a_match_is_pinned`, `..._a_squad_in_contact_fights_on_line`,
+`..._nobody_fires_through_his_own_man`), and four moved for what the rule changed: the assault's taken line is seed 1
+now; the medevac test's match without a shootdown is seed 2; the mortar test plays 48 matches (the first 24 had no
+round fired); and a squad told to advance passes if it went further or lost more men going (seed 6's rushed the crater
+as told and lost two of five). EditMode without Unity (`tools/editrun`): **169 passed, 0 failed**.
+
+**For the Mac.** Nothing in `View/` was touched; men's positions are the simulation's, so the view draws the line as it
+is. To look at in a playtest, on all three maps:
+
+1. First contact out of the march: the file shakes out into a line across the lane, the lead team to one side.
+   Does it read as a drill, or as men milling? (The line is dealt by where each man stands, so the fan-out is mostly
+   sideways.)
+2. A bound: one team up and running on its side while the other lies and fires. And an assault going in on line.
+3. Nobody firing through a man in front of him in the open; men firing over a man lying in front, and from a trench.
+4. The march: the file at 2.4 m, staggered, and how it bunches at a halt.
+5. Feet: men side-stepping across the lane to their places (the mind's men turned about less, but a sideways walk is a
+   clip the motion audit has not been asked about).
+6. LZ X-Ray: squads lying in sight 20 to 30 m apart, not firing. Its quiet lanes are up by half.
+
+**Left.** LZ X-Ray's quiet lanes: a squad in a firefight with the enemy in sight beyond its reach should close to it by
+fire and movement, or keep a base of fire on him with its machine gun; that is a rule of its own, measured with `brain`'s
+breakdown. A machine gun's place on the line (the doctrine puts it where it covers the other team's bound). And the
+trench: places run along the lane, so check fire exempts men in cover (§12.104's spread is the place for that).
+
+### 12.109 Eyes and Overwatch: men see each other further, and half a squad covers while the other half goes (2026-12-07)
+
+**Asked.** The owner, 2026-12-07, after playing §12.105: "tested it. Gunplay is still quite terrible. Soldiers should be
+able to spot eachother from futher and be more efficient. They roam like headless robots not oraganized squads". A cloud
+session, on the same branch as §12.105. (§12.106 to §12.108 are other branches'.)
+
+**What was wrong, measured first.** A new tool, `simcs eyes <first> <ticks> <n> scenario=<id> [ways] [why2]`: where two
+squads first see each other, how long a squad has an enemy squad in its lane within 20 m and nobody of it sees him
+(*blind in reach*), and how much of the time a squad sees an enemy in a man's reach and nobody of it fires for 2 s
+(*seeing, silent*), each silent man counted under why he did not fire (moving, waiting his turn, pinned, nobody to fire
+at...). With `ways` each reason carries the squad's way and task. On the build of §12.105, `eyes 3 4800 24`:
+
+- A man saw 9 m flat, 16 m kneeling, 26 m standing (×0.75 in cover): inside a rifle's 20 m, a prone enemy was seen when
+  he could already be hit. First sight on the firebase: median 39 m between squads; Rice Fields 40 m.
+- Seeing, silent: 35% of the time on the firebase, 41% on Rice Fields. The largest reason by far was *moving*: 143
+  man-seconds a minute on the firebase, 119 on Rice Fields. Taken by way, the assault (41 man-seconds a minute) and the
+  rush (34) were the whole squad on its feet in an enemy's reach with nobody firing: no base of fire. Then the long shot's
+  ×3.5 cooldown beyond `Tactics.Reach`, and men with an enemy in reach behind smoke or in a hole whom nobody would fire at.
+
+That is "headless robots": a squad does not move as two teams, one covering the other, once it is close.
+
+**The doctrine.** FM 7-15 again: fire and movement, one team down and firing while the other moves, and the assault
+itself by rushes; a base of fire keeps the enemy's head down (fire at where he is, not only at a man seen); and the
+eye: a man standing in the open is seen at a few hundred metres. The game's ground is compressed (a rifle's reach 20 m),
+so the ranges below are the lane's.
+
+**Built** (two rules, each behind its own flag, both on in the game; no new file):
+
+- *Eyes* (`MatchOptions.Eyes`, needs Senses). A man is seen at `Tune.EyesProne` 16 m flat, `EyesCrouch` 26 m kneeling,
+  `EyesStand` 38 m standing (`Tune.EyesRange`), cover still ×0.75; one on the move at least `EyesMoving` 10 m; one who
+  fired at `EyesFired` 55 m; and a man seen is remembered for `EyesKeep` 100 ticks (`Senses.Sight`, `Senses.Knows`).
+- *Overwatch* (`MatchOptions.Overwatch`, needs the mind, Senses and Fieldcraft).
+  - *The bound in reach.* A squad of at least `LeapMen` 3 closing on an enemy it has seen, further than `LeapDash` 4 m
+    from its place and within its reach plus `LongMost`, goes by bounds instead of a rush (`Mind`, the how block).
+  - *The assault by rushes.* Going in, a squad of three or more goes a half at a time: the half moving (`Squad.Mover`)
+    goes for `LeapTicks` 60 ticks at `LeapPace` 0.6 of the pace while the other half stays and fires (`Mind.Stays`, now
+    `Stays(st, sq, m)`), then they change. `Mover` and `BoundSince` reset on going in.
+  - *Long fire.* `Tactics.Reach` is the weapon's range ×`OverFire` 1.7, at most `OverMost` 14 m more, and a long shot
+    waits ×`OverCooldown` 2.0 instead of ×3.5 (`Combat`).
+  - *Fire at where he is.* A rifleman with nobody to fire at puts rounds on the nearest enemy he remembers within his
+    reach who is in cover or behind smoke (`Senses.Overwatch`, through `Senses.Suppress`): it pins him and does not kill.
+    It keeps to his arc and to check fire (§12.105).
+
+**Measured, before (§12.105, `noeyesight nooverwatch`) and after** (`simcs eyes 3 4800 24 scenario=<id>` and `simcs
+muddle 3 4800 36 scenario=<id>`, a minute of fighting):
+
+| | firebase | Rice Fields |
+|---|---|---|
+| first sight, median (quartiles) | 39.0 m (32-52) -> 50.9 m (41-61) | 40.2 m (35-51) -> 51.3 m (47-59) |
+| seeing, silent | 35% -> 28% | 41% -> 28% |
+| silent for moving (man-s) | 143 -> 101 | 119 -> 53 |
+| silent with nobody to fire at | 28 -> 16 | 25 -> 10 |
+| shot events | 173 -> 320 | 148 -> 364 |
+| pinned (man-s silent) | 7.7 -> 17.8 | 3.8 -> 14.5 |
+| blind in reach (squad-s) | 24.9 -> 39.7 | 26.9 -> 19.8 |
+| masked | 14% -> 11% | 12% -> 10% |
+| bunched | 15% -> 16% | 15% -> 18% |
+| turned about | 15.5 -> 14.7 | 13.6 -> 15.1 |
+| fighting in 36 matches | 101 -> 123 min | 65 -> 87 min |
+
+On LZ X-Ray masked and bunched are level (18%, 22% -> 21%), turned about 17.6 -> 14.9, stood on a friend 2.7 -> 5.7
+man-seconds. By way on the firebase (`eyes ... ways`), the assault's silent moving time went from 41 man-seconds a minute
+to under 4, the rush's from 34 to 20.
+
+**What is worse.** The firebase's *blind in reach* rose: more fire keeps more heads down, and a man flat in a hole is
+seen at 16 m × 0.75. Matches are longer (more pinning, the assault slower); Rice Fields' squads cross the river less
+often. LZ X-Ray's *stood on a friend* doubled (from small). Kills a minute are a little down: the new fire is mostly
+fire that pins.
+
+**Balance.** Longer reach and blind fire favour the side in cover, and the assault by rushes costs the attacker time
+under fire, so most operations moved. The wills, each measured at 192 (`simcs scenario <id> 192 level=veteran`, with
+`will=<us>,<vc>` and `usplaying=1,<will>,-1`):
+
+- the firebase: a player's Americans 1.1 (as the US, **122**); the computer's Americans 1.0 -> 1.15 (`Us = new Means
+  { Will = 1.15 }`, new): as the VC 111 at 1.0, **128** at 1.15.
+- The Wire, the Americans 0.64 -> 0.8: 169 at 0.64, 141 at 0.75, **122** at 0.8.
+- First Light, the VC 0.55 -> 0.45: 135 at 0.55, 129 at 0.5, **126** at 0.45.
+- The Earth Fights, the VC 0.7 -> 0.4: 98 at 0.7, 112 at 0.5, **123** at 0.4.
+- Rice Fields, the VC 1.2 -> 1.0 and a player's Americans 0.8 -> 1.1: as the VC 114 at 1.2, **124** at 1.0; as the US 169
+  at 0.8, 129 at 1.0, **117** at 1.1, 107 at 1.2.
+- LZ X-Ray, the Americans 0.58 -> 0.7: 166 at 0.58, **124** at 0.7.
+- The Creek Bed unchanged: **123**.
+- Broken Arrow, the Americans 0.62 -> 0.76: 164, 144 at 0.72, **127** at 0.76, 112 at 0.8.
+
+Every one in the band 112 to 160, the US player at its low end.
+
+**Pins.** `simcs determinism`: ok. Every `hash` line of CLAUDE.md unmoved with the two flags off, among them `hash 1|7
+... shootdown mind formation` 3264 `1299946958u` / 3350 `1373989630u`. New: with `eyesight`, seed 1 6228 `251312185u`,
+seed 7 1654 `1819892916u`; with `eyesight overwatch`, seed 1 4784 `904948524u`, seed 7 3351 `2342513562u`. (The simcs
+words are `eyesight`/`noeyesight` and `overwatch`/`nooverwatch`: `eyes` is the command's name.) `scenario hash 1`, the
+game as it is: the firebase 5172 `2111541741u`; The Wire 3804 `2166750926u`; First Light 5858 `3162068760u`; The Earth
+Fights 7109 `1038264017u`; Rice Fields 2949 `3269296277u`; LZ X-Ray 5230 `910482292u`; The Creek Bed 1919
+`1899028783u`; Broken Arrow 6000 `1043982542u`. The Wire seed 3 6000 `120534895u` (seed 2 no longer holds out); First
+Light seed 15 2915 `3856269552u`. The doctrine pin ends `3595200575u`, the veterans pin `2246992126u`.
+
+`SimTests`: re-pinned as above; a new test pins the match with both rules; the old-match tests that set the firebase's
+wills by hand give the computer's Americans their old will through `UsMeans`. EditMode without Unity (`tools/editrun`):
+**173 passed, 0 failed**.
+
+**For the Mac.** Nothing in `View/` was touched. To look at in a playtest:
+
+1. Spotting: squads should see each other at 40 to 60 m, before a rifle reaches; a man who fires is seen from across the
+   lane. Do men flat in cover still appear late enough to feel hidden?
+2. Close to the enemy, a squad goes by bounds: half down and firing, half up and moving, then they change. The assault
+   goes in by rushes the same way, slower than before.
+3. Fire into smoke and at holes: men firing at where they last saw the enemy, and the enemy's heads going down. Tracers
+   and the report should make this readable; if they do not, the view needs a cue.
+4. Longer fights. Are they too long? Rice Fields went from about 1.8 to 2.4 minutes of fighting a match on average.
+5. LZ X-Ray: men standing on each other (5.7 man-seconds a minute).
+
+**Left.** "Headless robots" is answered in part: the squad in reach now moves as two halves. A squad leader the men
+visibly follow (where he goes, they go; where he points, they fire), the machine gun placed to cover the other team's
+bound, and blind in reach on the firebase are the next things to look at; the owner's picture of the roaming would say
+which.
