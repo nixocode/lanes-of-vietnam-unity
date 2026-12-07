@@ -250,7 +250,7 @@ namespace LanesOfVietnam.Sim
                 a.Cooldown = (int)(arm.Cooldown * Tune.BlindCooldown);
             // Tactics: a long shot is a deliberate one, and pins less (below). Not at a sniper: him they mean to keep down.
             bool longShot = Tactics.Long(st, a, target) && target.Weapon != Weapon.Sniper;
-            if (longShot) a.Cooldown = (int)(a.Cooldown * Tune.LongCooldown);
+            if (longShot) a.Cooldown = (int)(a.Cooldown * (st.Overwatch ? Tune.OverCooldown : Tune.LongCooldown));
             double p = HitChance(st, a, target);
             // FireControl: a round with next to no chance is covering fire. He fires it slowly, until somebody of his is moving under it.
             if (st.FireControl && !blind && !longShot && FireControl.Covering(st, a, p) && !FireControl.Wanted(st, a)) a.Cooldown = (int)(a.Cooldown * Tune.CoverFireSlow);

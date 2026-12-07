@@ -727,6 +727,10 @@ namespace LanesOfVietnam.Sim
         public bool Formation;
         /// <summary>Part 2: the player may take one of his men and walk him himself (MatchOptions.Possess).</summary>
         public bool Possess;
+        /// <summary>Part 2: sight further, kept longer (MatchOptions.Eyes).</summary>
+        public bool Eyes;
+        /// <summary>Part 2: never all up at once in reach; going in by rushes (MatchOptions.Overwatch).</summary>
+        public bool Overwatch;
         /// <summary>MatchOptions.Strike: the map's forests, and what of them has burned (the napalm on the forest).</summary>
         public List<Forest> Forests = new List<Forest>();
         public List<Burn> Burnt = new List<Burn>();

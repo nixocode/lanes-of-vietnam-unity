@@ -198,6 +198,10 @@ namespace LanesOfVietnam.Sim
         /// nobody fires through his own man (<see cref="Sim.Formation"/>; with the mind). Off is the baseline.
         /// </summary>
         public bool Formation;
+        /// <summary>Part 2: men see each other from further off, and a squad keeps an enemy in sight longer (<see cref="Sim.Senses"/>; with Senses). Off is the baseline.</summary>
+        public bool Eyes;
+        /// <summary>Part 2: with the enemy in sight and in reach a squad never moves all at once, and goes in by rushes, one half firing (<see cref="Sim.Mind"/>; with the mind). Off is the baseline.</summary>
+        public bool Overwatch;
         /// <summary>
         /// Part 2: the player may take one of his own men and walk him himself, and have his squad keep with him (<see
         /// cref="Sim.Possess"/>, PLAN §12.107). With nobody taken, nothing in a match moves: it is on in the game.
@@ -401,6 +405,8 @@ namespace LanesOfVietnam.Sim
                 Mind = opts.Mind && opts.Senses && opts.Fieldcraft,
                 Formation = opts.Formation && opts.Mind && opts.Senses && opts.Fieldcraft,
                 Possess = opts.Possess,
+                Eyes = opts.Eyes && opts.Senses,
+                Overwatch = opts.Overwatch && opts.Mind && opts.Senses && opts.Fieldcraft,
                 ComputerPosts = opts.Vantage && opts.ComputerPosts,
                 CpRate = opts.CpRate, MusterCost = opts.MusterCost, Player = opts.Player,
                 Mode = opts.Mode, Attacker = opts.Attacker,
@@ -630,7 +636,7 @@ namespace LanesOfVietnam.Sim
             // Tactics: in contact a squad moves by halves. It is the other half's turn: he stays where he is, down, and fires.
             if (st.Tactics && !st.Mind && quarry == null && !swim && !flee && Tactics.Waits(st, sq, m, tx, tz, slot.InCover)) { tx = m.X; tz = m.Z; m.Idle = Idle.OtherHalf; }
             // Mind: his half stays, down, and fires (its slot is where he is).
-            if (st.Mind && quarry == null && Mind.Stays(sq, m)) m.Idle = Idle.OtherHalf;
+            if (st.Mind && quarry == null && Mind.Stays(st, sq, m)) m.Idle = Idle.OtherHalf;
             // Water: in the river, his place is out of it: he does not stop in it.
             if (swim && quarry == null) tx = Water.Out(st, sq, tx, dir);
             // (Soldiering: and a place a few centimetres up the bank is a pace up it: he stood at the water's edge, in it.)

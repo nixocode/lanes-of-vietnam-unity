@@ -61,6 +61,7 @@ namespace LanesOfVietnam.SimCs
                     "hash" => HashRun(args),
                     "wander" => Wander(args),
                     "muddle" => Muddle(args),
+                    "eyes" => Eyes(args),
                     "backturns" => BackTurns(args),
                     "advance" => AdvanceTable(args),
                     "together" => TogetherTable(args),
@@ -1514,7 +1515,7 @@ namespace LanesOfVietnam.SimCs
         }
 
         /// <summary>The rules after Soldiering, by word (and `no<word>` to take one away): `flank`, `mind`.</summary>
-        private static readonly string[] RuleWords = { "flank", "noflank", "shock", "noshock", "airframe", "noairframe", "mind", "nomind", "slopes", "noslopes", "noheights", "aircav", "noaircav", "armour", "noarmour", "formation", "noformation", "spread", "nospread", "possess", "nopossess" };
+        private static readonly string[] RuleWords = { "flank", "noflank", "shock", "noshock", "airframe", "noairframe", "mind", "nomind", "slopes", "noslopes", "noheights", "aircav", "noaircav", "armour", "noarmour", "formation", "noformation", "spread", "nospread", "possess", "nopossess", "eyesight", "noeyesight", "overwatch", "nooverwatch" };
 
         /// <summary>The rules after Soldiering, as the words on the command line ask: on with the word, off with `no` before it.</summary>
         private static void Rules(MatchOptions o, string[] a)
@@ -1539,6 +1540,10 @@ namespace LanesOfVietnam.SimCs
             if (a.Contains("nospread")) o.Spread = false;
             if (a.Contains("possess")) o.Possess = true;
             if (a.Contains("nopossess")) o.Possess = false;
+            if (a.Contains("eyesight")) o.Eyes = true;
+            if (a.Contains("noeyesight")) o.Eyes = false;
+            if (a.Contains("overwatch")) o.Overwatch = true;
+            if (a.Contains("nooverwatch")) o.Overwatch = false;
             // (`noheights`: a scenario without the higher ground's rule, to measure what it does there.)
             if (a.Contains("noheights")) o.Heights = false;
             // `usperks=<id>,<id>` and `vcperks=...`: each side's doctrine (Sim.Doctrine), as a campaign gives it.
@@ -2491,6 +2496,93 @@ namespace LanesOfVietnam.SimCs
             return 0;
         }
 
+        /// <summary>
+        /// `eyes [seed] [ticks] [seeds] <flags|scenario=id>` (PLAN §12.109): how far squads see each other and what they do
+        /// with it. For two enemy squads in one lane, at the fight: the distance between their nearest men when the one first
+        /// sees the other; squad-seconds with the other inside a rifle's reach (20 m) and not seen by it; and squad-seconds
+        /// seeing it, a man of it with an enemy inside his own reach, and nobody of it firing for two seconds.
+        /// </summary>
+        private static int Eyes(string[] a)
+        {
+            var nums = a.Skip(1).Where(x => int.TryParse(x, out _)).Select(int.Parse).ToArray();
+            int seed0 = nums.Length > 0 ? nums[0] : 3, ticks = nums.Length > 1 ? nums[1] : 2400, seeds = nums.Length > 2 ? nums[2] : 1;
+            var first = new List<double>();
+            double blind = 0, idle = 0, seeing = 0, minutes = 0, shots = 0;
+            var reasons = new Dictionary<string, double>();
+            for (int seed = seed0; seed < seed0 + seeds; seed++)
+            {
+                var m = new LiveMatch(Game(seed, a));
+                var st = m.State;
+                var met = new HashSet<(int, int)>();
+                for (int t = 0; t < ticks && !st.Over; t++)
+                {
+                    int ev = st.Events.Count;
+                    m.Step();
+                    shots += st.Events.Skip(ev).Count(e => e.Kind == EventKind.Fire);
+                    if (st.Phase != Phase.Fight) continue;
+                    minutes += Tune.Dt / 60;
+                    var live = st.Men.Where(x => x.Alive).ToList();
+                    foreach (var sa in st.Squads)
+                    {
+                        var ra = live.Where(x => x.Squad == sa.Id).ToList();
+                        if (ra.Count == 0) continue;
+                        foreach (var sb in st.Squads)
+                        {
+                            if (sb.Side == sa.Side || sb.Lane != sa.Lane) continue;
+                            var rb = live.Where(x => x.Squad == sb.Id).ToList();
+                            if (rb.Count == 0) continue;
+                            double near = ra.SelectMany(x => rb.Select(y => Combat.Dist(x, y))).Min();
+                            bool knows = Senses.Knows(st, sa, sb.Id);
+                            if (knows && met.Add((sa.Id, sb.Id))) first.Add(near);
+                            if (!knows && near <= 20) blind += Tune.Dt;
+                            if (knows)
+                            {
+                                bool inReach = ra.Any(x => rb.Any(y => Combat.Dist(x, y) <= Arms.Of(st, x).Range));
+                                if (!inReach) continue;
+                                seeing += Tune.Dt;
+                                if (ra.All(x => st.Tick - x.FiredAt > 2 * Tune.TickHz))
+                                {
+                                    idle += Tune.Dt;
+                                    foreach (var x in ra)
+                                    {
+                                        string why = !Gunnery.Steady(x) ? (x.Posture == Posture.Prone ? "moving, flat" : "moving") : st.Ammo && !Ammo.Ready(st, x) ? "reloading"
+                                                   : Arms.Of(st, x).Bursts ? "a launcher or mortar" : x.Pin >= Tune.PinStop ? "pinned"
+                                                   : Senses.PickTarget(st, x) == null ? (rb.Any(y => Combat.Dist(x, y) <= Tactics.Reach(st, x)) ? "nobody to fire at (an enemy in his reach)" + (a.Contains("why2") ? NoShot(st, x) : "") : "nobody in his reach")
+                                                   : x.Posture == Posture.Standing ? "standing (one in ten)" : "waiting his turn (cooldown)";
+                                        if (a.Contains("ways") && (why.StartsWith("moving") || why.StartsWith("standing") || why.StartsWith("nobody to"))) why += $" · {sa.Way} {sa.Task}{(x.Cover >= 0 ? " in cover" : "")}";
+                                        reasons[why] = reasons.GetValueOrDefault(why) + Tune.Dt;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            first.Sort();
+            double Q(double q) => first.Count == 0 ? double.NaN : first[(int)Math.Min(first.Count - 1, q * first.Count)];
+            Console.WriteLine($"  seeds {seed0}..{seed0 + seeds - 1}, {minutes:F1} minutes of fighting");
+            Console.WriteLine($"  first sight            {first.Count} squad pairs: median {Q(0.5):F1} m, quartiles {Q(0.25):F1} to {Q(0.75):F1} m, 90% {Q(0.9):F1} m");
+            Console.WriteLine($"  blind in reach         {blind / Math.Max(1e-9, minutes):F1} squad-seconds a minute: an enemy squad in its lane within 20 m, not seen");
+            Console.WriteLine($"  seeing, silent         {100 * idle / Math.Max(1e-9, seeing):F0}% of {seeing / Math.Max(1e-9, minutes):F1} squad-seconds a minute seeing an enemy in a man's reach: nobody of it fired for 2 s");
+            foreach (var kv in reasons.OrderByDescending(x => x.Value)) Console.WriteLine($"      {kv.Key,-45} {kv.Value / Math.Max(1e-9, minutes),6:F1} man-seconds a minute");
+            Console.WriteLine($"  shot events            {shots / Math.Max(1e-9, minutes):F0} a minute");
+            return 0;
+        }
+
+        /// <summary>For `eyes why2`: why a man with an enemy in his reach has nobody to fire at.</summary>
+        private static string NoShot(SimState st, Man x)
+        {
+            var sq = st.Squads[x.Squad];
+            double reach = Tactics.Reach(st, x);
+            var near = st.Men.Where(y => y.Alive && y.Side != x.Side && Combat.Dist(x, y) <= reach).ToList();
+            if (!near.Any(y => Senses.Knows(st, sq, y.Squad))) return " · not known";
+            near = near.Where(y => Senses.Knows(st, sq, y.Squad)).ToList();
+            if (!near.Any(y => Gunnery.InArc(st, x, y))) return " · no sightline (the bank)";
+            if (!near.Any(y => !Combat.SmokeBlocks(st, x.X, x.Z, y.X, y.Z))) return " · smoke";
+            if (st.Formation && near.All(y => Formation.Blocked(st, x, y))) return " · check fire";
+            return " · other";
+        }
+
         private static int Muddle(string[] a)
         {
             if (a.Contains("why")) Mind.Changes = new Dictionary<string, int>();
@@ -2651,7 +2743,7 @@ namespace LanesOfVietnam.SimCs
                             if (how)
                             {
                                 var hs = st.Squads[p.Squad];
-                                lastGo[(seed, p.Id)] = (p.GoX, p.GoZ, p.Place, p.PlaceCover, hs.Way, hs.Target, hs.Mover, st.Mind && Mind.Stays(hs, p), st.Tick);
+                                lastGo[(seed, p.Id)] = (p.GoX, p.GoZ, p.Place, p.PlaceCover, hs.Way, hs.Target, hs.Mover, st.Mind && Mind.Stays(st, hs, p), st.Tick);
                                 lastKind[(seed, p.Id)] = p.GoKind;
                             }
                         }
@@ -2904,7 +2996,7 @@ namespace LanesOfVietnam.SimCs
                 return $"place dealt again: {what} ({gap})";
             }
             double moved = JsMath.Hypot(p.GoX - lg.gx, p.GoZ - lg.gz);
-            bool stays = st.Mind && Mind.Stays(sq, p);
+            bool stays = st.Mind && Mind.Stays(st, sq, p);
             if (moved > 0.5)
             {
                 string what = lg.stays != stays ? "his half's turn changed"
