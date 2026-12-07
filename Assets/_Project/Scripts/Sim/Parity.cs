@@ -81,7 +81,7 @@ namespace LanesOfVietnam.Sim
             if (st.Possess)
             {
                 foreach (var m in st.Men)
-                    if (m.Held) { h = MixI(h, m.Id); h = MixD(h, m.SteerX); h = MixD(h, m.SteerZ); h = MixB(h, m.SteerRun); h = MixI(h, (int)m.Stance); }
+                    if (m.Held) { h = MixI(h, m.Id); h = MixD(h, m.SteerX); h = MixD(h, m.SteerZ); h = MixB(h, m.SteerRun); h = MixI(h, (int)m.Stance); h = MixD(h, m.AimX); h = MixD(h, m.AimZ); h = MixI(h, (int)m.Sights); h = MixB(h, m.Trigger); }
                 foreach (var s in st.Squads) if (s.OnMe) h = MixI(h, s.Id);
             }
             if (st.Destruction)

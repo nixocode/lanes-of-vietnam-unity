@@ -41,6 +41,8 @@ namespace LanesOfVietnam.Sim
                 if (!a.Alive) continue;
                 // FragCard: a player's men throw when he plays the card, and not of themselves.
                 if (st.FragCard && a.Side == st.Player) continue;
+                // Possess: the man the player walks throws when the player throws (Possess.Throw).
+                if (st.Possess && a.Held) continue;
                 if (a.FragCooldown > 0) { a.FragCooldown--; continue; }
                 if (a.Grenades <= 0 || a.Pin >= Tune.PinStop || a.Posture == Posture.Prone) continue;
                 // Water: nor swimming.
@@ -120,7 +122,7 @@ namespace LanesOfVietnam.Sim
 
         private static void Throw(SimState st, Man a, Man target, Rng rng) => Throw(st, a, target.X, target.Z, target.Id, rng);
 
-        private static void Throw(SimState st, Man a, double tx, double tz, int targetId, Rng rng)
+        internal static void Throw(SimState st, Man a, double tx, double tz, int targetId, Rng rng)
         {
             double d = JsMath.Hypot(tx - a.X, tz - a.Z);
             // Triangular scatter from two uniforms: no transcendentals, so the

@@ -10096,3 +10096,103 @@ end, `610894279u`).
 
 **Next.** Stage 2: his rifle (aim, fire, reload, a grenade), hits rolled by the rules with a bonus for aim, measured
 with a scripted player in `simcs` against the band.
+
+### 12.108 His rifle: firing where you aim, down the sights and in the scope; stage 2 of playing as a soldier (2026-12-07, a cloud session; on `claude/project-thread-mucfl4`)
+
+**Asked.** The owner, 2026-12-07, after §12.107: "I also wanna be able to aim down sights and use the sniper scope so
+plan accordingly"; the plan doc gained a section on it, and he approved it ("plan aproved"). This is stage 2: the man
+he walks fires when he fires, where he aims, from the hip, down the sights or in a sniper's scope; changes his
+magazine and throws a grenade when told.
+
+**Built.**
+
+- The rule (`Sim/Possess.cs`, still `MatchOptions.Possess`). A fourth command for the man, `Aim(side, x, z, sights,
+  trigger)`: where on the ground the crosshair is, how he holds his rifle (`Sight`: `Hip`, `Sights`, `Scope`,
+  `ScopeHigh`; the scope only for a sniper's rifle, asked of anyone else it is his sights), and whether his finger is
+  on the trigger (`Man.AimX`, `AimZ`, `Sights`, `Trigger`). `Combat.Fire` hands a held man to `Possess.Fire` (a
+  launcher's or a mortar's man still fires as his drill has him). He fires only when the trigger is held, as fast as
+  his weapon works (an automatic weapon its bursts), never on his own; hand to hand with a man in reach, as anyone.
+- The round is meant for the man under the crosshair (`Possess.Aimed`): of the enemy along the line from him through
+  where he aims, the first a round would meet, no further off the line than `Tune.AimWidth` (1.4 m from the hip, 0.8
+  down the sights, 0.55 and 0.4 in the scope), within his weapon's range times `AimReach` 1.5 (`AimReachScope` 2.2).
+  Not one the bank hides, nor one behind smoke. Whether it finds him is the rules' (`Possess.Chance`): `HitChance`
+  as for anyone, times `AimBetter` (0.6 the hip, 1.5 the sights, 1.5 and 1.7 the scope), with the rules' third for a
+  man on his feet replaced by `AimStanding` (0.5, 0.8, 0.45, 0.35: a man who chose to stand, and a scope sways),
+  times `AimWalking` on the move (0.6, 0.5, 0.2, 0.15), and less toward the edge of the man (to half at the width).
+  The shot itself is `Combat.Loose`, `Fire`'s own end moved out of it and not changed: concealment lost, the hit,
+  Fortune's lucky round, the miss's landing, the strays and the pin, as for any round.
+- With nobody under the crosshair the round goes where he aims, as far as it carries, and pins whoever is near where
+  it comes down at `AimLoosePin` 0.6 of a near miss: suppressing fire works. Its `Fire` event has no `Target`, only
+  `X` and `Z` (the one change a view must know of: `CombatView.Shot` draws it).
+- `Reload(side)`: he changes his magazine now if it is not full (`Ammo.Begin`, as a man in a lull does). `Throw(side,
+  x, z)`: a grenade at the place, no further than a man throws (20 m), one of his two, not again for `HeldThrowGap`
+  2 s; flown and scattered as anyone's (`Frag.Throw`). A held man no longer throws of himself.
+- Hashed only for a held man, as before, now with his aim. So with nobody taken nothing moves.
+- `simcs scenario ... gunner=hip|sights|scope`: a scripted player who takes a rifleman (a sniper for the scope),
+  keeps him behind the middle of his squad on a knee, and five times a second puts the crosshair on the nearest enemy
+  seen and fires; another man when he falls. It prints what his man did beside his side's riflemen (or snipers).
+- The view. While a man is walked: the right button held raises the sights (the lens closes from 50 to 30 degrees),
+  or for a sniper's man the scope (the camera at his eye, 8 degrees, and the wheel turns it to 4 and back); a drag
+  turns the view by as much of the picture as with the lens open. The left button is the trigger (it no longer
+  selects or pans while a man is walked). R changes the magazine, T throws a grenade at the crosshair (the card keys
+  are off while a man is walked, so neither clashes). The aim sent is the enemy whose chest is within a few pixels
+  (`Commander.AimPixels`, at 1080 high) of the middle of the picture, else where the line through it meets the ground,
+  else as far as the rifle carries along the camera's heading; sent when it moves 0.3 m, at most twenty a second, or
+  when the sights or the trigger change. The overlay (`View/UI/SightsOverlay.cs`, new, the immediate GUI, added by
+  Commander the first time a man is taken): a crosshair, closer down the sights and red on a man; the scope's black
+  ring, its cross and post, and its power; his rounds and magazine (or RELOADING) and his grenades.
+
+**Measured.** `simcs determinism`: ok. With nobody taken nothing has moved: `hash 1` 4390 `2256114725u`; `hash 1 ...
+strike soldiering flank possess` 4358 `3672172536u`; `scenario hash 1` all eight as pinned (the firebase 5064
+`2772541688u`, The Wire 4830 `3054509907u`, First Light 3790 `85097931u`, The Earth Fights 8241 `1357472542u`, Rice
+Fields 1743 `4017562159u`, LZ X-Ray 3794 `2845835949u`, Creek Bed 4848 `2958443235u`, Broken Arrow 6000
+`2341637465u`). `simcs audit`: as on the branch before (8 event kinds never fired, 2 endings not reached).
+
+Balance, `simcs scenario 192 <id> side=<us|vc> level=veteran [gunner=...]`, wins of 192 (the band 112 to 160):
+
+| | nobody walked | `gunner=hip` | `gunner=sights` |
+|---|---|---|---|
+| the firebase, as the US | 122 | 131 | 133 |
+| the firebase, as the VC | 132 | | 114 |
+| The Wire, as the US | 119 | | 136 |
+
+His man's rounds at a man kill about as often as his side's riflemen's (the firebase as the US, 48 seeds: 1.5% down
+the sights, 1.2% from the hip, theirs 1.6 to 1.7%); he fires more of them, so a walked man adds a few wins. As the VC
+the scripted player loses some: he keeps a man still on a knee behind his squad, which is worse than the VC's own
+drill of closing in; a player who plays the VC's way will not. The scope, with only snipers bought (`card=us-sniper`,
+96 seeds; the firebase as the US with no player has 0 of 96 so): his sniper kills with 22% of his rounds at a man
+against 16% for the side's own snipers, 6.3 men a match, and the side wins 18 of 96. At `AimBetter` 1.9 and 2.2 for
+the scope it was 28% and 33 of 96, which made one walked sniper the whole of the side's fight; 1.5 and 1.7 now.
+
+EditMode (`tools/editrun`): 176 of 176, five new: he fires only when the player does; the round is on the man under
+the crosshair, and not on him three widths off, and the sights beat the hip, the middle beats his edge, still beats
+walking; a round at nobody comes down where he aims, and a rifleman asked for a scope has his sights; he changes his
+magazine and throws a grenade when told, once; a scripted fight with his rifle replays to the bit and is pinned
+(`PossessFirePin`, seed 7, `3342894003u`). `PossessWalkPin` is recorded again, `2133429460u`: the walked man of that
+test no longer fires of himself (he never pulls the trigger), and his aim is hashed.
+
+**For the Mac.** The view is unverified: `SoldierView` and `SightsOverlay` were compiled against stubs, `Commander`
+and `CombatView` not at all.
+
+1. Compile; the EditMode suite; the PlayMode suite.
+2. Play: S, U, then the right button and the left. Does the crosshair sit where the round goes? Over the shoulder the
+   camera is to his right, so a man near the edge of `AimPixels` may be one the line from the man misses.
+3. The scope: a sniper's squad, U on a sniper, the right button. Is the eye at the right height lying, kneeling and
+   standing? Does the wheel's power change feel right? Is 1 degree down the right level?
+4. Shots at nobody: does `CombatView.Shot` draw the tracer to the ground (it had always returned for a shot with no
+   target)? `ArmyView` gets `-1` for the target of such a shot: his figure should face where he aims, and nothing yet
+   turns him to it.
+5. Sights in third person: is 30 degrees from behind the shoulder right, or should the camera come in closer too?
+6. The man's figure does not raise his rifle to his eye: an aim clip is a Mixamo download, which needs the owner's yes.
+7. The keys sheet (`Hud`) does not list the right button, the left, R and T yet: left out so as not to touch `Hud` while
+   the soldier's view is being worked on on the Mac.
+
+**Files.** New: `View/UI/SightsOverlay.cs` (no `.meta`). Changed: `Sim/Possess.cs`, `Sim/Combat.cs` (`Loose`, and the
+hand-over at the top of `Fire`), `Sim/Types.cs` (`Sight`, the man's aim), `Sim/LiveMatch.cs` (`Aim`, `Reload`,
+`Throw`), `Sim/Tune.cs`, `Sim/Parity.cs`, `Sim/Ammo.cs` and `Sim/Frag.cs` (each one method made `internal`; Frag
+skips a held man), `tools/simcs/Program.cs` (`gunner=`), `Tests/EditMode/SimTests.cs`. View: `View/Commander.cs`
+(`AimHeld`), `View/SoldierView.cs` (`Aim`, the lenses, the scope's eye), `View/CombatView.cs` (`Shot`, a shot with no
+target).
+
+**Next.** Stage 3: making it feel right (the figure ahead of the simulation by prediction, aim and fire clips with the
+owner's yes for any download, the sights' picture).

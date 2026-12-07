@@ -190,6 +190,8 @@ namespace LanesOfVietnam.Sim
         public static bool Fire(SimState st, Man a, Rng rng)
         {
             if (!a.Alive || a.Cooldown > 0) return false;
+            // Possess: the man the player walks fires when the player fires, where he aims (a launcher's man as his drill has him).
+            if (st.Possess && a.Held && !(st.Arms && Arms.Of(st, a).Bursts)) return Possess.Fire(st, a, rng);
             // Vantage: on a post's ladder he does nothing else.
             if (st.Vantage && a.Climb != 0) return false;
             // Water: nor swimming.
@@ -256,6 +258,16 @@ namespace LanesOfVietnam.Sim
             if (st.FireControl && !blind && !longShot && FireControl.Covering(st, a, p) && !FireControl.Wanted(st, a)) a.Cooldown = (int)(a.Cooldown * Tune.CoverFireSlow);
             // Fortune: his next shot comes when it comes.
             if (st.Fortune) a.Cooldown = Fortune.Pause(st, a, a.Cooldown);
+            return Loose(st, a, target, p, rounds, automatic, blind, longShot, arm, rng);
+        }
+
+        /// <summary>
+        /// The shot itself, once he has decided to fire it at <paramref name="target"/> with chance <paramref name="p"/>: it
+        /// gives him away, it hits or it goes past, and what it does either way. (Fire's own end, and the walked man's when
+        /// he has the player's rifle: Possess.Fire.)
+        /// </summary>
+        internal static bool Loose(SimState st, Man a, Man target, double p, int rounds, bool automatic, bool blind, bool longShot, Arm arm, Rng rng)
+        {
             // Firing gives away concealment.
             a.Seen = true;
             a.FiredAt = st.Tick;

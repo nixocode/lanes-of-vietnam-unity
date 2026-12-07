@@ -15,8 +15,14 @@ namespace LanesOfVietnam.Sim
     /// What the player decides: which way he goes (a direction on the ground), whether he runs, and how he carries himself
     /// (on his feet, on a knee, flat). What he does not: everything that happens to him. He is shot at, pinned and killed
     /// as anyone is, he climbs into a trench and out of it as anyone does, he goes round walls, other men and carriers, he
-    /// swims in the river and is slower up a hill. Pinned, he cannot stand: on a knee at the most. He still fires as his
-    /// drill has him fire (stage 2 gives the player the rifle).
+    /// swims in the river and is slower up a hill. Pinned, he cannot stand: on a knee at the most.
+    ///
+    /// Stage 2 (PLAN §12.108, the owner: "I also wanna be able to aim down sights and use the sniper scope"): he fires when
+    /// the player fires, where the player aims, from the hip, down the sights, or in a sniper's scope (<see cref="Aim"/>,
+    /// <see cref="Fire"/>); he changes his magazine and throws a grenade when he is told (<see cref="Reload"/>,
+    /// <see cref="Throw"/>). Whether a round finds the man under the crosshair is still the rules' to say: the chance they
+    /// give, made better by an aimed shot and worse from the hip, on his feet or on the move. A launcher's or a mortar's man
+    /// still fires as his drill has him.
     ///
     /// His squad still counts him and keeps its places round him; its mind just no longer moves him.
     /// No random draws. Nothing changes with nobody taken, and nothing is hashed then.
@@ -55,6 +61,7 @@ namespace LanesOfVietnam.Sim
             m.SteerX = m.SteerZ = 0;
             m.SteerRun = false;
             m.Stance = m.Posture;
+            m.Trigger = false; m.Sights = Sight.Hip; m.AimX = m.X; m.AimZ = m.Z;
             return true;
         }
 
@@ -67,6 +74,7 @@ namespace LanesOfVietnam.Sim
             m.Held = false;
             m.SteerX = m.SteerZ = 0;
             m.SteerRun = false;
+            m.Trigger = false; m.Sights = Sight.Hip;
             if (m.Squad >= 0 && m.Squad < st.Squads.Count) st.Squads[m.Squad].OnMe = false;
             // (His squad's mind takes him up where he is: he sets off again in his turn, as any man at rest does.)
             m.Still = false; m.Wait = 0;
@@ -98,6 +106,7 @@ namespace LanesOfVietnam.Sim
         public static void Move(SimState st, Man m, Squad sq, Plan plan)
         {
             m.Idle = Idle.No;
+            if (m.FragCooldown > 0) m.FragCooldown--;
             bool swim = st.Water && Water.In(st, m);
             m.Dwell++;
             bool climbing = false;
@@ -186,6 +195,176 @@ namespace LanesOfVietnam.Sim
                 slots[i] = new Slot { X = Math.Max(-Tune.HalfLength, Math.Min(Tune.HalfLength, x)), Z = z };
                 k++;
             }
+        }
+
+        /// <summary>
+        /// Where the player aims his man and how (a point on the ground, sim x and z; hip, sights or scope; the scope only for
+        /// a sniper's rifle), and whether he is firing. False if the side holds nobody, or he is dead.
+        /// </summary>
+        public static bool Aim(SimState st, Side side, double x, double z, Sight sights, bool trigger)
+        {
+            int id = HeldBy(st, side);
+            if (id < 0 || !st.Men[id].Alive) return false;
+            var m = st.Men[id];
+            if (double.IsNaN(x) || double.IsNaN(z) || double.IsInfinity(x) || double.IsInfinity(z)) { x = m.X; z = m.Z; }
+            m.AimX = x; m.AimZ = z;
+            if (sights >= Sight.Scope && !Scoped(st, m)) sights = Sight.Sights;
+            m.Sights = sights;
+            m.Trigger = trigger;
+            return true;
+        }
+
+        /// <summary>Has he a scope? A sniper's rifle (with Arms off every man has the baseline's rifle, and none has).</summary>
+        public static bool Scoped(SimState st, Man m) => st.Arms && m.Weapon == Weapon.Sniper;
+
+        /// <summary>
+        /// Change his magazine now (Ammo), if it is not full and he is not changing it already. False if not.
+        /// </summary>
+        public static bool Reload(SimState st, Side side)
+        {
+            int id = HeldBy(st, side);
+            if (id < 0 || !st.Men[id].Alive || !st.Ammo) return false;
+            var m = st.Men[id];
+            var load = Ammo.Of(st, m);
+            if (m.Reloading > 0 || load.Reload <= 0 || m.Rounds >= load.Magazine) return false;
+            if (st.Arms && Arms.Of(st, m).Bursts) return false;
+            Ammo.Begin(st, m, load);
+            return true;
+        }
+
+        /// <summary>
+        /// Throw a grenade at a place (sim x and z): as far as a man throws, and no further; one of the two he carries, and
+        /// not again for two seconds. Not swimming, not on a ladder. It flies and scatters as any man's does (Frag). False if
+        /// he cannot.
+        /// </summary>
+        public static bool Throw(SimState st, Side side, double x, double z)
+        {
+            int id = HeldBy(st, side);
+            if (id < 0 || !st.Men[id].Alive) return false;
+            var m = st.Men[id];
+            if (m.Grenades <= 0 || m.FragCooldown > 0 || m.Climb != 0 || m.High > 0) return false;
+            if (st.Water && Water.In(st, m)) return false;
+            if (double.IsNaN(x) || double.IsNaN(z) || double.IsInfinity(x) || double.IsInfinity(z)) return false;
+            double dx = x - m.X, dz = z - m.Z, d = JsMath.Hypot(dx, dz);
+            if (d < 1e-6) return false;
+            if (d > Tune.FragRange) { x = m.X + dx / d * Tune.FragRange; z = m.Z + dz / d * Tune.FragRange; }
+            Frag.Throw(st, m, x, z, -1, st.FragRng);
+            m.FragCooldown = Tune.HeldThrowGap;
+            return true;
+        }
+
+        /// <summary>
+        /// The man under the crosshair: of the enemy along the line from him through where the player aims, the first the
+        /// round would meet, within his weapon's reach (further in a scope), and no more than the width the way he holds it
+        /// allows either side of the line. Not one the bank hides, nor one behind smoke. Null if there is none; how far off
+        /// the line he stands (m) in <paramref name="off"/>.
+        /// </summary>
+        public static Man Aimed(SimState st, Man a, out double off)
+        {
+            off = 0;
+            double ux = a.AimX - a.X, uz = a.AimZ - a.Z, ud = JsMath.Hypot(ux, uz);
+            if (ud < 1e-6) return null;
+            ux /= ud; uz /= ud;
+            var arm = Arms.Of(st, a);
+            double reach = arm.Range * (a.Sights >= Sight.Scope ? Tune.AimReachScope : Tune.AimReach);
+            double width = Tune.AimWidth[(int)a.Sights];
+            Man best = null;
+            double first = double.MaxValue;
+            for (int i = 0; i < st.Men.Count; i++)
+            {
+                var b = st.Men[i];
+                if (!b.Alive || b.Side == a.Side) continue;
+                double bx = b.X - a.X, bz = b.Z - a.Z;
+                double along = bx * ux + bz * uz;
+                if (along <= 0 || along > reach || along >= first) continue;
+                double across = Math.Abs(bx * uz - bz * ux);
+                if (across > width) continue;
+                if (st.Gunnery && !Gunnery.Sightline(st, a, b)) continue;
+                if (Combat.SmokeBlocks(st, a.X, a.Z, b.X, b.Z)) continue;
+                first = along; best = b; off = across;
+            }
+            return best;
+        }
+
+        /// <summary>
+        /// The chance his round finds the man under the crosshair, <paramref name="off"/> metres off its line: the rules'
+        /// (range, his weapon, his nerve, the man's posture and cover and the rest: Combat.HitChance), made better by an aimed
+        /// shot and worse from the hip, worse again on his feet and on the move, and worse the nearer the edge of the man.
+        /// </summary>
+        public static double Chance(SimState st, Man a, Man target, double off)
+        {
+            int sights = (int)a.Sights;
+            double p = Combat.HitChance(st, a, target);
+            // The rules' third on his feet is a man who has not chosen to stand; this one has, and aims as he holds it.
+            if (st.Gunnery && a.Posture == Posture.Standing) p = p / Tune.StandingHit * Tune.AimStanding[sights];
+            p *= Tune.AimBetter[sights];
+            if (a.Rest == 0) p *= Tune.AimWalking[sights];
+            p *= 1 - 0.5 * Math.Min(1, off / Tune.AimWidth[sights]);
+            return Math.Max(0, Math.Min(0.9, p));
+        }
+
+        /// <summary>
+        /// The walked man's fire for this tick (Combat.Fire hands him here): nothing unless the player's finger is on the
+        /// trigger, but hand to hand with a man within reach, as anyone. Then a round (a burst from an automatic weapon) at
+        /// the man under the crosshair, with the rules' chance made better or worse by how he aims; or, with nobody there, at
+        /// the ground where he aims, which pins whoever is near it. A magazine runs out and he changes it as anyone does.
+        /// </summary>
+        public static bool Fire(SimState st, Man a, Rng rng)
+        {
+            if (st.Vantage && a.Climb != 0) return false;
+            if (st.Water && Water.In(st, a)) return false;
+            if (st.Fieldcraft)
+            {
+                if (a.Vault > 0) return false;
+                var close = Fieldcraft.InReach(st, a);
+                if (close != null) { Fieldcraft.Strike(st, a, close, rng); return true; }
+            }
+            if (!a.Trigger) return false;
+            if (st.Ammo && !Ammo.Ready(st, a)) return false;
+
+            var arm = Arms.Of(st, a);
+            bool automatic = st.Ammo && Ammo.Of(st, a).Automatic;
+            var target = Aimed(st, a, out double off);
+            if (target != null)
+            {
+                int rounds = st.Ammo ? Ammo.Spend(st, a, target, arm.Cooldown) : 0;
+                // (A rifle as fast as he works it, not the half again a man in the drill takes over each round.)
+                if (!automatic) a.Cooldown = arm.Cooldown;
+                double p = Chance(st, a, target, off);
+                return Combat.Loose(st, a, target, p, rounds, automatic, false, false, arm, rng);
+            }
+
+            // Nobody under the crosshair: the round goes where he aims, as far as it carries, and pins whoever is near it.
+            int spent = 0;
+            if (st.Ammo)
+            {
+                var load = Ammo.Of(st, a);
+                spent = Math.Min(a.Rounds, automatic ? load.Burst : 1);
+                a.Rounds -= spent;
+                a.Cooldown = automatic ? load.Gap : arm.Cooldown;
+            }
+            else a.Cooldown = arm.Cooldown;
+            double ux = a.AimX - a.X, uz = a.AimZ - a.Z, ud = JsMath.Hypot(ux, uz);
+            double reach = arm.Range * (a.Sights >= Sight.Scope ? Tune.AimReachScope : Tune.AimReach);
+            double x = a.AimX, z = a.AimZ;
+            if (ud > reach) { x = a.X + ux / ud * reach; z = a.Z + uz / ud * reach; }
+            a.Seen = true;
+            a.FiredAt = st.Tick;
+            st.Events.Add(new SimEvent
+            {
+                Kind = EventKind.Fire, Tick = st.Tick, Side = a.Side, Id = a.Id, Target = null, X = x, Z = z, Rounds = spent,
+            });
+            double near = Tune.PinPerNearMiss * arm.Pin * Tune.AimLoosePin;
+            if (automatic && st.Ammo) near *= Math.Min(2.0, (double)Math.Max(1, spent) / Ammo.Of(st, a).Burst);
+            double r2 = Tune.PinSplash * Tune.PinSplash;
+            for (int i = 0; i < st.Men.Count; i++)
+            {
+                var n = st.Men[i];
+                if (!n.Alive || n.Side == a.Side) continue;
+                double dx = n.X - x, dz = n.Z - z, d2 = dx * dx + dz * dz;
+                if (d2 < r2) Combat.ApplyPin(st, n, near * (1 - Math.Sqrt(d2) / Tune.PinSplash));
+            }
+            return true;
         }
 
         /// <summary>How far toward the near edge of the map, and the far, a held man may go (sim z): the lanes, and a margin.</summary>
