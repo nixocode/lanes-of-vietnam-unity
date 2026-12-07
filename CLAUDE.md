@@ -172,8 +172,6 @@ and say so:
   seeds=N [nospread] [where down]` (the pile at a trench's end); `simcs overlap <id> <seeds> [kinds|upright]` (men into
   each other); `simcs holes <id> <seed> seeds=N` (where the rule put men); `simcs scenario ... from=N` (a second block).
 - On `claude/project-thread-mucfl4` (PLAN §12.106-107: the soldier's view, and the rule `Possess`, `MatchOptions.Possess`,
-  on in the game: the player takes a man and walks him; with nobody taken nothing moves, so every line above holds,
-  `scenario hash 1` included). Its pin is a scripted walk in `SimTests` (`PossessWalkPin`, `610894279u`).
   on in the game: the player takes a man and walks him, and since §12.108 aims and fires his rifle, down the sights and
   in a sniper's scope; with nobody taken nothing moves, so every line above holds, `scenario hash 1` included). Its pins
   are a scripted walk and a scripted fight in `SimTests` (`PossessWalkPin` `371394452u`, `PossessFirePin` `2314668419u`);

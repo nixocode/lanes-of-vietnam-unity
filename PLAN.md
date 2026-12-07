@@ -10704,65 +10704,6 @@ the trigger pulled since his last round, so one goes; cleared by the round, a re
 with his aim. A new test, `A_click_is_a_round`; 177 of 177. `PossessWalkPin` `371394452u`, `PossessFirePin`
 `2314668419u` (the new flag hashed); `scenario hash 1` all eight unmoved.
 
-### 12.110 One build of every thread's work, its balance, and where an order sends a squad (2026-12-07, a cloud session; on `claude/project-thread-6r3nfo`)
-
-**Asked.** The owner, 2026-12-07: "work endlessly to keep adding and polishing the game", then "make sure the work is
-being coordinated and checked autonomously". The coordinator's note: be the integrator, merge the pushed branches into
-one branch (not `main`), run every test and hash, and check the balance with every rule on.
-
-**The integration branch.** `claude/project-thread-6r3nfo` is `main` with, merged in this order: `cloud/state-page`
-(Docs/STATE.md), `cloud/trench-spread` (Spread, §12.104), `claude/project-thread-gqpxvn` (Formation and Eyes and
-Overwatch, §12.105, §12.109), `claude/project-thread-kiadib` (Phones, §12.105) and `claude/project-thread-mucfl4` at
-`38c88fd` (the soldier's view and Possess with its rifle, §12.106-108). The Mac's own branch `mac/playtest-2026-12-07`
-did the same merges by hand; its resolutions of `Scenario.cs`, `SimTests.cs`, `Program.cs` and `CLAUDE.md` were taken,
-and the commits that are on the Mac alone (the map dressing, the plants, the meadow, the look checklist, the framing, the
-soldier's view's look, the ASSETS list) were left out, as they are not on GitHub. Merging this branch into the Mac's
-brings them together. One fix the merge needed: `simcs scenario` had two locals named `from` (the seed block, §12.104,
-and the walked man's take, §12.108).
-
-**What the merge did to the game.** Spread and Eyes and Overwatch were each balanced on a branch without the other, so
-with both on every operation's match is another (`simcs scenario hash 1`, below). With Spread off it is §12.109's match
-to the bit (`scenario lz-x-ray hash 1 nospread` 5230 `910482292u`, `scenario firebase hash 1 nospread` 5172
-`2111541741u`), which is what a merge that kept both rules whole should give.
-
-**Balance** (`simcs scenario <id> 192 level=veteran`, every rule on, the band 112 to 160, the US player at its low end):
-the firebase as the US 122, as the VC 119; The Wire 119; First Light 124; The Earth Fights 124; Rice Fields as the US
-121, as the VC 125; LZ X-Ray 121; Broken Arrow 128; The Creek Bed **110**, under the band. Its Americans' will (higher is
-sooner broken): 0.62, 103; 0.66, 108; 0.7, 110; 0.76, 116; 0.82, 132; the PAVN's own at 0.76, 107. At **0.8**, 127, and
-124 on the next 192 seeds (`from=193`). Every one in the band.
-
-**Pins.** `simcs determinism`: ok. `scenario hash 1`: the firebase 4443 `4269887499u`; The Wire 2639 `4161512650u`;
-First Light 2569 `1082955251u`; The Earth Fights 14400 `540638357u` (time, drawn); rice-fields 3985 `3710774495u`; lz-x-ray
-2581 `4193632190u`; creek-bed 7012 `1723099575u`; broken-arrow 2246 `1434817279u`. In `SimTests`: the scenario cases
-(The Wire's seed 6 holds out where 3 did; First Light's seed 2 is taken where 1 was), Rice Fields and LZ X-Ray's
-constants, the doctrine (8861 `1818001430u`) and veterans (5221 `632606807u`) pins, the two Possess pins (`1641197880u`,
-`231980846u`: the match the man is walked in is another), Spread's check with the rule off (now §12.109's pins), the
-siege's seeds (1 and 6) and the assault's (2). One test was wrong, not the game: *With_the_mind_a_lane_goes_in_together*
-counted the enemy a squad went in at after the tick it decided in, and on seed 6 the one man ahead was killed later in
-that tick (found with a probe: one enemy before the tick, killed in it). It now counts the enemy alive when the tick began.
-EditMode without Unity (`tools/editrun`): **188 passed, 0 failed**.
-
-**The View compiled in the cloud** (`tools/viewcheck/run.sh`, new). The simulation and all of `View/` built against
-Unity 6000.6.3f1's own WebGL engine DLLs and URP's reference DLLs, copied once from the Mac (the script says which; they
-are not in the repository). **0 errors** on this branch, the aiming work's `SightsOverlay` and `Commander` included. A
-deliberate error is caught with its file and line. View work from a cloud session is now *compiled*, not yet *seen*.
-
-**Where an order sends a squad** (the audit's item 8; `View/SelectionRings.cs`, no new file, no scene change). The
-selected squad's goal, the place its mind means it to be (`Squad.GoalX/Z`; the cover it is making for without the mind),
-is marked: the rings' camera-facing ring, squashed into the ellipse a ring on the ground would make and never flatter than
-`GoalLeanAtLeast` 0.3 (a ring lying on the ground is edge on to a camera 5 m up and 44 m back, the lesson of §5.1),
-`GoalDiameter` 2.4 m, amber for the player's order and pale for the plan's. It fades as the squad's anchor comes within
-`GoalArrive` 3 m, and when the goal moves a ring goes out from it once (`PingGrow` 1.8, `PingTime` 0.7 s), so a click is
-answered where it lands. Not drawn over a man's shoulder. `GoalShown` and `GoalAt` are there for UIAudit.
-
-**For the Mac.**
-1. Merge `claude/project-thread-6r3nfo` into the playtest branch; `SightsOverlay.cs` has no `.meta` yet.
-2. EditMode in Unity (188 expected) and PlayMode (UIAudit's rings tests count only the men's rings, so the goal mark does
-   not move them).
-3. Look at the goal mark on the firebase and on LZ X-Ray from the battle view: is 2.4 m readable and not loud, does the
-   ping read as an answer to the order, is it hidden behind the berm in the faint pass where it should be?
-4. Play The Creek Bed as the PAVN: the Americans now break a little sooner.
-
 ### 12.104 The look checklist: every map in one command (2026-12-06)
 
 **Asked.** The audit's "Tokens" (Docs/audit/EARLY-ACCESS-AUDIT.md): a look checklist per map, captured by one command,
@@ -10935,3 +10876,62 @@ this view not measured yet: the depth of field is the one new pass.
 
 **Left for the Mac.** Measure the soldier's view's frame time at 2592 x 1370 against the battle view; look at Rice
 Fields and LZ X-Ray from a shoulder; the plant cards' cut-out edges at eye level are the next thing to look at.
+
+### 12.110 One build of every thread's work, its balance, and where an order sends a squad (2026-12-07, a cloud session; on `claude/project-thread-6r3nfo`)
+
+**Asked.** The owner, 2026-12-07: "work endlessly to keep adding and polishing the game", then "make sure the work is
+being coordinated and checked autonomously". The coordinator's note: be the integrator, merge the pushed branches into
+one branch (not `main`), run every test and hash, and check the balance with every rule on.
+
+**The integration branch.** `claude/project-thread-6r3nfo` is `main` with, merged in this order: `cloud/state-page`
+(Docs/STATE.md), `cloud/trench-spread` (Spread, §12.104), `claude/project-thread-gqpxvn` (Formation and Eyes and
+Overwatch, §12.105, §12.109), `claude/project-thread-kiadib` (Phones, §12.105) and `claude/project-thread-mucfl4` at
+`38c88fd` (the soldier's view and Possess with its rifle, §12.106-108). The Mac's own branch `mac/playtest-2026-12-07`
+did the same merges by hand; its resolutions of `Scenario.cs`, `SimTests.cs`, `Program.cs` and `CLAUDE.md` were taken,
+and the commits that are on the Mac alone (the map dressing, the plants, the meadow, the look checklist, the framing, the
+soldier's view's look, the ASSETS list) were left out, as they are not on GitHub. Merging this branch into the Mac's
+brings them together. One fix the merge needed: `simcs scenario` had two locals named `from` (the seed block, §12.104,
+and the walked man's take, §12.108).
+
+**What the merge did to the game.** Spread and Eyes and Overwatch were each balanced on a branch without the other, so
+with both on every operation's match is another (`simcs scenario hash 1`, below). With Spread off it is §12.109's match
+to the bit (`scenario lz-x-ray hash 1 nospread` 5230 `910482292u`, `scenario firebase hash 1 nospread` 5172
+`2111541741u`), which is what a merge that kept both rules whole should give.
+
+**Balance** (`simcs scenario <id> 192 level=veteran`, every rule on, the band 112 to 160, the US player at its low end):
+the firebase as the US 122, as the VC 119; The Wire 119; First Light 124; The Earth Fights 124; Rice Fields as the US
+121, as the VC 125; LZ X-Ray 121; Broken Arrow 128; The Creek Bed **110**, under the band. Its Americans' will (higher is
+sooner broken): 0.62, 103; 0.66, 108; 0.7, 110; 0.76, 116; 0.82, 132; the PAVN's own at 0.76, 107. At **0.8**, 127, and
+124 on the next 192 seeds (`from=193`). Every one in the band.
+
+**Pins.** `simcs determinism`: ok. `scenario hash 1`: the firebase 4443 `4269887499u`; The Wire 2639 `4161512650u`;
+First Light 2569 `1082955251u`; The Earth Fights 14400 `540638357u` (time, drawn); rice-fields 3985 `3710774495u`; lz-x-ray
+2581 `4193632190u`; creek-bed 7012 `1723099575u`; broken-arrow 2246 `1434817279u`. In `SimTests`: the scenario cases
+(The Wire's seed 6 holds out where 3 did; First Light's seed 2 is taken where 1 was), Rice Fields and LZ X-Ray's
+constants, the doctrine (8861 `1818001430u`) and veterans (5221 `632606807u`) pins, the two Possess pins (`1641197880u`,
+`231980846u`: the match the man is walked in is another), Spread's check with the rule off (now §12.109's pins), the
+siege's seeds (1 and 6) and the assault's (2). One test was wrong, not the game: *With_the_mind_a_lane_goes_in_together*
+counted the enemy a squad went in at after the tick it decided in, and on seed 6 the one man ahead was killed later in
+that tick (found with a probe: one enemy before the tick, killed in it). It now counts the enemy alive when the tick began.
+EditMode without Unity (`tools/editrun`): **188 passed, 0 failed**.
+
+**The View compiled in the cloud** (`tools/viewcheck/run.sh`, new). The simulation and all of `View/` built against
+Unity 6000.6.3f1's own WebGL engine DLLs and URP's reference DLLs, copied once from the Mac (the script says which; they
+are not in the repository). **0 errors** on this branch, the aiming work's `SightsOverlay` and `Commander` included. A
+deliberate error is caught with its file and line. View work from a cloud session is now *compiled*, not yet *seen*.
+
+**Where an order sends a squad** (the audit's item 8; `View/SelectionRings.cs`, no new file, no scene change). The
+selected squad's goal, the place its mind means it to be (`Squad.GoalX/Z`; the cover it is making for without the mind),
+is marked: the rings' camera-facing ring, squashed into the ellipse a ring on the ground would make and never flatter than
+`GoalLeanAtLeast` 0.3 (a ring lying on the ground is edge on to a camera 5 m up and 44 m back, the lesson of §5.1),
+`GoalDiameter` 2.4 m, amber for the player's order and pale for the plan's. It fades as the squad's anchor comes within
+`GoalArrive` 3 m, and when the goal moves a ring goes out from it once (`PingGrow` 1.8, `PingTime` 0.7 s), so a click is
+answered where it lands. Not drawn over a man's shoulder. `GoalShown` and `GoalAt` are there for UIAudit.
+
+**For the Mac.**
+1. Merge `claude/project-thread-6r3nfo` into the playtest branch; `SightsOverlay.cs` has no `.meta` yet.
+2. EditMode in Unity (188 expected) and PlayMode (UIAudit's rings tests count only the men's rings, so the goal mark does
+   not move them).
+3. Look at the goal mark on the firebase and on LZ X-Ray from the battle view: is 2.4 m readable and not loud, does the
+   ping read as an answer to the order, is it hidden behind the berm in the faint pass where it should be?
+4. Play The Creek Bed as the PAVN: the Americans now break a little sooner.
