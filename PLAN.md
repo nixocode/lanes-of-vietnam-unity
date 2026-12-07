@@ -10500,6 +10500,7 @@ the base's 11.8 s, three runs each taken in turn (one pair of the three read 18.
 build). Still 0.6 s over 12 s; the base itself is 11.8. `tools/lookmaps.sh cut` against `field`: the close-ups of the
 firebase, Rice Fields and LZ X-Ray show no difference to the eye.
 
-**Left for the owner.** Whether 12.6 s is acceptable, or the bananas' and the understory's colour go to 1024 as well
-(about 0.2 s, and they are the plants seen nearest), or the forest's plants move into the per-map bundle the theatres
-already stream.
+**Decided** (2026-12-08): 12.6 s accepted for now. **Later:** move the forest's plants into the per-map bundle the
+theatres already stream (`StreamingAssets/Theatres/`), which would take them off the first download; and if the
+download has to come down sooner, the bananas' and the understory's colour at 1024 (about 0.2 s; they are the plants
+seen nearest).
