@@ -45,6 +45,25 @@ namespace LanesOfVietnam.View.UI
             ["posted"] = "UP THE TOWER. A SNIPER OR A ROCKET CAN STILL REACH THEM · ADVANCE OR FALL BACK BRINGS THEM DOWN",
         };
 
+        /// <summary>
+        /// The lessons that name a key or the mouse, as a finger plays them (PLAN §12.105): taught instead of those on a
+        /// phone or a tablet. "keys" has none: there is no sheet of keys to open by touch.
+        /// </summary>
+        public static readonly Dictionary<string, string> TouchLines = new Dictionary<string, string>
+        {
+            ["roster"] = "YOUR SQUADS ARE LISTED AT THE LEFT: TAP ONE TO GO TO IT, TWICE TO FOLLOW IT",
+            ["select"] = "SELECTED: ITS ORDERS ARE UNDER ITS ROW AT THE LEFT · ADVANCE · HOLD · FALL BACK · AUTO",
+            ["follow"] = "FOLLOWING IT: THE CAMERA STAYS WITH THE SQUAD · A DRAG OR A TAP ON THE STRIP LETS GO",
+            ["strip"] = "THE STRIP AT THE TOP IS THE WHOLE LINE: TAP OR DRAG ALONG IT TO LOOK THERE",
+            ["glasses"] = "GLASS: FIELD GLASSES · HOLD A FINGER ON THE FIELD TO TURN THEM · VIEW: ANOTHER VIEW · PINCH TO ZOOM",
+            ["lever"] = "TAP A POSITION'S MARK AND ITS PLATE OPENS: HOLD KEEPS A SQUAD IN IT · GO SENDS IT ON · AUTO: ITS OWN JUDGEMENT",
+            ["armed"] = "TAP WHERE IT GOES, OR A LANE'S TAG AT THE RIGHT · DRAG TO LOOK ALONG THE LINE · TAP ITS CARD AGAIN TO CANCEL",
+            ["post"] = "THE WATCHTOWER TAKES A SNIPER TEAM, AN M60 TEAM OR A RIFLE SQUAD: TAP IT, OR ITS TAG. FROM UP THERE THEY SEE AND SHOOT FAR FURTHER",
+        };
+
+        /// <summary>A lesson's line as this player plays: by touch, its touch line where it has one.</summary>
+        private static string LineOf(string key) => Page.Touch && TouchLines.TryGetValue(key, out var t) ? t : Lines[key];
+
         private const string Key = "lov_taught";
         private readonly HashSet<string> _seen = new HashSet<string>();
         private readonly Queue<string> _queue = new Queue<string>();
@@ -70,7 +89,8 @@ namespace LanesOfVietnam.View.UI
         /// <summary>Queue a lesson if it has never been given. Safe to call every frame.</summary>
         public void Teach(string key)
         {
-            if (_seen.Contains(key) || !Lines.ContainsKey(key) || _queue.Contains(key) || Showing == Lines[key]) return;
+            if (_seen.Contains(key) || !Lines.ContainsKey(key) || _queue.Contains(key) || Showing == LineOf(key)) return;
+            if (key == "keys" && Page.Touch) return;
             _queue.Enqueue(key);
         }
 
@@ -91,7 +111,7 @@ namespace LanesOfVietnam.View.UI
                 PlayerPrefs.Save();
             }
             catch { /* best effort */ }
-            Showing = Lines[k];
+            Showing = LineOf(k);
             _hold = HoldSeconds;
         }
 

@@ -706,3 +706,58 @@
 .hud-button { justify-content: center; align-items: center; }
 .button-glyph { width: 18px; height: 18px; }
 .lane-tag.arrowed { padding-right: 30px; }
+
+/* ---- a phone held sideways (PLAN §12.105; Hud.SetPhone) ------------------------------------------------------------
+   The panel is 640 high on a phone (Hud.PhonePanelHeight), 1,140 to 1,390 wide, so these sizes are panel pixels at
+   about 0.6 of a CSS pixel. The bars take what they take on a computer, about 30% of the height between them, so the
+   lanes stay clear of them (HudTests); what a finger cannot use, or a phone's screen has no room for, is left out: the
+   radio's calls, the orders' line, the keys and the sound buttons (the settings have the sound). Last in the file, so it
+   wins over .narrow, which a panel this narrow also has. */
+.touch #btn-keys { display: none; }
+.phone #btn-snd, .phone #btn-mus { display: none; }
+.phone .frame { border-left-width: 8px; border-right-width: 4px; }
+.phone .topbar { height: 92px; padding: 4px 10px 0 16px; }
+.phone .faction { width: 340px; }
+.phone .faction-label { font-size: 16px; letter-spacing: 2px; margin: 0 0 4px 0; }
+.phone .faction-label.starred { height: 22px; padding-left: 26px; }
+.phone .faction-label.starred.right { padding-left: 0; padding-right: 26px; }
+.phone .morale { width: 330px; height: 10px; }
+.phone .morale-seg { height: 10px; }
+.phone .radio { display: none; }
+.phone .buttons { margin-top: 6px; }
+.phone .hud-button { width: 44px; height: 44px; margin-left: 4px; font-size: 14px; }
+.phone .diamonds { height: 18px; }
+.phone .diamond { width: 12px; height: 12px; margin: 0 4px; }
+.phone .clock { font-size: 15px; letter-spacing: 2px; height: 18px; }
+.phone .orders { display: none; }
+.phone .strip { width: 340px; height: 52px; margin-top: 2px; }
+.phone .hud-lines { top: 96px; left: 200px; right: 120px; }
+.phone .tutor { font-size: 13px; letter-spacing: 1px; }
+.phone .camera-line { font-size: 12px; letter-spacing: 1px; }
+.phone .bottombar { height: 100px; padding: 0 12px 4px 16px; }
+.phone .armed-hint { bottom: 106px; left: 200px; right: 20px; font-size: 13px; letter-spacing: 1px; }
+.phone .roster { left: 14px; top: 98px; bottom: 106px; width: 176px; }
+.phone .marks { top: 96px; right: 16px; }
+.phone .replay-banner { top: 100px; right: 20px; font-size: 20px; }
+.phone .card-tip { padding: 6px 8px 7px 8px; }
+/* The screens: the start and its briefing side by side in 1,140 wide; the rest narrower margins and smaller type. */
+.phone .screen { padding: 12px 18px; }
+.phone .start { left: 24px; top: 8px; width: 600px; }
+.phone .brief { left: 640px; top: 8px; width: 460px; }
+.phone .brief-title { font-size: 24px; }
+.phone .brief-text { font-size: 14px; margin-bottom: 8px; }
+.phone .brief-orders { font-size: 13px; }
+.phone .title { font-size: 30px; }
+.phone .kicker { font-size: 13px; letter-spacing: 2px; margin-bottom: 8px; }
+.phone .field { font-size: 14px; margin: 4px 0 3px 0; }
+.phone .choice { min-width: 110px; height: 44px; margin: 0 6px 6px 0; font-size: 16px; }
+.phone .choice.op { min-width: 110px; width: 110px; font-size: 14px; }
+.phone .deploy { height: 48px; margin: 10px 6px 4px 0; font-size: 24px; }
+.phone .keys { display: none; }
+.phone .settings { left: 140px; right: 140px; top: 16px; }
+.phone .end { left: 60px; right: 60px; top: 16px; }
+.phone .end-title { font-size: 40px; }
+.phone .verdict { font-size: 22px; }
+.phone .end-figure { width: 150px; }
+.phone .end-figure-value { font-size: 28px; }
+.phone .subtitle { bottom: 110px; left: 120px; right: 120px; font-size: 15px; }

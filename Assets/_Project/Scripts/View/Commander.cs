@@ -179,11 +179,7 @@ namespace LanesOfVietnam.View
                 else if (!FollowSelected() && FollowingFight) { rig.StopFollow(); Log.Add("follow off"); }
             }
             // O: the camera follows the fighting, or stops (and stays stopped until O again).
-            if (Input.GetKeyDown(KeyCode.O))
-            {
-                if (FollowingFight) { FightCamera = false; rig.StopFollow(); Log.Add("fight camera off"); }
-                else { FightCamera = true; FollowFight(); }
-            }
+            if (Input.GetKeyDown(KeyCode.O)) ToggleFightCamera();
             if (Input.GetKeyDown(KeyCode.Alpha1)) Give(Order.Advance);
             if (Input.GetKeyDown(KeyCode.Alpha2)) Give(Order.Hold);
             // Three orders. (Bound was the third until playtest 9: since Senses it did nothing a march did not, and
@@ -214,7 +210,35 @@ namespace LanesOfVietnam.View
             }
             if (_glassesByKey && !rig.FieldGlasses) _glassesByKey = _glassesKept = false;    // lowered by someone else
             if (_glassesByKey) rig.AimGlasses(Cam.ScreenToViewportPoint(Input.mousePosition));
+            // Raised by the HUD's button (a phone has no F): they look where a finger is held, and stay where it left them.
+            if (_glassesByButton && !rig.FieldGlasses) _glassesByButton = false;
+            if (_glassesByButton && rig.Finger && Input.GetMouseButton(0) && !HudHasPointer())
+                rig.AimGlasses(Cam.ScreenToViewportPoint(Input.mousePosition));
             if (Selected >= 0 && !Squads.AnyAlive(State, Selected)) Clear();
+        }
+
+        /// <summary>The fight camera on, or off and kept off (O, and the HUD's FIGHT button on a phone).</summary>
+        public void ToggleFightCamera()
+        {
+            var rig = Root.CameraRig;
+            if (FollowingFight) { FightCamera = false; rig.StopFollow(); Log.Add("fight camera off"); }
+            else { FightCamera = true; FollowFight(); }
+        }
+
+        private bool _glassesByButton;
+
+        /// <summary>
+        /// The field glasses up, toward the middle of the picture, or down (the HUD's button on a phone, PLAN §12.105: F
+        /// is a key it does not have). Up, a finger held on the field turns them toward it.
+        /// </summary>
+        public void ToggleGlasses()
+        {
+            var rig = Root.CameraRig;
+            if (rig.FieldGlasses) { LowerGlasses(); _glassesByButton = false; Log.Add("glasses down"); return; }
+            rig.AimGlasses(new Vector2(0.5f, 0.5f));
+            rig.FieldGlasses = true;
+            _glassesByButton = true;
+            Log.Add("glasses up");
         }
 
         /// <summary>

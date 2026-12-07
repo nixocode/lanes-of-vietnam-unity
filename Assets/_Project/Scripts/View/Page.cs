@@ -14,7 +14,62 @@ namespace LanesOfVietnam.View
         [DllImport("__Internal")] private static extern void LovInput_Ready();
         [DllImport("__Internal")] private static extern int LovInput_Programs();
         [DllImport("__Internal")] private static extern int LovInput_HeapMb();
+        [DllImport("__Internal")] private static extern int LovInput_Mobile();
+        [DllImport("__Internal")] private static extern int LovInput_Astc();
+        [DllImport("__Internal")] private static extern float LovInput_CanvasHeight();
 #endif
+
+        /// <summary>
+        /// A phone or a tablet (PLAN §12.105), as the page found it (index.html, from the browser's own word and its
+        /// touch points); <c>?touch=1</c> on a computer plays as one, <c>?touch=0</c> on a phone as a computer. The tests
+        /// set <see cref="TouchOverride"/>. Outside a browser, not unless asked.
+        /// </summary>
+        public static bool Touch => TouchOverride ?? (_touch ??= Asked("touch") ?? Mobile());
+        /// <summary>Set by a test (or the editor) to play as a phone, or not, whatever the page says; null, the page.</summary>
+        public static bool? TouchOverride;
+        private static bool? _touch;
+
+        private static bool? Asked(string key)
+        {
+            string v = PerfProbe.Param(key);
+            return v == "1" ? true : v == "0" ? false : (bool?)null;
+        }
+
+        private static bool Mobile()
+        {
+#if UNITY_WEBGL && !UNITY_EDITOR
+            return LovInput_Mobile() != 0;
+#else
+            return false;
+#endif
+        }
+
+        /// <summary>
+        /// The page fetched the data whose textures are packed as ASTC, a phone's graphics' own (index.html, Build.cs):
+        /// the theatres' art is fetched packed the same way (Theatre.cs). False outside a browser.
+        /// </summary>
+        public static bool Astc()
+        {
+#if UNITY_WEBGL && !UNITY_EDITOR
+            return LovInput_Astc() != 0;
+#else
+            return false;
+#endif
+        }
+
+        /// <summary>
+        /// The game's height on the page, in CSS pixels (a phone held sideways is 320 to 430 of them, a laptop 700 and
+        /// more): what the HUD is sized by on a phone. Outside a browser, the screen's height in points at 96 to the inch.
+        /// </summary>
+        public static float CssHeight()
+        {
+#if UNITY_WEBGL && !UNITY_EDITOR
+            return LovInput_CanvasHeight();
+#else
+            float dpi = UnityEngine.Screen.dpi > 0 ? UnityEngine.Screen.dpi : 96f;
+            return UnityEngine.Screen.height * 96f / dpi;
+#endif
+        }
 
         /// <summary>
         /// The game is ready to be seen: the page takes off the cover it has kept over the canvas since the download

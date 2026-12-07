@@ -10350,3 +10350,95 @@ wills by hand give the computer's Americans their old will through `UsMeans`. Ed
 visibly follow (where he goes, they go; where he points, they fire), the machine gun placed to cover the other team's
 bound, and blind in reach on the firebase are the next things to look at; the owner's picture of the roaming would say
 which.
+
+### 12.105 Phones: touch, a HUD for a phone held sideways, the data packed for a phone (2026-12-07)
+
+**Asked.** The owner, 2026-12-06: "Can I play on mobile?" and then "So let's fix that". Until now the page turned
+every phone and tablet away ("This game needs a computer", §12.82); the game had no touch controls; and the 43 MB
+download carried desktop textures (DXT), which a phone's graphics cannot read.
+
+**Done in a cloud session, so none of it has been compiled or seen.** View, page and tools only: nothing under
+`Scripts/Sim/` changed (`git diff --stat` of the branch), so every `simcs hash` and `scenario hash` pin stands as it
+was. The Mac has to compile it, run the tests and play it on a phone.
+
+**The page** (`WebGLTemplates/Lanes/index.html`). Phones and tablets load the game; the WebGL 2 and WebAssembly check
+stays. A phone held upright is asked to turn on its side (a CSS cover; the game loads under it). The canvas is `100dvh`
+high, so a phone's address bar does not hide its foot; text selection and the long-press menu are off on it. A phone
+draws at 1.25 CSS pixels to the pixel, not 1.5. Home-screen tags, so an iPhone added to the home screen plays without
+Safari's bars (an iPhone's Safari has no full screen for a page). `window.lovMobile` says what the page found.
+
+**Touch** (`LovInput.jslib`). Read from the pointers' own positions, since a touch's `movementX` is not given in every
+browser. One finger that does not move is a tap (Unity's own click: select, a card, a button). One finger moved more
+than 10 px drags the line, as the mouse's left drag. Two fingers pinch to zoom toward the point between them (spread
+twice as wide, the dolly's whole range) and pan as their middle moves. A finger lifted is nowhere, so nothing edge-pans
+where it was (`CameraRig.Finger`). With a card in hand the card goes down where the finger is lifted, if it did not move
+(`Deployer`): a finger dragging to find the place does not put it down. Tapping the card again puts it away (it always
+did). Full screen also locks the screen sideways where the browser allows it (Android's Chrome).
+
+**What only keys did.** Two buttons in the top bar on a touch screen: FIGHT (O, the fight camera) and GLASS (F, the
+glasses, `Commander.ToggleGlasses`; up, a finger held on the field turns them). The rest already had a place to tap: the
+squads' column (Tab, the orders, twice to follow), VIEW (L), the strip, the plates (J and G), pause and speed. KEYS is
+hidden on a touch screen, and the tutor's lessons that name a key or the mouse have touch versions (`Tutor.TouchLines`);
+the keys' lesson is not given. The armed hint and the card's tip say TAP.
+
+**The HUD on a phone** (`Hud.SetPhone`, `.phone` at the end of `Hud.uss`). A touch screen under 560 CSS px high is a
+phone held sideways. Its panel is 640 panel px high whatever its pixels (a copy of the panel settings, matched to the
+height), about 0.6 CSS px each on a 390 px phone; on the computer's panel a card would be 25 CSS px wide. The top bar is
+92 px (the radio's calls and the orders' line left out; the strip, the clock and the morale bars smaller), the deck's
+bar 100 px and the deck scaled to its height as well as its width. So the bars take about 30% of the height between
+them, what they take on a computer, for RiverTests' rule. SND, MUS and KEYS are not shown (the settings have the
+sound). The start, briefing, settings and end screens have smaller margins and type. A tablet is over 560 px high and
+keeps the computer's HUD, with the touch buttons. `?touch=1` plays a computer as a touch screen (the HUD goes phone-sized
+only if the window is under 560 px high); `?touch=0` the other way.
+
+**Detail.** Auto starts a phone at its step 5 (`AutoQuality.PhoneStart`: 75% resolution, no SMAA, fewer far plants,
+thrifty smoke and men, shadows 75 m) and climbs as a computer does. Not measured on a phone.
+
+**The data for a phone** (`Build.cs`, `Theatre.cs`). The build is made twice: the desktop's, and an ASTC one in
+`Library/LovPhoneBuild` whose data file alone is kept beside the desktop's as `Build/web-astc.data.br`, with the
+theatres' bundles packed the same way in `StreamingAssets/Theatres-astc/`. A phone whose browser reads ASTC fetches
+those (`window.lovAstc`, `Page.Astc`); `?astc=0|1` overrides. The loader, framework and WebAssembly are shared, as in
+Unity's manual (Web, "Texture compression"). `-lovNoPhone` skips the second build. `size.json` gains `initialPhoneBytes`.
+`deploy.sh` lets the two new kinds of file through.
+
+**Testing on a phone.** `tools/serve.py --host 0.0.0.0 --plain` serves the build to a phone on the same Wi-Fi and
+prints the address. `--plain` sends the `.br` files decoded, because a browser decodes Brotli only over https or from
+localhost (it needs `pip3 install brotli`). Android over USB can use `adb reverse tcp:8065 tcp:8065` and plain
+`tools/serve.py` instead. Checked here: `--plain` serves a `.br` file decoded with the inner type. The touch gestures
+were checked by driving the jslib's handlers with made-up pointer events in node: a tap is not a drag; 50 px of one
+finger is a 40 px drag; a pinch from 100 to 200 px apart zooms 1.0; one of two fingers lifted is still not a tap; the
+mouse unchanged.
+
+**New test.** `HudTests.On_a_phone_the_hud_fits_and_takes_a_finger`: an iPhone 14, an iPhone SE and a 20:9 Android
+(844 x 390, 667 x 375, 960 x 432 at 1.25) on the three maps. It checks that the start screen and briefing are on the
+screen; the bars, buttons, strip, deck and column fit as on a computer; every card is at least 40 CSS px wide and every
+button 24; and the lanes keep RiverTests' 3% clear of the bars. Its log lines give the bars' share of the height and the
+deck's scale.
+
+**Left for the Mac.**
+1. Compile. Then the EditMode suite and the PlayMode `Hud` category: the new test, and the old one unchanged, since no
+   `.phone` or `.touch` class applies on a computer. `ShotTests`' AutoQuality checks are unchanged (`Reset` still starts
+   at the top).
+2. A build with the second pass: how long it takes, `initialPhoneBytes` against `initialBytes`, and whether the
+   `Theatres-astc` bundles really are ASTC. The bundles are built with `EditorUserBuildSettings.webGLBuildSubtarget`
+   set to ASTC, and whether `BuildAssetBundles` honours that is not confirmed. Their sizes should differ from
+   `Theatres/`.
+3. In the editor with `Page.TouchOverride = true` and `Hud.ForcePhone = true` at a 1055 x 488 Game view: how the phone
+   HUD looks, the start and briefing screens, the campaign screens (not styled for a phone), the squads' tags, the
+   plates, the card tip.
+4. On a real phone (iPhone Safari and Android Chrome) through `serve.py --host 0.0.0.0 --plain`:
+   - The page loads (no "needs a computer"). Upright, it asks to be turned.
+   - Sideways, the cover comes off and the start screen fits.
+   - Tap a squad on the field and in the column. Tap an order.
+   - Drag the line. Pinch to zoom.
+   - Tap a card, then the ground: it goes there. Tap a card, drag, lift: it does not go down. Tap the card again: put
+     away. A lane's tag.
+   - FIGHT and GLASS. VIEW. Pause and speed. The strip.
+   - Does Unity's click come through for a tap? That rests on the engine making a mouse of the first finger
+     (`Input.simulateMouseWithTouches`), and the UI Toolkit's buttons taking touches.
+   - Frame rate (`?perf=1`) and memory over a whole match.
+   - FULL and the turn lock on Android. On an iPhone, Add to Home Screen.
+   - Whether the phone fetched `web-astc.data.br` (the network panel, by remote debugging).
+5. The look of the phone HUD is a first guess in panel pixels. Change `.phone` in `Hud.uss` and `Hud.PhonePanelHeight`
+   to what reads well on the phone, then run the new test again.
+6. The demo goes up only with `tools/deploy.sh`, on the owner's word.
