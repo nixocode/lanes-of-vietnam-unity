@@ -281,13 +281,13 @@ namespace LanesOfVietnam.View
                     {
                         // The front edge: bushes and understory, head to twice head high.
                         float h = (float)rng.Range(2.5, 5.5), w = (float)rng.Range(2, 4);
-                        if (Plant(g, xx, z, h, "pachira", "ficus"))
+                        if (Plant(g, xx, z, h, "pachira", "ficus", "banana"))
                         {
                             // A clump, not a specimen: lower plants around its foot.
                             int n = _plantRng.Int(1, 4);
                             for (int j = 0; j < n; j++)
                                 Plant(g, xx + _plantRng.Range(-w * 0.6, w * 0.6), z + _plantRng.Range(-1.0, 1.5),
-                                      (float)_plantRng.Range(0.7, 2.0), "anthurium", "fern", "calathea");
+                                      (float)_plantRng.Range(0.7, 2.0), "anthurium", "fern", "calathea", "understory", "understory");
                         }
                         else Prim(PrimitiveType.Sphere, Coords.World(xx, z, y + h * 0.45f), new Vector3(w, h, w * 0.8f), mat, "bush");
                         continue;
@@ -303,7 +303,7 @@ namespace LanesOfVietnam.View
                     // The canopy: the broad umbrella crowns, with the smaller
                     // trees as the lower storey, and never a bare trunk on a lawn:
                     // the jungle's undergrowth closes up to the crowns.
-                    if (Plant(g, xx, z, groundTop, "jacaranda", "jacaranda", "island_tree"))
+                    if (Plant(g, xx, z, groundTop, "jacaranda", "jacaranda", "island_tree", "island_tree", "jungle_tree", "jungle_tree"))
                     {
                         Undergrowth(g, xx, z, groundTop);
                         continue;
@@ -321,7 +321,7 @@ namespace LanesOfVietnam.View
                     float py = (float)g.HeightAt(px, pz);
                     // 10-14 m to the crown's top: the reference frames its palms
                     // whole; at the grey box's 17-23 m the crowns left the frame.
-                    if (!Plant(g, px, pz, (float)_plantRng.Range(10, 14), "coconut_palm"))
+                    if (!Plant(g, px, pz, (float)_plantRng.Range(10, 14), "coconut_palm", "palm", "palm"))
                     {
                         Prim(PrimitiveType.Cylinder, Coords.World(px, pz, py + ph * 0.5f), new Vector3(0.3f, ph * 0.5f, 0.3f), Timber, "palm trunk");
                         Prim(PrimitiveType.Sphere, Coords.World(px, pz, py + ph), new Vector3(5.5f, 1.8f, 5.5f), Foliage, "palm crown");
@@ -364,11 +364,11 @@ namespace LanesOfVietnam.View
             int mid = _plantRng.Int(2, 5);
             for (int j = 0; j < mid; j++)
                 Plant(g, x + _plantRng.Range(-spread, spread), z + _plantRng.Range(-3.0, 2.0),
-                      (float)_plantRng.Range(treeHeight * 0.25, treeHeight * 0.55), "island_tree", "pachira", "ficus");
+                      (float)_plantRng.Range(treeHeight * 0.25, treeHeight * 0.55), "island_tree", "pachira", "ficus", "banana");
             int low = _plantRng.Int(3, 7);
             for (int j = 0; j < low; j++)
                 Plant(g, x + _plantRng.Range(-spread * 1.2, spread * 1.2), z + _plantRng.Range(-2.0, 3.0),
-                      (float)_plantRng.Range(0.8, 2.4), "anthurium", "fern", "calathea", "pachira");
+                      (float)_plantRng.Range(0.8, 2.4), "anthurium", "fern", "calathea", "pachira", "understory", "understory");
         }
 
         /// <summary>
@@ -386,8 +386,8 @@ namespace LanesOfVietnam.View
                 float y = (float)g.HeightAt(x, z);
                 // The aroid is a cultivated, variegated form: an occasional one only.
                 bool placed = h > 1.7f
-                    ? Plant(g, x, z, h, "pachira", "ficus")
-                    : Plant(g, x, z, h, rng.Next() < 0.12 ? "aroid" : "anthurium", "anthurium", "fern", "calathea");
+                    ? Plant(g, x, z, h, "pachira", "ficus", "banana")
+                    : Plant(g, x, z, h, rng.Next() < 0.12 ? "aroid" : "anthurium", "anthurium", "fern", "calathea", "understory");
                 if (!placed) Prim(PrimitiveType.Sphere, Coords.World(x, z, y + h * 0.35f), new Vector3(w, h, w * 0.8f), Foliage, "scrub");
             }
         }
@@ -408,7 +408,7 @@ namespace LanesOfVietnam.View
                 if (F(x) < BaseEdge + 1 || NearCover(cover, x, z, 1.0)) continue;
                 double clump = System.Math.Sin(x * 0.11 + 1.3) * System.Math.Sin(x * 0.037 + z * 0.21);
                 if (rng.Next() > 0.25 + clump * 0.6) continue;
-                Plant(g, x, z, (float)rng.Range(0.45, 1.35), "fern", "calathea", "anthurium");
+                Plant(g, x, z, (float)rng.Range(0.45, 1.35), "fern", "calathea", "anthurium", "understory");
             }
         }
 
@@ -527,9 +527,9 @@ namespace LanesOfVietnam.View
                     if (rng.Next() > (between ? (double.IsNaN(p.RiverX0) ? 0.12 : 0.45) : 0.92)) continue;
                     double roll = rng.Next();
                     if (roll < 0.12) { Plant(g, x, pz, (float)rng.Range(8, 12.5), "bamboo"); continue; }
-                    if (roll < 0.2 && !between) { Plant(g, x, pz, (float)rng.Range(11, 15), "coconut_palm"); continue; }
+                    if (roll < 0.2 && !between) { Plant(g, x, pz, (float)rng.Range(11, 15), "coconut_palm", "palm", "palm"); continue; }
                     float h = (float)(between ? rng.Range(6, 10) : rng.Range(10, 18));
-                    if (Plant(g, x, pz, h, "jacaranda", "island_tree", "ficus", "island_tree"))
+                    if (Plant(g, x, pz, h, "jacaranda", "island_tree", "ficus", "island_tree", "jungle_tree", "jungle_tree"))
                         Undergrowth(g, x, pz, h);
                 }
         }

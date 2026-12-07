@@ -1,0 +1,54 @@
+{
+ "species": "jungle_tree",
+ "pitch_deg": 6.0,
+ "atlas": [
+  2048,
+  2048
+ ],
+ "ppm": 38,
+ "clips": [],
+ "source": [
+  "sketchfab/jungletree/jungletree.glb",
+  "sketchfab/treegn/treegn.glb"
+ ],
+ "variants": [
+  {
+   "key": "Object",
+   "rect": [
+    0.005859375,
+    0.005859375,
+    0.56640625,
+    0.548828125
+   ],
+   "size_m": [
+    30.2105,
+    29.2632
+   ],
+   "root": [
+    0.5,
+    0.0253
+   ],
+   "height_m": 27.522,
+   "source_polygons": 29438
+  },
+  {
+   "key": "TreeGen",
+   "rect": [
+    0.578125,
+    0.005859375,
+    0.978515625,
+    0.443359375
+   ],
+   "size_m": [
+    21.5789,
+    23.5789
+   ],
+   "root": [
+    0.5,
+    0.0592
+   ],
+   "height_m": 20.778,
+   "source_polygons": 22577
+  }
+ ]
+}

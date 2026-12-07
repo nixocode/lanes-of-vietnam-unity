@@ -10408,3 +10408,38 @@ the scans' old sizes (5,000 triangles a mound) was 25%. Nothing in `Sim/` change
 
 **Left for the Mac.** Frame times in the WebGL build at the owner's screen; the settings' credits, now five lines, seen
 in the build; the owner's look at the bases' tents and the field's rocks.
+
+### 12.107 The sourced plants on every map (2026-12-07, on the Mac, `mac/map-dressing`)
+
+**Asked.** The second half of §12.106: the seven plant models of round 2 (ASSETS.md), "keep working on additions to all
+maps".
+
+**Built.**
+- `tools/blender/plant_bake.py`, four new species, each baked to cards like the scanned ones (Blender, ~2 min for all):
+  - `banana`: evolveduk's banana plant, the tropical pack's two bananas and its three young fan palms (six variants);
+  - `understory`: the pack's four monsteras and three ferns, and BANDANNA's elephant ear (eight);
+  - `palm`: eight of Next Spring's grove and evolveduk's pair of coconut palms (nine; four of the grove lost their
+    leaves on import and are left out, as are its S-bent ones);
+  - `jungle_tree`: kobaltsecond's vine-hung jungle tree (its Spanish moss left off: cards that bake black, and a
+    swamp's, not Vietnam's) and Node_Art's buttress-rooted broadleaf (two).
+  Four species, not nine: each species is its own meshes, material and shadows. Nine, one a model, cost 42 to 52 draw
+  calls a frame; four cost half that. The recipes gained `strict` (only what the group names is the plant), `keep` (these
+  variants of a model with many), `exclude_mat`, `unit` (metres a source unit, one a source) and `tone` (per variant, the
+  albedo it is moved three quarters of the way to: Sketchfab's bananas and monsteras were a lime twice as saturated as
+  any scan in the set, green over red 2.5 to 3 against their 1.1 to 1.5). `LOV_SOURCE_ART`, as in §12.106. Every atlas
+  2048 square or under.
+- `WorldDressing`: the new species added to the choices where they belong, on every map (the treeline and the forest's
+  canopy, a third of it now the big trees; the palms standing out of it, two thirds the sourced ones; the bananas and fan
+  palms at the jungle's edge, in the undergrowth and the scrub; the understory in the clumps, the undergrowth, the scrub
+  and the foreground's low plants). `Plant` draws the same numbers whatever the choices, so every plant stands where it
+  stood: only what it is changed.
+- Credits: TREES AND PLANTS, the seven models' authors (`Screens.Credits`).
+
+**Measured** (`tools/lookmaps.sh plants` against §12.106's `dress`; the page is `captures/maps/dress-plants.html`): at
+each operation's frame 18 to 27 more draw calls (the firebase 225 to 247, LZ X-Ray 344 to 371, Rice Fields 251 to 269,
+Broken Arrow 408 to 435), and the same triangles (cards). Nothing in `Sim/` changed, so no hash moved.
+
+**Left for the Mac.** Frame times in the WebGL build at the owner's screen, and the build's size with four more atlases
+(eight PNGs, 1 to 3 MB each before Unity's crunch); Broken Arrow and Creek Bed were over §2's 400 draws before this and are
+further over now: if the frame time says so, the plants' meshes could be merged across species into one atlas array.
+The owner's look at the new trees.
