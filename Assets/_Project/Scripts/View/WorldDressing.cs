@@ -66,7 +66,11 @@ namespace LanesOfVietnam.View
         public Vector3 TowerFoot { get; private set; }
         /// <summary>Its legs are cut through at its girts, so that it can break there (TowerView.Fall's buckle) and come apart.</summary>
         public bool TowerBreaks { get; private set; }
-        /// <summary>The vehicles parked in the firebase: where (the world's), which way their length runs, how long, wide and tall (a tower falling on one rests on it).</summary>
+        /// <summary>
+        /// The vehicles parked in the firebase, and the sourced stores and tents set down after them: where (the world's),
+        /// which way their length runs, how long, wide and tall (a tower falling on one rests on it; on a tent, on what is
+        /// left of it).
+        /// </summary>
         public readonly List<(Vector3 at, Vector3 along, float length, float width, float height)> Parked = new List<(Vector3, Vector3, float, float, float)>();
 
         /// <summary>A set of renderers merged into one mesh a material under a parent (in its space), the parts let go.</summary>
@@ -118,6 +122,9 @@ namespace LanesOfVietnam.View
             // Which plant stands where draws from its own fork, so the layout —
             // every position the rules chose — is the grey box's exactly.
             _plantRng = rng.Fork("plants");
+            // (The rocks and logs first, from their own fork, so that no plant grows up through one: Plant keeps off them.)
+            _strewn.Clear();
+            Strewn(g, cover, rng.Fork("strewn"));
             Treeline(g, cover, rng.Fork("treeline"));
             Scrub(g, cover, rng.Fork("scrub"));
             Foreground(g, cover, rng.Fork("foreground"));
@@ -200,7 +207,11 @@ namespace LanesOfVietnam.View
             float warm = (float)_plantRng.Range(-0.05, 0.05);
             var tint = new Color(bright * (1 + warm), bright, bright * (1 - warm * 1.4f));
             var root = Coords.World(x, z, (float)g.HeightAt(x, z) - 0.03f);
-            _plants.Add(sp, vi, root, scale, _plantRng.Next() < 0.5, tint, (float)_plantRng.Next());
+            bool mirror = _plantRng.Next() < 0.5;
+            float phase = (float)_plantRng.Next();
+            // (Not up through a rock or a log, Strewn's; drawn for all the same, so every other plant stands where it stood.)
+            if (OnStrewn(x, z)) return true;
+            _plants.Add(sp, vi, root, scale, mirror, tint, phase);
             return true;
         }
 
@@ -707,6 +718,7 @@ namespace LanesOfVietnam.View
         {
             if (!Structures.Ready) return;
             int mounds = 0, stores = 0;
+            var taken = new List<(double x, double z)>();
             if (Structures.Of("termite_a") != null)
             {
                 var names = new[] { "termite_a", "termite_b", "termite_a", "termite_c" };
@@ -718,7 +730,11 @@ namespace LanesOfVietnam.View
                     string name = names[rng.Int(0, z > Lanes[0] ? 2 : names.Length)];
                     float s = (float)rng.Range(0.7, z > Lanes[0] ? 0.9 : 1.2);
                     float y = Mathf.Min((float)g.HeightAt(x - 1, z), (float)g.HeightAt(x + 1, z)) - 0.1f;
-                    if (Structures.Place(transform, _built, name, Coords.World(x, z, y), (float)rng.Range(0, 360), new Vector3(s, s, s)) != null) mounds++;
+                    if (Structures.Place(transform, _built, name, Coords.World(x, z, y), (float)rng.Range(0, 360), new Vector3(s, s, s)) != null)
+                    {
+                        mounds++;
+                        taken.Add((x, z));
+                    }
                 }
             }
             if (Structures.Clutter != null)
@@ -737,9 +753,47 @@ namespace LanesOfVietnam.View
                     double x = c.X + us * (c.Length * 0.5 + rng.Range(1.2, 2.8)), z = c.Z + (rng.Next() < 0.5 ? -1 : 1) * rng.Range(2.4, 3.6);
                     if (Coords.LaneDistance(z, Lanes) < 2.0 || NearCover(cover, x, z, 0.3)) continue;
                     if (Structures.Park(transform, _built, g, key, x, z, (float)rng.Range(0, 360), length, width) != null) stores++;
+                    taken.Add((x, z));
                 }
             }
-            Debug.Log($"[LOV] landing zone: {mounds} termite mounds, {stores} stores");
+            // The sourced ones (dressing_import.py), from a fork of their own so that everything above stands where it
+            // stood: the scanned mound, tall and spired, among the built ones (never in front, where it would stand between
+            // the lens and the fight); and ammunition crates stacked and jerrycans by the Americans' positions.
+            int scanned = 0, brought = 0;
+            if (Structures.Dressing != null && Structures.Of("dress_termite") != null)
+            {
+                var more = rng.Fork("sourced");
+                bool Free(double x, double z, double r)
+                {
+                    foreach (var (tx, tz) in taken) if ((x - tx) * (x - tx) + (z - tz) * (z - tz) < r * r) return false;
+                    return true;
+                }
+                for (int i = 0; i < 60 && scanned < 6; i++)
+                {
+                    double x = more.Range(-44, 34), z = more.Range(-17, Lanes[0]);
+                    if (Coords.LaneDistance(z, Lanes) < 3.6 || NearCover(cover, x, z, 2.2) || !Free(x, z, 4.0)) continue;
+                    float s = (float)more.Range(0.6, 1.0);
+                    float y = Mathf.Min((float)g.HeightAt(x - 0.8, z), (float)g.HeightAt(x + 0.8, z)) - 0.12f;
+                    if (Structures.Place(transform, _built, "dress_termite", Coords.World(x, z, y), (float)more.Range(0, 360), new Vector3(s, s, s)) == null) continue;
+                    taken.Add((x, z));
+                    scanned++;
+                }
+                double us = _east ? 1 : -1;
+                foreach (var c in cover)
+                {
+                    if (c.X * us < 4 || more.Next() < 0.5) continue;
+                    bool crates = more.Next() < 0.6;
+                    double x = c.X + us * (c.Length * 0.5 + more.Range(1.0, 2.4)), z = c.Z + (more.Next() < 0.5 ? -1 : 1) * more.Range(2.4, 3.4);
+                    float yaw = (float)more.Range(0, 360);
+                    if (Coords.LaneDistance(z, Lanes) < 2.0 || NearCover(cover, x, z, 0.3) || !Free(x, z, 1.6)) continue;
+                    if (crates ? CrateStack(g, x, z, yaw) : Structures.Park(transform, _built, g, "dress_jerrycans", x, z, yaw, 0.34f, 1.11f) != null)
+                    {
+                        taken.Add((x, z));
+                        brought++;
+                    }
+                }
+            }
+            Debug.Log($"[LOV] landing zone: {mounds} termite mounds and {scanned} scanned, {stores} stores and {brought} sourced");
         }
 
         /// <summary>
@@ -767,6 +821,41 @@ namespace LanesOfVietnam.View
                 float yaw = _east ? 180f - fyaw : fyaw;
                 if (Structures.Park(transform, _built, g, key, x, z, yaw, length, width) != null) placed++;
             }
+            // The sourced stores (dressing_import.py): crates and drums under a tarpaulin, a row of jerrycans, ammunition crates
+            // stacked; and a squad tent or two at the back of the base, where there is room for one, on ground level enough.
+            if (Structures.Dressing != null)
+            {
+                foreach (var (fx, z, fyaw, key, length, width) in new (double, double, float, string, float, float)[]
+                {
+                    (-33.0, -16.4, 8f, "dress_stores", 1.92f, 3.82f), (-26.6, -15.8, 84f, "dress_jerrycans", 0.34f, 1.11f),
+                    (-39.2, -15.6, 72f, "crate stack", 1.0f, 0.7f), (-51.6, 1.2, 15f, "crate stack", 1.0f, 0.7f),
+                    (-29.8, 1.6, 0f, "dress_jerrycans", 0.34f, 1.11f), (-47.0, -16.6, 100f, "dress_stores", 1.92f, 3.82f),
+                })
+                {
+                    if (fx > BaseEdge - 4.0) continue;
+                    double x = F(fx);
+                    if (!Clear(g, x, z, 0.5 * Mathf.Max(length, width) + 0.3, tx, tz)) continue;
+                    float yaw = _east ? 180f - fyaw : fyaw;
+                    if (key == "crate stack" ? CrateStack(g, x, z, yaw) : Structures.Park(transform, _built, g, key, x, z, yaw, length, width) != null)
+                    {
+                        float tall = key == "dress_stores" ? 0.9f : key == "dress_jerrycans" ? 0.47f : 0.74f;
+                        Parked.Add((Coords.World(x, z, (float)g.HeightAt(x, z)), Quaternion.Euler(0, yaw, 0) * Vector3.right, length, width, tall));
+                        placed++;
+                    }
+                }
+                int tents = 0;
+                foreach (var (fx, z, fyaw) in new[] { (-42.0, -21.0, 0f), (-55.0, -20.0, 90f), (-31.0, -21.5, 0f), (-57.5, 0.6, 90f) })
+                {
+                    if (tents == 2) break;
+                    double x = F(fx);
+                    if (fx > BaseEdge - 6.0 || !Clear(g, x, z, 3.4, tx, tz) || !Level(g, x, z, 2.4, 0.35)) continue;
+                    float yaw = _east ? 180f - fyaw : fyaw;
+                    if (Structures.Park(transform, _built, g, "dress_tent", x, z, yaw, 4.67f, 4.65f) == null) continue;
+                    Parked.Add((Coords.World(x, z, (float)g.HeightAt(x, z)), Quaternion.Euler(0, yaw, 0) * Vector3.right, 4.67f, 4.65f, 1.0f));
+                    tents++;
+                    placed++;
+                }
+            }
             // Sandbags piled ready to be filled into a wall: two short low runs, one on the other.
             if (Bags.Ready)
                 foreach (var (fx, z, along) in new[] { (-46.6, -10.2, 0.0), (-24.6, 0.6, 1.0) })
@@ -779,6 +868,88 @@ namespace LanesOfVietnam.View
                     placed++;
                 }
             Debug.Log($"[LOV] stores: {placed} placed");
+        }
+
+        /// <summary>
+        /// Ammunition crates as they are left by a position (dressing_import.py's dress_ammocrate): two side by side and one
+        /// across them, a little askew. False if the crate was not brought in.
+        /// </summary>
+        private bool CrateStack(Ground g, double x, double z, float yaw)
+        {
+            if (Structures.Of("dress_ammocrate") == null) return false;
+            var turn = Quaternion.Euler(0, yaw, 0);
+            float y = Mathf.Min((float)g.HeightAt(x, z), Mathf.Min((float)g.HeightAt(x + 0.4, z), (float)g.HeightAt(x - 0.4, z))) - 0.02f;
+            foreach (var (along, across, up, twist) in new[] { (0f, -0.18f, 0f, 0f), (0.03f, 0.18f, 0f, 3f), (0f, 0f, 0.37f, 84f) })
+            {
+                var at = Coords.World(x, z, y) + turn * new Vector3(along, up, across);
+                Structures.Place(transform, _built, "dress_ammocrate", at, yaw + twist);
+            }
+            return true;
+        }
+
+        /// <summary>Is the ground within that radius of a point level to within that rise (metres)?</summary>
+        private static bool Level(Ground g, double x, double z, double r, double rise)
+        {
+            double lo = double.MaxValue, hi = double.MinValue;
+            for (int i = 0; i < 9; i++)
+            {
+                double a = i * System.Math.PI / 4, d = i == 8 ? 0 : r;
+                double h = g.HeightAt(x + d * System.Math.Cos(a), z + d * System.Math.Sin(a));
+                lo = System.Math.Min(lo, h); hi = System.Math.Max(hi, h);
+            }
+            return hi - lo <= rise;
+        }
+
+        /// <summary>
+        /// What lies about the field, on every map (dressing_import.py, the Sketchfab models the owner approved on
+        /// 2026-12-06): mossy boulders and fallen trunks. None of them is cover, which the simulation does not know of, so
+        /// none lies where a man might be taken to be using it: never in a lane, never by a position; nor on the track, in
+        /// dug earth or in water, nor in a base or a landing zone's clearing. In front of the near lane only small ones,
+        /// below the sight lines (under 0.65 m). From its own fork, drawn last, so everything else stands where it stood.
+        /// </summary>
+        private void Strewn(Ground g, IReadOnlyList<Cover> cover, Rng rng)
+        {
+            if (!Structures.Ready || Structures.Dressing == null || Structures.Of("dress_boulder") == null) return;
+            double near = Lanes.Max();
+            bool worn = g.Params.Wear > 0;
+            int rocks = 0, logs = 0;
+            for (int i = 0; i < 500 && rocks + logs < 28; i++)
+            {
+                // Nearly half in front of the near lane, where they are seen whole: behind the far lane the elephant grass
+                // stands higher than a boulder, and between the lanes the firebase has its track.
+                // (In front, no nearer than the bottom of the battle view's picture. Behind, a boulder big enough to stand
+                // in its own clearing of the elephant grass; a log there would be lost in it.)
+                double x = rng.Range(-80, 80), z = rng.Next() < 0.45 ? rng.Range(near + 3.6, near + 6.5) : rng.Range(-24, near);
+                bool front = z > near, scrub = z < ScrubNearZ;
+                bool log = !scrub && rng.Next() < 0.5;
+                float s = (float)(front ? rng.Range(0.45, 0.7) : log ? rng.Range(0.7, 1.1) : scrub ? rng.Range(1.0, 1.5) : rng.Range(0.8, 1.3));
+                double r = (log ? 1.3 : 1.2) * s;
+                float yaw = (float)rng.Range(0, 360);
+                if (Coords.LaneDistance(z, Lanes) < 3.2 + r || NearCover(cover, x, z, 1.2 + r)) continue;
+                if (_map.Base ? F(x) < BaseEdge + 4 : F(x) < ClearingEdge) continue;
+                if (Wet(x, z) || Wet(x + r, z) || Wet(x - r, z) || Wet(x, z + r) || Wet(x, z - r)) continue;
+                var m = GroundView.Masks(g, x, z);
+                if (m.r > 90 || m.g > (worn ? 200 : 100) || (worn && m.b > 110)) continue;
+                // Bedded in: on the lowest of the ground under it, and a little into it.
+                float y = Mathf.Min(Mathf.Min((float)g.HeightAt(x + r, z), (float)g.HeightAt(x - r, z)),
+                                    Mathf.Min((float)g.HeightAt(x, z + r), (float)g.HeightAt(x, z - r))) - 0.08f * s;
+                if (Structures.Place(transform, _built, log ? "dress_log" : "dress_boulder", Coords.World(x, z, y), yaw, new Vector3(s, s, s)) == null) continue;
+                // (A boulder is round, a log long: what keeps the grass off it is a little short of either's reach, so that
+                // the grass grows up round its edges.)
+                _strewn.Add((x, z, r * (log ? 0.6 : scrub ? 1.25 : 0.85)));
+                if (log) logs++; else rocks++;
+            }
+            Debug.Log($"[LOV] strewn: {rocks} boulders, {logs} logs ({string.Join(", ", _strewn.Take(40).Select(t => $"{t.x:F0},{t.z:F0}"))})");
+        }
+
+        /// <summary>Where a rock or a log lies (Strewn): its middle and the radius nothing grows in.</summary>
+        private readonly List<(double x, double z, double r)> _strewn = new List<(double, double, double)>();
+
+        private bool OnStrewn(double x, double z)
+        {
+            foreach (var (sx, sz, r) in _strewn)
+                if ((x - sx) * (x - sx) + (z - sz) * (z - sz) < r * r) return true;
+            return false;
         }
 
         /// <summary>Is a round place of that radius free of vehicles, the tower's legs, the lanes and water?</summary>

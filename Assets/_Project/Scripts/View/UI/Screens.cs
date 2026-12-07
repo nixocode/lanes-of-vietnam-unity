@@ -144,7 +144,11 @@ namespace LanesOfVietnam.View.UI
             // The weapons: each its author's, under CC BY 4.0, changed here (turned, scaled, thinned, re-baked): ASSETS.md.
             "WEAPONS (Sketchfab, CC BY 4.0, adapted) M16A1 SeveN-Models · AK-47 billyjackman3d · SKS haoliu95 · M60 studiolab.dev · " +
             "RPD Polly_Hermiston · PPSh-41 Artem.Goyko · M3 XxRxX · Hunting Rifle Tnkii · Mosin PU Kazches · M79 denis1.eremin · RPG-7 javadbayat\n" +
-            "AIRCRAFT (Sketchfab, CC BY 4.0, adapted) F100 manilov.ap · UH-1 B TonyWony · RADIO PRC-77 hurraciodurrski";
+            "AIRCRAFT (Sketchfab, CC BY 4.0, adapted) F100 manilov.ap · UH-1 B TonyWony · RADIO PRC-77 hurraciodurrski\n" +
+            // The field's and the bases' things (tools/blender/dressing_import.py), likewise cut and re-baked.
+            "FIELD (Sketchfab, CC BY 4.0, adapted) Termite Mound Chaitanya Krishnan · Mossy Beach Boulder sixonetwo · " +
+            "Mossy old tree log Julian Malik · Old Ammo Crate SuperMopsek · Crates And Barrels SpatialNeglect · " +
+            "Game Ready Jerry Cans Liam3D · Tent VENIKAMEN";
 
         private void BuildStart(VisualElement root)
         {

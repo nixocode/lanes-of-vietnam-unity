@@ -105,6 +105,7 @@ namespace LanesOfVietnam.Tools
             // (Named as the desktop build is, so its files are web.*: its loader is not used, but the names are its own.)
             string phoneOut = Path.Combine(tmp, Path.GetFileName(Path.GetFullPath(outDir)));
             var saved = EditorUserBuildSettings.webGLBuildSubtarget;
+            double seconds = 0;
             try
             {
                 EditorUserBuildSettings.webGLBuildSubtarget = WebGLTextureSubtarget.ASTC;
@@ -120,6 +121,7 @@ namespace LanesOfVietnam.Tools
                 };
                 var report = BuildPipeline.BuildPlayer(opts);
                 if (report.summary.result != BuildResult.Succeeded) Fail($"the phone's build {report.summary.result}: {report.summary.totalErrors} errors");
+                seconds = report.summary.totalTime.TotalSeconds;
                 var data = Directory.GetFiles(Path.Combine(phoneOut, "Build"), "*.data*").SingleOrDefault();
                 if (data == null) Fail("the phone's build made no data file");
                 string name = Path.GetFileName(data);                        // web.data.br
@@ -134,7 +136,7 @@ namespace LanesOfVietnam.Tools
                 EditorUserBuildSettings.webGLBuildSubtarget = saved;
             }
             // (The size report again, with the phone's files in it.)
-            Report(outDir, scene, report.summary.totalTime.TotalSeconds);
+            Report(outDir, scene, seconds);
         }
 
         private const string TheatreArtFolderAstc = LanesOfVietnam.View.TheatreArt.AstcFolder;

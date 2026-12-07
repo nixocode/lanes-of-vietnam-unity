@@ -566,7 +566,19 @@ namespace LanesOfVietnam.Tools
                 Debug.Log($"[LOV] armour: {m113.Length} meshes, {m113.Sum(x => x.triangles.Length / 3)} triangles ({string.Join(", ", m113.Select(x => x.name))})");
             }
             else Debug.LogWarning("[LOV] no armour meshes: a carrier is two boxes (run tools/blender/armour_mesh.py)");
-            var set = new StructureSet { Meshes = meshes, Vehicles = Worn("Vehicles", "vehicles"), Timber = Worn("Structure Timber", "timber"), Clutter = clutter, LandingZone = landingZone, Armour = armour };
+            // The sourced boulders, logs, termite mounds, stores and tent, on every map (dressing_import.py, the Sketchfab
+            // models the owner approved on 2026-12-06).
+            Material dressing = null;
+            if (AssetDatabase.LoadAssetAtPath<TextAsset>($"{dir}/dressing.json") != null)
+            {
+                AssetDatabase.ImportAsset($"{dir}/dressing.fbx", ImportAssetOptions.ForceUpdate);
+                var dress = AssetDatabase.LoadAllAssetsAtPath($"{dir}/dressing.fbx").OfType<Mesh>().OrderBy(x => x.name).ToArray();
+                meshes = meshes.Concat(dress).ToArray();
+                dressing = Worn("Dressing", "dressing");
+                Debug.Log($"[LOV] dressing: {dress.Length} meshes, {dress.Sum(x => x.triangles.Length / 3)} triangles ({string.Join(", ", dress.Select(x => x.name))})");
+            }
+            else Debug.LogWarning("[LOV] no sourced dressing: no boulders, logs or tents (run tools/blender/dressing_import.py)");
+            var set = new StructureSet { Meshes = meshes, Vehicles = Worn("Vehicles", "vehicles"), Timber = Worn("Structure Timber", "timber"), Clutter = clutter, LandingZone = landingZone, Armour = armour, Dressing = dressing };
             _lowlandSet = set;
             // The lowlands' (tools/blender/lowlands_mesh.py, Rice Fields): the firebase's trucks and bunker timbers, and its own
             // bamboo tower, sluice gates and cart.
@@ -578,7 +590,7 @@ namespace LanesOfVietnam.Tools
                 var deck = JsonUtility.FromJson<LowlandLayout>(json.text).deck;
                 _lowlandSet = new StructureSet
                 {
-                    Meshes = meshes.Concat(own).ToArray(), Vehicles = set.Vehicles, Timber = set.Timber, Clutter = clutter, LandingZone = landingZone, Armour = armour,
+                    Meshes = meshes.Concat(own).ToArray(), Vehicles = set.Vehicles, Timber = set.Timber, Clutter = clutter, LandingZone = landingZone, Armour = armour, Dressing = dressing,
                     Lowlands = Worn("Lowlands", "lowlands"), TowerPrefix = "bamboo_", TowerDeck = deck,
                 };
                 Debug.Log($"[LOV] lowlands: {own.Length} meshes, {own.Sum(x => x.triangles.Length / 3)} triangles, its tower's deck at {deck} m");

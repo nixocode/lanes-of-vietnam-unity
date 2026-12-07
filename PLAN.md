@@ -10373,3 +10373,38 @@ deck's scale.
 5. The look of the phone HUD is a first guess in panel pixels. Change `.phone` in `Hud.uss` and `Hud.PhonePanelHeight`
    to what reads well on the phone, then run the new test again.
 6. The demo goes up only with `tools/deploy.sh`, on the owner's word.
+
+### 12.106 The field and the bases dressed with the sourced models (2026-12-07, on the Mac, `mac/map-dressing`)
+
+**Asked.** The owner, 2026-12-07: "keep working on additions to all maps", after the sixteen Sketchfab models of round 2
+(ASSETS.md) were fetched. This is the first half: the seven that are things on the ground. The seven plants are next.
+
+**Built.**
+- `tools/blender/dressing_import.py` (Blender, ~25 s): termite mound, mossy boulder, log, ammunition crate, crates and
+  drums under a tarpaulin, jerrycans, squad tent, each scaled to its real size, the scans' ground cut away and their
+  faces turned out (the boulder's faced in, and drawn from the front only it was the black of its inside), each cut to
+  what the game can afford and its colour, the shade of its hollows and its lost relief baked from the original onto a
+  square of one 2048 x 1024 atlas (`Art/Structures/dressing*`). Each square brought to the game's colours where the
+  model was far from them (the termite scan's orange to the built mounds' red-brown; the boulder's moss greyed).
+  `LOV_SOURCE_ART` names the folder the models are in, for a worktree, which has no `SourceArt/`.
+- `SceneBuilder.Structures` loads it as the material `Dressing`; `StructureSet.Place` gives it to every `dress_` mesh.
+- `WorldDressing.Strewn`, every map: 28 boulders and logs, never in a lane, by a position, on the track or dug earth,
+  in water, a base or a landing zone's clearing. Nearly half in front of the near lane, small (under 0.65 m); the rest
+  behind, a boulder there in a clearing of its own (`Plant` keeps off it, drawing as it always did, so every other
+  plant stands where it stood). From its own fork: nothing else moved.
+- The bases (`Stores`): the tarpaulin stack, jerrycans and crate stacks in six more spots, and two tents at the back
+  where the ground is level within 0.35 m (the firebase's four operations; Rice Fields' base had no room). They go in
+  `Parked`, so a falling tower rests on them.
+- LZ X-Ray's three operations (`LandingZone`): six scanned mounds among the built ones and crate stacks and jerrycans
+  by the Americans' positions, from a fork of their own: the built mounds and stores are where they were.
+- Credits: the seven models' authors in the settings' credits (`Screens.Credits`, the line FIELD).
+- `Build.cs`: the phone build (§12.105, Phones) did not compile on the Mac: `report` was used outside the block it was
+  declared in. Fixed.
+
+**Measured** (`tools/lookmaps.sh nodress` with `dressing.json` set aside, then `tools/lookmaps.sh dress`; the page is
+`captures/maps/nodress-dress.html`): at each operation's frame, 3 more draw calls (one material, merged) and 8 to 14%
+more triangles (the firebase 1.43 M to 1.60 M; LZ X-Ray 1.78 M to 1.95 M; Rice Fields 0.92 M to 1.05 M). A first cut at
+the scans' old sizes (5,000 triangles a mound) was 25%. Nothing in `Sim/` changed, so no hash moved.
+
+**Left for the Mac.** Frame times in the WebGL build at the owner's screen; the settings' credits, now five lines, seen
+in the build; the owner's look at the bases' tents and the field's rocks.

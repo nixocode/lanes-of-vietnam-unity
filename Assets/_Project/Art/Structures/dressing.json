@@ -1,0 +1,44 @@
+{
+ "dress_termite": {
+  "length": 1.98,
+  "width": 1.93,
+  "height": 2.39,
+  "triangles": 2500
+ },
+ "dress_boulder": {
+  "length": 2.38,
+  "width": 2.39,
+  "height": 0.85,
+  "triangles": 1499
+ },
+ "dress_log": {
+  "length": 2.59,
+  "width": 0.82,
+  "height": 0.89,
+  "triangles": 1200
+ },
+ "dress_ammocrate": {
+  "length": 0.95,
+  "width": 0.33,
+  "height": 0.37,
+  "triangles": 700
+ },
+ "dress_stores": {
+  "length": 1.92,
+  "width": 3.82,
+  "height": 0.91,
+  "triangles": 3499
+ },
+ "dress_jerrycans": {
+  "length": 0.34,
+  "width": 1.11,
+  "height": 0.47,
+  "triangles": 1400
+ },
+ "dress_tent": {
+  "length": 4.67,
+  "width": 4.65,
+  "height": 2.59,
+  "triangles": 2864
+ }
+}
