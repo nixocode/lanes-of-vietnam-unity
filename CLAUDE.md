@@ -158,7 +158,7 @@ and say so:
 - On `claude/project-thread-mucfl4` (PLAN §12.106-107: the soldier's view, and the rule `Possess`, `MatchOptions.Possess`,
   on in the game: the player takes a man and walks him, and since §12.108 aims and fires his rifle, down the sights and
   in a sniper's scope; with nobody taken nothing moves, so every line above holds, `scenario hash 1` included). Its pins
-  are a scripted walk and a scripted fight in `SimTests` (`PossessWalkPin` `2133429460u`, `PossessFirePin` `3342894003u`);
+  are a scripted walk and a scripted fight in `SimTests` (`PossessWalkPin` `371394452u`, `PossessFirePin` `2314668419u`);
   `simcs scenario ... gunner=hip|sights|scope` measures a walked man's rifle.
 - **To find out why a squad does something, use `simcs follow`, not the `turn=`/`why` sample lines.**
   `tools/simcs/run.sh follow <seed> <squad> <from> <to> <every> squad think ${=BASE} mind` prints the whole squad

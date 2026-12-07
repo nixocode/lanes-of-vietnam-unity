@@ -10168,7 +10168,7 @@ EditMode (`tools/editrun`): 176 of 176, five new: he fires only when the player 
 the crosshair, and not on him three widths off, and the sights beat the hip, the middle beats his edge, still beats
 walking; a round at nobody comes down where he aims, and a rifleman asked for a scope has his sights; he changes his
 magazine and throws a grenade when told, once; a scripted fight with his rifle replays to the bit and is pinned
-(`PossessFirePin`, seed 7, `3342894003u`). `PossessWalkPin` is recorded again, `2133429460u`: the walked man of that
+(`PossessFirePin`, seed 7, `3342894003u`; `2314668419u` since the click below). `PossessWalkPin` is recorded again, `2133429460u` (`371394452u` since the click): the walked man of that
 test no longer fires of himself (he never pulls the trigger), and his aim is hashed.
 
 **For the Mac.** The view is unverified: `SoldierView` and `SightsOverlay` were compiled against stubs, `Commander`
@@ -10199,3 +10199,10 @@ target), `View/ArmyView.cs` (the walked man's rifle up and on his aim).
 
 **Next.** Stage 3: making it feel right (the figure ahead of the simulation by prediction, aim and fire clips with the
 owner's yes for any download, the sights' picture).
+
+**Afterwards, the same day: a click is a round.** Tried on the Mac's localhost build (which was still stage 1: the overlay
+and `AimHeld` are not in its data), the left button's press and release reach the simulation as two `Aim` commands; a
+click quicker than a tick applied both at once and the trigger was never down at a tick, so nothing fired. `Man.Shot`:
+the trigger pulled since his last round, so one goes; cleared by the round, a reload, taking or giving him back. Hashed
+with his aim. A new test, `A_click_is_a_round`; 177 of 177. `PossessWalkPin` `371394452u`, `PossessFirePin`
+`2314668419u` (the new flag hashed); `scenario hash 1` all eight unmoved.

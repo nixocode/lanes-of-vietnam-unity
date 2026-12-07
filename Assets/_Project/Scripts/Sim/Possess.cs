@@ -61,7 +61,7 @@ namespace LanesOfVietnam.Sim
             m.SteerX = m.SteerZ = 0;
             m.SteerRun = false;
             m.Stance = m.Posture;
-            m.Trigger = false; m.Sights = Sight.Hip; m.AimX = m.X; m.AimZ = m.Z;
+            m.Trigger = false; m.Shot = false; m.Sights = Sight.Hip; m.AimX = m.X; m.AimZ = m.Z;
             return true;
         }
 
@@ -74,7 +74,7 @@ namespace LanesOfVietnam.Sim
             m.Held = false;
             m.SteerX = m.SteerZ = 0;
             m.SteerRun = false;
-            m.Trigger = false; m.Sights = Sight.Hip;
+            m.Trigger = false; m.Shot = false; m.Sights = Sight.Hip;
             if (m.Squad >= 0 && m.Squad < st.Squads.Count) st.Squads[m.Squad].OnMe = false;
             // (His squad's mind takes him up where he is: he sets off again in his turn, as any man at rest does.)
             m.Still = false; m.Wait = 0;
@@ -211,6 +211,8 @@ namespace LanesOfVietnam.Sim
             if (sights >= Sight.Scope && !Scoped(st, m)) sights = Sight.Sights;
             m.Sights = sights;
             m.Trigger = trigger;
+            // (A click is a round: the trigger pulled and let go between two ticks still fires once.)
+            if (trigger) m.Shot = true;
             return true;
         }
 
@@ -229,6 +231,7 @@ namespace LanesOfVietnam.Sim
             if (m.Reloading > 0 || load.Reload <= 0 || m.Rounds >= load.Magazine) return false;
             if (st.Arms && Arms.Of(st, m).Bursts) return false;
             Ammo.Begin(st, m, load);
+            m.Shot = false;
             return true;
         }
 
@@ -319,8 +322,9 @@ namespace LanesOfVietnam.Sim
                 var close = Fieldcraft.InReach(st, a);
                 if (close != null) { Fieldcraft.Strike(st, a, close, rng); return true; }
             }
-            if (!a.Trigger) return false;
-            if (st.Ammo && !Ammo.Ready(st, a)) return false;
+            if (!a.Trigger && !a.Shot) return false;
+            if (st.Ammo && !Ammo.Ready(st, a)) { if (a.Reloading > 0) a.Shot = false; return false; }
+            a.Shot = false;
 
             var arm = Arms.Of(st, a);
             bool automatic = st.Ammo && Ammo.Of(st, a).Automatic;

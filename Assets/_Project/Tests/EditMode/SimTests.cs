@@ -5286,7 +5286,7 @@ namespace LanesOfVietnam.Tests
 
         /// <summary>A_walk_replays_to_the_bit_and_is_pinned's final hash (PLAN §12.107; recorded again in §12.108, when the man the player walks
         /// stopped firing of himself and fires only when the player does).</summary>
-        private const uint PossessWalkPin = 2133429460u;
+        private const uint PossessWalkPin = 371394452u;
 
         // --- MatchOptions.Possess, stage 2: the player's rifle (PLAN §12.108) ------------------------------------------
 
@@ -5320,6 +5320,20 @@ namespace LanesOfVietnam.Tests
             for (int i = 0; i < 40; i++) m.Step();
             if (!man.Alive) Assert.Inconclusive("he was killed");
             Assert.Greater(Fired(), before, "he did not fire when told");
+        }
+
+        [Test]
+        public void A_click_is_a_round()
+        {
+            // The trigger pulled and let go before the next tick (a click, both commands applied at once) still fires once.
+            var (m, man, enemy) = Shooter();
+            int Fired() => m.State.Events.Count(e => e.Kind == EventKind.Fire && e.Id == man.Id);
+            int before = Fired();
+            m.Issue(Command.Aim(Side.Us, enemy.X, enemy.Z, Sight.Sights, true));
+            m.Issue(Command.Aim(Side.Us, enemy.X, enemy.Z, Sight.Sights, false));
+            for (int i = 0; i < 40; i++) m.Step();
+            if (!man.Alive) Assert.Inconclusive("he was killed");
+            Assert.AreEqual(before + 1, Fired(), "a click is one round, no more and no fewer");
         }
 
         [Test]
@@ -5419,6 +5433,6 @@ namespace LanesOfVietnam.Tests
         }
 
         /// <summary>A_fight_with_his_rifle_replays_to_the_bit_and_is_pinned's final hash (PLAN §12.108).</summary>
-        private const uint PossessFirePin = 3342894003u;
+        private const uint PossessFirePin = 2314668419u;
     }
 }

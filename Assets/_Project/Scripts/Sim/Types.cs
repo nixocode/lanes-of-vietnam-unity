@@ -224,6 +224,8 @@ namespace LanesOfVietnam.Sim
         public double AimX, AimZ;
         public Sight Sights;
         public bool Trigger;
+        /// <summary>Held: the trigger was pulled since his last round, so one goes even if it was let go before he could fire (a click).</summary>
+        public bool Shot;
 
         /// <summary>
         /// Why he did not take a step this tick (<see cref="Idle"/>): for the measures (`simcs smooth`), which
