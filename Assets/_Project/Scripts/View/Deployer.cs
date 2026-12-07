@@ -121,11 +121,27 @@ namespace LanesOfVietnam.View
                     if (Input.GetKeyDown(KeyCode.UpArrow) || Input.GetKeyDown(KeyCode.DownArrow)) Switch(Input.GetKeyDown(KeyCode.UpArrow) ? 1 : -1);
                     Aim(Input.mousePosition);
                     if (Input.GetMouseButtonDown(1) || Input.GetKeyDown(KeyCode.Escape) && UI.Hud.EscapeTakenFrame != Time.frameCount) Disarm();
+                    else if (Root.CameraRig != null && Root.CameraRig.Finger)
+                    {
+                        // A finger (PLAN §12.105): the card goes down where it is lifted, if it did not move. A finger that
+                        // moves pans the line to find the place, a second one zooms, and neither puts the card down.
+                        if (Input.GetMouseButtonDown(0)) { _fingerDown = !HudHasPointer(); _fingerMoved = false; }
+                        if (_fingerDown && Root.CameraRig.BrowserDragging) _fingerMoved = true;
+                        if (_fingerDown && Input.GetMouseButtonUp(0))
+                        {
+                            _fingerDown = false;
+                            if (!_fingerMoved && !HudHasPointer()) PlaceAt(Input.mousePosition);
+                        }
+                    }
                     else if (Input.GetMouseButtonDown(0) && !HudHasPointer()) PlaceAt(Input.mousePosition);
                 }
+                else _fingerDown = false;
             }
             DrawMarker();
         }
+
+        // A finger came down on the field with a card in hand, and whether it has moved since.
+        private bool _fingerDown, _fingerMoved;
 
         /// <summary>Set by the HUD while the pointer is over it, so a click on a card is not also a click on the ground.</summary>
         public Func<bool> HudHasPointer = () => false;

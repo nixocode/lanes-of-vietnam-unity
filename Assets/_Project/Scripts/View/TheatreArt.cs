@@ -30,6 +30,8 @@ namespace LanesOfVietnam.View
 
         /// <summary>Where the bundles are, under StreamingAssets; and the one asset in each.</summary>
         public const string Folder = "Theatres", AssetName = "art";
+        /// <summary>The same bundles with their textures packed as ASTC, for a phone (Build.cs, PLAN §12.105).</summary>
+        public const string AstcFolder = "Theatres-astc";
 
         /// <summary>Where SceneBuilder keeps a bundle's asset in the project.</summary>
         public static string ProjectPath(string bundle) => $"Assets/_Project/Art/Theatres/{bundle}.asset";

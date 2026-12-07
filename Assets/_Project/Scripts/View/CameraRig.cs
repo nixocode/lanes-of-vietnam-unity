@@ -115,6 +115,7 @@ namespace LanesOfVietnam.View
         [DllImport("__Internal")] private static extern float LovInput_SteerX();
         [DllImport("__Internal")] private static extern float LovInput_SteerY();
         [DllImport("__Internal")] private static extern int LovInput_Steering();
+        [DllImport("__Internal")] private static extern int LovInput_Touch();
         private bool _browser;
 #endif
         private float _trauma;
@@ -125,6 +126,11 @@ namespace LanesOfVietnam.View
 
         /// <summary>In a browser: the pointer is dragging the camera (so the release is not a click).</summary>
         public bool BrowserDragging { get; private set; }
+        /// <summary>
+        /// The last pointer was a finger (PLAN §12.105; LovInput.jslib reads the gestures): a card is put down when the
+        /// finger is lifted, not when it lands, and nothing pans at the edge. Outside a browser, <see cref="Page.Touch"/>.
+        /// </summary>
+        public bool Finger { get; private set; }
         /// <summary>Set by the HUD: is the pointer on a part of it that takes clicks? (No edge pan there, and no drag begun there.)</summary>
         public System.Func<bool> HudHasPointer = () => false;
         private bool _pressOnHud;
@@ -315,9 +321,11 @@ namespace LanesOfVietnam.View
             zoom = LovInput_Zoom(); sideways = LovInput_Pan(); drag = LovInput_Drag();
             px = LovInput_PointerX(); py = LovInput_PointerY();
             BrowserDragging = LovInput_Dragging() != 0;
+            Finger = LovInput_Touch() != 0;
             cssToScreen = Screen.width / Mathf.Max(1f, LovInput_CanvasWidth());
             steerX = LovInput_SteerX(); steerY = LovInput_SteerY(); steering = LovInput_Steering() != 0;
 #else
+            Finger = Page.Touch;
             var wheel = Input.mouseScrollDelta;
             zoom = wheel.y * 0.12f;
             sideways = -wheel.x * 30f;
@@ -348,7 +356,7 @@ namespace LanesOfVietnam.View
             }
             // (Not while the glasses are up: they look where the pointer is, and a look to the side is not a pan. Nor with the
             // pointer on the HUD: the squads' column is at the left edge, Day 4.)
-            if (EdgePan && !steering && Zoom <= 0f && !FieldGlasses && px >= 0 && py > EdgeBottom && py < EdgeTop
+            if (EdgePan && !Finger && !steering && Zoom <= 0f && !FieldGlasses && px >= 0 && py > EdgeBottom && py < EdgeTop
                 && !_dragging && !BrowserDragging && !Input.GetMouseButton(0))
             {
                 float push = px < EdgeZone ? -(1f - px / EdgeZone) : px > 1f - EdgeZone ? (px - (1f - EdgeZone)) / EdgeZone : 0f;

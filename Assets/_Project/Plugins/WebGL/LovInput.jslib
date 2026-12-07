@@ -8,13 +8,27 @@
 //   one finger, button down   drag the line
 //   pointer at an edge        C# pans (LovInput_Pointer says where it is)
 //   Option (or Cmd) held      moving the pointer steers where the zoom points
+// And by touch (PLAN §12.105), read from the pointers' own positions (a touch's movementX is not given everywhere):
+//   one finger, moved         drag the line (a finger that does not move is a tap, Unity's click)
+//   two fingers apart         zoom, toward the point between them
+//   two fingers along         pan
+//   a finger lifted           nowhere: a finger at the edge does not pan the line
 // C# takes what has accumulated once a frame; nothing here knows the game.
 mergeInto(LibraryManager.library, {
 
   LovInput_Init: function () {
     if (typeof window === 'undefined' || window.LovInput) return;
-    var I = window.LovInput = { zoom: 0, pan: 0, drag: 0, x: 0.5, y: 0.5, inside: 0, down: false, moved: 0, dragging: false, steerX: 0, steerY: 0, steering: false };
+    var I = window.LovInput = { zoom: 0, pan: 0, drag: 0, x: 0.5, y: 0.5, inside: 0, down: false, moved: 0, dragging: false, steerX: 0, steerY: 0, steering: false,
+                                touch: false, fingers: {}, count: 0, spread: 0, midX: 0 };
     var canvas = Module.canvas;
+    var isTouch = function (e) { return e.pointerType === 'touch' || e.pointerType === 'pen'; };
+    // The fingers' spread and the point between them, in CSS pixels (two fingers, the first two down).
+    var pair = function () {
+      var ids = Object.keys(I.fingers);
+      if (ids.length < 2) return null;
+      var a = I.fingers[ids[0]], b = I.fingers[ids[1]];
+      return { spread: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+    };
     canvas.addEventListener('wheel', function (e) {
       e.preventDefault();
       var k = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1;      // lines and pages, as pixels
@@ -28,10 +42,45 @@ mergeInto(LibraryManager.library, {
       I.x = (e.clientX - r.left) / r.width; I.y = 1 - (e.clientY - r.top) / r.height;
     };
     canvas.addEventListener('pointerdown', function (e) {
+      if (isTouch(e)) {
+        I.touch = true;
+        I.fingers[e.pointerId] = { x: e.clientX, y: e.clientY };
+        I.count = Object.keys(I.fingers).length;
+        try { canvas.setPointerCapture(e.pointerId); } catch (x) {}
+        if (I.count === 1) { at(e); I.inside = 1; I.down = true; I.moved = 0; I.dragging = false; }
+        else {
+          // A second finger: never a tap now. The zoom goes toward the point between them.
+          I.dragging = true;
+          var p = pair(); if (p) { I.spread = p.spread; I.midX = p.x; at({ clientX: p.x, clientY: p.y }); }
+        }
+        return;
+      }
+      I.touch = false;
       at(e); I.inside = 1;
       if (e.button === 0) { I.down = true; I.moved = 0; I.dragging = false; try { canvas.setPointerCapture(e.pointerId); } catch (x) {} }
     });
     canvas.addEventListener('pointermove', function (e) {
+      if (isTouch(e)) {
+        var f = I.fingers[e.pointerId];
+        if (!f) return;
+        var dx = e.clientX - f.x, dy = e.clientY - f.y;
+        f.x = e.clientX; f.y = e.clientY;
+        if (I.count === 1) {
+          at(e);
+          I.moved += Math.abs(dx) + Math.abs(dy);
+          if (I.moved > 10) I.dragging = true;
+          if (I.dragging) I.drag += dx;
+        } else {
+          var p = pair();
+          if (!p) return;
+          // Spread twice as wide, the whole of the dolly's range (as 420 px of a trackpad's swipe is).
+          I.zoom += Math.log(p.spread / I.spread) / Math.LN2;
+          I.drag += p.x - I.midX;
+          I.spread = p.spread; I.midX = p.x;
+          at({ clientX: p.x, clientY: p.y });
+        }
+        return;
+      }
       at(e); I.inside = 1;
       I.steering = e.altKey || e.metaKey;
       if (I.steering && !I.down) { I.steerX += e.movementX; I.steerY += e.movementY; return; }
@@ -40,10 +89,21 @@ mergeInto(LibraryManager.library, {
       if (I.moved > 8) I.dragging = true;
       if (I.dragging) I.drag += e.movementX;
     });
-    var up = function (e) { I.down = false; I.dragging = false; };
+    var up = function (e) {
+      if (isTouch(e)) {
+        delete I.fingers[e.pointerId];
+        I.count = Object.keys(I.fingers).length;
+        var p = pair(); if (p) { I.spread = p.spread; I.midX = p.x; }
+        if (I.count > 0) return;                     // (a finger still down: the gesture goes on, and is still no tap)
+        I.inside = 0;                                // a lifted finger is nowhere: no edge pan where it was
+      }
+      I.down = false; I.dragging = false;
+    };
     canvas.addEventListener('pointerup', up);
     canvas.addEventListener('pointercancel', up);
     canvas.addEventListener('pointerleave', function () { if (!I.down) I.inside = 0; });
+    // (A long press would open the page's menu or a magnifier over the game.)
+    canvas.addEventListener('contextmenu', function (e) { if (I.touch) e.preventDefault(); });
     // Safari's own pinch gesture would zoom the page.
     ['gesturestart', 'gesturechange', 'gestureend'].forEach(function (n) {
       document.addEventListener(n, function (e) { e.preventDefault(); }, { passive: false });
@@ -63,6 +123,12 @@ mergeInto(LibraryManager.library, {
   LovInput_SteerY: function () { var I = window.LovInput; if (!I) return 0; var v = I.steerY; I.steerY = 0; return v; },
   LovInput_Steering: function () { var I = window.LovInput; return I && I.steering ? 1 : 0; },
   LovInput_CanvasWidth: function () { return Module.canvas.getBoundingClientRect().width; },
+  LovInput_CanvasHeight: function () { return Module.canvas.getBoundingClientRect().height; },
+  // Whether the last pointer was a finger (or a pen); and whether the page found a phone or a tablet (index.html).
+  LovInput_Touch: function () { var I = window.LovInput; return I && I.touch ? 1 : 0; },
+  LovInput_Mobile: function () { return window.lovMobile ? 1 : 0; },
+  // Whether the page fetched the data packed for a phone's graphics (ASTC, index.html): the theatres' art the same.
+  LovInput_Astc: function () { return window.lovAstc ? 1 : 0; },
 
   // The whole page full screen, or back (FullScreen.cs). Called from the game's own frame, which is inside
   // the moment after a click or a key in which a page may ask; refused, nothing happens.
@@ -73,7 +139,9 @@ mergeInto(LibraryManager.library, {
       if (on && !now) {
         var ask = e.requestFullscreen || e.webkitRequestFullscreen;
         var p = ask ? ask.call(e, { navigationUI: 'hide' }) : null;
-        if (p && p.catch) p.catch(function () {});
+        // A phone, full screen, keeps the line across it (Android's Chrome; an iPhone has neither).
+        var turn = function () { try { var o = screen.orientation; if (o && o.lock) o.lock('landscape').catch(function () {}); } catch (x) {} };
+        if (p && p.then) p.then(turn, function () {}); else turn();
       } else if (!on && now) {
         var leave = d.exitFullscreen || d.webkitExitFullscreen;
         var q = leave ? leave.call(d) : null;

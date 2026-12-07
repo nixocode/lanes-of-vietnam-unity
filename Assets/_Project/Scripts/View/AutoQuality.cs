@@ -36,6 +36,15 @@ namespace LanesOfVietnam.View
             new Detail(0.50f, 0f, smaa: false, thin: 0.6f, thrifty: true),
         };
         public const int Top = 0;
+        /// <summary>
+        /// Where Auto starts on a phone or a tablet (PLAN §12.105): three quarters of the resolution, no SMAA, fewer far
+        /// plants, thrifty smoke and men, shadows 75 m. A phone's graphics are a fraction of a laptop's, and starting at the
+        /// top it spent its first seconds of every match stepping down through frames it could not draw. It climbs from
+        /// here as a computer climbs, when the frames come at the screen's pace. Not measured on a phone yet.
+        /// </summary>
+        public const int PhoneStart = 5;
+        /// <summary>Where Auto starts on this device.</summary>
+        public static int First => Page.Touch ? PhoneStart : Top;
 
         /// <summary>
         /// Milliseconds a frame, smoothed, above which it steps down (under 45 frames a second), and below which it may
@@ -52,9 +61,12 @@ namespace LanesOfVietnam.View
         private static float _ema = 16.7f, _slow, _easy;
         private static readonly float[] _failedAt = new float[Levels.Length];
 
-        public static void Reset()
+        public static void Reset() => ResetAt(Top);
+
+        /// <summary>Start again from a step (<see cref="First"/>: lower on a phone).</summary>
+        public static void ResetAt(int level)
         {
-            Level = Top;
+            Level = Mathf.Clamp(level, Top, Levels.Length - 1);
             _ema = 16.7f; _slow = _easy = 0;
             for (int i = 0; i < _failedAt.Length; i++) _failedAt[i] = -1000f;
         }
