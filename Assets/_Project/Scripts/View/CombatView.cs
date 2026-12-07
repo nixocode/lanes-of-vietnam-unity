@@ -386,14 +386,17 @@ namespace LanesOfVietnam.View
         {
             var e = ev[i];
             var men = _root.Driver.State.Men;
-            if (e.Target == null || e.Id >= men.Count || e.Target.Value >= men.Count) return;
+            if (e.Id >= men.Count || e.Target != null && e.Target.Value >= men.Count) return;
+            // (A round the player's walked man fired at nobody has no target, only where it went: MatchOptions.Possess.)
+            if (e.Target == null && !(e.X.HasValue && e.Z.HasValue)) return;
             var shooter = men[e.Id];
-            var target = men[e.Target.Value];
+            var target = e.Target != null ? men[e.Target.Value] : null;
             // The simulation writes the kill straight after the shot that made it.
-            bool hit = i + 1 < ev.Count && ev[i + 1].Kind == EventKind.Kill && ev[i + 1].Id == target.Id && ev[i + 1].Tick == e.Tick;
+            bool hit = target != null && i + 1 < ev.Count && ev[i + 1].Kind == EventKind.Kill && ev[i + 1].Id == target.Id && ev[i + 1].Tick == e.Tick;
 
             var a = Chest(shooter);
-            var b = Chest(target);
+            var b = target != null ? Chest(target)
+                  : Coords.World(e.X.Value, e.Z.Value, (float)_root.Ground.HeightAt(e.X.Value, e.Z.Value) + 0.5f);
             var aim = (b - a).normalized;
             // The rifle's own muzzle where there is a 3D man holding one.
             var muzzle = _root.ArmyView != null && _root.ArmyView.TryMuzzle(shooter.Id, out var mz) ? mz : a + aim * 0.6f;
@@ -426,8 +429,8 @@ namespace LanesOfVietnam.View
             if (!hit && e.X.HasValue && e.Z.HasValue)
             {
                 double lx = e.X.Value, lz = e.Z.Value;
-                var cover = target.Cover >= 0 && target.Cover < st.Cover.Count ? st.Cover[target.Cover] : null;
-                var (tx, tz) = At(target.Id);
+                var cover = target != null && target.Cover >= 0 && target.Cover < st.Cover.Count ? st.Cover[target.Cover] : null;
+                var (tx, tz) = target != null ? At(target.Id) : (lx, lz);
                 if (cover != null && Fieldcraft.Built(cover) && Hash(i, 40) < 0.55)
                 {
                     // Into the bags in front of him: a pace short of him on the round's own line, at the height of the wall.

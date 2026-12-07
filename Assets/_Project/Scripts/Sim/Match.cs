@@ -202,6 +202,10 @@ namespace LanesOfVietnam.Sim
         public bool Eyes;
         /// <summary>Part 2: with the enemy in sight and in reach a squad never moves all at once, and goes in by rushes, one half firing (<see cref="Sim.Mind"/>; with the mind). Off is the baseline.</summary>
         public bool Overwatch;
+        /// Part 2: the player may take one of his own men and walk him himself, and have his squad keep with him (<see
+        /// cref="Sim.Possess"/>, PLAN §12.107). With nobody taken, nothing in a match moves: it is on in the game.
+        /// </summary>
+        public bool Possess;
         /// <summary>
         /// With Vantage: the computer's side mans its own posts too (its machine gun or its sniper). Off in the
         /// game: measured, it takes a Vietnamese player who buys line squads from 17 wins in 24 to 5 (PLAN §12.35).
@@ -401,6 +405,7 @@ namespace LanesOfVietnam.Sim
                 Formation = opts.Formation && opts.Mind && opts.Senses && opts.Fieldcraft,
                 Eyes = opts.Eyes && opts.Senses,
                 Overwatch = opts.Overwatch && opts.Mind && opts.Senses && opts.Fieldcraft,
+                Possess = opts.Possess,
                 ComputerPosts = opts.Vantage && opts.ComputerPosts,
                 CpRate = opts.CpRate, MusterCost = opts.MusterCost, Player = opts.Player,
                 Mode = opts.Mode, Attacker = opts.Attacker,
@@ -578,6 +583,8 @@ namespace LanesOfVietnam.Sim
 
         private static void MoveMan(SimState st, Man m, Squad sq, Slot slot, Plan plan)
         {
+            // Part 2 (MatchOptions.Possess): the man the player has taken goes where he is steered.
+            if (st.Possess && m.Held) { Possess.Move(st, m, sq, plan); return; }
             double dir = Combat.Advance(st, m.Side);
             m.Idle = Idle.No;
             // Water: in the river he swims, on to his place: no waiting his turn, no going to ground, no cover.
@@ -807,7 +814,15 @@ namespace LanesOfVietnam.Sim
             // (On his way: his turn is spent, and he waits again the next time his squad stops and goes.)
             if (m.Rest == 0 && m.Wait < 0) m.Wait = 0;
             Squads.PushTrail(m);
+            TakeCover(st, m, plan, swim);
+        }
 
+        /// <summary>
+        /// Which cover a man is in now he has moved, and the climb into a trench or out of it that changes it (and the
+        /// events): for every man every tick, pinned or not, after his step (MoveMan; Possess.Move for a man the player walks).
+        /// </summary>
+        internal static void TakeCover(SimState st, Man m, Plan plan, bool swim)
+        {
             // Cover, for every man every tick, pinned or not. This once sat
             // after an early return taken by exactly the men being shot at, so
             // cover was never applied in the one moment it mattered: it cut
@@ -936,6 +951,8 @@ namespace LanesOfVietnam.Sim
                     // Part 2 (MatchOptions.Fieldcraft): the squad's cover, anchor and places, its own way. (Mind: the mind's.)
                     if (st.Mind && !opening) Mind.Move(st, sq, live, plan, slots);
                     else Fieldcraft.Move(st, sq, live, plan, prev, slots);
+                    // Part 2 (MatchOptions.Possess): a squad told "on me" keeps with the man the player walks.
+                    if (st.Possess) Possess.Rally(st, sq, live, slots);
                     for (int i = 0; i < live.Count; i++) MoveMan(st, live[i], sq, slots[i], plan);
                     continue;
                 }
@@ -961,6 +978,7 @@ namespace LanesOfVietnam.Sim
                 Squads.Reanchor(st, sq, live);
                 if (st.Drill) Drill.SlotsFor(st, sq, live, sq.AnchorX, sq.AnchorZ, slots);
                 else Squads.SlotsFor(st, sq, live, sq.AnchorX, sq.AnchorZ, slots);
+                if (st.Possess) Possess.Rally(st, sq, live, slots);
                 for (int i = 0; i < live.Count; i++) MoveMan(st, live[i], sq, slots[i], plan);
             }
 
@@ -1238,6 +1256,8 @@ namespace LanesOfVietnam.Sim
         {
             if (squadId < 0 || squadId >= st.Squads.Count) return false;
             var sq = st.Squads[squadId];
+            // (An order given ends "on me": MatchOptions.Possess.)
+            sq.OnMe = false;
             // A broken squad is not taking orders. Letting the player override
             // a fallback would make morale a suggestion, and §8 makes it the clock.
             if (sq.Order == Order.Fallback && order != Order.Fallback && sq.PlayerOrder == null) return false;

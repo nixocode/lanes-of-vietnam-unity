@@ -111,9 +111,11 @@ namespace LanesOfVietnam.View
             {
                 var calls = Hand(CardGroup.Call);
                 var units = Hand(CardGroup.Line);
-                for (int i = 0; i < CallKeys.Length && i < calls.Length; i++)
+                // (Walking a man himself, the player's keys are his: Q, W, E, C, Z are the man's. The cards are clicked.)
+                bool keys = Root.CameraRig == null || !Root.CameraRig.Soldier.Controlling;
+                for (int i = 0; i < CallKeys.Length && i < calls.Length && keys; i++)
                     if (Input.GetKeyDown(CallKeys[i])) Arm(calls[i]);
-                for (int i = 0; i < UnitKeys.Length && i < units.Length; i++)
+                for (int i = 0; i < UnitKeys.Length && i < units.Length && keys; i++)
                     if (Input.GetKeyDown(UnitKeys[i])) Arm(units[i]);
                 if (Armed != null)
                 {

@@ -28,7 +28,12 @@
 // as a fraction of the plant (for sway), uv1.y +1 or -1 (mirrored: the image
 // is flipped, so the normal's x is too); uv2.x where across its card, uv2.y
 // its height in metres if a body presses it flat (0 if not); colour rgb a
-// per-plant tint, a its sway phase.
+// per-plant tint, a its sway phase; uv3.x how far along its card from the root, metres.
+//
+// Turned (the soldier's view, PLAN §12.106): a camera over a man's shoulder looks along the line, where every card is
+// edge on. While it is on, _LovCardTurn (radians, CameraRig) turns every card round its root to face it, and the
+// frame its normals were baked in with it. 0 in every other view, which is the world as it was built: the branch is
+// not taken. (A mesh without uv3, a prop of a theatre's, has 0 there and stays as it stands.)
 Shader "LOV/Foliage"
 {
     Properties
@@ -72,10 +77,14 @@ Shader "LOV/Foliage"
         // where they stop. A prop placed by name has the number 0 and always stays.
         float _LovThin;
         float4 _LovThinAt;
+        // The soldier's view: every card turned round its root by this many radians about the vertical (0: as built).
+        float _LovCardTurn;
         bool Thinned(float3 p, half number)
         {
             if (_LovThin <= 0 || number <= 0) return false;
-            float depth = p.z - _WorldSpaceCameraPos.z;
+            // (Depth along the way the cards face: the lens's z, or the soldier's view's turned one.)
+            float depth = _LovCardTurn != 0 ? dot(p.xz - _WorldSpaceCameraPos.xz, float2(sin(_LovCardTurn), cos(_LovCardTurn)))
+                                            : p.z - _WorldSpaceCameraPos.z;
             return number > 1 - _LovThin * saturate((depth - _LovThinAt.x) / max(1, _LovThinAt.y));
         }
 
@@ -128,6 +137,7 @@ Shader "LOV/Foliage"
             float2 uv : TEXCOORD0;
             float2 plant : TEXCOORD1;
             float2 across : TEXCOORD2;
+            float2 card : TEXCOORD3;
             half4 color : COLOR;
         };
 
@@ -146,6 +156,16 @@ Shader "LOV/Foliage"
         {
             Varyings o;
             float3 p = TransformObjectToWorld(i.positionOS.xyz);
+            // Turned to face the soldier's view: round the root, by the camera's turn from the lens. The card's right
+            // (+x as built) goes to (cos, 0, -sin), as a turn about Unity's up turns it.
+            float2 right = float2(1, 0);
+            if (_LovCardTurn != 0)
+            {
+                float s, c;
+                sincos(_LovCardTurn, s, c);
+                right = float2(c, -s);
+                p.xz += i.card.x * (right - float2(1, 0));
+            }
             // Sway: the top moves, the root does not; two slow waves out of phase.
             float h = saturate(i.plant.x);
             // Pressed flat: a low plant (uv2.y its height, 0 for one that stands) under a man lying in it or a dead man
@@ -159,7 +179,7 @@ Shader "LOV/Foliage"
             // at 6 cm and half a metre in a breeze; the owner, playtest 6: "some trees could have some sway".)
             float gust = 0.55 + 0.45 * sin(t * 0.37 + p.x * 0.045 + p.z * 0.03);
             float sway = (sin(t * 1.1 + phase + p.x * 0.21) * 0.7 + sin(t * 2.6 + phase * 1.7) * 0.3) * _Wind * gust * h * h * (1 - pressed);
-            p.x += sway;
+            p.xz += sway * right;
             o.positionWS = p;
             o.positionCS = TransformWorldToHClip(p);
             o.uv = i.uv;
@@ -180,6 +200,15 @@ Shader "LOV/Foliage"
             R = float3(1, 0, 0);
             U = float3(0, c, s);
             B = float3(0, s, -c);
+            // (Turned with the card for the soldier's view.)
+            if (_LovCardTurn != 0)
+            {
+                float ts, tc;
+                sincos(_LovCardTurn, ts, tc);
+                R = float3(tc, 0, -ts);
+                U = float3(s * ts, c, s * tc);
+                B = float3(-c * ts, s, -c * tc);
+            }
         }
 
         float3 SurfaceNormal(Varyings i, half4 nt)
@@ -265,7 +294,9 @@ Shader "LOV/Foliage"
                 Varyings o = Vert(i);
                 // The card faces the camera, not the sun; pushing it along the
                 // light keeps its own face from shadowing itself.
-                o.positionCS = LOV_ShadowPositionCS(o.positionWS, float3(0, 0, -1));
+                float3 facing = float3(0, 0, -1);
+                if (_LovCardTurn != 0) facing = float3(-sin(_LovCardTurn), 0, -cos(_LovCardTurn));
+                o.positionCS = LOV_ShadowPositionCS(o.positionWS, facing);
                 if (Thinned(o.positionWS, i.color.a)) o.positionCS = float4(0, 0, 0, 1);
                 return o;
             }

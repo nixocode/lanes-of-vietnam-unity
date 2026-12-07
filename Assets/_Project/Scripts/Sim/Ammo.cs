@@ -107,7 +107,7 @@ namespace LanesOfVietnam.Sim
             Begin(st, m, load);
         }
 
-        private static void Begin(SimState st, Man m, Load load)
+        internal static void Begin(SimState st, Man m, Load load)
         {
             // (Fortune: this man, this time.)
             m.Reloading = st.Fortune ? Fortune.Pause(st, m, load.Reload) : load.Reload;

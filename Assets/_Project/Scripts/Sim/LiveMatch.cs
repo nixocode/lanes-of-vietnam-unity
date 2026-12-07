@@ -2,7 +2,7 @@ using System.Collections.Generic;
 
 namespace LanesOfVietnam.Sim
 {
-    public enum CommandKind { Order, Buy, Lever }
+    public enum CommandKind { Order, Buy, Lever, Take, Release, Steer, Rally, Aim, Reload, Throw }
 
     /// <summary>
     /// Something a player asked for. Commands are queued and applied at the
@@ -41,6 +41,29 @@ namespace LanesOfVietnam.Sim
 
         public static Command SetLever(Side side, int cover, Lever lever)
             => new Command { Kind = CommandKind.Lever, Side = side, Cover = cover, Lever = lever };
+
+        /// <summary>Take, Steer (MatchOptions.Possess): the man taken; the way he is steered (sim x and z), whether he runs, how he carries himself.</summary>
+        public int Man;
+        public double Dx, Dz;
+        public bool Run;
+        public Posture Stance;
+        /// <summary>Rally: "on me" on (true) or off for the squad of the man the side has taken.</summary>
+        public bool On;
+
+        public static Command Take(Side side, int man) => new Command { Kind = CommandKind.Take, Side = side, Man = man };
+        public static Command Release(Side side) => new Command { Kind = CommandKind.Release, Side = side };
+        public static Command Steer(Side side, double dx, double dz, bool run, Posture stance)
+            => new Command { Kind = CommandKind.Steer, Side = side, Dx = dx, Dz = dz, Run = run, Stance = stance };
+        public static Command Rally(Side side, bool on) => new Command { Kind = CommandKind.Rally, Side = side, On = on };
+
+        /// <summary>Aim (MatchOptions.Possess, stage 2): how the man is to hold his rifle, and whether he is firing. Aim and Throw: the point (Dx, Dz, sim x and z).</summary>
+        public Sight Sights;
+        public bool Trigger;
+
+        public static Command Aim(Side side, double x, double z, Sight sights, bool trigger)
+            => new Command { Kind = CommandKind.Aim, Side = side, Dx = x, Dz = z, Sights = sights, Trigger = trigger };
+        public static Command Reload(Side side) => new Command { Kind = CommandKind.Reload, Side = side };
+        public static Command Throw(Side side, double x, double z) => new Command { Kind = CommandKind.Throw, Side = side, Dx = x, Dz = z };
     }
 
     /// <summary>
@@ -103,6 +126,15 @@ namespace LanesOfVietnam.Sim
             {
                 case CommandKind.Lever:
                     return Fieldcraft.SetLever(State, c.Side, c.Cover, c.Lever);
+
+                // MatchOptions.Possess: the man the player walks, and his squad "on me".
+                case CommandKind.Take: return Possess.Take(State, c.Side, c.Man);
+                case CommandKind.Release: return Possess.Release(State, c.Side);
+                case CommandKind.Steer: return Possess.Steer(State, c.Side, c.Dx, c.Dz, c.Run, c.Stance);
+                case CommandKind.Rally: return Possess.SetRally(State, c.Side, c.On);
+                case CommandKind.Aim: return Possess.Aim(State, c.Side, c.Dx, c.Dz, c.Sights, c.Trigger);
+                case CommandKind.Reload: return Possess.Reload(State, c.Side);
+                case CommandKind.Throw: return Possess.Throw(State, c.Side, c.Dx, c.Dz);
 
                 case CommandKind.Order:
                     if (c.Squad < 0 || c.Squad >= State.Squads.Count) return false;

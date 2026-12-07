@@ -77,6 +77,13 @@ namespace LanesOfVietnam.Sim
             }
             if (st.Emplace)
                 foreach (var m in st.Men) h = MixI(h, m.Pack);
+            // (MatchOptions.Possess: only a man taken, and only a squad "on me": with nobody taken a match hashes as it did.)
+            if (st.Possess)
+            {
+                foreach (var m in st.Men)
+                    if (m.Held) { h = MixI(h, m.Id); h = MixD(h, m.SteerX); h = MixD(h, m.SteerZ); h = MixB(h, m.SteerRun); h = MixI(h, (int)m.Stance); h = MixD(h, m.AimX); h = MixD(h, m.AimZ); h = MixI(h, (int)m.Sights); h = MixB(h, m.Trigger); h = MixB(h, m.Shot); }
+                foreach (var s in st.Squads) if (s.OnMe) h = MixI(h, s.Id);
+            }
             if (st.Destruction)
                 foreach (var p in st.Posts) { h = MixD(h, p.Strength); h = MixB(h, p.Fallen); }
             if (st.Water)

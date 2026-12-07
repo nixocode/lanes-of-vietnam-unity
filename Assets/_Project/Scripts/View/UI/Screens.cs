@@ -652,7 +652,8 @@ namespace LanesOfVietnam.View.UI
                     if (Input.GetKeyDown(KeyCode.P)) Hud.TogglePause();
                     if (Input.GetKeyDown(KeyCode.Escape) && Commander.Selected < 0 && Deployer.Armed == null
                         && Deployer.DisarmedFrame != Time.frameCount && !Root.CameraRig.FieldGlasses
-                        && Commander.GlassesDownFrame != Time.frameCount && Hud.EscapeTakenFrame != Time.frameCount) OpenSettings();
+                        && Commander.GlassesDownFrame != Time.frameCount && Hud.EscapeTakenFrame != Time.frameCount
+                        && !Root.CameraRig.Soldier.On && Commander.SoldierOutFrame != Time.frameCount) OpenSettings();
                     if (st != null && st.Over)
                     {
                         _overT += dt;

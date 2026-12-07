@@ -10442,3 +10442,264 @@ deck's scale.
 5. The look of the phone HUD is a first guess in panel pixels. Change `.phone` in `Hud.uss` and `Hud.PhonePanelHeight`
    to what reads well on the phone, then run the new test again.
 6. The demo goes up only with `tools/deploy.sh`, on the owner's word.
+
+### 12.106 The soldier's view: over a man's shoulder (2026-12-07, a cloud session; on `claude/project-thread-mucfl4`)
+
+**Asked.** The owner, 2026-12-07: "i also want to add a soldiers view if possible (like a gta perspective) could we do
+this?" Taken as a way of watching: the camera over one of the player's own men's shoulder, following him and turning as
+he turns. The player still commands squads; the man goes where the simulation sends him. Taking direct control of him
+would be a different game (his moves would have to become commands the simulation applies at a tick, like an order) and
+is the owner's to ask for.
+
+**Built (the view alone; nothing in `Sim/` changed).**
+
+- `View/SoldierShot.cs` (new): the arithmetic, with no engine types. The camera 3.2 m behind his shoulder (the wheel:
+  1.4 to 9 m), 0.6 m to his right and 0.3 m over it, a 50 degree lens, looking at a point 20 m ahead of him 3 degrees
+  below level. His shoulder by posture (1.45 standing, 1.0 crouched, 0.45 prone, eased between). Where the ground rises
+  between him and the camera (a bank, a trench's back wall) the camera is brought in along its line to him, and it is
+  never under 0.45 m over the ground. It turns after his body the short way round at 2.5 a second (he twitches between
+  threats; it does not). Which man: the selected squad's leader, else its lead man; with none selected, the player's man
+  nearest the middle of the picture; never one of the enemy's.
+- `View/SoldierView.cs` (new): the state. In, out, the next man, the player's own look round him (it settles back behind
+  him 2.5 s after he lets go), and the pose each frame, from where his figure is drawn (`ArmyView.FigureOf`) and which
+  way its body faces. A man who falls is watched for 2.5 s, then the next of his squad, then the nearest of the side's;
+  with nobody left the view goes back.
+- `CameraRig`: `Soldier`. While it is on, its pose replaces the view's (the field glasses and the shake apply to it as
+  to any), the pan position follows him (so the strip shows where he is, and the way out is above him), the follow and
+  the fight camera wait, and nothing pans. In, out and from man to man the camera is craned there over 0.8 s, as between
+  views. A view chosen (L, VIEW) or a click on the strip comes out of it.
+- `Commander`: S goes in and out (`ToggleSoldierView`); Escape comes out before it clears the selection (and does not
+  open the settings in the same press: `SoldierOutFrame`, read by `Screens`); another squad selected (a click, Tab, its
+  row) moves the camera to that squad's leader.
+- Keys and pointer in it: A and D (or the arrows) the man before or after in his squad; the wheel in and out; a drag
+  turns the camera round him (the right or middle button, or the left on the ground; Option or Cmd and the mouse turn and
+  raise it). The HUD: a SOLDIER button by VIEW, lit while it is on; the camera line says how to get about; a line on the
+  keys sheet. A button is a tap on a touch screen, so a phone gets in and out by it; a one-finger drag turns the camera
+  (`LovInput_Drag`, sideways only: a phone cannot raise it).
+- **The plants turn to face it.** Every plant is a card facing the battle view's lens, which never turned (Plants.cs,
+  Foliage.shader). Looking along the line, every card is edge on and the forest disappears. So each card now carries how
+  far along it a vertex is from its root (uv3.x), and while the soldier's view is on `CameraRig` sets the global
+  `_LovCardTurn` to the camera's yaw: Foliage turns each card round its root to face it, and its baked normals' frame,
+  its sway and its shadow's push with it (and the low-quality thinning measures depth along the turned way). The cards
+  turn back as the camera cranes out. In every other view `_LovCardTurn` is 0, the branch is not taken, and the world is
+  drawn as it was. A mesh without uv3 (if a theatre's prop has none) stays as it stands.
+
+**Measured.** `simcs determinism`: ok. `simcs hash 1`: 4390 ticks, `2256114725u`, and `simcs scenario hash 1`: the
+firebase 5064 `2772541688u`, The Wire 4830 `3054509907u`, First Light 3790 `85097931u`, The Earth Fights 8241
+`1357472542u`, Rice Fields 1743 `4017562159u`, LZ X-Ray 3794 `2845835949u`, Creek Bed 4848 `2958443235u`, Broken Arrow
+6000 `2341637465u`: all as pinned, as they must be with `Sim/` untouched. The new EditMode tests
+(`Tests/EditMode/SoldierViewTests.cs`, 18 cases) pass under .NET 8 with NUnit 3.14, compiled against `Sim/` and
+`SoldierShot.cs` alone; the EditMode assembly now references `LanesOfVietnam.View` for them. `SoldierView.cs` was
+compiled against stand-ins of the engine's and the view's types with the real ones' signatures. Nothing else was
+compiled: `CameraRig`, `Commander`, `Hud`, `Screens`, `Plants` and the shader are unverified until the Mac builds them.
+
+**The risk, plainly.** Everything was made to be seen from 44 m back through a 19 degree lens, and from one direction.
+
+- The men: the Mixamo figures, their kit and their clips have never been seen nearer than the deep zoom. Up close, at
+  3 m: the hands on the rifle, feet on the ground (`ArmyView` puts them there for a camera far off), the kit's fit, the
+  lying-down twist (§12.99), the dismemberment, the radio set. Expect some of it to look rough.
+- The ground: 0.4 m on the playfield, coarser further off; a man's-eye camera sees its facets and the texture's scale.
+- What does not turn: the mountains are a fan round the battle view's lens and the sky's sharp window is 64 degrees
+  wide round it (beyond it the 1K sphere); looking along the line may show a blurred sky and no mountains at all, and the
+  bare ground behind the treeline that no view was allowed to show. The map ends 45 m either side of the middle.
+- Turned cards: a plant is one picture from one side, so turned it is the same picture; a stand of them all turning
+  together as the camera turns may read as cards. The baked sunlight is from the bake's direction.
+- Clipping: the camera keeps out of the ground, not out of anything else. There are no colliders: a bunker, the tower,
+  a truck, a carrier, sandbags or another man can come between it and him, and it can stand inside a plant.
+- The near plane is 0.5 m and the far 24 km, as in every view.
+
+**For the Mac.**
+
+1. Compile; run the EditMode suite (the 18 new cases with the rest) and the PlayMode suite: `HudTests` and the UI audit
+   now meet a SOLDIER button in the top bar (and the keys sheet has one more line: does it still fit?).
+2. Play the firebase, press S. Look at the figures up close standing, running, kneeling, lying, firing, reloading,
+   throwing, falling; at the ground; along the line both ways (the sky, the mountains, the map's ends); in a trench and
+   behind sandbags; on the tower (`m.High`); in a carrier's hatch. Rice Fields and LZ X-Ray (slopes, the river) too.
+3. The plants turned: does a forest read as a forest from there, and do the shadows hold up? Compare with
+   `_LovCardTurn` forced to 0 to see what it saves. In every other view nothing about the plants should have changed
+   (a capture of the battle view before and after).
+4. Frame times in the WebGL build at 2592 x 1370, the soldier's view against the battle view: it sees far more of the
+   world at once than any view did (the plants along the whole line, the far chunks of the ground), and the culling
+   (`GroundView`'s chunks by x, `PlantBatch`'s 34 m stretches, `AutoQuality`) was tuned for a camera looking across.
+5. The feel: the distances, the turn's pace, how fast it settles back, the drag's direction, the 2.5 s on a fallen man.
+   All are constants at the top of `SoldierShot`.
+6. A phone (with `claude/project-thread-kiadib`, §12.105 there): the SOLDIER button among FIGHT and GLASS on the phone's
+   top bar (room?), and the camera line, which says "A D" where a phone has none.
+
+**Files.** New: `Scripts/View/SoldierShot.cs`, `Scripts/View/SoldierView.cs`, `Tests/EditMode/SoldierViewTests.cs`
+(no `.meta`: Unity makes them). Changed: `CameraRig.cs`, `Commander.cs`, `Plants.cs`, `UI/Hud.cs`, `UI/Screens.cs`,
+`Art/Shaders/Foliage.shader`, the EditMode `.asmdef`.
+
+**Left.** Keeping the camera out of structures and vehicles (no colliders: their footprints are known to the view, a
+ray against them is the next step). A man's-eye mode (the camera at his head) if the owner wants it. Direct control of
+the man would be a rule, not a view, and is the owner's call.
+
+### 12.107 Take a man and walk him, and his squad with him: stage 1 of playing as a soldier (2026-12-07, a cloud session; on `claude/project-thread-mucfl4`)
+
+**Asked.** The owner, 2026-12-07, after §12.106: "ideally i want to be able to pick any solider and have their gta
+style POV and be able to control him (i know this changes the plan a lot but plan it because it would be sick)". The
+plan (a doc, five stages: walk him, fight with him, make it feel right, the phone, polish) he accepted the same day,
+and added: "also add it so we can control the indibudual soldier and squad but make the controls simple and
+responsive". This is stage 1: he walks the man, and has the man's squad keep with him.
+
+**Built.**
+
+- `Sim/Possess.cs` (new), `MatchOptions.Possess`, on in the game (`Scenario.Options`). Three commands, applied at a tick
+  like an order (`LiveMatch`): `Take(side, man)`, `Release(side)`, `Steer(side, dx, dz, run, stance)`; and a fourth for
+  the squad, `Rally(side, on)`. One man a side; only the side's own, living, and not one on a post or in a carrier's
+  hatch. A held man (`Man.Held`) is moved by `Possess.Move` in place of `MoveMan`: his posture as asked (after
+  `Tune.HeldDwell`, 0.3 s, and the time getting up takes), pinned never on his feet, upright in the river; a step the
+  way he is steered at the posture's pace (walk `SpeedWalk` 1.25, Shift `SpeedRush` 1.9, a knee 1.1, flat 0.45 m/s),
+  times his doctrine's and the slope's, round walls and men (`Fieldcraft.Clear`) and hulls (`Armour.Keep`), within the
+  map and `Tune.HeldMargin` 6 m of the outer lanes. Then cover and the parapet's climb as for anyone: that tail of
+  `MoveMan` is now `Match.TakeCover`, moved and not changed. He still fires as his drill has him (stage 2).
+- "On me" (`Squad.OnMe`, `Possess.Rally`): the squad's places are a wedge behind him (2 m behind and 1.4 m to each side,
+  then every 1.6 m further back, a little wider), its anchor on him. Any order to the squad ends it, as do giving the
+  man back, his death, and the squad breaking; a broken squad does not take it.
+- Hashed only for a man held and a squad on me (`Parity`): with nobody taken a match is the match it was.
+- The view. U (or the HUD's TAKE) takes the man the camera is over, going into the soldier's view first if it is not
+  there; U again or Escape gives him back, and the camera stays on him. While he is held: W A S D relative to the
+  camera, Shift runs, C a knee, Z flat (each again: up), Q and E (or the arrows) turn the camera, a drag turns and
+  raises it, Space his squad on him and off. His squad is selected, so 1, 2, 3 and 0 order it, and Tab and clicks
+  select others to order. The camera does not turn after his body while he is held (he is steered relative to it). A
+  steer is sent only when what the keys ask changes (or the way has turned 2 degrees, at most twenty a second). The
+  card keys are off while he is held: the cards are clicked. His death gives him back and the camera stays on him,
+  then goes on to the next of his squad. (`Commander.ToggleControl`, `DriveHeld`; `SoldierView.Controlling`; `Deployer`.)
+
+**Measured.** `simcs determinism`: ok. With nobody taken nothing has moved: `hash 1` 4390 `2256114725u`; `hash 1 ...
+strike soldiering flank` 4358 `3672172536u`, and the same with `possess`; `scenario hash 1` (Possess now on in it) all
+eight as pinned (the firebase 5064 `2772541688u`, The Wire 4830 `3054509907u`, First Light 3790 `85097931u`, The Earth
+Fights 8241 `1357472542u`, Rice Fields 1743 `4017562159u`, LZ X-Ray 3794 `2845835949u`, Creek Bed 4848 `2958443235u`,
+Broken Arrow 6000 `2341637465u`). EditMode (`tools/editrun`, NUnit from NuGet, the first run that way): 171 of 171,
+six of them new: nobody taken changes nothing; he walks two seconds' walk and runs faster, and stands when not steered;
+he goes flat when told, pinned he will not stand; only his own living man, one at a time; on me keeps the squad with
+him and an order ends it; a scripted walk replays to the bit and is pinned (`PossessWalkPin`, seed 7 to the match's
+end, `610894279u`).
+
+**For the Mac.**
+
+1. Compile (`Commander`, `CameraRig`, `Deployer`, `Hud` are unverified), the EditMode suite, the PlayMode suite (one
+   more button, TAKE, and one more line on the keys sheet).
+2. Play: S, then U. Does he go when pressed and stop when let go? The simulation steps at 20 Hz and the figure follows
+   it by a moment: how late does it feel? That is what stage 3's prediction is for, and whether it is needed first.
+3. Walking sideways and backward: the figure turns to the way he goes (there are no strafing clips). How bad is it?
+4. On me (Space): does the squad keep up, and does it look like a squad following its man or a crowd?
+5. The camera turning only on Q, E and a drag: is that right, or does it want the mouse to turn it without a button
+   (pointer lock, which takes the pointer from the cards)?
+
+**Files.** New: `Sim/Possess.cs` (no `.meta`). Changed: `Sim/Types.cs`, `Sim/Match.cs`, `Sim/LiveMatch.cs`, `Sim/Tune.cs`,
+`Sim/Parity.cs`, `Sim/Scenario.cs`, `tools/simcs/Program.cs` (the words `possess`, `nopossess`), `Tests/EditMode/SimTests.cs`,
+`View/Commander.cs`, `View/CameraRig.cs`, `View/SoldierView.cs`, `View/Deployer.cs`, `View/UI/Hud.cs`.
+
+**Next.** Stage 2: his rifle (aim, fire, reload, a grenade), hits rolled by the rules with a bonus for aim, measured
+with a scripted player in `simcs` against the band.
+
+### 12.108 His rifle: firing where you aim, down the sights and in the scope; stage 2 of playing as a soldier (2026-12-07, a cloud session; on `claude/project-thread-mucfl4`)
+
+**Asked.** The owner, 2026-12-07, after §12.107: "I also wanna be able to aim down sights and use the sniper scope so
+plan accordingly"; the plan doc gained a section on it, and he approved it ("plan aproved"). This is stage 2: the man
+he walks fires when he fires, where he aims, from the hip, down the sights or in a sniper's scope; changes his
+magazine and throws a grenade when told.
+
+**Built.**
+
+- The rule (`Sim/Possess.cs`, still `MatchOptions.Possess`). A fourth command for the man, `Aim(side, x, z, sights,
+  trigger)`: where on the ground the crosshair is, how he holds his rifle (`Sight`: `Hip`, `Sights`, `Scope`,
+  `ScopeHigh`; the scope only for a sniper's rifle, asked of anyone else it is his sights), and whether his finger is
+  on the trigger (`Man.AimX`, `AimZ`, `Sights`, `Trigger`). `Combat.Fire` hands a held man to `Possess.Fire` (a
+  launcher's or a mortar's man still fires as his drill has him). He fires only when the trigger is held, as fast as
+  his weapon works (an automatic weapon its bursts), never on his own; hand to hand with a man in reach, as anyone.
+- The round is meant for the man under the crosshair (`Possess.Aimed`): of the enemy along the line from him through
+  where he aims, the first a round would meet, no further off the line than `Tune.AimWidth` (1.4 m from the hip, 0.8
+  down the sights, 0.55 and 0.4 in the scope), within his weapon's range times `AimReach` 1.5 (`AimReachScope` 2.2).
+  Not one the bank hides, nor one behind smoke. Whether it finds him is the rules' (`Possess.Chance`): `HitChance`
+  as for anyone, times `AimBetter` (0.6 the hip, 1.5 the sights, 1.5 and 1.7 the scope), with the rules' third for a
+  man on his feet replaced by `AimStanding` (0.5, 0.8, 0.45, 0.35: a man who chose to stand, and a scope sways),
+  times `AimWalking` on the move (0.6, 0.5, 0.2, 0.15), and less toward the edge of the man (to half at the width).
+  The shot itself is `Combat.Loose`, `Fire`'s own end moved out of it and not changed: concealment lost, the hit,
+  Fortune's lucky round, the miss's landing, the strays and the pin, as for any round.
+- With nobody under the crosshair the round goes where he aims, as far as it carries, and pins whoever is near where
+  it comes down at `AimLoosePin` 0.6 of a near miss: suppressing fire works. Its `Fire` event has no `Target`, only
+  `X` and `Z` (the one change a view must know of: `CombatView.Shot` draws it).
+- `Reload(side)`: he changes his magazine now if it is not full (`Ammo.Begin`, as a man in a lull does). `Throw(side,
+  x, z)`: a grenade at the place, no further than a man throws (20 m), one of his two, not again for `HeldThrowGap`
+  2 s; flown and scattered as anyone's (`Frag.Throw`). A held man no longer throws of himself.
+- Hashed only for a held man, as before, now with his aim. So with nobody taken nothing moves.
+- `simcs scenario ... gunner=hip|sights|scope`: a scripted player who takes a rifleman (a sniper for the scope),
+  keeps him behind the middle of his squad on a knee, and five times a second puts the crosshair on the nearest enemy
+  seen and fires; another man when he falls. It prints what his man did beside his side's riflemen (or snipers).
+- The view. While a man is walked: the right button held raises the sights (the lens closes from 50 to 30 degrees),
+  or for a sniper's man the scope (the camera at his eye, 8 degrees, and the wheel turns it to 4 and back); a drag
+  turns the view by as much of the picture as with the lens open. The left button is the trigger (it no longer
+  selects or pans while a man is walked). R changes the magazine, T throws a grenade at the crosshair (the card keys
+  are off while a man is walked, so neither clashes). The aim sent is the enemy whose chest is within a few pixels
+  (`Commander.AimPixels`, at 1080 high) of the middle of the picture, else where the line through it meets the ground,
+  else as far as the rifle carries along the camera's heading; sent when it moves 0.3 m, at most twenty a second, or
+  when the sights or the trigger change. The overlay (`View/UI/SightsOverlay.cs`, new, the immediate GUI, added by
+  Commander the first time a man is taken): a crosshair, closer down the sights and red on a man; the scope's black
+  ring, its cross and post, and its power; his rounds and magazine (or RELOADING) and his grenades.
+
+**Measured.** `simcs determinism`: ok. With nobody taken nothing has moved: `hash 1` 4390 `2256114725u`; `hash 1 ...
+strike soldiering flank possess` 4358 `3672172536u`; `scenario hash 1` all eight as pinned (the firebase 5064
+`2772541688u`, The Wire 4830 `3054509907u`, First Light 3790 `85097931u`, The Earth Fights 8241 `1357472542u`, Rice
+Fields 1743 `4017562159u`, LZ X-Ray 3794 `2845835949u`, Creek Bed 4848 `2958443235u`, Broken Arrow 6000
+`2341637465u`). `simcs audit`: as on the branch before (8 event kinds never fired, 2 endings not reached).
+
+Balance, `simcs scenario 192 <id> side=<us|vc> level=veteran [gunner=...]`, wins of 192 (the band 112 to 160):
+
+| | nobody walked | `gunner=hip` | `gunner=sights` |
+|---|---|---|---|
+| the firebase, as the US | 122 | 131 | 133 |
+| the firebase, as the VC | 132 | | 114 |
+| The Wire, as the US | 119 | | 136 |
+
+His man's rounds at a man kill about as often as his side's riflemen's (the firebase as the US, 48 seeds: 1.5% down
+the sights, 1.2% from the hip, theirs 1.6 to 1.7%); he fires more of them, so a walked man adds a few wins. As the VC
+the scripted player loses some: he keeps a man still on a knee behind his squad, which is worse than the VC's own
+drill of closing in; a player who plays the VC's way will not. The scope, with only snipers bought (`card=us-sniper`,
+96 seeds; the firebase as the US with no player has 0 of 96 so): his sniper kills with 22% of his rounds at a man
+against 16% for the side's own snipers, 6.3 men a match, and the side wins 18 of 96. At `AimBetter` 1.9 and 2.2 for
+the scope it was 28% and 33 of 96, which made one walked sniper the whole of the side's fight; 1.5 and 1.7 now.
+
+EditMode (`tools/editrun`): 176 of 176, five new: he fires only when the player does; the round is on the man under
+the crosshair, and not on him three widths off, and the sights beat the hip, the middle beats his edge, still beats
+walking; a round at nobody comes down where he aims, and a rifleman asked for a scope has his sights; he changes his
+magazine and throws a grenade when told, once; a scripted fight with his rifle replays to the bit and is pinned
+(`PossessFirePin`, seed 7, `3342894003u`; `2314668419u` since the click below). `PossessWalkPin` is recorded again, `2133429460u` (`371394452u` since the click): the walked man of that
+test no longer fires of himself (he never pulls the trigger), and his aim is hashed.
+
+**For the Mac.** The view is unverified: `SoldierView` and `SightsOverlay` were compiled against stubs, `Commander`
+and `CombatView` not at all.
+
+1. Compile; the EditMode suite; the PlayMode suite.
+2. Play: S, U, then the right button and the left. Does the crosshair sit where the round goes? Over the shoulder the
+   camera is to his right, so a man near the edge of `AimPixels` may be one the line from the man misses.
+3. The scope: a sniper's squad, U on a sniper, the right button. Is the eye at the right height lying, kneeling and
+   standing? Does the wheel's power change feel right? Is 1 degree down the right level?
+4. Shots at nobody: does `CombatView.Shot` draw the tracer to the ground (it had always returned for a shot with no
+   target)? `ArmyView` gets `-1` for the target of such a shot: his figure should face where he aims, and nothing yet
+   turns him to it.
+5. Sights in third person: is 30 degrees from behind the shoulder right, or should the camera come in closer too?
+6. His figure raises his rifle with the clips every man already aims with (the Aim layer: `rifle_idle_aim`,
+   `rifle_crouch_aim`, `prone_fire`), on the move too, and points it where the player aims (`ArmyView`, after the first
+   push). Look at it from behind in the soldier's view: does the upper body over a walk read as walking with the rifle
+   up, or does it need a Mixamo walk-aiming set?
+7. The keys sheet (`Hud`) does not list the right button, the left, R and T yet: left out so as not to touch `Hud` while
+   the soldier's view is being worked on on the Mac.
+
+**Files.** New: `View/UI/SightsOverlay.cs` (no `.meta`). Changed: `Sim/Possess.cs`, `Sim/Combat.cs` (`Loose`, and the
+hand-over at the top of `Fire`), `Sim/Types.cs` (`Sight`, the man's aim), `Sim/LiveMatch.cs` (`Aim`, `Reload`,
+`Throw`), `Sim/Tune.cs`, `Sim/Parity.cs`, `Sim/Ammo.cs` and `Sim/Frag.cs` (each one method made `internal`; Frag
+skips a held man), `tools/simcs/Program.cs` (`gunner=`), `Tests/EditMode/SimTests.cs`. View: `View/Commander.cs`
+(`AimHeld`), `View/SoldierView.cs` (`Aim`, the lenses, the scope's eye), `View/CombatView.cs` (`Shot`, a shot with no
+target), `View/ArmyView.cs` (the walked man's rifle up and on his aim).
+
+**Next.** Stage 3: making it feel right (the figure ahead of the simulation by prediction, aim and fire clips with the
+owner's yes for any download, the sights' picture).
+
+**Afterwards, the same day: a click is a round.** Tried on the Mac's localhost build (which was still stage 1: the overlay
+and `AimHeld` are not in its data), the left button's press and release reach the simulation as two `Aim` commands; a
+click quicker than a tick applied both at once and the trigger was never down at a tick, so nothing fired. `Man.Shot`:
+the trigger pulled since his last round, so one goes; cleared by the round, a reload, taking or giving him back. Hashed
+with his aim. A new test, `A_click_is_a_round`; 177 of 177. `PossessWalkPin` `371394452u`, `PossessFirePin`
+`2314668419u` (the new flag hashed); `scenario hash 1` all eight unmoved.

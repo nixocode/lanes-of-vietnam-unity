@@ -18,6 +18,12 @@ namespace LanesOfVietnam.Sim
 
     public enum Posture { Standing, Crouched, Prone }
 
+    /// <summary>
+    /// How the player's walked man holds his rifle (MatchOptions.Possess): from the hip, down its sights, or in a sniper's
+    /// scope at its lower power or its higher.
+    /// </summary>
+    public enum Sight { Hip, Sights, Scope, ScopeHigh }
+
     /// <summary>What a squad is doing. The player picks from the same four.</summary>
     public enum Order { Advance, Hold, Bound, Fallback }
 
@@ -204,6 +210,23 @@ namespace LanesOfVietnam.Sim
         /// <summary>Ticks he has been on his feet with a man of his own side in his way and no way round (MatchOptions.Bearing).</summary>
         public int Balk;
 
+        // --- MatchOptions.Possess -------------------------------------------------
+        /// <summary>The player has taken him and walks him himself (<see cref="Sim.Possess"/>): his squad's mind no longer moves him.</summary>
+        public bool Held;
+        /// <summary>Held: the way the player steers him (sim x and z, a unit length, or 0 and 0 to stand), whether he runs, and how he is to carry himself.</summary>
+        public double SteerX, SteerZ;
+        public bool SteerRun;
+        public Posture Stance;
+        /// <summary>
+        /// Held: where the player aims (a point on the ground, sim x and z, where the crosshair is), how (<see cref="Sim.Sight"/>:
+        /// from the hip, down the sights, in the scope at either power), and whether his finger is on the trigger.
+        /// </summary>
+        public double AimX, AimZ;
+        public Sight Sights;
+        public bool Trigger;
+        /// <summary>Held: the trigger was pulled since his last round, so one goes even if it was let go before he could fire (a click).</summary>
+        public bool Shot;
+
         /// <summary>
         /// Why he did not take a step this tick (<see cref="Idle"/>): for the measures (`simcs smooth`), which
         /// cannot see inside his move. No rule reads it and it is not hashed.
@@ -277,6 +300,9 @@ namespace LanesOfVietnam.Sim
 
         /// <summary>Which lane this squad works. Index into <see cref="SimState.Lanes"/>.</summary>
         public int Lane;
+
+        /// <summary>MatchOptions.Possess: "on me": its men keep with the man of its the player has taken (<see cref="Sim.Possess.Rally"/>).</summary>
+        public bool OnMe;
 
         /// <summary>Ticks since the squad last changed cover.</summary>
         public int Held;
@@ -570,7 +596,8 @@ namespace LanesOfVietnam.Sim
         /// <summary>
         /// Who the shot was aimed at. Set on <see cref="EventKind.Fire"/> so
         /// the view can draw a shot between two men rather than a flash in the
-        /// dark. The simulation never reads it.
+        /// dark. The simulation never reads it. (Null on a round the player's
+        /// walked man fired at nobody, MatchOptions.Possess: X and Z say where it went.)
         /// </summary>
         public int? Target;
 
@@ -718,6 +745,8 @@ namespace LanesOfVietnam.Sim
         public bool Eyes;
         /// <summary>Part 2: never all up at once in reach; going in by rushes (MatchOptions.Overwatch).</summary>
         public bool Overwatch;
+        /// <summary>Part 2: the player may take one of his men and walk him himself (MatchOptions.Possess).</summary>
+        public bool Possess;
         /// <summary>MatchOptions.Strike: the map's forests, and what of them has burned (the napalm on the forest).</summary>
         public List<Forest> Forests = new List<Forest>();
         public List<Burn> Burnt = new List<Burn>();

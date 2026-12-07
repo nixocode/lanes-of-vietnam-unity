@@ -5665,7 +5665,155 @@ namespace LanesOfVietnam.Tests
             Assert.AreEqual(PossessWalkPin, Parity.Hash(m.State, 0), "the walk's pin moved: record it again only for a change meant to move it");
         }
 
-        /// <summary>A_walk_replays_to_the_bit_and_is_pinned's final hash (PLAN §12.107).</summary>
-        private const uint PossessWalkPin = 610894279u;
+        /// <summary>A_walk_replays_to_the_bit_and_is_pinned's final hash (PLAN §12.107; recorded again in §12.108, when the man the player walks
+        /// stopped firing of himself and fires only when the player does).</summary>
+        private const uint PossessWalkPin = 371394452u;
+
+        // --- MatchOptions.Possess, stage 2: the player's rifle (PLAN §12.108) ------------------------------------------
+
+        // The walker, and the nearest living enemy: he is put a little way short of him, down the line toward his own end,
+        // on a knee and still, so a round has a man to find.
+        private static (LiveMatch m, Man man, Man enemy) Shooter(int seed = 1, double back = 25)
+        {
+            var (m, man) = Walker(seed);
+            var st = m.State;
+            var enemy = st.Men.Where(x => x.Alive && x.Side == Side.Vc).OrderBy(x => JsMath.Hypot(x.X - man.X, x.Z - man.Z)).FirstOrDefault();
+            if (enemy == null) Assert.Inconclusive("no enemy on the field");
+            m.Issue(Command.Take(Side.Us, man.Id));
+            m.Issue(Command.Steer(Side.Us, 0, 0, false, Posture.Crouched));
+            m.Step();
+            man.X = enemy.X - Combat.Advance(st, Side.Us) * back; man.Z = enemy.Z;
+            man.Pin = 0; man.Cooldown = 0; man.Rest = 30;
+            return (m, man, enemy);
+        }
+
+        [Test]
+        public void A_walked_man_fires_only_when_the_player_does()
+        {
+            var (m, man, enemy) = Shooter();
+            int Fired() => m.State.Events.Count(e => e.Kind == EventKind.Fire && e.Id == man.Id);
+            int before = Fired();
+            m.Issue(Command.Aim(Side.Us, enemy.X, enemy.Z, Sight.Sights, false));
+            for (int i = 0; i < 40; i++) m.Step();
+            if (!man.Alive) Assert.Inconclusive("he was killed");
+            Assert.AreEqual(before, Fired(), "he fired with nobody's finger on the trigger");
+            m.Issue(Command.Aim(Side.Us, enemy.X, enemy.Z, Sight.Sights, true));
+            for (int i = 0; i < 40; i++) m.Step();
+            if (!man.Alive) Assert.Inconclusive("he was killed");
+            Assert.Greater(Fired(), before, "he did not fire when told");
+        }
+
+        [Test]
+        public void A_click_is_a_round()
+        {
+            // The trigger pulled and let go before the next tick (a click, both commands applied at once) still fires once.
+            var (m, man, enemy) = Shooter();
+            int Fired() => m.State.Events.Count(e => e.Kind == EventKind.Fire && e.Id == man.Id);
+            int before = Fired();
+            m.Issue(Command.Aim(Side.Us, enemy.X, enemy.Z, Sight.Sights, true));
+            m.Issue(Command.Aim(Side.Us, enemy.X, enemy.Z, Sight.Sights, false));
+            for (int i = 0; i < 40; i++) m.Step();
+            if (!man.Alive) Assert.Inconclusive("he was killed");
+            Assert.AreEqual(before + 1, Fired(), "a click is one round, no more and no fewer");
+        }
+
+        [Test]
+        public void The_round_is_on_the_man_under_the_crosshair_and_the_sights_beat_the_hip()
+        {
+            var (m, man, enemy) = Shooter();
+            var st = m.State;
+            Possess.Aim(st, Side.Us, enemy.X, enemy.Z, Sight.Sights, false);
+            var on = Possess.Aimed(st, man, out double off);
+            if (on == null) Assert.Inconclusive("the bank or smoke between them");
+            Assert.LessOrEqual(off, Tune.AimWidth[(int)Sight.Sights]);
+            // Off to one side by more than the sights allow: nobody (unless another man stands there).
+            double ax = enemy.X, az = enemy.Z + Tune.AimWidth[(int)Sight.Sights] * 3;
+            Possess.Aim(st, Side.Us, ax, az, Sight.Sights, false);
+            var other = Possess.Aimed(st, man, out _);
+            Assert.AreNotEqual(enemy, other, "a round aimed three widths off found him");
+            // The same man, the same moment: down the sights better than from the hip; dead centre better than his edge.
+            Possess.Aim(st, Side.Us, enemy.X, enemy.Z, Sight.Hip, false);
+            double hip = Possess.Chance(st, man, enemy, 0);
+            Possess.Aim(st, Side.Us, enemy.X, enemy.Z, Sight.Sights, false);
+            double sights = Possess.Chance(st, man, enemy, 0), edge = Possess.Chance(st, man, enemy, Tune.AimWidth[(int)Sight.Sights]);
+            if (sights <= 0) Assert.Inconclusive("no chance at all of him");
+            Assert.Greater(sights, hip);
+            Assert.Greater(sights, edge);
+            man.Rest = 0;
+            Assert.Less(Possess.Chance(st, man, enemy, 0), sights, "walking, he aims as well as still");
+        }
+
+        [Test]
+        public void A_round_at_nobody_comes_down_where_he_aims_and_the_scope_is_a_snipers()
+        {
+            var (m, man, enemy) = Shooter();
+            var st = m.State;
+            // Toward his own end: nobody of theirs there.
+            double fwd = Combat.Advance(st, Side.Us);
+            double ax = man.X - fwd * 10, az = man.Z;
+            m.Issue(Command.Aim(Side.Us, ax, az, Sight.Hip, true));
+            int n = st.Events.Count;
+            for (int i = 0; i < 10; i++) m.Step();
+            var shot = st.Events.Skip(n).FirstOrDefault(e => e.Kind == EventKind.Fire && e.Id == man.Id);
+            if (!man.Alive) Assert.Inconclusive("he was killed");
+            Assert.IsNotNull(shot, "he did not fire at the ground");
+            Assert.IsNull(shot.Target);
+            Assert.AreEqual(ax, shot.X.Value, 0.5); Assert.AreEqual(az, shot.Z.Value, 0.5);
+            // A rifleman has no scope: asked for one, he has his sights.
+            if (!Possess.Scoped(st, man)) { Possess.Aim(st, Side.Us, ax, az, Sight.Scope, false); Assert.AreEqual(Sight.Sights, man.Sights); }
+        }
+
+        [Test]
+        public void He_changes_his_magazine_and_throws_a_grenade_when_told()
+        {
+            var (m, man, enemy) = Shooter(back: 15);
+            var st = m.State;
+            if (man.Rounds < Ammo.Of(st, man).Magazine) man.Rounds = Ammo.Of(st, man).Magazine;
+            Assert.IsFalse(Possess.Reload(st, Side.Us), "changed a full magazine");
+            man.Rounds -= 1;
+            Assert.IsTrue(Possess.Reload(st, Side.Us));
+            Assert.Greater(man.Reloading, 0);
+            Assert.IsFalse(Possess.Reload(st, Side.Us), "changed it twice at once");
+            int carried = man.Grenades, live = st.Grenades.Count;
+            if (carried <= 0) Assert.Inconclusive("he has no grenade");
+            Assert.IsTrue(Possess.Throw(st, Side.Us, enemy.X, enemy.Z));
+            Assert.AreEqual(carried - 1, man.Grenades);
+            Assert.AreEqual(live + 1, st.Grenades.Count);
+            Assert.IsFalse(Possess.Throw(st, Side.Us, enemy.X, enemy.Z), "threw again at once");
+            // Not further than a man throws (and its scatter).
+            var g = st.Grenades.Last();
+            Assert.Less(JsMath.Hypot(g.X - man.X, g.Z - man.Z), Tune.FragRange * 1.6);
+        }
+
+        [Test]
+        public void A_fight_with_his_rifle_replays_to_the_bit_and_is_pinned()
+        {
+            // A scripted player: takes the first American and, five times a second, aims at the nearest enemy seen and fires,
+            // on a knee, down the sights; changes his magazine at ten seconds and throws a grenade at fifteen.
+            var (m, man) = Walker(7);
+            var st = m.State;
+            m.Issue(Command.Take(Side.Us, man.Id));
+            m.Issue(Command.Steer(Side.Us, 0, 0, false, Posture.Crouched));
+            for (int t = 0; t < 600 && !st.Over && man.Alive; t++)
+            {
+                if (t % 4 == 0)
+                {
+                    var foe = st.Men.Where(x => x.Alive && x.Side == Side.Vc && x.Seen).OrderBy(x => JsMath.Hypot(x.X - man.X, x.Z - man.Z)).FirstOrDefault();
+                    if (foe != null) m.Issue(Command.Aim(Side.Us, foe.X, foe.Z, Sight.Sights, true));
+                    else m.Issue(Command.Aim(Side.Us, man.X, man.Z, Sight.Sights, false));
+                    if (t == 200) m.Issue(Command.Reload(Side.Us));
+                    if (t == 300 && foe != null) m.Issue(Command.Throw(Side.Us, foe.X, foe.Z));
+                }
+                m.Step();
+            }
+            Assert.Greater(st.Events.Count(e => e.Kind == EventKind.Fire && e.Id == man.Id), 0, "the test's premise: he fired");
+            while (!st.Over && st.Tick < m.Cap) m.Step();
+            var again = LiveMatch.Replay(m.Options, m.Log);
+            Assert.AreEqual(Parity.Hash(st, 0), Parity.Hash(again.State, 0), "a replay of the fight is another match");
+            Assert.AreEqual(PossessFirePin, Parity.Hash(st, 0), "the fight's pin moved: record it again only for a change meant to move it");
+        }
+
+        /// <summary>A_fight_with_his_rifle_replays_to_the_bit_and_is_pinned's final hash (PLAN §12.108).</summary>
+        private const uint PossessFirePin = 2314668419u;
     }
 }
