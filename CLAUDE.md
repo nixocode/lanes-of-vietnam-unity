@@ -163,6 +163,15 @@ and say so:
   lz-x-ray 2411 `1024323722u`; creek-bed 5433 `82020370u`; broken-arrow 4461 `401715983u`. Balance at 192: the firebase
   US 122 / VC 130; The Wire 124; First Light 121; The Earth Fights 151; Rice Fields 131 / 144; LZ X-Ray 122; The Creek
   Bed 138; Broken Arrow 120. `simcs muddle` reports `masked` (a squadmate in a man's line of fire).
+- On `claude/project-thread-gqpxvn` (PLAN §12.109: the rules `Eyes` (men seen at 16/26/38 m flat/kneeling/standing, 55 m
+  when they fire; needs Senses) and `Overwatch` (a squad in reach goes by bounds, the assault by rushes of a half, long
+  fire and fire at where the enemy is; needs the mind), `MatchOptions.Eyes` and `.Overwatch`, on in the game; every line
+  above with them off is unmoved; simcs words `eyesight` and `overwatch`): `hash 1|7 ... shootdown mind formation
+  eyesight overwatch` 4784 `904948524u` / 3351 `2342513562u`; `scenario hash 1`: the firebase 5172 `2111541741u`; The
+  Wire 3804 `2166750926u`; First Light 5858 `3162068760u`; The Earth Fights 7109 `1038264017u`; rice-fields 2949
+  `3269296277u`; lz-x-ray 5230 `910482292u`; creek-bed 1919 `1899028783u`; broken-arrow 6000 `1043982542u`. Balance at
+  192: the firebase US 122 / VC 128; The Wire 122; First Light 126; The Earth Fights 123; Rice Fields 117 / 124; LZ X-Ray
+  124; The Creek Bed 123; Broken Arrow 127. `simcs eyes` (first sight, blind in reach, seeing and silent, and why).
 - **To find out why a squad does something, use `simcs follow`, not the `turn=`/`why` sample lines.**
   `tools/simcs/run.sh follow <seed> <squad> <from> <to> <every> squad think ${=BASE} mind` prints the whole squad
   tick by tick — anchor, every man's X/Z, his place and cover, and the squad's line as the thinking view shows it.
@@ -178,7 +187,7 @@ and say so:
 - **Every Part 2 rule sits behind a `MatchOptions` flag** (Frag, SquadSmoke,
   Drill, Fieldcraft, Arms, Senses, Gunnery, Ammo, Tactics, Fortune, FireControl, Ballistics,
   Vantage, Commander, Cohesion, Bearing, Inbound, FragCard, Emplace, Satchel, Destruction, Shootdown, Water, Heights, Strike, Soldiering,
-  Flank, Shock, Airframe, Mind, Slopes, AirCav, Armour, Formation: all on in the game). With a
+  Flank, Shock, Airframe, Mind, Slopes, AirCav, Armour, Formation, Eyes, Overwatch: all on in the game). With a
   flag off the match is what it was to the bit: check with `simcs hash` that
   only the layers you meant to change have moved.
 - **A scenario is data** (`Sim/Scenario.cs`, on a map from `Sim/Maps.cs`), and

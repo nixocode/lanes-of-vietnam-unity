@@ -184,11 +184,16 @@ namespace LanesOfVietnam.Sim
                 if (far < 0.6) sq.Way = Way.Hold;
                 else if (!contact) sq.Way = Way.March;
                 else if (pin >= Tune.PinStop && far <= Tune.MindCrawl) sq.Way = Way.Crawl;
+                else if (st.Overwatch && live.Count >= Tune.LeapMen && far > Tune.LeapDash && sq.Threat >= 0 && sq.ThreatSeen && sq.ThreatGap <= sq.Reach + Tune.LongMost)
+                    // Overwatch: with the enemy in sight and in reach, never all up at once: one half down and firing.
+                    sq.Way = Way.Bound;
                 else if (far <= Tune.MindDash || EnemyDown(st, sq)) sq.Way = Way.Rush;
                 else if (live.Count < 3) sq.Way = Way.Rush;
                 else sq.Way = Way.Bound;
             }
             if ((sq.Way == Way.Bound || sq.Way == Way.Withdraw) && wasWay != sq.Way) { sq.Mover = 0; sq.BoundCover = -2; sq.BoundSince = st.Tick; }
+            // Overwatch: going in by rushes, the lead half first.
+            if (st.Overwatch && sq.Way == Way.Assault && wasWay != Way.Assault) { sq.Mover = 0; sq.BoundSince = st.Tick; }
 
             // What the rest of the simulation reads: its task and its order.
             SquadTask task;
@@ -819,6 +824,9 @@ namespace LanesOfVietnam.Sim
                     }
                 }
             }
+            // Overwatch: going in, a rush of LeapTicks by one half while the other fires, then the other.
+            bool leap = st.Overwatch && sq.Way == Way.Assault && live.Count >= Tune.LeapMen;
+            if (leap && st.Tick - sq.BoundSince >= Tune.LeapTicks) { sq.Mover = 1 - sq.Mover; sq.BoundSince = st.Tick; }
             sq.Target = to != null ? to.Id : -1;
 
             // The anchor, at the pace of how it goes.
@@ -827,7 +835,7 @@ namespace LanesOfVietnam.Sim
             if (d < 0.6) { sq.Halted = true; sq.Held++; }
             if (d > 0.05 && sq.Way != Way.Hold)
             {
-                double step = Math.Min(d, Tune.MarchSpeed * Pace(st, sq) * Tune.Dt);
+                double step = Math.Min(d, Tune.MarchSpeed * Pace(st, sq) * (leap ? Tune.LeapPace : 1) * Tune.Dt);
                 sq.AnchorX += dx / d * step;
                 sq.AnchorZ += dz / d * step;
             }
@@ -919,7 +927,8 @@ namespace LanesOfVietnam.Sim
         internal static int HalfOf(Man m, int men) => Half(m, men);
 
         /// <summary>Is it his half's turn to stay where he is, down, and fire?</summary>
-        public static bool Stays(Squad sq, Man m) => (sq.Way == Way.Bound || sq.Way == Way.Withdraw) && Half(m, sq.Men) != sq.Mover;
+        public static bool Stays(SimState st, Squad sq, Man m)
+            => (sq.Way == Way.Bound || sq.Way == Way.Withdraw || (st.Overwatch && sq.Way == Way.Assault && sq.Men >= Tune.LeapMen)) && Half(m, sq.Men) != sq.Mover;
 
         [ThreadStatic] private static List<Man> _byRank;
 
@@ -938,7 +947,7 @@ namespace LanesOfVietnam.Sim
             {
                 var byRank = _byRank ??= new List<Man>(Tune.SquadMax);
                 byRank.Clear();
-                for (int i = 0; i < live.Count; i++) if (!Stays(sq, live[i])) byRank.Add(live[i]);
+                for (int i = 0; i < live.Count; i++) if (!Stays(st, sq, live[i])) byRank.Add(live[i]);
                 // (The man furthest on takes the front place, and so on back: nobody crosses another for his place.)
                 //
                 // Keying this on his rank instead — which is what `Fieldcraft.Slots` does, and it turns about a
@@ -1038,7 +1047,7 @@ namespace LanesOfVietnam.Sim
             {
                 var m = live[i];
                 // His half stays: where he is, down, firing.
-                if (Stays(sq, m)) { m.GoKind = 1; into.Add(new Slot { X = m.X, Z = m.Z, InCover = m.Cover >= 0 }); continue; }
+                if (Stays(st, sq, m)) { m.GoKind = 1; into.Add(new Slot { X = m.X, Z = m.Z, InCover = m.Cover >= 0 }); continue; }
                 if (near && m.PlaceCover >= 0 && m.Place >= 0 && (m.PlaceCover == tc.Id || (there && Beside(st, tc, st.Cover[m.PlaceCover], dir))))
                 {
                     // (Every other place a little to the side: two men lying down lie side by side, not head to feet.)

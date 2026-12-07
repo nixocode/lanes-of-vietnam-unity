@@ -84,6 +84,8 @@ namespace LanesOfVietnam.Sim
         {
             var arm = Arms.Of(st, a);
             if (!st.Tactics || arm.Bursts || a.Weapon == Weapon.Sniper) return arm.Range;
+            // Overwatch: a base of fire reaches further, slowly and seldom hitting (PLAN §12.109).
+            if (st.Overwatch) return Math.Min(arm.Range * Tune.OverFire, arm.Range + Tune.OverMost);
             return Math.Min(arm.Range * Tune.LongFire, arm.Range + Tune.LongMost);
         }
 
