@@ -4,9 +4,10 @@
 // function — the three.js build kept a second copy of the track's curve in a
 // shader and the two drifted apart.
 //
-// Four scanned layers (tools/art/terrain_pack.py; sources in ASSETS.md), an
+// Five scanned layers (tools/art/terrain_pack.py; sources in ASSETS.md), an
 // albedo (+ height) and a normal each: 0 grass floor, 1 verge, 2 track,
-// 3 disturbed earth. Separate textures rather than arrays, because only 2D
+// 3 disturbed earth, 4 dry grass (the field's rough meadow, laid over the
+// grass floor in broad patches by noise, PLAN §12.108). Separate textures rather than arrays, because only 2D
 // textures can be crunched for the download. The masks
 // say how much of each; each layer's height says which wins where they meet, so
 // dirt shows first in the low gaps of the grass rather than in a smooth fade.
@@ -33,6 +34,11 @@ Shader "LOV/Ground"
         _Normal2 ("Track: normal", 2D) = "bump" {}
         _Albedo3 ("Disturbed earth: albedo + height", 2D) = "grey" {}
         _Normal3 ("Disturbed earth: normal", 2D) = "bump" {}
+        _Albedo4 ("Dry grass: albedo + height", 2D) = "grey" {}
+        _Normal4 ("Dry grass: normal", 2D) = "bump" {}
+        _Tile4 ("Dry grass: metres per repeat", Float) = 2.6
+        _Field ("Field: dry patch scale (1/m), most of the floor dry, clump strength, clump scale (1/m)", Vector) = (0.045, 0.75, 0.32, 0.55)
+        _DryTint ("Dry grass: tint", Color) = (0.8, 0.86, 0.82, 1)
         _Tile ("Metres per repeat, per layer", Vector) = (1.6, 3.0, 2.2, 1.5)
         _Smooth ("Smoothness, per layer", Vector) = (0.08, 0.1, 0.14, 0.1)
         _NormalScale ("Normal strength", Float) = 1
@@ -51,9 +57,9 @@ Shader "LOV/Ground"
         #include "LOVLit.hlsl"
 
         TEXTURE2D(_Albedo0); SAMPLER(sampler_Albedo0);
-        TEXTURE2D(_Albedo1); TEXTURE2D(_Albedo2); TEXTURE2D(_Albedo3);
+        TEXTURE2D(_Albedo1); TEXTURE2D(_Albedo2); TEXTURE2D(_Albedo3); TEXTURE2D(_Albedo4);
         TEXTURE2D(_Normal0); SAMPLER(sampler_Normal0);
-        TEXTURE2D(_Normal1); TEXTURE2D(_Normal2); TEXTURE2D(_Normal3);
+        TEXTURE2D(_Normal1); TEXTURE2D(_Normal2); TEXTURE2D(_Normal3); TEXTURE2D(_Normal4);
 
         CBUFFER_START(UnityPerMaterial)
             float4 _Tile;
@@ -64,6 +70,9 @@ Shader "LOV/Ground"
             half _Cavity;
             half _DebugView;
             float _GradScale;
+            float _Tile4;
+            float4 _Field;
+            half4 _DryTint;
         CBUFFER_END
 
         struct Attributes
@@ -146,6 +155,12 @@ Shader "LOV/Ground"
                 float4 wt = float4(1, wVerge, wTrack, 0);
                 wt.x = saturate(1 - wVerge - wTrack);
                 wt = lerp(wt, float4(0, 0, 0, 1), earth);
+                // The field is not a lawn: much of the grass floor is a rough meadow, sparse green through straw, in
+                // patches tens of metres across that never repeat. (Its own noise, not the brightness's, so a dry patch
+                // is not always a bright one.)
+                float dryN = ValueNoise(w * _Field.x + 41.7) * 0.65 + ValueNoise(w * _Field.x * 2.9 + 7.9) * 0.35;
+                float wt4 = wt.x * smoothstep(0.38, 0.68, dryN + (fine - 0.5) * 0.15) * _Field.y;
+                wt.x -= wt4;
 
                 // --- the layers ------------------------------------------------
                 float4 invTile = 1 / _Tile;
@@ -184,22 +199,39 @@ Shader "LOV/Ground"
                 LOV_LAYER(2, _Albedo2, _Normal2)
                 LOV_LAYER(3, _Albedo3, _Normal3)
                 #undef LOV_LAYER
+                half4 a4 = 0; half3 nt4 = half3(0, 0, 1);
+                UNITY_BRANCH if (wt4 >= 0.001)
+                {
+                    float it4 = 1 / _Tile4;
+                    a4 = lerp(SAMPLE_TEXTURE2D_GRAD(_Albedo4, sampler_Albedo0, w * it4, dx * it4, dy * it4),
+                              SAMPLE_TEXTURE2D_GRAD(_Albedo4, sampler_Albedo0, wf * it4, dxf * it4, dyf * it4), far);
+                    a4.rgb *= _DryTint.rgb;
+                    nt4 = UnpackNormalScale(SAMPLE_TEXTURE2D_GRAD(_Normal4, sampler_Normal0, w * it4, dx * it4, dy * it4), _NormalScale);
+                }
 
                 // Height blend: each layer's height plus its mask weight; whatever
                 // stands within _BlendDepth of the highest shares the pixel.
                 float4 hw = float4(a[0].a, a[1].a, a[2].a, a[3].a) * 0.5 + wt;
                 hw *= step(0.001, wt);
-                float top = max(max(hw.x, hw.y), max(hw.z, hw.w));
+                float hw4 = (a4.a * 0.5 + wt4) * step(0.001, wt4);
+                float top = max(max(max(hw.x, hw.y), max(hw.z, hw.w)), hw4);
                 float4 b = max(hw - (top - _BlendDepth), 0);
-                b /= max(dot(b, 1), 1e-4);
+                float b4 = max(hw4 - (top - _BlendDepth), 0);
+                float bsum = max(dot(b, 1) + b4, 1e-4);
+                b /= bsum; b4 /= bsum;
 
-                half3 albedo = a[0].rgb * b.x + a[1].rgb * b.y + a[2].rgb * b.z + a[3].rgb * b.w;
-                half height = a[0].a * b.x + a[1].a * b.y + a[2].a * b.z + a[3].a * b.w;
-                half3 n = normalize(nt[0] * b.x + nt[1] * b.y + nt[2] * b.z + nt[3] * b.w);
-                half smooth = dot(_Smooth, b);
+                half3 albedo = a[0].rgb * b.x + a[1].rgb * b.y + a[2].rgb * b.z + a[3].rgb * b.w + a4.rgb * b4;
+                half height = a[0].a * b.x + a[1].a * b.y + a[2].a * b.z + a[3].a * b.w + a4.a * b4;
+                half3 n = normalize(nt[0] * b.x + nt[1] * b.y + nt[2] * b.z + nt[3] * b.w + nt4 * b4);
+                half smooth = dot(_Smooth, b) + 0.08 * b4;
 
                 // Large-scale brightness, so a field is not one flat tone.
                 albedo *= 1 + (macro - 0.5) * 2 * _Macro.y;
+                // And grass grows in clumps a stride or two across, with darker gaps between: what a mown lawn lacks.
+                // Faded out far off, where a clump is under a pixel and would only shimmer.
+                float clump = ValueNoise(w * _Field.w + 2.3) * 0.6 + ValueNoise(w * _Field.w * 2.3 + 9.1) * 0.4;
+                half clumps = _Field.z * (b.x + b4 + b.y * 0.5) * saturate(1 - (dist - 40) / 50);
+                albedo *= lerp(1, lerp(0.74, 1.16, clump), clumps);
                 // A steep face (a trench's cut, a crater's lip): the textures are laid flat across the ground and run in
                 // streaks down a wall, so a wall is darker, as a cut in the earth is in its own shade.
                 half steep = saturate((0.8 - N.y) * 3.0);
@@ -234,7 +266,7 @@ Shader "LOV/Ground"
                 {
                     if (_DebugView < 1.5) return half4(albedo, 1);
                     if (_DebugView < 2.5) return half4(nWS * 0.5 + 0.5, 1);
-                    if (_DebugView < 3.5) return half4(b.y + b.w, b.x + b.w, b.z, 1);
+                    if (_DebugView < 3.5) return half4(b.y + b.w + b4, b.x + b.w, b.z + b4, 1);
                     if (_DebugView < 4.5) return LOV_Shade(i.positionWS, N, i.positionCS, i.fog, albedo, smooth, 1, 0);
                     // An 18% grey card lying on the ground: its colour is the light.
                     return LOV_Shade(i.positionWS, N, i.positionCS, 0, 0.18, 0, 1, 0);
