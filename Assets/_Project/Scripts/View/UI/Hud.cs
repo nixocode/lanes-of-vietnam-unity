@@ -473,6 +473,7 @@ namespace LanesOfVietnam.View.UI
                 ("O", "FOLLOW THE FIGHTING (ON AT THE START; A PAN LETS GO A WHILE)"),
                 ("S", "OVER A MAN'S SHOULDER, AND BACK (IN IT: A D THE NEXT MAN, DRAG TO LOOK ROUND)"),
                 ("U", "TAKE HIM AND WALK HIM: W A S D, SHIFT RUN, C KNEE, Z FLAT, Q E TURN, SPACE HIS SQUAD ON YOU"),
+                ("RIGHT BUTTON", "WALKING HIM: UP TO THE SIGHTS (A SNIPER: THE SCOPE, THE WHEEL ITS POWER); CLICK FIRES, R RELOADS, T THROWS A GRENADE"),
             }),
             ("YOUR SQUADS", new[]
             {
@@ -703,8 +704,8 @@ namespace LanesOfVietnam.View.UI
             bool soldier = rig.Soldier.On, walking = rig.Soldier.Controlling;
             if (Buttons.TryGetValue("soldier", out var soldierButton) && soldierButton.ClassListContains("on") != soldier) soldierButton.EnableInClassList("on", soldier);
             if (Buttons.TryGetValue("take", out var takeButton) && takeButton.ClassListContains("on") != walking) takeButton.EnableInClassList("on", walking);
-            string camera = walking ? (Commander.OnMe ? "YOU HAVE HIM · W A S D · SHIFT RUN · C KNEE · Z FLAT · Q E TURN · SPACE: SQUAD ON YOU (ON) · U OR ESC: LET GO"
-                                                      : "YOU HAVE HIM · W A S D · SHIFT RUN · C KNEE · Z FLAT · Q E TURN · SPACE: SQUAD ON YOU · U OR ESC: LET GO")
+            string camera = walking ? (Commander.OnMe ? "YOU HAVE HIM · W A S D · SHIFT RUN · C KNEE · Z FLAT · Q E TURN · RIGHT BUTTON AIM · CLICK FIRE · R RELOAD · T GRENADE · SPACE: SQUAD ON YOU (ON) · U OR ESC: LET GO"
+                                                      : "YOU HAVE HIM · W A S D · SHIFT RUN · C KNEE · Z FLAT · Q E TURN · RIGHT BUTTON AIM · CLICK FIRE · R RELOAD · T GRENADE · SPACE: SQUAD ON YOU · U OR ESC: LET GO")
                           : soldier ? "OVER A MAN'S SHOULDER · A D: THE NEXT MAN · U: TAKE HIM · S OR ESC: BACK"
                           : Commander != null && Commander.FollowingFight ? "FOLLOWING THE FIGHT · O OR A PAN LETS GO"
                           : rig.Follow != null ? "FOLLOWING THE SQUAD · SPACE OR A PAN LETS GO"

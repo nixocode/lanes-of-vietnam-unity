@@ -130,7 +130,7 @@ namespace LanesOfVietnam.View
             // A new match: what was selected was a squad of the last one. (Its number may be past the end of this one's
             // squads, now that a player's Americans open with nobody, PLAN §12.52.)
             bool newMatch = false;
-            if (Root != null && Root.Driver != null && !ReferenceEquals(State, _selectedOf)) { _selectedOf = State; newMatch = true; _held = -1; if (Selected >= 0) Clear(); }
+            if (Root != null && Root.Driver != null && !ReferenceEquals(State, _selectedOf)) { _selectedOf = State; newMatch = true; _held = -1; _retake = false; if (Selected >= 0) Clear(); }
             if (Root != null && Root.Driver != null && Root.CameraRig != null) WatchTheFight(newMatch);
             if (CaptureSettings.Active != null) return;
             // One owner per click: an armed card takes the left click (to place
@@ -184,7 +184,9 @@ namespace LanesOfVietnam.View
             }
             // S: the soldier's view, over a man's shoulder, and out of it.
             // (Walking a man, S is a step back: the way out is Escape, or U to give him back.)
-            if (Input.GetKeyDown(KeyCode.S) && !rig.Soldier.Controlling) ToggleSoldierView();
+            // (Nor for a moment after the man he walked was killed: S was his walk back a moment ago, and it took the camera
+            // out of the soldier's view. Found trying the build, 2026-12-07.)
+            if (Input.GetKeyDown(KeyCode.S) && !rig.Soldier.Controlling && !_retake && Time.unscaledTime - _heldLostAt > HeldLostKeys) ToggleSoldierView();
             // U: take the man the camera is on (or the selected squad's leader) and walk him; U again gives him back.
             if (Input.GetKeyDown(KeyCode.U)) ToggleControl();
             DriveHeld();
@@ -298,6 +300,10 @@ namespace LanesOfVietnam.View
         /// <summary>Degrees the way he goes must turn before a new steer is sent for it.</summary>
         public const float SteerTurn = 2f;
         private int _held = -1;
+        /// <summary>Seconds after the walked man is killed that S does not take the camera out, and that the next man is taken.</summary>
+        public const float HeldLostKeys = 1.5f, RetakeWithin = 8f;
+        private float _heldLostAt = -100f;
+        private bool _retake;
         private bool _sentMoving, _sentRun;
         private double _sentDx, _sentDz;
         private Posture _stance, _sentStance;
@@ -308,9 +314,20 @@ namespace LanesOfVietnam.View
         private void DriveHeld()
         {
             var eye = Root.CameraRig.Soldier;
+            // (The man he walked was killed: once the camera has gone on to another of his side, alive, that one is his.)
+            if (_held < 0 && _retake)
+            {
+                if (!eye.On || Root.Driver == null || Time.unscaledTime - _heldLostAt > RetakeWithin) _retake = false;
+                else if (eye.Man >= 0 && eye.Man < State.Men.Count && State.Men[eye.Man].Alive && Possess.CanTake(State, Root.PlayerSide, eye.Man))
+                { _retake = false; ToggleControl(); }
+            }
             if (_held < 0) { if (eye.Controlling) eye.SetControlling(false); return; }
             if (Root.Driver == null || !eye.On || !eye.Controlling || _held >= State.Men.Count || !State.Men[_held].Alive || eye.Man != _held)
-            { HandBack(); return; }
+            {
+                // Killed: the keys that walked him are let alone a moment, and the next man the camera goes to is taken.
+                if (Root.Driver != null && _held < State.Men.Count && !State.Men[_held].Alive) { _heldLostAt = Time.unscaledTime; _retake = true; }
+                HandBack(); return;
+            }
             if (HudHasPointer() && Input.GetMouseButton(0)) return;
             // The keys: ahead and back, to each side, relative to where the camera looks along the ground.
             float ahead = (Input.GetKey(KeyCode.W) || Input.GetKey(KeyCode.UpArrow) ? 1f : 0f) - (Input.GetKey(KeyCode.S) || Input.GetKey(KeyCode.DownArrow) ? 1f : 0f);
