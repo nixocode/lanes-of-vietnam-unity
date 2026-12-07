@@ -634,6 +634,13 @@ namespace LanesOfVietnam.Sim
         /// abreast MindAbreast apart, rows of four MindRow behind each other, no further than MindWide from the lane's middle.
         /// </summary>
         public const double MindSide = 0.6, MindAbreast = 2.4, MindRow = 3, MindWide = 3.8;
+        /// <summary>
+        /// Formation (PLAN §12.105): on line, LineGap between men where the lane is wide enough, every other man LineStagger
+        /// back; on the march the file opens to FormationFile. A man has one of his own in his line of fire when one is
+        /// MaskNear to MaskFar ahead of him and within CheckFireWide across; and he does not fire past one within
+        /// CheckFireWide of the shot's line.
+        /// </summary>
+        public const double LineGap = 2.0, LineStagger = 0.9, FormationFile = 2.4, MaskNear = 0.5, MaskFar = 10, CheckFireWide = 0.6;
         public const int MarkTicks = 100;
         /// <summary>How much likelier a man is to stay on his own man than to change; and a machine gun, which traverses, to move on from him.</summary>
         public const double HoldMark = 1.3, Traverse = 0.6;
