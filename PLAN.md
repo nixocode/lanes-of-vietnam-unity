@@ -10183,7 +10183,10 @@ and `CombatView` not at all.
    target)? `ArmyView` gets `-1` for the target of such a shot: his figure should face where he aims, and nothing yet
    turns him to it.
 5. Sights in third person: is 30 degrees from behind the shoulder right, or should the camera come in closer too?
-6. The man's figure does not raise his rifle to his eye: an aim clip is a Mixamo download, which needs the owner's yes.
+6. His figure raises his rifle with the clips every man already aims with (the Aim layer: `rifle_idle_aim`,
+   `rifle_crouch_aim`, `prone_fire`), on the move too, and points it where the player aims (`ArmyView`, after the first
+   push). Look at it from behind in the soldier's view: does the upper body over a walk read as walking with the rifle
+   up, or does it need a Mixamo walk-aiming set?
 7. The keys sheet (`Hud`) does not list the right button, the left, R and T yet: left out so as not to touch `Hud` while
    the soldier's view is being worked on on the Mac.
 
@@ -10192,7 +10195,7 @@ hand-over at the top of `Fire`), `Sim/Types.cs` (`Sight`, the man's aim), `Sim/L
 `Throw`), `Sim/Tune.cs`, `Sim/Parity.cs`, `Sim/Ammo.cs` and `Sim/Frag.cs` (each one method made `internal`; Frag
 skips a held man), `tools/simcs/Program.cs` (`gunner=`), `Tests/EditMode/SimTests.cs`. View: `View/Commander.cs`
 (`AimHeld`), `View/SoldierView.cs` (`Aim`, the lenses, the scope's eye), `View/CombatView.cs` (`Shot`, a shot with no
-target).
+target), `View/ArmyView.cs` (the walked man's rifle up and on his aim).
 
 **Next.** Stage 3: making it feel right (the figure ahead of the simulation by prediction, aim and fire clips with the
 owner's yes for any download, the sights' picture).
