@@ -10559,3 +10559,62 @@ and changes least.
 
 **Left for the Mac.** Frame time in the WebGL build at the owner's screen (the ground was most of the frame, §12.82; the
 meadow adds reads only where it meets the lawn, and two noises everywhere). The owner's eye on the straw's colour.
+### 12.107 Take a man and walk him, and his squad with him: stage 1 of playing as a soldier (2026-12-07, a cloud session; on `claude/project-thread-mucfl4`)
+
+**Asked.** The owner, 2026-12-07, after §12.106: "ideally i want to be able to pick any solider and have their gta
+style POV and be able to control him (i know this changes the plan a lot but plan it because it would be sick)". The
+plan (a doc, five stages: walk him, fight with him, make it feel right, the phone, polish) he accepted the same day,
+and added: "also add it so we can control the indibudual soldier and squad but make the controls simple and
+responsive". This is stage 1: he walks the man, and has the man's squad keep with him.
+
+**Built.**
+
+- `Sim/Possess.cs` (new), `MatchOptions.Possess`, on in the game (`Scenario.Options`). Three commands, applied at a tick
+  like an order (`LiveMatch`): `Take(side, man)`, `Release(side)`, `Steer(side, dx, dz, run, stance)`; and a fourth for
+  the squad, `Rally(side, on)`. One man a side; only the side's own, living, and not one on a post or in a carrier's
+  hatch. A held man (`Man.Held`) is moved by `Possess.Move` in place of `MoveMan`: his posture as asked (after
+  `Tune.HeldDwell`, 0.3 s, and the time getting up takes), pinned never on his feet, upright in the river; a step the
+  way he is steered at the posture's pace (walk `SpeedWalk` 1.25, Shift `SpeedRush` 1.9, a knee 1.1, flat 0.45 m/s),
+  times his doctrine's and the slope's, round walls and men (`Fieldcraft.Clear`) and hulls (`Armour.Keep`), within the
+  map and `Tune.HeldMargin` 6 m of the outer lanes. Then cover and the parapet's climb as for anyone: that tail of
+  `MoveMan` is now `Match.TakeCover`, moved and not changed. He still fires as his drill has him (stage 2).
+- "On me" (`Squad.OnMe`, `Possess.Rally`): the squad's places are a wedge behind him (2 m behind and 1.4 m to each side,
+  then every 1.6 m further back, a little wider), its anchor on him. Any order to the squad ends it, as do giving the
+  man back, his death, and the squad breaking; a broken squad does not take it.
+- Hashed only for a man held and a squad on me (`Parity`): with nobody taken a match is the match it was.
+- The view. U (or the HUD's TAKE) takes the man the camera is over, going into the soldier's view first if it is not
+  there; U again or Escape gives him back, and the camera stays on him. While he is held: W A S D relative to the
+  camera, Shift runs, C a knee, Z flat (each again: up), Q and E (or the arrows) turn the camera, a drag turns and
+  raises it, Space his squad on him and off. His squad is selected, so 1, 2, 3 and 0 order it, and Tab and clicks
+  select others to order. The camera does not turn after his body while he is held (he is steered relative to it). A
+  steer is sent only when what the keys ask changes (or the way has turned 2 degrees, at most twenty a second). The
+  card keys are off while he is held: the cards are clicked. His death gives him back and the camera stays on him,
+  then goes on to the next of his squad. (`Commander.ToggleControl`, `DriveHeld`; `SoldierView.Controlling`; `Deployer`.)
+
+**Measured.** `simcs determinism`: ok. With nobody taken nothing has moved: `hash 1` 4390 `2256114725u`; `hash 1 ...
+strike soldiering flank` 4358 `3672172536u`, and the same with `possess`; `scenario hash 1` (Possess now on in it) all
+eight as pinned (the firebase 5064 `2772541688u`, The Wire 4830 `3054509907u`, First Light 3790 `85097931u`, The Earth
+Fights 8241 `1357472542u`, Rice Fields 1743 `4017562159u`, LZ X-Ray 3794 `2845835949u`, Creek Bed 4848 `2958443235u`,
+Broken Arrow 6000 `2341637465u`). EditMode (`tools/editrun`, NUnit from NuGet, the first run that way): 171 of 171,
+six of them new: nobody taken changes nothing; he walks two seconds' walk and runs faster, and stands when not steered;
+he goes flat when told, pinned he will not stand; only his own living man, one at a time; on me keeps the squad with
+him and an order ends it; a scripted walk replays to the bit and is pinned (`PossessWalkPin`, seed 7 to the match's
+end, `610894279u`).
+
+**For the Mac.**
+
+1. Compile (`Commander`, `CameraRig`, `Deployer`, `Hud` are unverified), the EditMode suite, the PlayMode suite (one
+   more button, TAKE, and one more line on the keys sheet).
+2. Play: S, then U. Does he go when pressed and stop when let go? The simulation steps at 20 Hz and the figure follows
+   it by a moment: how late does it feel? That is what stage 3's prediction is for, and whether it is needed first.
+3. Walking sideways and backward: the figure turns to the way he goes (there are no strafing clips). How bad is it?
+4. On me (Space): does the squad keep up, and does it look like a squad following its man or a crowd?
+5. The camera turning only on Q, E and a drag: is that right, or does it want the mouse to turn it without a button
+   (pointer lock, which takes the pointer from the cards)?
+
+**Files.** New: `Sim/Possess.cs` (no `.meta`). Changed: `Sim/Types.cs`, `Sim/Match.cs`, `Sim/LiveMatch.cs`, `Sim/Tune.cs`,
+`Sim/Parity.cs`, `Sim/Scenario.cs`, `tools/simcs/Program.cs` (the words `possess`, `nopossess`), `Tests/EditMode/SimTests.cs`,
+`View/Commander.cs`, `View/CameraRig.cs`, `View/SoldierView.cs`, `View/Deployer.cs`, `View/UI/Hud.cs`.
+
+**Next.** Stage 2: his rifle (aim, fire, reload, a grenade), hits rolled by the rules with a bonus for aim, measured
+with a scripted player in `simcs` against the band.

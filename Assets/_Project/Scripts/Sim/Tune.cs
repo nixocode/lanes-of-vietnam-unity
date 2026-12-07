@@ -309,6 +309,15 @@ namespace LanesOfVietnam.Sim
         public const int PostureDwell = 16;     // 0.8 s
 
         /// <summary>
+        /// MatchOptions.Possess: the dwell for a man the player walks (0.3 s): he goes down or gets up when he is told, a
+        /// little after, not the 0.8 s the squads' own chatter needs; how far beyond the outermost lanes he may go (m, sim z);
+        /// and "on me": how far behind him his squad's nearest men keep, the gap between them, and how far to each side.
+        /// </summary>
+        public const int HeldDwell = 6;
+        public const double HeldMargin = 6.0;
+        public const double OnMeBehind = 2.0, OnMeGap = 1.6, OnMeSide = 1.4;
+
+        /// <summary>
         /// Hit multiplier on a man moving with no cover. 1.4 by sweep: at 2.2
         /// the tool-using plan beat the floor 98% of the time, which makes the
         /// tools compulsory rather than valuable.

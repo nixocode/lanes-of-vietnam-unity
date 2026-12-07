@@ -33,6 +33,17 @@ namespace LanesOfVietnam.View
         /// <summary>Raised on the way in (true) and out (false).</summary>
         public event System.Action<bool> Changed;
 
+        /// <summary>
+        /// The player walks the man (MatchOptions.Possess, PLAN §12.107; Commander.ToggleControl sends the commands). The
+        /// camera then turns only when he turns it (Q and E, a drag), not after the man's body: he is steered relative to
+        /// the camera, and a camera that followed the way he went would turn the way it steers him, round and round.
+        /// </summary>
+        public bool Controlling { get; private set; }
+        /// <summary>Degrees about the vertical the camera looks along behind him: what W, A, S and D are relative to.</summary>
+        public double Heading => _yaw + _lookYaw;
+        /// <summary>Degrees a second Q and E turn the camera while the player walks a man.</summary>
+        public const float TurnKeys = 150f;
+
         private SimState _of;
         private Side _side;
         private double _yaw, _lookYaw, _tilt, _back = SoldierShot.Back, _shoulder = SoldierShot.ShoulderOf(Posture.Standing);
@@ -60,6 +71,7 @@ namespace LanesOfVietnam.View
         {
             if (!On) return;
             On = false;
+            Controlling = false;
             Man = -1;
             _cut = true;
             Changed?.Invoke(false);
@@ -68,7 +80,7 @@ namespace LanesOfVietnam.View
         /// <summary>Another squad selected: its leader (none, and it stays on the man it is on).</summary>
         public void ToSquad(int squad)
         {
-            if (!On || squad < 0 || _of == null) return;
+            if (!On || Controlling || squad < 0 || _of == null) return;
             if (Man >= 0 && Man < _of.Men.Count && _of.Men[Man].Squad == squad && _of.Men[Man].Alive) return;
             int id = SoldierShot.Choose(_of, _side, squad, -1, AlongX);
             if (id >= 0 && id != Man) Take(id);
@@ -77,7 +89,7 @@ namespace LanesOfVietnam.View
         /// <summary>The man before (-1) or after (+1) in his squad.</summary>
         public void Step(int dir)
         {
-            if (!On || _of == null) return;
+            if (!On || Controlling || _of == null) return;
             int id = SoldierShot.Next(_of, Man, dir);
             if (id >= 0 && id != Man) Take(id);
         }
@@ -86,9 +98,22 @@ namespace LanesOfVietnam.View
         public void Look(float yaw, float tilt)
         {
             if (!On || (yaw == 0 && tilt == 0)) return;
-            _lookYaw = SoldierShot.Wrap(_lookYaw + yaw);
+            // (Walking him, the camera's turn is the camera's: it does not settle back behind him.)
+            if (Controlling) _yaw = SoldierShot.Wrap(_yaw + yaw);
+            else _lookYaw = SoldierShot.Wrap(_lookYaw + yaw);
             _tilt = System.Math.Max(SoldierShot.MinTilt, System.Math.Min(SoldierShot.MaxTilt, _tilt + tilt));
             _lookedAt = Time.unscaledTime;
+        }
+
+        /// <summary>
+        /// The player has taken the man the camera is on (true), or given him back (false): the camera stays on him either
+        /// way. Taking him, it keeps the way it looks now.
+        /// </summary>
+        public void SetControlling(bool on)
+        {
+            if (!On || on == Controlling) return;
+            Controlling = on;
+            if (on) { _yaw = SoldierShot.Wrap(_yaw + _lookYaw); _lookYaw = 0; }
         }
 
         /// <summary>The wheel: in (+) or back (-), as the rig's zoom is.</summary>
@@ -145,6 +170,8 @@ namespace LanesOfVietnam.View
             // Fallen: his fall seen, then the next of his squad, or the nearest of the side's.
             if (!m.Alive)
             {
+                // (His man dead, the player walks nobody: Commander gives him back. The camera stays to watch him fall.)
+                Controlling = false;
                 if (_fellAt < 0f) _fellAt = Time.unscaledTime;
                 if (Time.unscaledTime - _fellAt > SoldierShot.DeadHold)
                 {
@@ -177,10 +204,12 @@ namespace LanesOfVietnam.View
 
             // Turned after him slowly; the player's own turn settles back once he has let it be a while.
             double shoulder = SoldierShot.ShoulderOf(m.Alive ? m.Posture : Posture.Prone);
+            // (A man new to the camera: it starts behind him, walked or not.)
             if (_fresh) { _yaw = heading; _shoulder = shoulder; }
             else
             {
-                _yaw = SoldierShot.Turn(_yaw, heading, dt, SoldierShot.TurnRate);
+                // (Walking him, the camera keeps the way the player turned it.)
+                if (!Controlling) _yaw = SoldierShot.Turn(_yaw, heading, dt, SoldierShot.TurnRate);
                 _shoulder += (shoulder - _shoulder) * (1 - System.Math.Exp(-dt * 4.0));
             }
             if (Time.unscaledTime - _lookedAt > SoldierShot.SettleAfter)

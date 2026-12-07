@@ -5395,5 +5395,153 @@ namespace LanesOfVietnam.Tests
             lm.Step();
             Assert.IsFalse(lm.Log[0].Accepted, "the US player ordered a VC squad");
         }
+
+        // --- MatchOptions.Possess: the player walks one of his men (PLAN §12.107) --------------------------------------
+
+        // The firebase as the game plays it, nobody playing (both sides raise their own), run until the Americans have a man
+        // on the field and the fight has begun; the first of them, and the match.
+        private static (LiveMatch m, Man man) Walker(int seed = 1, bool possess = true)
+        {
+            var o = Scenarios.Firebase.Options(seed, null, Difficulty.Veteran);
+            o.Possess = possess;
+            var m = new LiveMatch(o);
+            while (!m.State.Over && (m.State.Phase == Phase.Opening || !m.State.Men.Any(x => x.Alive && x.Side == Side.Us))) m.Step();
+            Assert.IsFalse(m.State.Over, "the test's premise: a match with Americans in it");
+            return (m, m.State.Men.First(x => x.Alive && x.Side == Side.Us));
+        }
+
+        [Test]
+        public void Possess_with_nobody_taken_changes_nothing()
+        {
+            // On in the game: so with nobody taken, a match is the match it was, to the bit (the pins of scenario hash 1 hold).
+            var a = new LiveMatch(Scenarios.Firebase.Options(3, null, Difficulty.Veteran) );
+            var o = Scenarios.Firebase.Options(3, null, Difficulty.Veteran); o.Possess = false;
+            var b = new LiveMatch(o);
+            for (int i = 0; i < 2400 && !a.State.Over; i++) { a.Step(); b.Step(); }
+            Assert.AreEqual(Parity.Hash(b.State, 0), Parity.Hash(a.State, 0));
+        }
+
+        [Test]
+        public void A_man_taken_walks_where_he_is_steered_and_runs_when_told()
+        {
+            var (m, man) = Walker();
+            m.Issue(Command.Take(Side.Us, man.Id));
+            m.Step();
+            Assert.IsTrue(man.Held && m.Log.Last().Accepted);
+            // Along the lane toward his own end (behind him nobody is in the way), on his feet.
+            double back = -Combat.Advance(m.State, Side.Us);
+            m.Issue(Command.Steer(Side.Us, back, 0, false, Posture.Standing));
+            for (int i = 0; i < 20; i++) m.Step();      // up off a knee, if he was on one
+            double x0 = man.X;
+            for (int i = 0; i < 40; i++) m.Step();
+            if (!man.Alive) Assert.Inconclusive("he was killed");
+            double walked = (man.X - x0) * back;
+            Assert.That(walked, Is.InRange(Tune.SpeedWalk * 2 * 0.6, Tune.SpeedWalk * 2 + 0.01), "two seconds' walk");
+            m.Issue(Command.Steer(Side.Us, back, 0, true, Posture.Standing));
+            double x1 = man.X;
+            for (int i = 0; i < 40; i++) m.Step();
+            if (!man.Alive) Assert.Inconclusive("he was killed");
+            Assert.Greater((man.X - x1) * back, walked * 1.2, "running is faster than walking");
+            Assert.That(man.Z, Is.InRange(Possess.Near(m.State), Possess.Far(m.State)));
+            // Steered nowhere, he stands where he is.
+            m.Issue(Command.Steer(Side.Us, 0, 0, false, Posture.Standing));
+            m.Step();
+            double x2 = man.X, z2 = man.Z;
+            for (int i = 0; i < 20; i++) m.Step();
+            if (man.Alive) { Assert.AreEqual(x2, man.X, 1e-9); Assert.AreEqual(z2, man.Z, 1e-9); }
+        }
+
+        [Test]
+        public void A_man_taken_gets_down_when_told_but_pinned_he_will_not_stand()
+        {
+            var (m, man) = Walker();
+            m.Issue(Command.Take(Side.Us, man.Id));
+            m.Issue(Command.Steer(Side.Us, 0, 0, false, Posture.Prone));
+            for (int i = 0; i <= Tune.HeldDwell + 1; i++) m.Step();
+            if (!man.Alive) Assert.Inconclusive("he was killed");
+            Assert.AreEqual(Posture.Prone, man.Posture);
+            man.Pin = 1.0;
+            m.Issue(Command.Steer(Side.Us, 0, 0, false, Posture.Standing));
+            for (int i = 0; i <= Tune.HeldDwell + 1; i++) { man.Pin = 1.0; m.Step(); }
+            if (!man.Alive) Assert.Inconclusive("he was killed");
+            Assert.AreNotEqual(Posture.Standing, man.Posture, "pinned, he stood up");
+        }
+
+        [Test]
+        public void Only_his_own_living_man_and_one_at_a_time()
+        {
+            var (m, man) = Walker();
+            var st = m.State;
+            var enemy = st.Men.FirstOrDefault(x => x.Alive && x.Side == Side.Vc);
+            if (enemy != null) Assert.IsFalse(Possess.Take(st, Side.Us, enemy.Id), "took an enemy");
+            var dead = st.Men.FirstOrDefault(x => !x.Alive && x.Side == Side.Us);
+            if (dead != null) Assert.IsFalse(Possess.Take(st, Side.Us, dead.Id), "took a dead man");
+            Assert.IsTrue(Possess.Take(st, Side.Us, man.Id));
+            var other = st.Men.FirstOrDefault(x => x.Alive && x.Side == Side.Us && x != man && Possess.CanTake(st, Side.Us, x.Id));
+            if (other != null)
+            {
+                Assert.IsTrue(Possess.Take(st, Side.Us, other.Id));
+                Assert.IsFalse(man.Held, "two held at once");
+                Assert.AreEqual(other.Id, Possess.HeldBy(st, Side.Us));
+            }
+            Assert.IsTrue(Possess.Release(st, Side.Us));
+            Assert.AreEqual(-1, Possess.HeldBy(st, Side.Us));
+            Assert.IsFalse(Possess.Release(st, Side.Us), "gave back a man it did not hold");
+            Assert.IsFalse(Possess.Steer(st, Side.Us, 1, 0, false, Posture.Standing), "steered nobody");
+            // Off, nobody is taken.
+            var (m2, man2) = Walker(possess: false);
+            m2.Issue(Command.Take(Side.Us, man2.Id));
+            m2.Step();
+            Assert.IsFalse(m2.Log.Last().Accepted);
+        }
+
+        [Test]
+        public void On_me_his_squad_keeps_with_him_and_an_order_ends_it()
+        {
+            var (m, man) = Walker();
+            var sq = m.State.Squads[man.Squad];
+            m.Issue(Command.Take(Side.Us, man.Id));
+            m.Issue(Command.Rally(Side.Us, true));
+            double back = -Combat.Advance(m.State, Side.Us);
+            m.Issue(Command.Steer(Side.Us, back, 0.3, false, Posture.Standing));
+            m.Step();
+            if (!sq.OnMe) Assert.Inconclusive("his squad had broken");
+            for (int i = 0; i < 200; i++) m.Step();
+            if (!man.Alive || !sq.OnMe) Assert.Inconclusive("he was killed, or his squad broke");
+            var mates = m.State.Men.Where(x => x.Alive && x.Squad == man.Squad && x != man).ToList();
+            if (mates.Count == 0) Assert.Inconclusive("nobody left with him");
+            double far = mates.Max(x => JsMath.Hypot(x.X - man.X, x.Z - man.Z));
+            Assert.Less(far, Tune.OnMeBehind + (mates.Count / 2 + 1) * Tune.OnMeGap + Tune.OnMeSide + 4, "his squad was left behind");
+            m.Issue(Command.OrderSquad(Side.Us, man.Squad, Order.Hold));
+            m.Step();
+            Assert.IsFalse(sq.OnMe, "an order did not end on me");
+            m.Issue(Command.Rally(Side.Us, true));
+            m.Issue(Command.Release(Side.Us));
+            m.Step();
+            Assert.IsFalse(sq.OnMe, "giving him back did not end on me");
+        }
+
+        [Test]
+        public void A_walk_replays_to_the_bit_and_is_pinned()
+        {
+            // A scripted player: takes the first American, walks him back, then forward with his squad on him, gets down.
+            var (m, man) = Walker(7);
+            double fwd = Combat.Advance(m.State, Side.Us);
+            m.Issue(Command.Take(Side.Us, man.Id));
+            m.Issue(Command.Steer(Side.Us, -fwd, 0, false, Posture.Standing));
+            for (int i = 0; i < 60; i++) m.Step();
+            m.Issue(Command.Rally(Side.Us, true));
+            m.Issue(Command.Steer(Side.Us, fwd, -0.2, true, Posture.Standing));
+            for (int i = 0; i < 120; i++) m.Step();
+            m.Issue(Command.Steer(Side.Us, 0, 0, false, Posture.Crouched));
+            // (To its end: a replay plays a match to its end.)
+            while (!m.State.Over && m.State.Tick < m.Cap) m.Step();
+            var again = LiveMatch.Replay(m.Options, m.Log);
+            Assert.AreEqual(Parity.Hash(m.State, 0), Parity.Hash(again.State, 0), "a replay of the walk is another match");
+            Assert.AreEqual(PossessWalkPin, Parity.Hash(m.State, 0), "the walk's pin moved: record it again only for a change meant to move it");
+        }
+
+        /// <summary>A_walk_replays_to_the_bit_and_is_pinned's final hash (PLAN §12.107).</summary>
+        private const uint PossessWalkPin = 610894279u;
     }
 }

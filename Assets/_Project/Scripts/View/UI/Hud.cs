@@ -287,6 +287,8 @@ namespace LanesOfVietnam.View.UI
             AddButton(buttons, "full", "FULL", FullScreen.Toggle);
             // Over a man's shoulder (SoldierView; the owner, 2026-12-07: "a soldiers view ... like a gta perspective"). S too.
             AddButton(buttons, "soldier", "SOLDIER", () => Commander.ToggleSoldierView());
+            // And walk him yourself (MatchOptions.Possess, PLAN §12.107). U too.
+            AddButton(buttons, "take", "TAKE", () => Commander.ToggleControl());
             // The camera's views (CameraRig.Look; the owner, 2026-11-20: "add different perspectives and camera modes"). L too.
             AddButton(buttons, "view", "VIEW", () => Root.CameraRig.NextLook());
             // The sheet of the keys (H too).
@@ -482,6 +484,7 @@ namespace LanesOfVietnam.View.UI
                 ("F", "FIELD GLASSES (TAP TO KEEP THEM UP)"), ("ALT + MOVE", "STEER THE ZOOM"),
                 ("O", "FOLLOW THE FIGHTING (ON AT THE START; A PAN LETS GO A WHILE)"),
                 ("S", "OVER A MAN'S SHOULDER, AND BACK (IN IT: A D THE NEXT MAN, DRAG TO LOOK ROUND)"),
+                ("U", "TAKE HIM AND WALK HIM: W A S D, SHIFT RUN, C KNEE, Z FLAT, Q E TURN, SPACE HIS SQUAD ON YOU"),
             }),
             ("YOUR SQUADS", new[]
             {
@@ -716,9 +719,12 @@ namespace LanesOfVietnam.View.UI
             if (rig.Mode != _lookShown) { _lookShown = rig.Mode; _lookUntil = Time.unscaledTime + LookSeconds; }
             bool away = rig.Mode != CameraRig.Look.Battle;
             if (Buttons.TryGetValue("view", out var viewButton) && viewButton.ClassListContains("on") != away) viewButton.EnableInClassList("on", away);
-            bool soldier = rig.Soldier.On;
+            bool soldier = rig.Soldier.On, walking = rig.Soldier.Controlling;
             if (Buttons.TryGetValue("soldier", out var soldierButton) && soldierButton.ClassListContains("on") != soldier) soldierButton.EnableInClassList("on", soldier);
-            string camera = soldier ? "OVER A MAN'S SHOULDER · A D: THE NEXT MAN · S OR ESC: BACK"
+            if (Buttons.TryGetValue("take", out var takeButton) && takeButton.ClassListContains("on") != walking) takeButton.EnableInClassList("on", walking);
+            string camera = walking ? (Commander.OnMe ? "YOU HAVE HIM · W A S D · SHIFT RUN · C KNEE · Z FLAT · Q E TURN · SPACE: SQUAD ON YOU (ON) · U OR ESC: LET GO"
+                                                      : "YOU HAVE HIM · W A S D · SHIFT RUN · C KNEE · Z FLAT · Q E TURN · SPACE: SQUAD ON YOU · U OR ESC: LET GO")
+                          : soldier ? "OVER A MAN'S SHOULDER · A D: THE NEXT MAN · U: TAKE HIM · S OR ESC: BACK"
                           : Commander != null && Commander.FollowingFight ? "FOLLOWING THE FIGHT · O OR A PAN LETS GO"
                           : rig.Follow != null ? "FOLLOWING THE SQUAD · SPACE OR A PAN LETS GO"
                           : Time.unscaledTime < _lookUntil ? $"VIEW · {CameraRig.LookNames[(int)rig.Mode]} · L FOR THE NEXT" : "";

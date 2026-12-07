@@ -171,6 +171,9 @@ and say so:
   `3751252099u`. `hash 1|7 ... shootdown mind spread` 2225 `3767564528u` / 3648 `2853772957u`. `simcs ends [id] [seed]
   seeds=N [nospread] [where down]` (the pile at a trench's end); `simcs overlap <id> <seeds> [kinds|upright]` (men into
   each other); `simcs holes <id> <seed> seeds=N` (where the rule put men); `simcs scenario ... from=N` (a second block).
+- On `claude/project-thread-mucfl4` (PLAN §12.106-107: the soldier's view, and the rule `Possess`, `MatchOptions.Possess`,
+  on in the game: the player takes a man and walks him; with nobody taken nothing moves, so every line above holds,
+  `scenario hash 1` included). Its pin is a scripted walk in `SimTests` (`PossessWalkPin`, `610894279u`).
 - **To find out why a squad does something, use `simcs follow`, not the `turn=`/`why` sample lines.**
   `tools/simcs/run.sh follow <seed> <squad> <from> <to> <every> squad think ${=BASE} mind` prints the whole squad
   tick by tick — anchor, every man's X/Z, his place and cover, and the squad's line as the thinking view shows it.
