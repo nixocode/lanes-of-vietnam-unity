@@ -174,6 +174,10 @@ and say so:
 - On `claude/project-thread-mucfl4` (PLAN §12.106-107: the soldier's view, and the rule `Possess`, `MatchOptions.Possess`,
   on in the game: the player takes a man and walks him; with nobody taken nothing moves, so every line above holds,
   `scenario hash 1` included). Its pin is a scripted walk in `SimTests` (`PossessWalkPin`, `610894279u`).
+  on in the game: the player takes a man and walks him, and since §12.108 aims and fires his rifle, down the sights and
+  in a sniper's scope; with nobody taken nothing moves, so every line above holds, `scenario hash 1` included). Its pins
+  are a scripted walk and a scripted fight in `SimTests` (`PossessWalkPin` `371394452u`, `PossessFirePin` `2314668419u`);
+  `simcs scenario ... gunner=hip|sights|scope` measures a walked man's rifle.
 - On `claude/project-thread-gqpxvn` (PLAN §12.109: the rules `Eyes` (men seen at 16/26/38 m flat/kneeling/standing, 55 m
   when they fire; needs Senses) and `Overwatch` (a squad in reach goes by bounds, the assault by rushes of a half, long
   fire and fire at where the enemy is; needs the mind), `MatchOptions.Eyes` and `.Overwatch`, on in the game; every line
@@ -183,6 +187,13 @@ and say so:
   `3269296277u`; lz-x-ray 5230 `910482292u`; creek-bed 1919 `1899028783u`; broken-arrow 6000 `1043982542u`. Balance at
   192: the firebase US 122 / VC 128; The Wire 122; First Light 126; The Earth Fights 123; Rice Fields 117 / 124; LZ X-Ray
   124; The Creek Bed 123; Broken Arrow 127. `simcs eyes` (first sight, blind in reach, seeing and silent, and why).
+- On `claude/project-thread-6r3nfo` (PLAN §12.110: every pushed thread in one build: Spread with Formation, Eyes and
+  Overwatch, Phones and Possess; The Creek Bed's Americans at will 0.8; with `nospread` the match is §12.109's to the bit):
+  `scenario hash 1`: the firebase 4443 `4269887499u`; The Wire 2639 `4161512650u`; First Light 2569 `1082955251u`; The
+  Earth Fights 14400 `540638357u`; rice-fields 3985 `3710774495u`; lz-x-ray 2581 `4193632190u`; creek-bed 7012
+  `1723099575u`; broken-arrow 2246 `1434817279u`. Balance at 192: the firebase US 122 / VC 119; The Wire 119; First Light
+  124; The Earth Fights 124; Rice Fields 121 / 125; LZ X-Ray 121; The Creek Bed 127; Broken Arrow 128. `tools/viewcheck/run.sh`
+  compiles Sim and View against Unity's engine DLLs, without Unity.
 - **To find out why a squad does something, use `simcs follow`, not the `turn=`/`why` sample lines.**
   `tools/simcs/run.sh follow <seed> <squad> <from> <to> <every> squad think ${=BASE} mind` prints the whole squad
   tick by tick — anchor, every man's X/Z, his place and cover, and the squad's line as the thinking view shows it.

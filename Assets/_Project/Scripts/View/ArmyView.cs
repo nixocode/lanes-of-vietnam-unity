@@ -924,6 +924,10 @@ namespace LanesOfVietnam.View
                 bool aiming = m.Alive && (fired || ready) && (st.Gunnery ? !away : !away || pace < RunAbove);
                 // (In the hatch his hands are on his gun's grips, not up in a rifle's aim: SoldierFigure.Grip.)
                 if (mounted) aiming = false;
+                // (Possess, PLAN §12.108: the man the player walks has his rifle up while the player's sights are, on the move
+                // too, and points it where the player aims. The clips are the ones every man aims with: the Aim layer.)
+                bool held = st.Possess && m.Held && m.Alive && !mounted;
+                if (held) aiming = m.Sights != Sight.Hip || fired;
                 // Where he looks and points his rifle, in the world's yaw (0 = +z, 90 = +x; the sim's z runs the other way).
                 float yaw = _yaw[i];
                 int posture = m.Posture == Posture.Prone ? 2 : m.Posture == Posture.Crouched ? 1 : 0;
@@ -933,7 +937,9 @@ namespace LanesOfVietnam.View
                 if (m.Alive)
                 {
                     int tg = _target[i];
-                    if (aiming && fired && tg >= 0 && tg < st.Men.Count)
+                    if (held && aiming)
+                        yaw = Mathf.Atan2((float)(m.AimX - x), (float)-(m.AimZ - z)) * Mathf.Rad2Deg;
+                    else if (aiming && fired && tg >= 0 && tg < st.Men.Count)
                     {
                         var (tx, tz) = Where(d, tg);
                         yaw = Mathf.Atan2((float)(tx - x), (float)-(tz - z)) * Mathf.Rad2Deg;
@@ -1132,8 +1138,15 @@ namespace LanesOfVietnam.View
                     // What his barrel is brought onto, and his eyes with it: the man he is firing at; before his
                     // first round, the nearest he can see.
                     int tg = _target[i];
-                    int onto = !aiming ? -1 : fired && tg >= 0 && tg < st.Men.Count ? tg : _facing[i];
-                    if (onto >= 0 && onto < st.Men.Count)
+                    int onto = !aiming || held ? -1 : fired && tg >= 0 && tg < st.Men.Count ? tg : _facing[i];
+                    if (held && aiming)
+                    {
+                        // (Where the player aims: a man's chest is at the height of a crouch, the ground a metre up.)
+                        float under = (float)g.HeightAt(m.AimX, m.AimZ);
+                        look = Coords.World(m.AimX, m.AimZ, under + 1.0f);
+                        f.Aim(look);
+                    }
+                    else if (onto >= 0 && onto < st.Men.Count)
                     {
                         var o = st.Men[onto];
                         var (tx, tz) = Where(d, onto);

@@ -202,7 +202,6 @@ namespace LanesOfVietnam.Sim
         public bool Eyes;
         /// <summary>Part 2: with the enemy in sight and in reach a squad never moves all at once, and goes in by rushes, one half firing (<see cref="Sim.Mind"/>; with the mind). Off is the baseline.</summary>
         public bool Overwatch;
-        /// <summary>
         /// Part 2: the player may take one of his own men and walk him himself, and have his squad keep with him (<see
         /// cref="Sim.Possess"/>, PLAN §12.107). With nobody taken, nothing in a match moves: it is on in the game.
         /// </summary>
@@ -404,9 +403,9 @@ namespace LanesOfVietnam.Sim
                 LzX = (opts.Map ?? Maps.Firebase).Lz,
                 Mind = opts.Mind && opts.Senses && opts.Fieldcraft,
                 Formation = opts.Formation && opts.Mind && opts.Senses && opts.Fieldcraft,
-                Possess = opts.Possess,
                 Eyes = opts.Eyes && opts.Senses,
                 Overwatch = opts.Overwatch && opts.Mind && opts.Senses && opts.Fieldcraft,
+                Possess = opts.Possess,
                 ComputerPosts = opts.Vantage && opts.ComputerPosts,
                 CpRate = opts.CpRate, MusterCost = opts.MusterCost, Player = opts.Player,
                 Mode = opts.Mode, Attacker = opts.Attacker,

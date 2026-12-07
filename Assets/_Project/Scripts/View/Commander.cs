@@ -138,7 +138,8 @@ namespace LanesOfVietnam.View
             bool cardInHand = Deployer != null && (Deployer.Armed != null || Deployer.DisarmedFrame == Time.frameCount);
             // The left button selects on release if it did not move; moved more
             // than a few pixels, it drags the camera along the line instead.
-            if (Input.GetMouseButtonDown(0) && !cardInHand && !HudHasPointer())
+            // (Walking a man, the left button is his trigger: AimHeld.)
+            if (Input.GetMouseButtonDown(0) && !cardInHand && !HudHasPointer() && !Root.CameraRig.Soldier.Controlling)
             {
                 _press = Input.mousePosition;
                 _pressed = true;
@@ -187,6 +188,7 @@ namespace LanesOfVietnam.View
             // U: take the man the camera is on (or the selected squad's leader) and walk him; U again gives him back.
             if (Input.GetKeyDown(KeyCode.U)) ToggleControl();
             DriveHeld();
+            AimHeld();
             // O: the camera follows the fighting, or stops (and stays stopped until O again).
             if (Input.GetKeyDown(KeyCode.O)) ToggleFightCamera();
             if (Input.GetKeyDown(KeyCode.Alpha1)) Give(Order.Advance);
@@ -284,6 +286,8 @@ namespace LanesOfVietnam.View
             eye.SetControlling(true);
             _held = id; _sentMoving = false; _sentRun = false; _sentDx = _sentDz = 0; _stance = State.Men[id].Posture; _sentStance = _stance;
             _sentAt = -1f;
+            _aimSent = Sight.Hip; _triggerSent = false; _aimAt = -1f; _firing = false;
+            if (_sights == null) _sights = gameObject.AddComponent<UI.SightsOverlay>();
             SetSelected(State.Men[id].Squad, $"take man {id}");
             Log.Add($"take man {id}");
             return true;
@@ -355,6 +359,82 @@ namespace LanesOfVietnam.View
             if (!changed) return;
             Root.Driver.Match.Issue(Command.Steer(Root.PlayerSide, dx, dz, run, _stance));
             _sentMoving = moving; _sentRun = run; _sentStance = _stance; _sentDx = dx; _sentDz = dz; _sentAt = Time.unscaledTime;
+        }
+
+        // --- his rifle (MatchOptions.Possess, stage 2, PLAN §12.108) -----------------------------------------------------
+
+        /// <summary>Pixels (at 1080 high) from the crosshair a man's chest may be and the round be meant for him, by how the rifle is held.</summary>
+        public static readonly float[] AimPixels = { 70f, 45f, 60f, 60f };
+        /// <summary>Metres the aim must move before a new aim is sent for it (and no oftener than <see cref="SteerEvery"/>).</summary>
+        public const float AimMove = 0.3f;
+        private Sight _aimSent;
+        private bool _triggerSent, _firing;
+        private double _aimX, _aimZ;
+        private float _aimAt = -1f;
+        private UI.SightsOverlay _sights;
+
+        /// <summary>Where the crosshair is on the ground (sim x and z), as last sent; and whether the round is meant for a man.</summary>
+        public (double x, double z) AimPoint => (_aimX, _aimZ);
+        public int AimedAt { get; private set; } = -1;
+
+        // Each frame the player walks a man: the right button raises the sights (a sniper's man, his scope), the left fires,
+        // R changes the magazine, T throws a grenade where the crosshair is. Where it is: the enemy whose chest is nearest the
+        // middle of the picture, within a few pixels of it; else where the line through the middle of the picture meets the
+        // ground; else, over the skyline, along the way the camera looks as far as his rifle carries.
+        private void AimHeld()
+        {
+            var eye = Root.CameraRig.Soldier;
+            if (_held < 0 || !eye.Controlling || Root.Driver == null || _held >= State.Men.Count) { AimedAt = -1; return; }
+            var me = State.Men[_held];
+            bool onHud = HudHasPointer();
+            bool scoped = Possess.Scoped(State, me);
+            bool up = Input.GetMouseButton(1) && !onHud;
+            eye.SetAim(up ? (scoped ? Sight.Scope : Sight.Sights) : Sight.Hip);
+            if (Input.GetMouseButtonDown(0) && !onHud) _firing = true;
+            if (!Input.GetMouseButton(0)) _firing = false;
+
+            // The man under the crosshair, or the ground.
+            var ray = Cam.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
+            float best = AimPixels[(int)eye.Aim] * Screen.height / 1080f;
+            int on = -1;
+            var middle = new Vector2(Screen.width * 0.5f, Screen.height * 0.5f);
+            foreach (var m in State.Men)
+            {
+                if (!m.Alive || m.Side == Root.PlayerSide) continue;
+                var p = Cam.WorldToScreenPoint(ChestOf(m.Id));
+                if (p.z <= 0) continue;
+                float d = Vector2.Distance(middle, new Vector2(p.x, p.y));
+                if (d < best) { best = d; on = m.Id; }
+            }
+            AimedAt = on;
+            double x, z;
+            if (on >= 0) { var (ox, oz) = Root.ArmyView.Where(Root.Driver, on); x = ox; z = oz; }
+            else
+            {
+                double reach = Arms.Of(State, me).Range * (eye.Aim >= Sight.Scope ? Tune.AimReachScope : Tune.AimReach);
+                var (hx, hz) = Root.ArmyView.Where(Root.Driver, _held);
+                var flat = new Vector3(ray.direction.x, 0f, ray.direction.z).normalized;
+                x = hx + flat.x * reach; z = hz - flat.z * reach;
+                for (float t = 1f; t < reach + 20f; t += 1f)
+                {
+                    var w = ray.GetPoint(t);
+                    double sz = Coords.SimZ(w.z);
+                    if (w.y > Root.Ground.HeightAt(w.x, sz)) continue;
+                    x = w.x; z = sz;
+                    break;
+                }
+            }
+
+            bool changed = eye.Aim != _aimSent || _firing != _triggerSent;
+            if (!changed && Time.unscaledTime - _aimAt >= SteerEvery)
+                changed = (x - _aimX) * (x - _aimX) + (z - _aimZ) * (z - _aimZ) > AimMove * AimMove;
+            if (changed)
+            {
+                Root.Driver.Match.Issue(Command.Aim(Root.PlayerSide, x, z, eye.Aim, _firing));
+                _aimSent = eye.Aim; _triggerSent = _firing; _aimX = x; _aimZ = z; _aimAt = Time.unscaledTime;
+            }
+            if (Input.GetKeyDown(KeyCode.R)) { Root.Driver.Match.Issue(Command.Reload(Root.PlayerSide)); Log.Add("reload"); }
+            if (Input.GetKeyDown(KeyCode.T)) { Root.Driver.Match.Issue(Command.Throw(Root.PlayerSide, x, z)); Log.Add("grenade"); }
         }
 
         /// <summary>The frame Escape took the camera out of the soldier's view, so the same press does not open the settings too (Screens).</summary>

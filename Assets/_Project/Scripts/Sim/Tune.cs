@@ -318,6 +318,23 @@ namespace LanesOfVietnam.Sim
         public const double OnMeBehind = 2.0, OnMeGap = 1.6, OnMeSide = 1.4;
 
         /// <summary>
+        /// MatchOptions.Possess, stage 2: the player's rifle. How far either side of where he aims a man may stand and the
+        /// round still be on him (m: from the hip, down the sights, in the scope at its two powers); what the way he holds it
+        /// does to the chance the rules give (the hip is a snapshot, the sights an aimed shot, the scope more); what is left
+        /// of that on his feet (in place of the rules' third, which is a man in a firefight who has not chosen to stand) and
+        /// walking; and how far past his weapon's own distance he may put a round (the scope further).
+        /// </summary>
+        public static readonly double[] AimWidth = { 1.4, 0.8, 0.55, 0.4 };
+        public static readonly double[] AimBetter = { 0.6, 1.5, 1.5, 1.7 };
+        public static readonly double[] AimStanding = { 0.5, 0.8, 0.45, 0.35 };
+        public static readonly double[] AimWalking = { 0.6, 0.5, 0.2, 0.15 };
+        public const double AimReach = 1.5, AimReachScope = 2.2;
+        /// <summary>A round that finds nobody still pins the men near where it comes down, by this much of a near miss.</summary>
+        public const double AimLoosePin = 0.6;
+        /// <summary>The player's grenade: the ticks before he can throw another (2 s).</summary>
+        public const int HeldThrowGap = 40;
+
+        /// <summary>
         /// Hit multiplier on a man moving with no cover. 1.4 by sweep: at 2.2
         /// the tool-using plan beat the floor 98% of the time, which makes the
         /// tools compulsory rather than valuable.

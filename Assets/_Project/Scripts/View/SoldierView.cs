@@ -44,6 +44,28 @@ namespace LanesOfVietnam.View
         /// <summary>Degrees a second Q and E turn the camera while the player walks a man.</summary>
         public const float TurnKeys = 150f;
 
+        /// <summary>
+        /// How the walked man holds his rifle (PLAN §12.108; Commander sends it to the simulation as <see cref="Command.Aim"/>):
+        /// from the hip (the over-the-shoulder lens), down the sights (the right button: the lens closes to
+        /// <see cref="SightsLens"/>), or, a sniper's man, in the scope (the camera at his eye, <see cref="ScopeLens"/>, and
+        /// the wheel turns it to <see cref="ScopeHighLens"/> and back).
+        /// </summary>
+        public Sight Aim { get; private set; }
+        /// <summary>The scope at its higher power (the wheel, in the scope).</summary>
+        public bool ScopeHigh { get; private set; }
+        public const float SightsLens = 30f, ScopeLens = 8f, ScopeHighLens = 4f;
+
+        /// <summary>The lens for a way of holding the rifle, degrees.</summary>
+        public static float LensFor(Sight aim) => aim == Sight.Sights ? SightsLens : aim == Sight.Scope ? ScopeLens : aim == Sight.ScopeHigh ? ScopeHighLens : (float)SoldierShot.Lens;
+
+        /// <summary>Raise the sights (or the scope) or lower them. Only while walking a man.</summary>
+        public void SetAim(Sight aim)
+        {
+            if (!Controlling) aim = Sight.Hip;
+            if (aim == Sight.Scope && ScopeHigh) aim = Sight.ScopeHigh;
+            Aim = aim;
+        }
+
         private SimState _of;
         private Side _side;
         private double _yaw, _lookYaw, _tilt, _back = SoldierShot.Back, _shoulder = SoldierShot.ShoulderOf(Posture.Standing);
@@ -72,6 +94,7 @@ namespace LanesOfVietnam.View
             if (!On) return;
             On = false;
             Controlling = false;
+            Aim = Sight.Hip;
             Man = -1;
             _cut = true;
             Changed?.Invoke(false);
@@ -98,6 +121,8 @@ namespace LanesOfVietnam.View
         public void Look(float yaw, float tilt)
         {
             if (!On || (yaw == 0 && tilt == 0)) return;
+            // (Down the sights or in the scope, a drag turns the view as much of the picture as it does with the lens open.)
+            if (Aim != Sight.Hip) { float k = LensFor(Aim) / (float)SoldierShot.Lens; yaw *= k; tilt *= k; }
             // (Walking him, the camera's turn is the camera's: it does not settle back behind him.)
             if (Controlling) _yaw = SoldierShot.Wrap(_yaw + yaw);
             else _lookYaw = SoldierShot.Wrap(_lookYaw + yaw);
@@ -113,6 +138,7 @@ namespace LanesOfVietnam.View
         {
             if (!On || on == Controlling) return;
             Controlling = on;
+            if (!on) Aim = Sight.Hip;
             if (on) { _yaw = SoldierShot.Wrap(_yaw + _lookYaw); _lookYaw = 0; }
         }
 
@@ -120,6 +146,8 @@ namespace LanesOfVietnam.View
         public void Dolly(float amount)
         {
             if (!On || amount == 0) return;
+            // (In the scope, the wheel turns its power: up, the higher.)
+            if (Aim >= Sight.Scope) { ScopeHigh = amount > 0; Aim = ScopeHigh ? Sight.ScopeHigh : Sight.Scope; return; }
             _back = System.Math.Max(SoldierShot.NearBack, System.Math.Min(SoldierShot.FarBack, _back * System.Math.Pow(2.0, -amount * 2.0)));
         }
 
@@ -172,6 +200,7 @@ namespace LanesOfVietnam.View
             {
                 // (His man dead, the player walks nobody: Commander gives him back. The camera stays to watch him fall.)
                 Controlling = false;
+                Aim = Sight.Hip;
                 if (_fellAt < 0f) _fellAt = Time.unscaledTime;
                 if (Time.unscaledTime - _fellAt > SoldierShot.DeadHold)
                 {
@@ -227,6 +256,17 @@ namespace LanesOfVietnam.View
             _fresh = false;
             pos = _pos;
             rot = Quaternion.Euler((float)eye.Pitch, (float)eye.Yaw, 0f);
+            if (Controlling && Aim != Sight.Hip)
+            {
+                fov = LensFor(Aim);
+                // In the scope, the camera is his eye: where his head is as he lies, kneels or stands, looking the way the
+                // camera looks, a degree down (a man at a hundred metres is that far under the level of a kneeling man's eye).
+                if (Aim >= Sight.Scope)
+                {
+                    pos = feet + Vector3.up * (float)(Gunnery.Eyes(m.Alive ? m.Posture : Posture.Prone) + 0.05);
+                    rot = Quaternion.Euler(1f + (float)_tilt, (float)(_yaw + _lookYaw), 0f);
+                }
+            }
             return true;
         }
     }

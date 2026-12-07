@@ -18,6 +18,12 @@ namespace LanesOfVietnam.Sim
 
     public enum Posture { Standing, Crouched, Prone }
 
+    /// <summary>
+    /// How the player's walked man holds his rifle (MatchOptions.Possess): from the hip, down its sights, or in a sniper's
+    /// scope at its lower power or its higher.
+    /// </summary>
+    public enum Sight { Hip, Sights, Scope, ScopeHigh }
+
     /// <summary>What a squad is doing. The player picks from the same four.</summary>
     public enum Order { Advance, Hold, Bound, Fallback }
 
@@ -211,6 +217,15 @@ namespace LanesOfVietnam.Sim
         public double SteerX, SteerZ;
         public bool SteerRun;
         public Posture Stance;
+        /// <summary>
+        /// Held: where the player aims (a point on the ground, sim x and z, where the crosshair is), how (<see cref="Sim.Sight"/>:
+        /// from the hip, down the sights, in the scope at either power), and whether his finger is on the trigger.
+        /// </summary>
+        public double AimX, AimZ;
+        public Sight Sights;
+        public bool Trigger;
+        /// <summary>Held: the trigger was pulled since his last round, so one goes even if it was let go before he could fire (a click).</summary>
+        public bool Shot;
 
         /// <summary>
         /// Why he did not take a step this tick (<see cref="Idle"/>): for the measures (`simcs smooth`), which
@@ -581,7 +596,8 @@ namespace LanesOfVietnam.Sim
         /// <summary>
         /// Who the shot was aimed at. Set on <see cref="EventKind.Fire"/> so
         /// the view can draw a shot between two men rather than a flash in the
-        /// dark. The simulation never reads it.
+        /// dark. The simulation never reads it. (Null on a round the player's
+        /// walked man fired at nobody, MatchOptions.Possess: X and Z say where it went.)
         /// </summary>
         public int? Target;
 
@@ -725,12 +741,12 @@ namespace LanesOfVietnam.Sim
         public bool Mind;
         /// <summary>Part 2: on line in contact, the file opened on the march, no fire through a friend (MatchOptions.Formation).</summary>
         public bool Formation;
-        /// <summary>Part 2: the player may take one of his men and walk him himself (MatchOptions.Possess).</summary>
-        public bool Possess;
         /// <summary>Part 2: sight further, kept longer (MatchOptions.Eyes).</summary>
         public bool Eyes;
         /// <summary>Part 2: never all up at once in reach; going in by rushes (MatchOptions.Overwatch).</summary>
         public bool Overwatch;
+        /// <summary>Part 2: the player may take one of his men and walk him himself (MatchOptions.Possess).</summary>
+        public bool Possess;
         /// <summary>MatchOptions.Strike: the map's forests, and what of them has burned (the napalm on the forest).</summary>
         public List<Forest> Forests = new List<Forest>();
         public List<Burn> Burnt = new List<Burn>();

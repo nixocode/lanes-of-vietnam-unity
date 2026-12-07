@@ -1103,6 +1103,9 @@ namespace LanesOfVietnam.SimCs
                         // (`from=N`: seeds N to N + seeds - 1, a second block to tell the rule from the dice.)
                         int from = a.Where(x => x.StartsWith("from=")).Select(x => int.Parse(x.Substring(5))).FirstOrDefault();
                         if (from == 0) from = 1;
+                        string gunArg = a.Where(x => x.StartsWith("gunner=")).Select(x => x.Substring(7)).FirstOrDefault();
+                        Sight? gunner = gunArg == null ? null : gunArg == "hip" ? Sight.Hip : gunArg == "scope" ? Sight.Scope : Sight.Sights;
+                        var gunStats = new int[6];
                         for (int seed = from; seed < from + seeds; seed++)
                         {
                             // `card=<id>`: the player buys that squad instead of his first line squad; `nosatchel`, `noemplace`,
@@ -1127,6 +1130,7 @@ namespace LanesOfVietnam.SimCs
                                 opts.UsMeans = new Means { Income = u.Income, Purse = u.Purse, Will = u.Will, Opening = n == 0 ? Means.None : n };
                             }
                             var m = new LiveMatch(opts);
+                            var taken = new Dictionary<int, int>();
                             string cardArg = a.Where(x => x.StartsWith("card=")).Select(x => x.Substring(5)).FirstOrDefault();
                             var card = cardArg != null ? Deck.Find(side, cardArg) : Deck.For(side).First(c => c.Group == CardGroup.Line && Deck.Has(m.State, side, c));
                             var frag = Deck.Grenades(side);
@@ -1137,11 +1141,27 @@ namespace LanesOfVietnam.SimCs
                             while (!m.State.Over && m.State.Tick < m.Cap)
                             {
                                 if (!idle) StandIn(m, side, card, frag, towerCard, a);
+                                // `gunner=hip|sights|scope`: he walks a man himself and fires him (MatchOptions.Possess, stage 2).
+                                if (gunner != null) Gunner(m, side, gunner.Value, gunStats, taken);
                                 // `calls` (and always in Broken Arrow, which is its aircraft): he calls his side's fire too.
                                 if (!idle && (a.Contains("calls") || sc.Id == "broken-arrow")) Calls(m, side);
                                 m.Step();
                             }
                             if (m.State.Winner == side) wins++;
+                            for (int k = 0; k < m.State.Events.Count; k++)
+                            {
+                                var e = m.State.Events[k];
+                                if (e.Kind == EventKind.Fire && e.Side == side && e.Target != null && !taken.ContainsKey(e.Id) && e.Amount == null
+                                    && (gunner >= Sight.Scope ? m.State.Men[e.Id].Weapon == Weapon.Sniper : m.State.Men[e.Id].Weapon == Weapon.M16 || m.State.Men[e.Id].Weapon == Weapon.Rifle || m.State.Men[e.Id].Weapon == Weapon.Ak))
+                                {
+                                    gunStats[4]++;
+                                    if (k + 1 < m.State.Events.Count && m.State.Events[k + 1].Kind == EventKind.Kill && m.State.Events[k + 1].Id == e.Target) gunStats[5]++;
+                                }
+                                if (e.Kind != EventKind.Fire || !taken.TryGetValue(e.Id, out int tookAt) || e.Tick <= tookAt + 1) continue;
+                                if (e.Target == null) { gunStats[3]++; continue; }
+                                gunStats[1]++;
+                                if (k + 1 < m.State.Events.Count && m.State.Events[k + 1].Kind == EventKind.Kill && m.State.Events[k + 1].Id == e.Target) gunStats[2]++;
+                            }
                             foreach (var e in m.State.Events)
                                 {
                                     if (e.Kind == EventKind.Kill) { killed[(int)e.Side]++; if (m.State.Men[e.Id].Flanked) flanked[(int)e.Side]++; }
@@ -1170,6 +1190,7 @@ namespace LanesOfVietnam.SimCs
                         Console.WriteLine($"    as {Match.Name(side)}, {level,-7} wins {wins,2}/{seeds}  mean {secs / seeds,4:F0} s ({each.Min():F0} to {each.Max():F0})  {string.Join(", ", endings.Select(e => $"{e.Key} {e.Value}"))}"
                                           + (fell > 0 ? $"; the tower brought down in {fell}, {crushed} men killed by its fall" : "")
                                           + (a.Contains("flanks") ? $"; killed, a match: US {killed[0] / (double)seeds:F1} ({flanked[0] / (double)seeds:F1} from the flank), VC {killed[1] / (double)seeds:F1} ({flanked[1] / (double)seeds:F1}); lanes turned, a match: US {turned[0] / (double)seeds:F1} (will {turnedCost[0] / seeds:F2}), VC {turned[1] / (double)seeds:F1} (will {turnedCost[1] / seeds:F2}); leaders lost US {leaders[0] / (double)seeds:F1}, VC {leaders[1] / (double)seeds:F1}; radio men lost US {nets[0] / (double)seeds:F1}; satchels {satchels}, mortar rounds {mortars}, medevacs down {downs}" : "")
+                                          + (gunner != null ? $"; his man ({gunArg}): taken {gunStats[0] / (double)seeds:F1} a match, rounds at a man {gunStats[1] / (double)seeds:F0}, at nobody {gunStats[3] / (double)seeds:F0}, killed {gunStats[2] / (double)seeds:F1} ({100.0 * gunStats[2] / Math.Max(1, gunStats[1]):F1}% of his rounds at a man; his side's {(gunner >= Sight.Scope ? "snipers'" : "riflemen's")} {100.0 * gunStats[5] / Math.Max(1, gunStats[4]):F1}%)" : "")
                                           + (a.Contains("ground") ? $"; will lost to ground taken, a match: his {groundOwn / seeds:F2}, the computer's {groundTheirs / seeds:F2}" : ""));
                     }
                 }
@@ -1490,6 +1511,58 @@ namespace LanesOfVietnam.SimCs
         /// and GRENADES (FragCard), played as his men used to throw of themselves, at an enemy in cover that one of them
         /// could reach (`nofrag`: never). With `carrier`, an M113 (MatchOptions.Armour) whenever he can have one.
         /// </summary>
+        /// <summary>
+        /// A scripted player with a man of his own (MatchOptions.Possess, stage 2): he takes a rifleman (a sniper, for the
+        /// scope), keeps him a few metres behind the middle of his squad, and five times a second puts the crosshair on the
+        /// nearest enemy his side has seen within his weapon's reach and fires, on a knee; with nobody there, he lets go of the
+        /// trigger. When his man is killed he takes another. Counted into <paramref name="stats"/>: men taken, rounds fired at
+        /// a man, kills, rounds at nobody.
+        /// </summary>
+        private static void Gunner(LiveMatch m, Side side, Sight sight, int[] stats, Dictionary<int, int> taken)
+        {
+            var st = m.State;
+            int held = Possess.HeldBy(st, side);
+            if (held < 0 || !st.Men[held].Alive)
+            {
+                if (st.Tick % 10 != 0) return;
+                bool scope = sight >= Sight.Scope;
+                Man pick = null;
+                foreach (var c in st.Men)
+                {
+                    if (!c.Alive || c.Side != side || !Possess.CanTake(st, side, c.Id) || (st.Arms && Arms.Of(st, c).Bursts)) continue;
+                    if (scope && !Possess.Scoped(st, c)) continue;
+                    pick = c; break;
+                }
+                if (pick == null) return;
+                m.Issue(Command.Take(side, pick.Id));
+                stats[0]++; taken[pick.Id] = st.Tick;
+                return;
+            }
+            if (st.Tick % 4 != 0) return;
+            var me = st.Men[held];
+            var sq = st.Squads[me.Squad];
+            double reach = Arms.Of(st, me).Range * (sight >= Sight.Scope ? Tune.AimReachScope : Tune.AimReach) * 0.8;
+            Man target = null; double best = reach * reach;
+            foreach (var b in st.Men)
+            {
+                if (!b.Alive || b.Side == side || !b.Seen) continue;
+                double d2 = (b.X - me.X) * (b.X - me.X) + (b.Z - me.Z) * (b.Z - me.Z);
+                if (d2 < best) { best = d2; target = b; }
+            }
+            var aim = sight >= Sight.Scope && !Possess.Scoped(st, me) ? Sight.Sights : sight;
+            if (target != null)
+            {
+                m.Issue(Command.Steer(side, 0, 0, false, Posture.Crouched));
+                m.Issue(Command.Aim(side, target.X, target.Z, aim, true));
+                return;
+            }
+            m.Issue(Command.Aim(side, me.X + Combat.Advance(st, side) * 10, me.Z, aim, false));
+            // With his squad: a few metres behind the middle of it.
+            double gx = sq.AnchorX - Combat.Advance(st, side) * 3 - me.X, gz = sq.AnchorZ - me.Z;
+            bool far = gx * gx + gz * gz > 9;
+            m.Issue(Command.Steer(side, far ? gx : 0, far ? gz : 0, gx * gx + gz * gz > 100, Posture.Crouched));
+        }
+
         private static void StandIn(LiveMatch m, Side side, Card card, Card frag, Card towerCard, string[] a)
         {
             // (`carrier`: an M113 whenever he can have one, before anything else: MatchOptions.Armour at its most.)

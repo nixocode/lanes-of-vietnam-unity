@@ -272,6 +272,8 @@ namespace LanesOfVietnam.Sim
         /// and 0.6, 116; 0.6 and 0.5, 125; 0.7 and 0.6, 130; 0.7 and 0.5, 141 (98 by taking the crest); 0.75 and 0.5, 144.
         /// At 0.7 and 0.5 once a lift brought down came down on the map, not past its end: 139.
         /// With Formation (PLAN §12.105) the PAVN's will is 0.7: at 0.5 he won 166 of 192, 148 at 0.6, 138 at 0.7. With Eyes and Overwatch (§12.109), unchanged: 123.
+        /// With Spread (§12.104) merged with Eyes and Overwatch (§12.110) the Americans' will is 0.8: at 0.7 he won 110 of 192,
+        /// 103 at 0.62, 108 at 0.66, 116 at 0.76, 132 at 0.82; his own at 0.76 (theirs 0.7), 107.
         /// </summary>
         public static readonly Scenario CreekBed = new Scenario
         {
@@ -280,7 +282,7 @@ namespace LanesOfVietnam.Sim
             Orders = new[] { "Take the crest: the foxholes in the near lane and the termite mound in the far: hold BOTH at once", "Or break their will", "RPG teams near their LZ fire on the helicopters coming in" },
             Map = Maps.LzXRay,
             Mode = MatchMode.Assault, ClockSeconds = 420, Attacker = Side.Vc, LineBack = 2, Plays = Side.Vc, Length = MatchLength.Standard,
-            Us = new Means { Opening = 8, Will = 0.7 },
+            Us = new Means { Opening = 8, Will = 0.8 },
             Vc = new Means { Opening = 8, Income = 1.4, Will = 0.7 },
         };
 
