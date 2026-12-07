@@ -10079,3 +10079,47 @@ game; LZ X-Ray's will), `SimTests.cs`, `tools/simcs/Program.cs` (`ends`, `xcheck
 4. The clip audit of §12.101 over seeds 3, 5, 7, 11 on LZ X-Ray and the firebase, `release` against this branch: men
    lying alive floating, and into another man. This is what the rule is for; it has not been seen.
 5. A playtest of LZ X-Ray as the US at its new will.
+
+**The Mac's check, and what changed for it (2026-12-07).** Unity on the Mac (`mac/trench-spread`, which adds
+`Spread.cs.meta` and a capture option): EditMode 169/169; two faults seen.
+1. *Nobody knelt.* `Spread.Kneel` asked that the man be in the hole's cover. The man sent between two places who was
+   still at the hole's end, pinned there or on his way, had none (`Cover` -1), and lay across its end wall on LZ X-Ray;
+   on the firebase he stood. Now he is on a knee from the moment he is sent there, in cover or not.
+2. *A man on the lip stood on the parapet.* A trench's parapet stands 1.05 m behind its line (-z, `CoverView`), 0.3 m
+   half-deep, and the view keeps a man 0.3 m clear of a wall (`ArmyView.WallRoom`): the -z lip at 1.6 m was in it. Now
+   that side's lip is `Tune.SpreadParapet`, 2.0 m out; the other side's stays 1.6 m. And no lip is in any position (the
+   next hole over, a sandbagged one beside it) or within `SpreadWallRoom` (0.6 m) of a position's wall where the view
+   stands one: a trench's parapet, a sandbag wall's or a bunker's 1.3 m behind it or 2.75 m behind its lane's middle,
+   and on a landing zone the mound in its place, taken as 1.0 m half-deep (`Tune.ParapetBehind`, `ParapetHalf`,
+   `WallBehind`, `WallBehindLane`, `WallHalf`: the view's numbers, named in the simulation so it puts nobody on them).
+3. *Men into each other.* The clip audit (seeds 3, 5, 7, 11) had LZ X-Ray better and the firebase worse, all of the
+   firebase's in seed 5. `simcs overlap` (new: pair-seconds of men within 0.6 m across and a man's length along, a man
+   lying or dead taken as 1.8 m long) over the firebase's seeds 1 to 16 said the same, and over 1 to 32 said it was
+   the course of the matches: 23.9 lying into another man a thousand man-seconds without the rule and 24.5 with it,
+   bodies 19,365 and 19,930. On LZ X-Ray it was the rule (34.2 against 40.0), and `kinds` named it: a man on a lip
+   lying into his own squad's line beside the trench (6-8), into the man on the next lip where the places are closer
+   than a man is long (8-8), and into a man of a place (2-8). The rule had looked only at other squads' men, within
+   1 m. Now a lip or a place in the hole is not taken where any man of his side is or is making for, his own squad's
+   places as laid out that tick among them, within a lying man's room: `SpreadLong` 1.9 m along, `SpreadWide` 0.8 m
+   across. Over 32 seeds: LZ X-Ray 35.9, the firebase 24.0. `simcs holes <id> <seed> seeds=N` (new) lists the men the
+   rule put somewhere: in the hole or not, in what cover, how they carry themselves, still or going.
+
+Measured again (`simcs ends all 1 seeds=8 [nospread]`): men put to stay lying at a trench's end 10,483 -> 2,292
+man-seconds (78% fewer), any man lying there 18,049 -> 8,647, pairs within 1 m there 40,950 -> 30,402. Flag off: every
+line unmoved, as above. `simcs determinism`: ok; `simcs mirror 12` LZ X-Ray and the firebase: 12/12.
+
+Pins again (`simcs scenario hash 1`): the firebase 4187 `3765478600u`; The Wire 5714 `3520004652u`, seed 2 6000
+`4168033350u`; First Light 5775 `1210800753u`, and seed 30 2921 `3457574843u` (the line taken: with nobody playing, the
+computer's Americans take it once in seeds 1 to 60 now; seed 30 for the assault test too); The Earth Fights 6923
+`133334266u`; Rice Fields 1865 `1657042758u`; LZ X-Ray 6000 `234991123u` (held out); the creek bed 2483 `3600126075u`;
+Broken Arrow 6000 `3751252099u` (held out: the case of its own for seed 2 is gone). `simcs hash 1|7 ... mind spread`
+2225 `3767564528u` / 3648 `2853772957u`. A doctrine 3484 `2032629509u`; veterans 5447 `2062884065u`. The medevac test's
+match with none brought down is the firebase's seed 3 (in seed 1 one is brought down now; in seed 2 one is hit and limps
+home). EditMode here: 168/168 (one case fewer).
+
+Balance at 192 (`simcs scenario <id> 192 level=veteran`, LZ X-Ray's Americans at 0.65): the firebase 122 / 130; The
+Wire 128; First Light 115 (seeds 193-384: 115); The Earth Fights 147; Rice Fields 124 / 139; LZ X-Ray 113 (seeds
+193-384: 116); the creek bed 146; Broken Arrow 126. Every operation in the band.
+
+**Left for the Mac, again.** The clip audit over seeds 3, 5, 7, 11, `release` against this branch, on LZ X-Ray and the
+firebase; a man on the parapet's side's lip, 2.0 m out; a man on a knee at a hole's end on his way between two places.

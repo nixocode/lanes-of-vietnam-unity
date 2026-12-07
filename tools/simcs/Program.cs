@@ -70,6 +70,8 @@ namespace LanesOfVietnam.SimCs
                     "carriers" => ArmourRun(args),
                     "ends" => EndsCount(args),
                     "xcheck" => XCheck(args),
+                    "holes" => Holes(args),
+                    "overlap" => Overlap(args),
                     "gaits" => Gaits(args),
                     "covers" => Covers(args),
                     "replay" => ReplayMarks(args),
@@ -407,6 +409,84 @@ namespace LanesOfVietnam.SimCs
                     }
                 }
             }
+            return 0;
+        }
+
+        /// <summary>`holes [id] [seed] [seeds=N]`: the men Spread put between two places in a trench (PLAN §12.104): where, in cover or not, how they carry themselves.</summary>
+        private static int Holes(string[] a)
+        {
+            var sc = Scenarios.ById(a.Length > 1 ? a[1] : "lz-x-ray");
+            int seed = a.Length > 2 && int.TryParse(a[2], out int s0) ? s0 : 1;
+            int seeds = a.Where(x => x.StartsWith("seeds=")).Select(x => int.Parse(x.Substring(6))).FirstOrDefault();
+            if (seeds == 0) seeds = 1;
+            var tally = new Dictionary<string, int>();
+            for (int k = 0; k < seeds; k++)
+            {
+                var o = sc.Options(seed + k, null, Difficulty.Veteran); Rules(o, a);
+                var m = new LiveMatch(o); var st = m.State;
+                while (!st.Over && st.Tick < m.Cap)
+                {
+                    m.Step();
+                    foreach (var man in st.Men)
+                    {
+                        if (!man.Alive || (man.GoKind != Spread.Hole && man.GoKind != Spread.Lip)) continue;
+                        string inWhat = man.Cover < 0 ? "no cover" : $"cover {st.Cover[man.Cover].Kind}";
+                        string at = st.Cover.Any(c => Fieldcraft.Dug(c) && Fieldcraft.In(man.X, man.Z, c)) ? "in a hole" : "out of a hole";
+                        string key = $"{(man.GoKind == Spread.Hole ? "hole" : "lip")}, {at}, {inWhat}, {man.Posture}, pin {(man.Pin >= Tune.PinDrop ? "down" : "up")}, {(Math.Abs(man.GoX - man.X) + Math.Abs(man.GoZ - man.Z) < 0.1 ? "still" : "going")} {man.Idle}";
+                        tally[key] = tally.GetValueOrDefault(key) + 1;
+                    }
+                }
+            }
+            foreach (var kv in tally.OrderByDescending(kv => kv.Value)) Console.WriteLine($"  {kv.Key,-70} {kv.Value / 20.0,8:F1} man-s");
+            return 0;
+        }
+
+        /// <summary>
+        /// `overlap <id> <seed,seed,...> [flags]`: pair-seconds of men within 0.6 m of each other, the living and the dead
+        /// apart, a lying man (or a body) counted as 1.8 m long along the lane: the simulation's side of the clip audit's
+        /// "into another man" (PLAN §12.101, §12.104). `kinds`: the pairs lying by the two men's formations (Man.GoKind);
+        /// `upright`: the pairs standing or kneeling instead.
+        /// </summary>
+        private static int Overlap(string[] a)
+        {
+            var sc = Scenarios.ById(a[1]);
+            var seeds = a[2].Split(',').Select(int.Parse).ToArray();
+            double live = 0, dead = 0, lying = 0;
+            var kinds = new Dictionary<string, double>();
+            double alive = 0;
+            foreach (int seed in seeds)
+            {
+                var o = sc.Options(seed, null, Difficulty.Veteran); Rules(o, a);
+                var m = new LiveMatch(o); var st = m.State;
+                var deadAt = new Dictionary<int, (double x, double z)>();
+                while (!st.Over && st.Tick < m.Cap)
+                {
+                    m.Step();
+                    foreach (var man in st.Men) { if (!man.Alive && !deadAt.ContainsKey(man.Id)) deadAt[man.Id] = (man.X, man.Z); if (man.Alive) alive += Tune.Dt; }
+                    var men = st.Men;
+                    for (int i = 0; i < men.Count; i++)
+                    {
+                        var p = men[i];
+                        bool pl = !p.Alive || p.Posture == Posture.Prone;
+                        for (int j = i + 1; j < men.Count; j++)
+                        {
+                            var q = men[j];
+                            if (!p.Alive && !q.Alive) continue;
+                            bool ql = !q.Alive || q.Posture == Posture.Prone;
+                            double dx = Math.Abs(p.X - q.X) - ((pl ? 0.9 : 0.2) + (ql ? 0.9 : 0.2)), dz = Math.Abs(p.Z - q.Z) - 0.5;
+                            if (dx >= 0 || dz >= 0) continue;
+                            if (!p.Alive || !q.Alive) dead += Tune.Dt; else if (pl || ql) lying += Tune.Dt; else live += Tune.Dt;
+                            if (p.Alive && q.Alive && (pl || ql) != a.Contains("upright"))
+                            {
+                                string key = $"{Math.Min(p.GoKind, q.GoKind)}-{Math.Max(p.GoKind, q.GoKind)}";
+                                kinds[key] = kinds.GetValueOrDefault(key) + Tune.Dt;
+                            }
+                        }
+                    }
+                }
+            }
+            if (a.Contains("kinds")) Console.WriteLine("    by the pair's formations: " + string.Join(", ", kinds.OrderByDescending(kv => kv.Value).Take(12).Select(kv => $"{kv.Key} {kv.Value:F0}")));
+            Console.WriteLine($"  {sc.Id} seeds {a[2]}: lying into another man {lying:F1}, standing or kneeling into one {live:F1}, into a body {dead:F1} (pair-seconds); men alive {alive:F0} man-seconds, lying into another per 1000 of them {lying * 1000 / Math.Max(1, alive):F1}");
             return 0;
         }
 

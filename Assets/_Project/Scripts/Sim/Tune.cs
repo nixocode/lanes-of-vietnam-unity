@@ -888,9 +888,18 @@ namespace LanesOfVietnam.Sim
         /// <summary>
         /// A man with no place in a trench, whose place to be is in it or within SpreadEnd of either end (m), goes on its lip
         /// instead: SpreadBank to one side of its line (outside the hole's 0.9), level with one of its places; not where a
-        /// man of another squad already is within SpreadClear.
+        /// man of his side is or is going, as much room as a man lying takes: SpreadLong along the lane, SpreadWide across.
         /// </summary>
-        public const double SpreadEnd = 2.0, SpreadBank = 1.6, SpreadClear = 1.0;
+        public const double SpreadEnd = 2.0, SpreadBank = 1.6, SpreadLong = 1.9, SpreadWide = 0.8;
+        /// <summary>
+        /// Spread: on the side of a trench its parapet stands (-z), its lip is SpreadParapet out, clear of the parapet. No lip
+        /// is within SpreadWallRoom (a man's room) of a position's wall: a trench's parapet ParapetBehind behind its line,
+        /// ParapetHalf half as deep; a sandbag wall's or a bunker's WallBehind behind it, or WallBehindLane behind its lane's
+        /// middle if that is further, WallHalf half as deep (a landing zone's mound, the deepest of what stands there). Where
+        /// the view stands them: CoverView.Build and Grown, ArmyView.WallRoom (PLAN §12.104).
+        /// </summary>
+        public const double SpreadParapet = 2.0, SpreadWallRoom = 0.6, ParapetBehind = 1.05, ParapetHalf = 0.3,
+                            WallBehind = 1.3, WallBehindLane = 2.75, WallHalf = 1.0;
 
         // --- Armour (MatchOptions.Armour, Sim.Armour) ---------------------------------------------------------------
         /// <summary>The M113 card: its price and the wait after it (a carrier is worth a squad and a half).</summary>
