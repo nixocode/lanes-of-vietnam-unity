@@ -14,8 +14,9 @@ namespace LanesOfVietnam.View
     /// - brings the sky down half a stop, so its clouds have their shape against it;
     /// - starts the haze further off and thinner, so the track and the treeline along it hold their colour;
     /// - grades the picture a photographer's way for a figure in the foreground: a little more contrast and colour, a
-    ///   darker edge, and the far distance softened (a depth of field that begins well past the man, so he and what is
-    ///   about him stay sharp), at the upper steps of the detail only;
+    ///   darker edge (a depth of field that softened the far distance was tried and left off: the owner read it as lost
+    ///   quality, 2026-12-08);
+    /// - draws the far foliage sharp, not blurred as a canopy seen from above is (Foliage.shader's _LovSharp);
     /// - and does not draw a man whose body is right against the lens (one of his squad passing the camera), which was a
     ///   dark shape over a fifth of the picture, cut open by the near plane.
     /// Nothing here touches the battle view: with the weight at 0 every value is the one the scene set.
@@ -30,8 +31,9 @@ namespace LanesOfVietnam.View
         public float HazeFrom = 120f, HazeDensity = 0.0022f, HazeMost = 0.42f;
         /// <summary>Where the far distance begins to soften, and where it is as soft as it gets (m).</summary>
         public float FocusFar = 70f, FocusFarEnd = 260f;
-        /// <summary>The highest detail step (AutoQuality.Level) that keeps the depth of field.</summary>
-        public int DepthStep = 2;
+        /// <summary>The highest detail step (AutoQuality.Level) that keeps the depth of field: none, since the owner
+        /// read the softened distance as lost quality (2026-12-08). Kept, off, should a nearer focus ever be wanted.</summary>
+        public int DepthStep = -1;
 
         /// <summary>A man other than the one it is over, nearer the lens than this (m, from his chest), is not drawn while the view is on.</summary>
         public float NearestMan = 2.0f;
@@ -45,6 +47,7 @@ namespace LanesOfVietnam.View
         private float _shown = -1f;
         private static readonly int HazeId = Shader.PropertyToID("_LovHaze");
         private static readonly int ScaleId = Shader.PropertyToID("_Scale");
+        private static readonly int SharpId = Shader.PropertyToID("_LovSharp");
 
         private void Start()
         {
@@ -85,6 +88,8 @@ namespace LanesOfVietnam.View
                 _volume.weight = w;
                 _volume.enabled = w > 0.001f;
             }
+            // The far foliage's blur (Foliage.shader's MipBias), made for a canopy seen from above, given up.
+            Shader.SetGlobalFloat(SharpId, w);
             if (_sky == null) return;
             // From the battle view's values, which SkyLighting set and keeps: at weight 0 they are put back exactly.
             if (_sky.SkyMaterial != null) _sky.SkyMaterial.SetFloat(ScaleId, _sky.Scale * Mathf.Pow(2f, _sky.SkyStops + SkyStops * w));

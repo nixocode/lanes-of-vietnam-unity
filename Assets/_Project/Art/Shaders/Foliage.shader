@@ -79,6 +79,10 @@ Shader "LOV/Foliage"
         float4 _LovThinAt;
         // The soldier's view: every card turned round its root by this many radians about the vertical (0: as built).
         float _LovCardTurn;
+        // The soldier's view, 0..1 (SoldierLook): the far blur below given up toward this share of itself. At a man's shoulder
+        // the treeline is 100 to 300 m off and fills the middle of the picture: blurred for a canopy seen from above, it
+        // was a smear (the owner, 2026-12-08: "distance rendering is also an issue, substancial loss of quality").
+        float _LovSharp;
         bool Thinned(float3 p, half number)
         {
             if (_LovThin <= 0 || number <= 0) return false;
@@ -126,7 +130,8 @@ Shader "LOV/Foliage"
         float MipBias(float3 positionWS)
         {
             float d = length(positionWS - GetCameraPositionWS());
-            return lerp(_MipBias.x, _MipBias.y, saturate((d - _MipBias.z) / (_MipBias.w - _MipBias.z)));
+            float bias = lerp(_MipBias.x, _MipBias.y, saturate((d - _MipBias.z) / (_MipBias.w - _MipBias.z)));
+            return bias * (1 - 0.85 * _LovSharp);
         }
         half4 AlbedoAt(float2 uv, float bias) { return SAMPLE_TEXTURE2D_BIAS(_Albedo, sampler_Albedo, uv, bias); }
         half4 SurfaceAt(float2 uv, float bias) { return SAMPLE_TEXTURE2D_BIAS(_Normal, sampler_Normal, uv, bias); }
