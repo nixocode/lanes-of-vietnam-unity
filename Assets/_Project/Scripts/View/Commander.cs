@@ -171,10 +171,13 @@ namespace LanesOfVietnam.View
             if (Input.GetKeyDown(KeyCode.Escape) && !cardInHand && UI.Hud.EscapeTakenFrame != Time.frameCount)
             {
                 if (_glassesByKey && rig.FieldGlasses) { LowerGlasses(); GlassesDownFrame = Time.frameCount; }
-                else if (rig.Soldier.Controlling) { HandBack(); SoldierOutFrame = Time.frameCount; }
+                // (Walking a man, Escape is the way back to the battle view in one press: the owner, 2026-12-08.)
+                else if (rig.Soldier.Controlling) { HandBack(); ToggleSoldierView(); SoldierOutFrame = Time.frameCount; }
                 else if (rig.Soldier.On) { ToggleSoldierView(); SoldierOutFrame = Time.frameCount; }
                 else Clear();
             }
+            // The browser let the mouse go (Escape, which a page with the pointer locked never sees): back as Escape is.
+            if (rig.TakeLockLost() && rig.Soldier.Controlling) { HandBack(); if (rig.Soldier.On) ToggleSoldierView(); SoldierOutFrame = Time.frameCount; }
             // Space: the camera follows the selected squad along the line, until Space again or a pan by hand.
             if (Input.GetKeyDown(KeyCode.Space) && rig.Soldier.Controlling) ToggleOnMe();
             else if (Input.GetKeyDown(KeyCode.Space))
@@ -265,6 +268,9 @@ namespace LanesOfVietnam.View
             if (eye.On) { eye.Leave(); Log.Add("soldier's view off"); return false; }
             if (Root.Driver == null || !eye.Enter(State, Root.PlayerSide, Selected, Root.CameraRig.X)) return false;
             Log.Add($"soldier's view: man {eye.Man}");
+            // Going in is taking him (the owner, 2026-12-08: "i still cant control the charecter"): W A S D walk him and the
+            // mouse looks, at once. U gives him back and leaves the camera watching, as before.
+            if (Root.Options != null && Root.Options.Possess && Possess.CanTake(State, Root.PlayerSide, eye.Man)) ToggleControl();
             return true;
         }
 
@@ -286,10 +292,14 @@ namespace LanesOfVietnam.View
             if (!Possess.CanTake(State, Root.PlayerSide, id)) { Log.Add($"cannot take man {id}"); return false; }
             Root.Driver.Match.Issue(Command.Take(Root.PlayerSide, id));
             eye.SetControlling(true);
-            _held = id; _sentMoving = false; _sentRun = false; _sentDx = _sentDz = 0; _stance = State.Men[id].Posture; _sentStance = _stance;
+            _held = id; _sentMoving = false; _sentRun = false; _sentDx = _sentDz = 0; _sentStance = State.Men[id].Posture;
+            // He is taken to be walked: on his feet, whatever his squad had him doing (a man kneeling in cover went at a
+            // crouch's pace when W was pressed, and seemed not to move; the owner, 2026-12-08). C and Z put him down again.
+            _stance = Posture.Standing;
             _sentAt = -1f;
             _aimSent = Sight.Hip; _triggerSent = false; _aimAt = -1f; _firing = false;
             if (_sights == null) _sights = gameObject.AddComponent<UI.SightsOverlay>();
+            Root.CameraRig.SetMouseLock(true);
             SetSelected(State.Men[id].Squad, $"take man {id}");
             Log.Add($"take man {id}");
             return true;
@@ -301,6 +311,7 @@ namespace LanesOfVietnam.View
             var eye = Root.CameraRig.Soldier;
             if (_held >= 0 && Root.Driver != null) Root.Driver.Match.Issue(Command.Release(Root.PlayerSide));
             eye.SetControlling(false);
+            Root.CameraRig.SetMouseLock(false);
             if (_held >= 0) Log.Add($"give back man {_held}");
             _held = -1;
         }
