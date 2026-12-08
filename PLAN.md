@@ -10395,7 +10395,7 @@ only if the window is under 560 px high); `?touch=0` the other way.
 thrifty smoke and men, shadows 75 m) and climbs as a computer does. Not measured on a phone.
 
 **The data for a phone** (`Build.cs`, `Theatre.cs`). The build is made twice: the desktop's, and an ASTC one in
-`Library/LovPhoneBuild` whose data file alone is kept beside the desktop's as `Build/web-astc.data.br`, with the
+`Builds/.phone` (first `Library/LovPhoneBuild`, which Unity refuses to build into, §12.111) whose data file alone is kept beside the desktop's as `Build/web-astc.data.br`, with the
 theatres' bundles packed the same way in `StreamingAssets/Theatres-astc/`. A phone whose browser reads ASTC fetches
 those (`window.lovAstc`, `Page.Astc`); `?astc=0|1` overrides. The loader, framework and WebAssembly are shared, as in
 Unity's manual (Web, "Texture compression"). `-lovNoPhone` skips the second build. `size.json` gains `initialPhoneBytes`.
@@ -11504,3 +11504,42 @@ broken). New test `The_sappers_come_at_night_with_satchels`; the night test now 
 **For the Mac.** The night look on the firebase (only Rice Fields has been seen at night, §12.117): the wire, the tower and
 the treeline under `SkyLighting.Night`; muzzle flashes reading in the dark; the start screen with eleven operations at
 2592 x 1370. Play it once as the Americans.
+
+### 12.126 What the dressing costs: frame time, and the download brought back (2026-12-08, on the Mac, `mac/map-dressing`)
+
+(Written as §12.111 on `mac/map-dressing`, whose commits 4749c1a and 8a4e77d say so; numbered here after the sections the
+third-lane branch had taken meanwhile. It is what puts the meadow's two textures on the ground's material: without it the
+meadow drew a flat grey, as every capture of the third-lane branch did until it was merged.)
+
+**Asked.** §12.106 to §12.108 had not been timed. The owner: "do it".
+
+**Measured.** Two WebGL builds, each in a folder of its own so the playtest build was left alone: `Builds/base` from
+`d99e3d5` (the playtest branch without the dressing) and `Builds/dress` from this branch. The stress match
+(`tools/browser/drive.mjs ... stress.json`, `?perf=1&stress=1&seed=3`) at the owner's screen (2592 x 1370) and on a
+slowed CPU (1280 x 807, `CPU=4`), frame time p50/p95/p99 in ms:
+
+| | base | dress |
+|---|---|---|
+| firebase, full / slow | 6/11/12, 9/14/17 | 6/13/24, 11/15/17 |
+| Rice Fields | 6/11/12, 12/17/19 | 7/12/15, 15/19/21 |
+| LZ X-Ray | 6/11/13, 15/22/24 | 7/13/15, 17/24/27 |
+| Broken Arrow | 6/11/13, 19/26/29 | 7/12/14, 16/22/26 |
+
+Every slowed run is inside §12.80's 33 ms. The cost was the download: the game ready at 13.3 s at 25 Mbit/s
+(`NET=25 ... load.json`) against 11.8 s, over the 12 s; `data.br` 25.3 MiB against 29.7 MiB.
+
+**Built.** `ArtImport`: every plant's lighting atlas at 1024 (it holds the bake frame, occlusion and sun, which change
+slowly across a leaf), the palms' and the big trees' colour at 1024 as well (seen only far off), the dry grass's two
+textures at 1024 and the props' colour at 1024. `ArtImport.ReimportTextures` imports them again after a rule changes.
+And `Build.Phone` builds into `Builds/.phone`: Unity refuses to build into its own Library ("Invalid build path"), and
+the phone half of the build had failed there.
+
+**After.** `data.br` 28.8 MB (27.5 MiB), initial download 34.1 MB against the base's 31.8 MB. Ready at 12.6 s against
+the base's 11.8 s, three runs each taken in turn (one pair of the three read 18.6 and 18.8: the network shaping, not the
+build). Still 0.6 s over 12 s; the base itself is 11.8. `tools/lookmaps.sh cut` against `field`: the close-ups of the
+firebase, Rice Fields and LZ X-Ray show no difference to the eye.
+
+**Decided** (2026-12-08): 12.6 s accepted for now. **Later:** move the forest's plants into the per-map bundle the
+theatres already stream (`StreamingAssets/Theatres/`), which would take them off the first download; and if the
+download has to come down sooner, the bananas' and the understory's colour at 1024 (about 0.2 s; they are the plants
+seen nearest).
