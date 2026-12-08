@@ -4298,13 +4298,13 @@ namespace LanesOfVietnam.Tests
         }
 
         /// <summary>
-        /// The campaign (PLAN §12.76; Ia Drang's three in it since Day 6): its eight operations in the order they were
-        /// fought, each one there is, its side one it offers.
+        /// The campaign (PLAN §12.76; Ia Drang's three in it since Day 6, Rice Fields' two assaults since §12.116): its ten
+        /// operations in the order they were fought, each one there is, its side one it offers.
         /// </summary>
         [Test]
         public void The_campaign_runs_in_date_order_with_ia_drang()
         {
-            CollectionAssert.AreEqual(new[] { "firebase", "the-wire", "first-light", "lz-x-ray", "creek-bed", "broken-arrow", "earth-fights", "rice-fields" },
+            CollectionAssert.AreEqual(new[] { "firebase", "the-wire", "first-light", "lz-x-ray", "creek-bed", "broken-arrow", "earth-fights", "rice-fields", "the-crossing", "the-dikes" },
                 Campaign.Run.Select(r => r.Scenario).ToArray());
             foreach (var (id, side) in Campaign.Run)
             {

@@ -11141,3 +11141,21 @@ throughout in 12 of 12, the same side winning in 12 of 12. The mirror test
 seed 2 as well; it passes.
 
 **For the Mac.** Nothing to look at.
+
+### 12.116 The campaign through the river both ways (2026-12-08, a cloud session; on `claude/project-thread-6r3nfo`)
+
+**Asked.** Polish pass 6, on the recommended answer to a question put to the owner (add The Crossing and The Dikes after
+Rice Fields, or keep the campaign at eight; a one-line revert of `Campaign.Run` if he says keep it).
+
+**Built.** `Campaign.Run` ends with The Crossing as the Americans (February 1966) and The Dikes as the PAVN (March 1966):
+ten battles, in date order, the sides still alternating as the operations do. The start screen's campaign button said
+"THE FIVE IN THEIR ORDER" (it was eight since §12.86); it now counts `Campaign.Run` (view, compiled by viewcheck, not run).
+
+**Measured.** `simcs campaign 48` (2026-12-08): 21 of 48 runs finished in three tries a battle. Won at the first try:
+the firebase 26/48, The Wire 36/43, First Light 30/42, LZ X-Ray 32/40, The Creek Bed 22/39, Broken Arrow 19/35, The Earth
+Fights 19/32, Rice Fields 17/29, The Crossing 12/29, The Dikes 14/23. The Crossing is the hardest first try (41%): by
+then the computer's VC have nine perks to the player's twelve, and a river is a harder thing to take than a line. A battle lost is fought again, so it holds a run up rather than ending
+it; if the owner finds it a wall, its Americans' opening (12) is the dial (§12.113's table).
+
+**For the Mac.** The campaign screen lists ten rows now: check they fit. The PlayMode test that plays a whole campaign
+(`UIAuditInterfaceTests`, §12.80's stage E) walks `Campaign.Run`, so it plays ten.
