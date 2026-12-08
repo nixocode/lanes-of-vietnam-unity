@@ -444,7 +444,8 @@
 .choice-row .deploy { min-width: 240px; margin: 0 8px 8px 0; height: 56px; font-size: 28px; }
 
 /* The settings: the sound and the picture at the left, what to do next at the right, the credits under both. */
-.settings { left: 260px; right: 260px; top: 70px; padding-bottom: 20px; }
+/* Between the bars (176 and 152 high), which are drawn over a paused match. */
+.settings { left: 260px; right: 260px; top: 192px; padding-bottom: 20px; }
 .settings-head { flex-direction: row; justify-content: space-between; align-items: flex-end; margin-bottom: 4px; }
 .settings-version { font-size: 15px; letter-spacing: 3px; color: rgb(130, 122, 98); margin: 0 0 8px 0; padding: 0; }
 .settings-cols { flex-direction: row; }
@@ -477,14 +478,19 @@
 .keys {
     font-size: 17px; letter-spacing: 2px; color: rgb(168, 158, 128); margin: 14px 0 0 0; padding: 0; white-space: normal;
 }
-.credits { margin-top: 18px; padding-top: 10px; border-top-width: 1px; border-top-color: rgba(216, 180, 98, 0.2); }
+.credits { display: none; margin-top: 18px; padding-top: 10px; border-top-width: 1px; border-top-color: rgba(216, 180, 98, 0.2); }
+/* The credits, while shown, take the left column's place, so the panel stays between the bars. */
+.settings.show-credits .credits { display: flex; position: absolute; left: 36px; right: 372px; top: 110px; margin-top: 0; border-top-width: 0; }
+.settings.show-credits .settings-main { display: none; }
+.settings.show-credits .settings-cols { justify-content: flex-end; }
+.settings.show-credits #btn-credits { background-color: rgb(196, 160, 84); border-color: rgb(232, 198, 112); color: rgb(24, 21, 12); }
 .credit {
     -unity-font-definition: url("Fonts/CourierPrime-Regular.ttf");
-    font-size: 11px; color: rgb(138, 130, 108); margin: 0 0 4px 0; padding: 0; white-space: normal;
+    font-size: 14px; color: rgb(138, 130, 108); margin: 0 0 4px 0; padding: 0; white-space: normal;
 }
 
 /* The ending. */
-.end { left: 260px; right: 260px; top: 150px; align-items: center; }
+.end { left: 260px; right: 260px; top: 192px; align-items: center; }
 .end-title {
     -unity-font-definition: url("Fonts/BlackOpsOne-Regular.ttf");
     font-size: 64px; letter-spacing: 4px; color: rgb(238, 226, 192); -unity-text-align: middle-center;
@@ -851,7 +857,7 @@
 .phone .roster-state { height: 16px; }
 .phone .roster-doing { font-size: 14px; }
 .phone .roster-order-name { font-size: 14px; }
-.phone .marks { top: 96px; right: 16px; }
+.phone .marks { top: 146px; right: 12px; }
 .phone .replay-banner { top: 100px; right: 20px; font-size: 20px; }
 .phone .card-tip { padding: 6px 8px 7px 8px; }
 /* The screens (PLAN §12.133): the list and the briefing side by side in 1,140 wide, the same look at about 0.6 the size.
@@ -879,19 +885,40 @@
 .phone .fineprint { display: none; }
 .phone .choice { min-width: 110px; height: 44px; margin: 0 6px 6px 0; font-size: 17px; }
 .phone .choice-row .deploy { height: 44px; font-size: 22px; }
-.phone .settings { left: 40px; right: 40px; top: 10px; padding: 10px 18px 10px 18px; }
+/* The settings between the bars, as the column is (the top bar stays drawn over a paused match): 440 high from 96 to
+   536, so the sliders closer and the switches four to a row. */
+.phone .settings { left: 40px; right: 40px; top: 96px; padding: 8px 18px 8px 18px; }
+.phone .settings .field { margin: 2px 0 2px 0; }
+.phone .settings .seg { height: 36px; font-size: 15px; }
+.phone .settings-head { margin-bottom: 0; }
+.phone .settings-version { margin-bottom: 4px; }
 .phone .settings .title { font-size: 26px; }
-.phone .settings-side { width: 220px; padding-top: 18px; }
+.phone .settings-side { width: 220px; padding-top: 14px; }
 .phone .settings-main { margin-right: 20px; }
-.phone .slider-row { height: 30px; }
+.phone .slider-row { height: 24px; }
 .phone .slider-label { width: 90px; font-size: 16px; }
-.phone .toggle { height: 40px; font-size: 15px; letter-spacing: 1px; }
+.phone .toggle { width: 24%; height: 36px; margin-bottom: 6px; font-size: 15px; letter-spacing: 1px; }
 .phone .side-button { height: 44px; font-size: 18px; }
 .phone .keys { display: none; }
-.phone .credits { display: none; }
-.phone .end { left: 60px; right: 60px; top: 16px; }
+.phone .settings.show-credits .credits { left: 18px; right: 262px; top: 46px; }
+.phone .credit { font-size: 10px; margin-bottom: 3px; }
+.phone .end { left: 60px; right: 60px; top: 96px; padding-top: 8px; padding-bottom: 8px; }
 .phone .end-title { font-size: 40px; }
 .phone .verdict { font-size: 22px; }
 .phone .end-figure { width: 150px; }
 .phone .end-figure-value { font-size: 28px; }
 .phone .subtitle { bottom: 110px; left: 120px; right: 120px; font-size: 15px; }
+/* The keys sheet (H, on a phone with a keyboard): between the bars, its rows closer, so the longest column (walking a man,
+   twenty rows) ends above the deck. */
+.phone .keys-sheet { left: 2%; right: 2%; top: 96px; bottom: 104px; padding: 8px 16px 8px 16px; overflow: hidden; }
+.phone .keys-title { font-size: 22px; }
+.phone .keys-close { height: 28px; font-size: 14px; }
+.phone .keys-note { font-size: 14px; }
+.phone .keys-group { font-size: 14px; margin: 4px 0 2px 0; }
+.phone .keys-row { height: 15px; }
+.phone .keys-key { width: 112px; font-size: 13px; }
+.phone .keys-change { width: 104px; height: 14px; padding: 0 4px; margin-right: 6px; }
+.phone .keys-what { font-size: 13px; }
+.phone .keys-col { margin-right: 12px; }
+/* The COMMAND / SOLDIER badge under the buttons' second row (a phone's bar wraps them to two), not over it. */
+.phone .mode-badge { top: 120px; right: 12px; font-size: 14px; letter-spacing: 3px; padding: 1px 8px; }

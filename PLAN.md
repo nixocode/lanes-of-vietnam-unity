@@ -12040,6 +12040,29 @@ bar, and the H sheet runs down behind the deck (it did before too).
 - No rice in the outer paddies (only their water and dikes), and no dikes running off the map on the firebase.
 - Nothing past the ground in the battle view: by the brief, it was to stay as it was.
 
+### 12.135 The redesign on a phone: settings, the keys sheet, the badge (2026-12-08, in the cloud, `claude/project-thread-gz4yd5`)
+
+**Asked.** The Mac's captures of §12.133 (`captures/ui-redesign/after/phone/`) showed, on a phone: the settings' title under
+the top bar, which stays drawn over a paused match; the keys sheet running down behind the deck (as it did before §12.133);
+and the COMMAND badge over the second row of the top bar's buttons, which a phone wraps to two.
+
+**Built.** In `Hud.uss` alone, under `.phone`:
+- The settings between the bars, from 96: the sliders 24 high, the quality segments 36, the switches four to a row
+  (seven make two rows).
+- The keys sheet between the bars (top 96, bottom 104, the overflow cut), its rows 15 high at 13 px, so the longest column
+  (walking a man, twenty rows) ends above the deck.
+- The badge at 120 under the buttons' second row; the marks under it at 146.
+
+And on a computer, from the desktop captures: the settings began at 70 and ran under the top bar (its strip and buttons
+drawn over the title and the version). They begin at 192 now, between the bars, and the credits are behind a CREDITS
+button at the right (`Screens.BuildSettings`, the class `show-credits` on the panel): shown, they take the left column's
+place at 14 px Courier (11 before) and the panel keeps its size, so it never reaches the deck. The labels stay in the
+panel, so the audit still finds them. The end screen begins at 192 too (150), and on a phone at 96 (16).
+
+**Measured.** Nothing in the simulation changed. Not yet drawn in Unity: the Mac is to take the settings (both, with and
+without the credits), the phone's keys sheet and HUD, and the end screen again, and run `HudTests` and
+`UIAuditInterfaceTests`.
+
 ### 12.136 A double click on a man takes him (2026-12-08, a cloud session, `claude/project-thread-6r3nfo`)
 
 **Asked.** The owner, 2026-12-08: "as for selecting a soldier we should be able to just click on a slider and that would go
