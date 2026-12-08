@@ -11257,3 +11257,15 @@ back. No muzzle flash fell on any frozen frame (ticks 466, 771, 1500, 2400, chos
 camera): a frames=2 capture on a burst, or a look in the game, is still wanted. The sky's white patch over the far bridge
 is 236 of 255 against 66 around it at night, the brightest thing on screen in every frame: the sky shader wants a clamp
 at night, or a moon put there on purpose.
+
+**The night sky and the flashes (the Mac, 38d5851; 2026-12-08).** Sky.shader compiled clean; by day Rice Fields' sky
+identical to before (the top 300 rows unchanged to the pixel). The cloud over the far bridge (a 40 px box at 1226, 316,
+The Dikes seed 3 tick 900): mean 121, max 229 before; at the cap 0.3 105 / 199; 0.2, 93 / 175; **0.15, 84 / 156**; 0.1,
+71 / 129 (flat). The open sky 100 at every cap, the trees around it 12. `NightSkyCap` is 0.15: the cloud under the open
+sky, a gap in the trees rather than a glare. Flashes, in two movies of 40 frames (`movie=20,frames=40` from ticks 460
+and 760): one or more in about 11 frames of 40, 210 to 231, warm, with a halo; without one the brightest thing on the
+ground is 140 to 150. So at night a flash is the brightest thing on the screen, as the rule (§12.117) says it gives a man
+away. Tracers read nearly white. One flash came up from the river in frames 760.23 and 760.25, a rifle and no man: the
+simulation never fires from the water (`the-dikes` seeds 1 to 8, 11,112 shots, none from a man in a ford, by his
+squad's lane or where he stands), so it is the view: a man on the bank or the bridge drawn into the water's surface. For
+the Mac to look at with those two frames (`captures/night/flash-v4-t760.23.png`, `.25`).

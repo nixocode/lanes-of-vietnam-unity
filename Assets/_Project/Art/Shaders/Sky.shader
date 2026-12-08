@@ -18,7 +18,7 @@ Shader "LOV/Sky"
         _WindowAz ("Window azimuth min, max (deg)", Vector) = (-32, 32, 0, 0)
         _WindowEl ("Window elevation min, max (deg)", Vector) = (-2, 24, 0, 0)
         _Night ("Night (0 day, 1 night)", Float) = 0
-        _NightCap ("At night, the brightest the photograph may be (radiance / k)", Float) = 0.3
+        _NightCap ("At night, the brightest the photograph may be (radiance / k)", Float) = 0.15
         _NightTint ("At night, the sky's colour", Color) = (0.62, 0.74, 1, 1)
     }
 

@@ -80,7 +80,7 @@ namespace LanesOfVietnam.View
         public Color NightTint = new Color(0.62f, 0.74f, 1f);
         /// <summary>At night, the brightest the sky's photograph may be (radiance / k, as the sky shader reads it): its white
         /// cloud over Rice Fields' far bridge was the brightest thing on the screen (the Mac, 2026-12-08).</summary>
-        public float NightSkyCap = 0.3f;
+        public float NightSkyCap = 0.15f;
         /// <summary>For tools/capture.sh's refltest=1: the cube's upper half red and its lower half green, to see which way up it went.</summary>
         public static bool ReflectionTest;
         private Cubemap _reflection;
