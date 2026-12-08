@@ -11692,3 +11692,24 @@ he stood on its floor where he belongs. Neither the game nor the test was wrong 
 was. Fixed there: `ArmyView` keeps whether each man was drawn on a trench's line (`_onLine`), and `PutAside` reports no
 offset across the lane for him. The test still plays a new battle every run, which is what keeps it looking at men in
 places nobody chose. Measured: run alone, 10 of 10 (`Logs/pm-g*.xml`), against 4 of 6 and 2 of 6 before.
+
+**2. The phone's lanes rule (`On_a_phone_the_hud_fits_and_takes_a_finger`).** On a phone held sideways the HUD's bars
+take 30% of a short screen (the top bar 14.3%, the deck's 15.6%), and the battle view was the computer's: the firebase's
+near lane stood 2.9% over the deck at its lowest (the rule is more than 3%), Rice Fields' 0.7% under it at 1055 x 488 and
+1200 x 540. The back lane had room under the top bar (7.7% and 5.9%), so the picture was moved, not cut. Built: the HUD
+tells the camera when it is laid out for a phone (`Hud.SetPhone` sets `CameraRig.Phone`), and there the battle view's
+lens is 1.08 times as wide (`PhoneLens`) and it looks 0.5 degrees further down (`PhoneDrop`). The lens is widened inside
+`ZoomPitch`, which keeps the lanes where the authored view has them, so the near lane rises toward the middle and the back
+lane comes down from the top; the drop shares what is left between them. Nothing changes on a computer: `Phone` is false
+there and both terms drop out. Measured (the test's own lines, `Logs/pm-phone*.log`), the near lane over the deck / the
+back lane under the top bar, lowest over the three phone sizes:
+
+| map | before | 1.08, 1.0 degree | 1.08, 0.3 | 1.08, 0.5 (kept) |
+|---|---|---|---|---|
+| the firebase | 2.9% / 7.6% | 9.8 / 5.1 | 6.2 / 8.8 | 7.2 / 7.8 |
+| Rice Fields | -0.7% / 5.8% | 7.3 / 2.7 | 3.6 / 6.3 | 4.7 / 5.3 |
+| LZ X-Ray | 6.8% / 5.7% | 14.3 / 2.5 | 10.7 / 6.2 | 11.7 / 5.1 |
+
+Seen (`tools/capture.sh ... w=1055,h=488,ui=1,phone=1`; `phone=1` is a new capture key for the phone's HUD and camera):
+`captures/phone/before_after.png` (the firebase at tick 900; the wire and the sandbags lifted off the deck's bar) and
+`before_after_rice.png` (Rice Fields at x -24, tick 500), not committed.

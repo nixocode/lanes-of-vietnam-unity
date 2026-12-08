@@ -885,6 +885,7 @@ namespace LanesOfVietnam.View.UI
             if (_root == null) return;
             _root.EnableInClassList("touch", Page.Touch || on);
             Phone = on;
+            if (GameRoot.Instance != null && GameRoot.Instance.CameraRig != null) GameRoot.Instance.CameraRig.Phone = on;
             _root.EnableInClassList("phone", on);
             var ps = doc.panelSettings;
             if (ps == null || _asset == null) return;

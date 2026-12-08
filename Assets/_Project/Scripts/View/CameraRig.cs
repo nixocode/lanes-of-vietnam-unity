@@ -216,6 +216,14 @@ namespace LanesOfVietnam.View
         public float Lift;
         /// <summary>Metres the map has the battle view's eye further back than the authored one (MapDef.CameraBack).</summary>
         public float Back;
+        /// <summary>
+        /// A phone held sideways (Hud.Phone, set by the HUD): its bars take more of a short screen, and the near lane stood
+        /// on the deck (the firebase 2.9% over it, Rice Fields 0.7% under it). The battle view there is a little wider, the
+        /// lanes kept about where the authored view has them (ZoomPitch), and looks a little further down: PhoneLens times
+        /// the lens and PhoneDrop degrees. Nothing on a computer. PLAN §12.129.
+        /// </summary>
+        public bool Phone;
+        public const float PhoneLens = 1.08f, PhoneDrop = 0.5f;
 
         /// <summary>The height the camera rides at over its authored one, as it is now.</summary>
         public float Ride => LanesRide(X);
@@ -645,7 +653,8 @@ namespace LanesOfVietnam.View
                 // where they are in the frame (ZoomPitch); the map's drop; the aim.
                 float simZ = Coords.Camera.SimZ + Back - dolly * DollyRange;
                 float lens = Mathf.Lerp(Mathf.Lerp(Coords.Camera.Fov, ZoomFov, dolly), DeepFov, deep);
-                float pitch = ZoomPitch(simZ, lens) - aimUp + FrameDrop * lens / Coords.Camera.Fov + LiftPitch(simZ);
+                if (Phone) lens *= PhoneLens;
+                float pitch = ZoomPitch(simZ, lens) - aimUp + (FrameDrop + (Phone ? PhoneDrop : 0f)) * lens / Coords.Camera.Fov + LiftPitch(simZ);
                 p.Pos = Coords.World(x, simZ, Coords.Camera.Height + Lift + lanes);
                 p.Rot = Coords.Camera.Rotation * Quaternion.Euler(pitch, 0, 0);
                 p.Fov = lens;

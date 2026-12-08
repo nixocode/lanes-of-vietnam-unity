@@ -392,6 +392,8 @@ namespace LanesOfVietnam.View
                     }
                     case "soldier": c.Soldier = float.Parse(v, inv); break;
                     case "near": c.NoNear = v == "0" || v == "false"; break;
+                    // (A phone held sideways, PLAN §12.129: its HUD and its camera, at the size w and h say.)
+                    case "phone": { bool on = v == "1" || v == "true"; UI.Hud.ForcePhone = on; Page.TouchOverride = on; break; }
                     case "screen":
                         if (v != "start" && v != "settings" && v != "end" && v != "campaign" && v != "requisition")
                             throw new ArgumentException($"capture: screen must be start, settings, end, campaign or requisition, not \"{v}\"");
