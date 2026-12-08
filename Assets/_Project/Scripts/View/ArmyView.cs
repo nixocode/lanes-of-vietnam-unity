@@ -298,6 +298,13 @@ namespace LanesOfVietnam.View
         /// </summary>
         private Vector2[] _sep = new Vector2[0];
         public const float SeparateMost = 0.5f;
+        /// <summary>
+        /// How fast a man on a knee is put aside, from the others or out of a wall, metres a second. He has no step for it, so
+        /// it is a glide: at 0.15 it was half of all the gliding on LZ X-Ray's knoll (19 of 37 man-seconds, the simulation
+        /// holding him still and the view sliding him); at this it is a settling under the pace a man is seen to travel at.
+        /// PLAN §12.129.
+        /// </summary>
+        public const float KneelAside = 0.07f;
 
         /// <summary>And slid along his length (a pace at most) to lie on one level, not across a step's edge with his middle in the air.</summary>
         private Vector3[] _slide = new Vector3[0];
@@ -819,7 +826,7 @@ namespace LanesOfVietnam.View
                     float want = (float)OutOfWalls(x, z + _wallOff[i], g) + _wallOff[i];
                     bool flat = m.Alive && m.Posture == Posture.Prone;
                     if (jump || _figures[i] == null) _wallOff[i] = want;
-                    else if (!flat) _wallOff[i] = Mathf.MoveTowards(_wallOff[i], want, (m.Posture == Posture.Crouched ? 0.15f : 2.5f) * dt);
+                    else if (!flat) _wallOff[i] = Mathf.MoveTowards(_wallOff[i], want, (m.Posture == Posture.Crouched ? KneelAside : 2.5f) * dt);
                     z += _wallOff[i];
                 }
                 // Armour: out of a carrier's hull, to its nearer side. The simulation lets a man stand where one is, and
@@ -1389,7 +1396,7 @@ namespace LanesOfVietnam.View
                 var m = st.Men[i];
                 bool crawling = m.Posture == Posture.Prone && i < _moving.Length && _moving[i];
                 if (!m.Alive || (m.Posture == Posture.Prone && !crawling)) continue;
-                float rate = crawling ? 0.25f : m.Posture == Posture.Crouched ? 0.15f : 1.2f;
+                float rate = crawling ? 0.25f : m.Posture == Posture.Crouched ? KneelAside : 1.2f;
                 var want = _sep[i] + _sepWant[i];
                 if (want.magnitude > SeparateMost) want = want.normalized * SeparateMost;
                 // (Back to where the simulation has him when there is room.)

@@ -132,6 +132,11 @@ namespace LanesOfVietnam.Tests
             var skate = new Dictionary<string, float>(); var seconds = new Dictionary<string, float>();
             var moved = new Dictionary<string, float>(); var param = new Dictionary<string, float>();
             float manSeconds = 0, travelling = 0, gliding = 0, crabbing = 0, atRest = 0, onTheSpot = 0;
+            // (The gliding, by what he was and what he was doing: which of it is worth mending first. PLAN §12.129.)
+            var glideBy = new Dictionary<string, float>();
+            var simWas = new Dictionary<int, Vector2>();
+            var asideWas = new Dictionary<int, Vector3>(); var layWas = new Dictionary<int, Vector3>();
+            var glideSim = new Dictionary<string, float>();
             // The same two, split by the posture he is in: a turn clip for a standing man mends nothing if the
             // sliding is all prone men, and a side step is a different clip standing and crouched (§12.97).
             var turnFor = new float[3]; var slideFor = new float[3]; var crabFor = new float[3];
@@ -310,7 +315,28 @@ namespace LanesOfVietnam.Tests
                                 // A sapper coming up bent double is the one man who travels off his feet, and he has a gait for it.
                                 // (Up a hill he is slower than 0.8 m/s, and his legs go as slowly: LZ X-Ray's knoll.)
                                 if (now.Posture != 0 && !(now.Posture == 1 && state == "Crouch" && along > 0.5f && st.Squads[m.Squad].Reach <= Tune.Stalks
-                                                          && (speed > 0.8f || (legs > 0.25f && Mathf.Abs(speed - legs) < 0.25f)))) gliding += dt;
+                                                          && (speed > 0.8f || (legs > 0.25f && Mathf.Abs(speed - legs) < 0.25f))))
+                                {
+                                    gliding += dt;
+                                    var q = st.Squads[m.Squad];
+                                    var (sx, sz) = Root.Driver.Position(i);
+                                    var simNow = new Vector2((float)sx, (float)sz);
+                                    float simSpeed = simWas.TryGetValue(i, out var sw) ? (simNow - sw).magnitude / dt : -1f;
+                                    string sim = simSpeed < 0f ? "sim ?" : simSpeed < 0.05f ? "sim still" : simSpeed < 0.4f ? "sim slow" : "sim going";
+                                    // (Which of the view's own moves carried him: put aside from the others or out of a wall (PutAside),
+                                    // or laid on the ground (Laid, slid and turned about his body), each across the ground only.)
+                                    var paNow = army.PutAside(i, true); var ldNow = army.Laid(i); ldNow.y = 0f;
+                                    string by = "";
+                                    if (asideWas.TryGetValue(i, out var aw))
+                                    {
+                                        float asideSp = (new Vector2(paNow.x, paNow.y) - new Vector2(aw.x, aw.z)).magnitude / dt;
+                                        float laidSp = (ldNow - layWas[i]).magnitude / dt;
+                                        by = asideSp < 0.05f && laidSp < 0.05f ? "view: nothing" : asideSp >= laidSp ? "view: put aside" : "view: laid";
+                                    }
+                                    glideSim[sim + ", " + by] = glideSim.GetValueOrDefault(sim + ", " + by) + dt;
+                                    string why = $"{sim,-9} {(Posture)now.Posture,-8} {gait,-8} {state,-16} {q.Card,-12} {q.Task,-10} {(speed < 0.4f ? "slow" : speed < 0.8f ? "walk" : "fast"),-4} legs {(legs < 0.1f ? "still" : "going")}";
+                                    glideBy[why] = glideBy.GetValueOrDefault(why) + dt;
+                                }
                                 else if (along <= 0.5f) { crabbing += dt; crabFor[Mathf.Clamp(now.Posture, 0, 2)] += dt; crabAt.Add(speed); if (state == "Side") crabStepped += dt;
                                     if (f.Sideways != 0f) crabOffered += dt;
                                     if (along < 0.3f)
@@ -328,6 +354,8 @@ namespace LanesOfVietnam.Tests
                             }
                         }
                     }
+                    { var (wx, wz) = Root.Driver.Position(i); simWas[i] = new Vector2((float)wx, (float)wz);
+                      var pa = army.PutAside(i, m.Alive); asideWas[i] = new Vector3(pa.x, 0f, pa.y); var ld = army.Laid(i); ld.y = 0f; layWas[i] = ld; }
                     prev[i] = now;
                 }
                 // Keep the camera on the fight, so what is measured is what would be watched.
@@ -344,6 +372,10 @@ namespace LanesOfVietnam.Tests
             {
                 $"motion audit: {manSeconds:F0} man-seconds to tick {st.Tick}, {travelling:F0} of them travelling",
                 $"  gliding (travelling on a knee or flat)        {gliding:F1} man-seconds, {100 * gliding / Mathf.Max(1, travelling):F1}% of travelling",
+                $"    by the simulation's own pace and the view's putting aside:"
+                    + string.Concat(glideSim.OrderByDescending(kv => kv.Value).Select(kv => $"\n      {kv.Key,-40} {kv.Value:F1} s")),
+                $"    by posture, gait, state, card, task, pace and legs (the largest ten): "
+                    + string.Concat(glideBy.OrderByDescending(kv => kv.Value).Take(10).Select(kv => $"\n      {kv.Key}  {kv.Value:F1} s")),
                 $"  crabbing (travelling sideways or backwards)   {crabbing:F1} man-seconds, {100 * crabbing / Mathf.Max(1, travelling):F1}% of travelling"
                     + $"  — standing {crabFor[0]:F1}, crouched {crabFor[1]:F1}, prone {crabFor[2]:F1}",
                 $"    and how fast he goes while he does it            {Middle(crabAt):F2} m/s at the middle, {Middle(crabAt, 0.05f):F2} and {Middle(crabAt, 0.95f):F2} at the ends, of {crabAt.Count} samples",

@@ -11713,3 +11713,38 @@ back lane under the top bar, lowest over the three phone sizes:
 Seen (`tools/capture.sh ... w=1055,h=488,ui=1,phone=1`; `phone=1` is a new capture key for the phone's HUD and camera):
 `captures/phone/before_after.png` (the firebase at tick 900; the wire and the sandbags lifted off the deck's bar) and
 `before_after_rice.png` (Rice Fields at x -24, tick 500), not committed.
+
+**3. The knoll's motion audit (`Men_on_the_knoll_have_their_feet_on_it`, its gliding limit 2.5%).** Gliding is a man
+travelling on a knee or flat (0.1 m/s or more across the ground) with no gait for it: 36.8 of 849 travelling man-seconds,
+4.3%. The audit said how much, not whose, so it now says that too (`MotionAuditTests.Audit`, two new tables in
+`Logs/motion-lz.txt` and the firebase's): the gliding by what the simulation did with the man in the same frames (still,
+slow, going) against which of the view's own moves carried him (put aside from the others or out of a wall, `PutAside`;
+laid on the ground, `Laid`; nothing), and by posture, gait, state, card, task, pace and whether his legs went. The same
+match every run (seed 3, tick 300 to 1800), so the tables are comparable:
+
+| the simulation | the view | before | after |
+|---|---|---|---|
+| still | put him aside | 19.2 s | 2.8 s |
+| slow | nothing | 7.2 | 7.2 |
+| still | nothing | 6.8 | 5.3 |
+| going | nothing | 3.2 | 3.5 |
+| going or slow | put him aside | 0.5 | 0.2 |
+| all | | 36.8 s, 4.3% | 19.0 s, 2.3% |
+
+The largest cause was the view's: men on a knee the simulation held still, slid across by the view, either clear of one
+another (`Separate`) or out of a wall (`_wallOff`), both at 0.15 m/s, over the audit's 0.1. A man on a knee has no step to
+do it with. Built: both at `ArmyView.KneelAside`, 0.07 m/s, so the settling is a creep under the pace a man is seen to
+travel at. It takes twice as long, and is still there: the drifting line (0.05 to 0.4 m/s, legs still) went from 96.0
+man-seconds and 1529 cm to 80.9 and 1269. Standing men are put aside as before, 1.2 m/s, with their legs.
+
+Left, the simulation's and the view's together: the next largest, 7.1 s, is a VC rifleman flat in a firefight whom the
+simulation moves slowly (under 0.4 m/s); the view starts a crawl only past 0.35 m/s and stops it under 0.15
+(`ArmyView`, `_moving`), so he slides flat. Not changed: whether the simulation should move him at all is a question for
+the simulation, and a crawl started lower would play a crawl that goes nowhere.
+
+**Tests after all three.** EditMode in Unity 217 of 217. PlayMode 66 of 67 with none failing, the one left over skipped
+as before (`Logs/playmode5.xml`). The firebase's motion audit glides 1.0% of travelling (`Logs/motion.txt`, limit 2%).
+Rebuilt `Builds/near`, served at `http://127.0.0.1:8072/`.
+
+**For a playtest.** On a phone held sideways, the battle view a little wider and lower: the near lane's men clear of the
+cards. On LZ X-Ray, men on a knee pressed together settle apart more slowly.
