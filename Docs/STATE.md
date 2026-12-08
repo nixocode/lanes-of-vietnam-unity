@@ -1,4 +1,4 @@
-# The state of the game (2026-12-06, `main` at 7274602)
+# The state of the game (2026-12-08; `main` at 7274602, every thread's work on `claude/project-thread-6r3nfo`)
 
 Read this first. It says what is built and what is open, each line pointing to the `PLAN.md` section that is the
 record behind it. `PLAN.md` is 9,900 lines and stays the record; this page is kept short and kept current: whoever
@@ -13,7 +13,15 @@ finishes a piece of work changes its line here in the same commit, and re-takes 
 - **The look:** the owner, 2026-12-06: "still looks relatively early access". Ranked in `Docs/audit/EARLY-ACCESS-AUDIT.md`;
   its eight items are under "Open" below.
 
-## Measured (2026-12-06, in a cloud session)
+## The integration branch (2026-12-08)
+
+`claude/project-thread-6r3nfo` is `main` with every thread's pushed work merged and checked together (PLAN §12.110,
+§12.111): Spread, Formation, Eyes and Overwatch, Phones, the soldier's view and Possess with its rifle, the new clips, the
+Mac's look checklist, framing, map dressing and plants, and Hulls with carriers on the firebase's four operations.
+`determinism` ok; EditMode without Unity 189/189; `tools/viewcheck/run.sh` (the View compiled against Unity's engine
+DLLs, without Unity) 0 errors. Its pins are CLAUDE.md's `claude/project-thread-6r3nfo` lines; the table below is `main`'s.
+
+## Measured on `main` (2026-12-06, in a cloud session)
 
 `dotnet build tools/simcs/SimCs.csproj -c Release` on .NET 8.0.134 (Ubuntu's `dotnet-sdk-8.0`), then each line of
 CLAUDE.md's pins through `simcs.dll`. **`determinism`: ok. Every pin below matches, ticks and final hash.**
@@ -88,16 +96,20 @@ download, the 192-seed balance (last numbers below).
 | Flank, Shock, Airframe; perks (`UsPerks`, `VcPerks`), veterans, the campaign | §12.76 |
 | Slopes (a hill men climb), AirCav (lifts into a landing zone) | §12.85, §12.86 |
 | Armour (the M113 and its .50; nobody in its hull) | §12.102, §12.103 |
+| Spread (nobody piled at a trench's end); Formation (on line in contact) | §12.104, §12.105 |
+| Possess (take a man and walk him, aim and fire his rifle) | §12.106 to §12.108 |
+| Eyes (seen from further), Overwatch (half covers while half goes) | §12.109 |
+| Hulls (rockets reach a carrier from further; carriers on the firebase's four) | §12.111 |
 
 ### Content and balance
 
 - **Maps:** the firebase (two lanes, the tower, the bunker, trucks and jeep built as meshes, §12.43); Rice Fields (three
   lanes, the river, two bridges, §12.55 to §12.60, §12.65); LZ X-Ray (the knoll, the creek bed, termite mounds, worn
   ground, §12.85, §12.86, §12.101).
-- **Operations at 192 seeds against a Veteran** (band 112 to 160, the US player at its low end): the firebase US 122 /
-  VC 132, The Wire 119, First Light 115, The Earth Fights 149, Rice Fields US 123 / VC 139, LZ X-Ray 119, The Creek Bed
-  139, Broken Arrow 118 (§12.86, §12.103; recorded there, not re-run today).
-- **Carriers** only on the firebase: elsewhere they make the Americans too strong (§12.102, §12.103).
+- **Operations at 192 seeds against a Veteran** (band 112 to 160, the US player at its low end), on the integration
+  branch with every rule on (§12.110, §12.111): the firebase US 122 / VC 119, The Wire 119, First Light 124, The Earth
+  Fights 126, Rice Fields US 121 / VC 125, LZ X-Ray 121, The Creek Bed 127, Broken Arrow 128.
+- **Carriers** on the firebase's four operations, with rockets that reach them (Hulls, §12.111); not on the 1st Cavalry's (Rice Fields, Ia Drang).
 
 ### The view (built and verified on the Mac)
 
@@ -122,13 +134,13 @@ download, the 192-seed balance (last numbers below).
 
 | # | what | where | status |
 |---|---|---|---|
-| 1 | The fight is a strip along the bottom of the frame; men 40 to 60 px tall | Mac | open |
-| 5 | Broken Arrow's deck: the SPECIAL header hangs with no cards | Mac | open |
+| 1 | The fight is a strip along the bottom of the frame; men 40 to 60 px tall | Mac | framed nearer on the firebase and Rice Fields (§12.105, the Mac's) |
+| 5 | Broken Arrow's deck: the SPECIAL header hangs with no cards | Mac | done (§12.105, the Mac's) |
 | 2 | Ia Drang's ground: flat brown with smears; trench walls stretched; mounds as cones | Mac, downloads | waits on the owner's yes to 16 Sketchfab picks (their list is not in the repository) |
 | 4 | Smoke is a wall of flat billboards on Rice Fields | Mac | open |
 | 3 | The dead look like dolls: splayed on slopes, helmets off, flat blood | Mac | open |
-| 8 | No marker on the ground where an order sent a squad | Mac | open |
-| 6 | Men pile at a full trench's end (the simulation's); men in the ground 7 to 9% kneeling and lying (the view's) | Cloud (pile), Mac | open; §12.101 Left (2), (3) |
+| 8 | No marker on the ground where an order sent a squad | Mac | built and compiled (§12.110); the Mac to look at it |
+| 6 | Men pile at a full trench's end (the simulation's); men in the ground 7 to 9% kneeling and lying (the view's) | Cloud (pile), Mac | the pile: Spread (§12.104); the ground: open |
 | 7 | Three bodies a side, the same faces | Mac, downloads | open |
 
 The audit's token item, this page, is done; its other, a look checklist per map captured by one command, is Mac work.
@@ -159,7 +171,7 @@ The audit's token item, this page, is done; its other, a look checklist per map 
 
 1. The audit's items in its order, above.
 2. The firebase's third lane, with its four operations re-balanced at 192 (§12.68, §12.80 "After the week").
-3. Carriers on the other maps: a weaker gun there, measured (§12.103).
+3. Carriers on the other maps: done for the firebase's four with Hulls (§12.111); the 1st Cavalry's maps stay without.
 4. More maps, each with what it brings: Khe Sanh, Cu Chi, Hill 937, the Mekong (§12.27, §12.80).
 5. Voices; the .50's own recording (a download, the owner's word) (§12.80, §12.103).
 
