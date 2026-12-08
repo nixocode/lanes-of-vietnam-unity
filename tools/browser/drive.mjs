@@ -57,6 +57,7 @@ async function connect() {
 const send = (method, params = {}) => new Promise((r) => { const i = ++id; pending.set(i, r); ws.send(JSON.stringify({ id: i, method, params })); });
 const keys = {
   Enter: ['Enter', 'Enter', 13], Escape: ['Escape', 'Escape', 27], Tab: ['Tab', 'Tab', 9], ' ': [' ', 'Space', 32],
+  ']': [']', 'BracketRight', 221], '[': ['[', 'BracketLeft', 219],
 };
 function keyInfo(k) {
   if (keys[k]) return keys[k];

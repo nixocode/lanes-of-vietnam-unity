@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using LanesOfVietnam.Sim;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -44,6 +45,8 @@ namespace LanesOfVietnam.View.UI
         public Label TutorLine { get; private set; }
         /// <summary>The camera's line under the tutor's: the view it has just changed to, or the squad it is following.</summary>
         public Label CameraLine { get; private set; }
+        public Label ModeBadge { get; private set; }
+        public Label CarryOn { get; private set; }
         public Label ArmedHint { get; private set; }
         /// <summary>The tags over the squads: what each is, how many are left, what it is doing.</summary>
         public SquadTags Tags { get; private set; }
@@ -285,10 +288,9 @@ namespace LanesOfVietnam.View.UI
             AddButton(buttons, "mus", "MUS", () => Music = !Music);
             // The picture to the whole screen, and back (the owner, 2026-10-11; Alt and Enter do it too).
             AddButton(buttons, "full", "FULL", FullScreen.Toggle);
-            // Over a man's shoulder (SoldierView; the owner, 2026-12-07: "a soldiers view ... like a gta perspective"). S too.
-            AddButton(buttons, "soldier", "SOLDIER", () => Commander.ToggleSoldierView());
-            // And walk him yourself (MatchOptions.Possess, PLAN §12.107). U too.
-            AddButton(buttons, "take", "TAKE", () => Commander.ToggleControl());
+            // Over a man's shoulder and walk him yourself (SoldierView, MatchOptions.Possess; the owner, 2026-12-07: "a soldiers
+            // view ... like a gta perspective"), and back. Tab too. (SOLDIER and TAKE were two buttons until PLAN §12.132.)
+            AddButton(buttons, "soldier", "SOLDIER", () => Commander.TakeOrGive());
             // The camera's views (CameraRig.Look; the owner, 2026-11-20: "add different perspectives and camera modes"). L too.
             AddButton(buttons, "view", "VIEW", () => Root.CameraRig.NextLook());
             // The sheet of the keys (H too).
@@ -322,6 +324,15 @@ namespace LanesOfVietnam.View.UI
             // (Each on a dark plate, so hidden while it has nothing to say.)
             Show(TutorLine, false);
             Show(CameraLine, false);
+            // Which keys the game is answering: commanding, or walking a man (PLAN §12.132). And the match stopped because the
+            // browser let the pointer go, until a click.
+            ModeBadge = new Label("COMMAND") { name = "mode-badge", pickingMode = PickingMode.Ignore };
+            ModeBadge.AddToClassList("mode-badge");
+            ui.Add(ModeBadge);
+            CarryOn = new Label("PAUSED · CLICK TO CARRY ON") { name = "carry-on", pickingMode = PickingMode.Ignore };
+            CarryOn.AddToClassList("carry-on");
+            ui.Add(CarryOn);
+            Show(CarryOn, false);
 
             // --- the deck -------------------------------------------------------
             ArmedHint = new Label("") { name = "armed-hint", pickingMode = PickingMode.Ignore };
@@ -401,7 +412,7 @@ namespace LanesOfVietnam.View.UI
                 foreach (var c in deck)
                 {
                     if (c.Group != group) continue;
-                    AddCard(g, c, Deployer.UnitKeys[unitKey++].ToString());
+                    AddCard(g, c, Controls.Short(Deployer.UnitKeys[unitKey++]));
                 }
             }
             // The reference puts no header over the call-ins: they are the dark
@@ -410,7 +421,7 @@ namespace LanesOfVietnam.View.UI
             foreach (var c in deck)
             {
                 if (c.Group != CardGroup.Call) continue;
-                AddCard(calls, c, Deployer.CallKeys[callKey++].ToString());
+                AddCard(calls, c, Controls.Short(Deployer.CallKeys[callKey++]));
             }
 
             // The card under the pointer, at length, over it.
@@ -472,43 +483,14 @@ namespace LanesOfVietnam.View.UI
         // --- H: the keys ------------------------------------------------------------
 
         /// <summary>
-        /// Every key, on one sheet, in the groups the player meets them in. What the settings' keys line used to say in
-        /// three lines of small print; and some it never said (I, M, J and G, the strip).
+        /// Every key, on one sheet, in the groups the player meets them in, written from <see cref="Controls"/> (PLAN §12.132):
+        /// what the sheet says a key does is what the game does with it. A key on it is a button: clicked, the next key pressed
+        /// is that action's (Escape: not changed). The cards' keys are one row each, and are changed in the table only.
         /// </summary>
-        public static readonly (string head, (string keys, string what)[] rows)[] KeyGroups =
-        {
-            ("THE CAMERA", new[]
-            {
-                ("A  D", "PAN ALONG THE LINE (OR LEFT AND RIGHT)"), ("DRAG", "PAN (OR RIGHT DRAG)"), ("WHEEL", "ZOOM TO THE POINTER"),
-                ("THE STRIP", "CLICK OR DRAG: LOOK THERE"), ("L", "THE NEXT VIEW (SHIFT: THE ONE BEFORE)"),
-                ("F", "FIELD GLASSES (TAP TO KEEP THEM UP)"), ("ALT + MOVE", "STEER THE ZOOM"),
-                ("O", "FOLLOW THE FIGHTING (ON AT THE START; A PAN LETS GO A WHILE)"),
-                ("S", "OVER A MAN'S SHOULDER, AND BACK (IN IT: A D THE NEXT MAN, DRAG TO LOOK ROUND)"),
-                ("U", "TAKE HIM AND WALK HIM: W A S D, SHIFT RUN, C KNEE, Z FLAT, Q E TURN, SPACE HIS SQUAD ON YOU"),
-                ("RIGHT BUTTON", "WALKING HIM: UP TO THE SIGHTS (A SNIPER: THE SCOPE, THE WHEEL ITS POWER); CLICK FIRES, R RELOADS, T THROWS A GRENADE"),
-            }),
-            ("YOUR SQUADS", new[]
-            {
-                ("CLICK", "SELECT ONE (OR ITS ROW AT THE LEFT)"), ("CLICK TWICE", "ITS ROW: THE CAMERA FOLLOWS IT"),
-                ("TAB", "THE NEXT ALONG THE LINE (SHIFT: BACK)"), ("SPACE", "FOLLOW THE SELECTED SQUAD"),
-                ("1", "ADVANCE"), ("2", "HOLD"), ("3", "FALL BACK"), ("0", "AUTO: THEIR OWN JUDGEMENT"),
-            }),
-            ("CARDS", new[]
-            {
-                ("Z X C V B N", "YOUR UNITS"), ("Q W E R T Y", "CALL-INS"), ("UP  DOWN", "ANOTHER LANE, OR THE TOWER"),
-                ("CLICK", "PLACE IT"), ("RIGHT CLICK  ·  ESC", "PUT IT AWAY"),
-            }),
-            ("POSITIONS", new[]
-            {
-                ("POINT AT ONE", "ITS PLATE OPENS: HOLD · GO · AUTO"), ("J", "HOLD THE ONE UNDER THE POINTER"),
-                ("G", "GO: OVER THE TOP"), ("RIGHT CLICK", "ON ITS PLATE: AUTO"),
-            }),
-            ("THE MATCH", new[]
-            {
-                ("P", "PAUSE"), ("I", "WHAT THEY ARE THINKING"), ("M", "MARK THE MOMENT (SHIFT: FORGET)"),
-                ("ESC", "PUT AWAY · DESELECT · THE MENU"), ("ALT + ENTER", "FULL SCREEN"), ("H", "THIS SHEET"),
-            }),
-        };
+        private readonly Dictionary<Controls.Act, Button> _keyButtons = new Dictionary<Controls.Act, Button>();
+        private Label _keysNote;
+        private static readonly Controls.Act[] UnitActs = { Controls.Act.Unit1, Controls.Act.Unit2, Controls.Act.Unit3, Controls.Act.Unit4, Controls.Act.Unit5, Controls.Act.Unit6, Controls.Act.Unit7 };
+        private static readonly Controls.Act[] CallActs = { Controls.Act.Call1, Controls.Act.Call2, Controls.Act.Call3, Controls.Act.Call4, Controls.Act.Call5, Controls.Act.Call6 };
 
         private void BuildKeys(VisualElement ui)
         {
@@ -516,30 +498,68 @@ namespace LanesOfVietnam.View.UI
             KeysSheet.AddToClassList("keys-sheet");
             var head = new VisualElement(); head.AddToClassList("keys-head");
             var title = new Label("KEYS"); title.AddToClassList("keys-title");
+            _keysNote = new Label("CLICK A KEY TO CHANGE IT"); _keysNote.AddToClassList("keys-note");
+            var reset = new Button(() => { Controls.Reset(); RefreshKeys(); }) { name = "keys-reset", text = "RESET KEYS", focusable = false };
+            reset.AddToClassList("keys-close");
             var close = new Button(() => ShowKeys(false)) { name = "keys-close", text = "H OR ESC TO CLOSE", focusable = false };
             close.AddToClassList("keys-close");
-            head.Add(title); head.Add(close);
+            head.Add(title); head.Add(_keysNote); head.Add(reset); head.Add(close);
             KeysSheet.Add(head);
             var cols = new VisualElement(); cols.AddToClassList("keys-cols");
             KeysSheet.Add(cols);
             VisualElement col = null;
-            for (int g = 0; g < KeyGroups.Length; g++)
+            for (int g = 0; g < Controls.Groups.Length; g++)
             {
-                // Two columns: the camera and the squads, then the rest.
-                if (g == 0 || g == 2) { col = new VisualElement(); col.AddToClassList("keys-col"); cols.Add(col); }
-                var (h, rows) = KeyGroups[g];
+                // Three columns: walking a man; the camera and the squads; the rest.
+                if (g == 0 || g == 1 || g == 3) { col = new VisualElement(); col.AddToClassList("keys-col"); cols.Add(col); }
+                string h = Controls.Groups[g];
                 var gh = new Label(h); gh.AddToClassList("keys-group"); col.Add(gh);
-                foreach (var (k, what) in rows)
+                bool unitsDone = false, callsDone = false;
+                foreach (var b in Controls.Table)
                 {
-                    var row = new VisualElement(); row.AddToClassList("keys-row");
-                    var kl = new Label(k); kl.AddToClassList("keys-key");
-                    var wl = new Label(what); wl.AddToClassList("keys-what");
-                    row.Add(kl); row.Add(wl);
-                    col.Add(row);
+                    if (b.Group != h) continue;
+                    if (System.Array.IndexOf(UnitActs, b.Act) >= 0) { if (!unitsDone) { unitsDone = true; Row(col, string.Join(" ", UnitActs.Select(Controls.Short)), "YOUR UNITS", null); } continue; }
+                    if (System.Array.IndexOf(CallActs, b.Act) >= 0) { if (!callsDone) { callsDone = true; Row(col, string.Join(" ", CallActs.Select(Controls.Short)), "CALL-INS", null); } continue; }
+                    Row(col, Controls.Name(b.Act), b.What, b.Rebindable && b.Act != Controls.Act.Menu && b.Act != Controls.Act.FullScreen ? b.Act : (Controls.Act?)null);
                 }
+                if (h == Controls.GroupCards) { Row(col, "CLICK", "PLACE IT", null); Row(col, "RIGHT CLICK  ·  ESC", "PUT IT AWAY", null); }
+                if (h == Controls.GroupPositions) { Row(col, "POINT AT ONE", "ITS PLATE OPENS: HOLD · GO · AUTO", null); Row(col, "RIGHT CLICK", "ON ITS PLATE: AUTO", null); }
             }
             KeysSheet.style.display = DisplayStyle.None;
             ui.Add(KeysSheet);
+        }
+
+        private void Row(VisualElement col, string keys, string what, Controls.Act? act)
+        {
+            var row = new VisualElement(); row.AddToClassList("keys-row");
+            if (act.HasValue)
+            {
+                var a = act.Value;
+                var kb = new Button(() => { Controls.BeginRebind(a); RefreshKeys(); }) { name = $"key-{a}", text = keys, focusable = false };
+                kb.AddToClassList("keys-key"); kb.AddToClassList("keys-change");
+                _keyButtons[a] = kb;
+                row.Add(kb);
+            }
+            else { var kl = new Label(keys); kl.AddToClassList("keys-key"); row.Add(kl); }
+            var wl = new Label(what); wl.AddToClassList("keys-what");
+            row.Add(wl);
+            col.Add(row);
+        }
+
+        /// <summary>The sheet's keys written again (a key changed, or the keys reset), and what it says at the top.</summary>
+        public void RefreshKeys()
+        {
+            foreach (var kv in _keyButtons)
+            {
+                string t = Controls.Rebinding == kv.Key ? "PRESS A KEY..." : Controls.Name(kv.Key);
+                if (kv.Value.text != t) kv.Value.text = t;
+                kv.Value.EnableInClassList("on", Controls.Rebinding == kv.Key);
+            }
+            if (_keysNote != null)
+            {
+                string n = Controls.RebindNote.Length > 0 ? Controls.RebindNote : Controls.Rebinding.HasValue ? "PRESS A KEY · ESC: LEAVE IT" : "CLICK A KEY TO CHANGE IT";
+                if (_keysNote.text != n) _keysNote.text = n;
+            }
         }
 
         public void ToggleKeys() => ShowKeys(!KeysOpen);
@@ -547,6 +567,8 @@ namespace LanesOfVietnam.View.UI
         public void ShowKeys(bool on)
         {
             if (KeysSheet == null) return;
+            if (!on) Controls.CancelRebind();
+            RefreshKeys();
             KeysSheet.style.display = on ? DisplayStyle.Flex : DisplayStyle.None;
             if (Buttons.TryGetValue("keys", out var b)) b.EnableInClassList("on", on);
         }
@@ -692,24 +714,32 @@ namespace LanesOfVietnam.View.UI
             if (cap == null)
             {
                 // I: the thinking view (what each squad is doing and why). M: mark this moment; Shift and M: forget the marks.
-                if (Input.GetKeyDown(KeyCode.I)) Tags.Thinking = !Tags.Thinking;
-                if (Input.GetKeyDown(KeyCode.M))
+                // A key being changed on the sheet takes the next key pressed, and nothing else has it (Escape: left as it was).
+                if (Controls.Rebinding.HasValue)
                 {
-                    if (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift)) Marks.Clear();
+                    bool esc = Input.GetKeyDown(KeyCode.Escape);
+                    Controls.PollRebind();
+                    if (esc) EscapeTakenFrame = Time.frameCount;
+                    RefreshKeys();
+                }
+                if (Controls.Down(Controls.Act.Thinking)) Tags.Thinking = !Tags.Thinking;
+                if (Controls.Down(Controls.Act.Mark))
+                {
+                    if (Controls.Shift) Marks.Clear();
                     else Marks.Take();
                 }
                 // H: the sheet of the keys; Escape puts it away (and does nothing else that frame).
-                if (Input.GetKeyDown(KeyCode.H)) ToggleKeys();
-                else if (KeysOpen && Input.GetKeyDown(KeyCode.Escape)) { ShowKeys(false); EscapeTakenFrame = Time.frameCount; }
+                if (Controls.Down(Controls.Act.Sheet)) ToggleKeys();
+                else if (KeysOpen && EscapeTakenFrame != Time.frameCount && Input.GetKeyDown(KeyCode.Escape)) { ShowKeys(false); EscapeTakenFrame = Time.frameCount; }
                 // J holds and G sends: the position under the pointer, else the selected squad's. (H held until Day 4:
-                // H is the keys now.)
-                if (!replay && (Input.GetKeyDown(KeyCode.J) || Input.GetKeyDown(KeyCode.G)))
+                // H is the keys now.) Commanding only: walking a man, G is his grenade.
+                if (!replay && (Controls.Down(Controls.Act.HoldHere) || Controls.Down(Controls.Act.GoHere)))
                 {
                     var mouse = Input.mousePosition;
                     var plate = Positions.Near(RuntimePanelUtils.ScreenToPanel(_root.panel, new Vector2(mouse.x, Screen.height - mouse.y)));
                     if (plate == null && Commander.Selected >= 0 && Commander.Selected < st.Squads.Count)
                         plate = Positions.Of(st.Squads[Commander.Selected].Target);
-                    if (plate != null) Positions.Pull(plate.Cover, Input.GetKeyDown(KeyCode.J) ? Lever.Hold : Lever.Go);
+                    if (plate != null) Positions.Pull(plate.Cover, Controls.Down(Controls.Act.HoldHere) ? Lever.Hold : Lever.Go);
                 }
             }
 
@@ -728,10 +758,12 @@ namespace LanesOfVietnam.View.UI
             var seen = walking && rig.Soldier.Aim >= Sight.Scope ? Visibility.Hidden : Visibility.Visible;
             if (_root.style.visibility.value != seen) _root.style.visibility = seen;
             if (Buttons.TryGetValue("soldier", out var soldierButton) && soldierButton.ClassListContains("on") != soldier) soldierButton.EnableInClassList("on", soldier);
-            if (Buttons.TryGetValue("take", out var takeButton) && takeButton.ClassListContains("on") != walking) takeButton.EnableInClassList("on", walking);
-            string camera = walking ? (Commander.OnMe ? "YOU HAVE HIM · W A S D · SHIFT RUN · C KNEE · Z FLAT · MOUSE LOOK · RIGHT BUTTON AIM · CLICK FIRE · R RELOAD · T GRENADE · SPACE: SQUAD ON YOU (ON) · U LET GO · ESC: BACK"
-                                                      : "YOU HAVE HIM · W A S D · SHIFT RUN · C KNEE · Z FLAT · MOUSE LOOK · RIGHT BUTTON AIM · CLICK FIRE · R RELOAD · T GRENADE · SPACE: SQUAD ON YOU · U LET GO · ESC: BACK")
-                          : soldier ? "OVER A MAN'S SHOULDER · A D: THE NEXT MAN · U: TAKE HIM · S OR ESC: BACK"
+            string mode = walking ? "SOLDIER" : "COMMAND";
+            if (ModeBadge.text != mode) { ModeBadge.text = mode; ModeBadge.EnableInClassList("soldier", walking); }
+            bool carryOn = Commander != null && Commander.AwaitingClick;
+            if (CarryOn.style.display.value == DisplayStyle.None == carryOn) Show(CarryOn, carryOn);
+            string camera = walking ? Controls.HintLine(Controls.Mode.Soldier, Commander.OnMe)
+                          : soldier ? $"OVER A MAN'S SHOULDER · {Controls.Short(Controls.Act.PanLeft)} {Controls.Short(Controls.Act.PanRight)}: THE NEXT MAN · {Controls.Short(Controls.Act.Take)}: TAKE HIM · ESC: BACK"
                           : Commander != null && Commander.FollowingFight ? "FOLLOWING THE FIGHT · O OR A PAN LETS GO"
                           : rig.Follow != null ? "FOLLOWING THE SQUAD · SPACE OR A PAN LETS GO"
                           : Time.unscaledTime < _lookUntil ? $"VIEW · {CameraRig.LookNames[(int)rig.Mode]} · L FOR THE NEXT" : "";
@@ -969,7 +1001,7 @@ namespace LanesOfVietnam.View.UI
             foreach (var c in Deck.For(Root.PlayerSide))
             {
                 bool isCall = c.Group == CardGroup.Call;
-                if (c == card) return (isCall ? Deployer.CallKeys[call] : Deployer.UnitKeys[unit]).ToString();
+                if (c == card) return Controls.Short(isCall ? Deployer.CallKeys[call] : Deployer.UnitKeys[unit]);
                 if (isCall) call++; else unit++;
             }
             return "";

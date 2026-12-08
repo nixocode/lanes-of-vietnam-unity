@@ -96,6 +96,7 @@ namespace LanesOfVietnam.View.UI
             _preparing.style.display = DisplayStyle.None;
             root.Add(_preparing);
             Hud.SettingsRequested += OpenSettings;
+            Commander.OpenMenu = OpenSettings;
             if (CaptureSettings.Active != null) Enter(FlowState.Playing);
             else
             {
@@ -263,11 +264,13 @@ namespace LanesOfVietnam.View.UI
             Btn(toggles, "aimtoggle", "AIM: TOGGLE", () => { Root.Settings.AimToggle = !Root.Settings.AimToggle; Save(); }, "choice");
             Btn(toggles, "hidehud", "HIDE HUD", () => { Root.Settings.HideHud = !Root.Settings.HideHud; Save(); }, "choice");
             Btn(toggles, "full", "FULL SCREEN", FullScreen.Toggle, "choice");
+            // Every key on the H sheet, written from Controls, where a key is changed by clicking it (PLAN §12.132).
+            Btn(toggles, "keys", "KEYS", () => { Resume(); Hud.ShowKeys(true); }, "choice");
 
             Text(SettingsPanel,
-                "KEYS   H in a match: every key on one sheet · A/D or drag: pan · wheel: zoom · L: view · F: field glasses (tap to keep)\n" +
-                "click a man or his squad's row: select · twice on the row, or Space: follow · Tab: next squad · 1 advance · 2 hold · 3 fall back · 0 auto\n" +
-                "J hold · G go: the position under the pointer · Q W E R T Y: call-ins · Z X C V B N: units · P: pause · Esc: cancel / deselect / this menu · Alt+Enter: full screen",
+                $"KEYS   {Controls.Short(Controls.Act.Sheet)} in a match, or the button: every key on one sheet, and a click on one changes it · " +
+                $"{Controls.Short(Controls.Act.Take)}: take the selected squad's leader and walk him, and give him back · Esc: put away, deselect, this menu · " +
+                "Alt+Enter or F11: full screen",
                 "keys");
             // The credit its licence asks for, where its author asks for it: with the settings. And the rest
             // of what the game is made from: nothing else in it requires a credit, and all of it is owed one.
@@ -622,7 +625,7 @@ namespace LanesOfVietnam.View.UI
                 Debug.Log($"[LOV] start screen: up {Time.realtimeSinceStartup:F1} s after the player began");
             }
             // Full screen, from any screen: Alt and Enter. (And its buttons lit while it is, however it was left.)
-            if (FullScreen.KeyDown) FullScreen.Toggle();
+            if (FullScreen.KeyDown || Controls.Down(Controls.Act.FullScreen)) FullScreen.Toggle();
             if (FullScreen.On != _fullShown) { _fullShown = FullScreen.On; SyncChoices(); }
             // (AUTO's button says what it has settled on: again when it steps.)
             if (AutoQuality.Level != _autoShown) { _autoShown = AutoQuality.Level; SyncChoices(); }
@@ -659,8 +662,8 @@ namespace LanesOfVietnam.View.UI
 
                 case FlowState.Playing:
                     Subtitle.text = "";
-                    if (Input.GetKeyDown(KeyCode.P)) Hud.TogglePause();
-                    if (Input.GetKeyDown(KeyCode.Escape) && Commander.Selected < 0 && Deployer.Armed == null
+                    if (Controls.Down(Controls.Act.Pause)) Hud.TogglePause();
+                    if (Controls.Down(Controls.Act.Menu) && Commander.Selected < 0 && Deployer.Armed == null
                         && Deployer.DisarmedFrame != Time.frameCount && !Root.CameraRig.FieldGlasses
                         && Commander.GlassesDownFrame != Time.frameCount && Hud.EscapeTakenFrame != Time.frameCount
                         && !Root.CameraRig.Soldier.On && Commander.SoldierOutFrame != Time.frameCount) OpenSettings();
@@ -672,7 +675,8 @@ namespace LanesOfVietnam.View.UI
                     break;
 
                 case FlowState.Paused:
-                    if (Input.GetKeyDown(KeyCode.Escape)) Resume();
+                    // (Not the Escape that opened it: walking a man, the Commander opens the menu on the press this frame sees too.)
+                    if (Input.GetKeyDown(KeyCode.Escape) && Commander.SoldierOutFrame != Time.frameCount) Resume();
                     break;
             }
         }

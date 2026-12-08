@@ -116,6 +116,21 @@ mergeInto(LibraryManager.library, {
     });
     // (A long press would open the page's menu or a magnifier over the game.)
     canvas.addEventListener('contextmenu', function (e) { if (I.touch) e.preventDefault(); });
+    // F11 is the game's (Controls, PLAN §12.132): the page full screen through FullScreen.cs, not the browser's own window
+    // full screen, which leaves the page unable to ask for the keyboard. And full screen, Escape is asked for (the Keyboard
+    // Lock API, Chrome's): a press reaches the game, which opens its menu and keeps the man walked; held, the browser leaves
+    // full screen as ever. Elsewhere Escape is the browser's, and lets the pointer go (the game pauses: a click carries on).
+    document.addEventListener('keydown', function (e) { if (e.code === 'F11' || e.key === 'F11') e.preventDefault(); }, true);
+    var keys = function () {
+      try {
+        var kb = navigator.keyboard;
+        if (!kb || !kb.lock) return;
+        if (document.fullscreenElement || document.webkitFullscreenElement) { var p = kb.lock(['Escape']); if (p && p.catch) p.catch(function () {}); }
+        else if (kb.unlock) kb.unlock();
+      } catch (x) {}
+    };
+    document.addEventListener('fullscreenchange', keys);
+    document.addEventListener('webkitfullscreenchange', keys);
     // Safari's own pinch gesture would zoom the page.
     ['gesturestart', 'gesturechange', 'gestureend'].forEach(function (n) {
       document.addEventListener(n, function (e) { e.preventDefault(); }, { passive: false });
@@ -178,6 +193,8 @@ mergeInto(LibraryManager.library, {
       }
     } catch (x) {}
   },
+  // Whether Escape reaches the game in full screen (the keyboard locked to it), for the tests and the sheet.
+  LovInput_KeyboardLocked: function () { return (navigator.keyboard && navigator.keyboard.lock && (document.fullscreenElement || document.webkitFullscreenElement)) ? 1 : 0; },
   LovInput_IsFullscreen: function () { return (document.fullscreenElement || document.webkitFullscreenElement) ? 1 : 0; },
 
   // The page (Page.cs, PLAN §12.81). The game has drawn once what a match will draw, behind the page's cover: the

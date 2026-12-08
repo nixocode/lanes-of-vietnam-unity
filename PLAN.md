@@ -11818,3 +11818,66 @@ untouched.
 
 **Left for the owner.** A real pointer lock and full screen are only in his Chrome: right button in and out of full
 screen, with the mouse he plays with.
+
+### 12.132 The control map: one table of keys, and Tab (2026-12-08, on the Mac, `claude/project-thread-zlgdb3`)
+
+**Asked.** The owner, on a card: "Tab, same key both ways", Tab to take the selected squad's leader and to give him back,
+with squad cycling moving to `]` and `[`. The project's brief around it: one table of keys that the Commander, the camera,
+the cards and the HUD all read; Esc only pauses; losing the pointer lock pauses with "click to carry on"; the Keyboard Lock
+API in full screen; F11, Alt+Enter or the button for full screen; the soldier's keys (G the grenade, was T; Z or Ctrl
+flat); a mode badge, the line of hints and the H sheet written from the table; keys a player can change, kept in the
+browser; the phone's SOLDIER and TAKE as one button; tests for no duplicate keys in a mode, Esc never leaving the
+soldier, and Tab round-tripping.
+
+**Built.**
+- `View/Controls.cs` (new): every action, its mode (both, commanding, walking a man), its group and words for the sheet,
+  and its keys. `Controls.Down/Held/Up(act)` answer only in the action's mode. A key changed by the player is saved under
+  `lov_keys` in PlayerPrefs (the browser's storage). `Duplicates()` lists any key that two actions of one mode share;
+  `Clash` refuses a new key that another action of the mode already has; Escape, F11, Enter, Alt, Cmd and the mouse are
+  kept for the game.
+- `Commander`, `CameraRig`, `Deployer`, `Hud` and `Screens` read their keys from it; no key is read from the keyboard
+  directly any more, except Escape, Alt+Enter and Enter on the start screen, which are fixed.
+- **Tab** (`Commander.TakeOrGive`): commanding, it goes over the selected squad's leader's shoulder and takes him (or the
+  man nearest the middle of the picture); walking him, it gives him back and returns to the battle view. **S and U do
+  nothing now.** `]` and `[` cycle the squads (Tab and Shift+Tab until now).
+- **Esc while walking a man** opens the menu. He is still the player's when the menu is put away, and the pointer is let go
+  while it is open and locked again after. Commanding, Esc is as before: it puts a card away, lowers the glasses,
+  deselects, then opens the menu.
+- **The pointer let go** (the browser's own Escape, or the window left) while walking a man pauses the match under
+  "PAUSED · CLICK TO CARRY ON". A click on the field carries on, locks the pointer again, and fires no round.
+- **Full screen:** F11 as well as Alt+Enter and the button. `LovInput.jslib` stops the browser's own F11, and in full
+  screen asks for the keyboard (`navigator.keyboard.lock(['Escape'])`, Chrome's): Escape then reaches the game and opens
+  the menu with the man kept; held, it leaves full screen.
+- **The man's keys:** W A S D (or the arrows ahead and back), Q E (or left and right) to turn, Shift to run, C for a knee,
+  Z or Ctrl to go flat, R to reload, **G a grenade** (T before; commanding, G is still the position's GO), Space his squad
+  on him, 1 2 3 0 orders, F the glasses, H the sheet.
+- **A badge**, COMMAND or SOLDIER, under the buttons at the top right. **The line of hints** walking a man is written from
+  the table ("... Y RELOAD ..." once R is changed to Y). **The H sheet** is written from the table in three columns, and a
+  key on it is a button: clicked, it says PRESS A KEY..., and the next key pressed is that action's (Escape: unchanged; a
+  key another action of the mode has is refused, and the sheet says whose it is). RESET KEYS puts them all back. The
+  settings have a KEYS button that opens the sheet. The cards' keys are one row each and are not changed on the sheet.
+- **One SOLDIER button** on the HUD (phone and desktop), which does what Tab does; the TAKE button is gone.
+
+**Measured.**
+- `ControlsTests` (new, category Controls), 3/3:
+  - No key means two things in one mode.
+  - A changed key never takes another action's.
+  - Tab in, Esc to the menu and back with the man still taken, Tab out to the battle view, twice over.
+- The PlayMode suite is 71 of 74 before the sheet's overlap was fixed. `HudTests` caught the sheet over the top bar; it is
+  4/4 after. The flaky `Every_man_is_a_3D_figure` (§12.130) failed again, alone.
+- In Chrome on the WebGL build (`captures/controls/tab/`, `captures/controls/rebind/`):
+  - Tab took the leader (badge SOLDIER), H showed the sheet, Esc opened PAUSED with the man still walked, and Esc put it
+    away.
+  - Tab came back to the battle view (badge COMMAND), and `]` selected the next squad.
+  - On the sheet, R was clicked and Y pressed: the sheet read Y and the soldier's hints read "Y RELOAD".
+  - The same Y no longer also took the sixth call-in in hand: a press that gives a key is nobody else's that frame.
+
+**Left for the owner.** A headless Chrome gives no pointer lock and no full screen, so these are untried:
+- "click to carry on" after the browser's Escape;
+- Escape in full screen with the keyboard lock;
+- F11.
+
+He should try them in his Chrome. The simulation is untouched; no pin moved.
+
+New files: `Assets/_Project/Scripts/View/Controls.cs`, `Assets/_Project/Tests/PlayMode/ControlsTests.cs` (their `.meta`
+made by Unity).

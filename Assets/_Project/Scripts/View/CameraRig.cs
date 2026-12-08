@@ -367,11 +367,12 @@ namespace LanesOfVietnam.View
         private void HandleInput(float dt)
         {
             // L: the next view; Shift and L, the one before.
-            if (Input.GetKeyDown(KeyCode.L)) NextLook(Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift) ? -1 : 1);
+            if (Controls.Down(Controls.Act.NextView)) NextLook(Controls.Shift ? -1 : 1);
 
+            // (Commanding only: walking a man, A and D are his feet. Controls says which.)
             float axis = 0;
-            if (Input.GetKey(KeyCode.A) || Input.GetKey(KeyCode.LeftArrow)) axis -= 1;
-            if (Input.GetKey(KeyCode.D) || Input.GetKey(KeyCode.RightArrow)) axis += 1;
+            if (Controls.Held(Controls.Act.PanLeft)) axis -= 1;
+            if (Controls.Held(Controls.Act.PanRight)) axis += 1;
             float pace = PanSpeed * PanScale();
             if (axis != 0) { StopFollow(); _targetX = Mathf.Clamp(_targetX + axis * pace * dt, -PanLimit, PanLimit); }
 
@@ -451,8 +452,8 @@ namespace LanesOfVietnam.View
             {
                 // Walking him (Commander has W A S D): Q and E, or the arrows, turn the camera, and the way he walks with it.
                 float turn = 0f;
-                if (Input.GetKey(KeyCode.Q) || Input.GetKey(KeyCode.LeftArrow)) turn -= 1f;
-                if (Input.GetKey(KeyCode.E) || Input.GetKey(KeyCode.RightArrow)) turn += 1f;
+                if (Controls.Held(Controls.Act.TurnLeft)) turn -= 1f;
+                if (Controls.Held(Controls.Act.TurnRight)) turn += 1f;
                 if (turn != 0f) Soldier.Look(turn * SoldierView.TurnKeys * dt, 0f);
                 // The mouse, locked: right turns him right, up looks up.
                 if (_lookX != 0f || _lookY != 0f)
@@ -464,8 +465,8 @@ namespace LanesOfVietnam.View
             }
             else
             {
-                if (Input.GetKeyDown(KeyCode.A) || Input.GetKeyDown(KeyCode.LeftArrow)) Soldier.Step(-1);
-                if (Input.GetKeyDown(KeyCode.D) || Input.GetKeyDown(KeyCode.RightArrow)) Soldier.Step(1);
+                if (Controls.Down(Controls.Act.PanLeft)) Soldier.Step(-1);
+                if (Controls.Down(Controls.Act.PanRight)) Soldier.Step(1);
             }
             if (zoom != 0 && FieldGlasses)
                 _glassesFov = Mathf.Clamp(_glassesFov * Mathf.Pow(2f, -Mathf.Clamp(zoom, -0.6f, 0.6f) * 2f), GlassesMin, GlassesMax);
