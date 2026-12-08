@@ -12039,3 +12039,19 @@ bar, and the H sheet runs down behind the deck (it did before too).
 - The hamlets are boxes under gables. No people, fences, smoke or gardens.
 - No rice in the outer paddies (only their water and dikes), and no dikes running off the map on the firebase.
 - Nothing past the ground in the battle view: by the brief, it was to stay as it was.
+
+### 12.135 The redesign on a phone: settings, the keys sheet, the badge (2026-12-08, in the cloud, `claude/project-thread-gz4yd5`)
+
+**Asked.** The Mac's captures of §12.133 (`captures/ui-redesign/after/phone/`) showed, on a phone: the settings' title under
+the top bar, which stays drawn over a paused match; the keys sheet running down behind the deck (as it did before §12.133);
+and the COMMAND badge over the second row of the top bar's buttons, which a phone wraps to two.
+
+**Built.** In `Hud.uss` alone, under `.phone`:
+- The settings between the bars, from 96: the sliders 24 high, the quality segments 36, the switches four to a row
+  (seven make two rows).
+- The keys sheet between the bars (top 96, bottom 104, the overflow cut), its rows 15 high at 13 px, so the longest column
+  (walking a man, twenty rows) ends above the deck.
+- The badge at 120 under the buttons' second row; the marks under it at 146.
+
+**Measured.** Nothing in the simulation changed. Not yet drawn in Unity: the Mac is to take the phone's settings, keys
+sheet and HUD again and run `HudTests`.

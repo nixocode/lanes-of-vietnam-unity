@@ -851,7 +851,7 @@
 .phone .roster-state { height: 16px; }
 .phone .roster-doing { font-size: 14px; }
 .phone .roster-order-name { font-size: 14px; }
-.phone .marks { top: 96px; right: 16px; }
+.phone .marks { top: 146px; right: 12px; }
 .phone .replay-banner { top: 100px; right: 20px; font-size: 20px; }
 .phone .card-tip { padding: 6px 8px 7px 8px; }
 /* The screens (PLAN §12.133): the list and the briefing side by side in 1,140 wide, the same look at about 0.6 the size.
@@ -879,13 +879,19 @@
 .phone .fineprint { display: none; }
 .phone .choice { min-width: 110px; height: 44px; margin: 0 6px 6px 0; font-size: 17px; }
 .phone .choice-row .deploy { height: 44px; font-size: 22px; }
-.phone .settings { left: 40px; right: 40px; top: 10px; padding: 10px 18px 10px 18px; }
+/* The settings between the bars, as the column is (the top bar stays drawn over a paused match): 440 high from 96 to
+   536, so the sliders closer and the switches four to a row. */
+.phone .settings { left: 40px; right: 40px; top: 96px; padding: 8px 18px 8px 18px; }
+.phone .settings .field { margin: 2px 0 2px 0; }
+.phone .settings .seg { height: 36px; font-size: 15px; }
+.phone .settings-head { margin-bottom: 0; }
+.phone .settings-version { margin-bottom: 4px; }
 .phone .settings .title { font-size: 26px; }
-.phone .settings-side { width: 220px; padding-top: 18px; }
+.phone .settings-side { width: 220px; padding-top: 14px; }
 .phone .settings-main { margin-right: 20px; }
-.phone .slider-row { height: 30px; }
+.phone .slider-row { height: 24px; }
 .phone .slider-label { width: 90px; font-size: 16px; }
-.phone .toggle { height: 40px; font-size: 15px; letter-spacing: 1px; }
+.phone .toggle { width: 24%; height: 36px; margin-bottom: 6px; font-size: 15px; letter-spacing: 1px; }
 .phone .side-button { height: 44px; font-size: 18px; }
 .phone .keys { display: none; }
 .phone .credits { display: none; }
@@ -895,3 +901,17 @@
 .phone .end-figure { width: 150px; }
 .phone .end-figure-value { font-size: 28px; }
 .phone .subtitle { bottom: 110px; left: 120px; right: 120px; font-size: 15px; }
+/* The keys sheet (H, on a phone with a keyboard): between the bars, its rows closer, so the longest column (walking a man,
+   twenty rows) ends above the deck. */
+.phone .keys-sheet { left: 2%; right: 2%; top: 96px; bottom: 104px; padding: 8px 16px 8px 16px; overflow: hidden; }
+.phone .keys-title { font-size: 22px; }
+.phone .keys-close { height: 28px; font-size: 14px; }
+.phone .keys-note { font-size: 14px; }
+.phone .keys-group { font-size: 14px; margin: 4px 0 2px 0; }
+.phone .keys-row { height: 15px; }
+.phone .keys-key { width: 112px; font-size: 13px; }
+.phone .keys-change { width: 104px; height: 14px; padding: 0 4px; margin-right: 6px; }
+.phone .keys-what { font-size: 13px; }
+.phone .keys-col { margin-right: 12px; }
+/* The COMMAND / SOLDIER badge under the buttons' second row (a phone's bar wraps them to two), not over it. */
+.phone .mode-badge { top: 120px; right: 12px; font-size: 14px; letter-spacing: 3px; padding: 1px 8px; }
