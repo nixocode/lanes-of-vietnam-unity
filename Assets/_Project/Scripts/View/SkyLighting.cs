@@ -75,8 +75,8 @@ namespace LanesOfVietnam.View
         /// operation's TimeOfDay, then Apply.
         /// </summary>
         public bool Night;
-        [Range(0, 1)] public float NightLight = 0.22f;
-        public float NightSkyStops = -3.2f;
+        [Range(0, 1)] public float NightLight = 0.45f;
+        public float NightSkyStops = -2f;
         public Color NightTint = new Color(0.62f, 0.74f, 1f);
         /// <summary>For tools/capture.sh's refltest=1: the cube's upper half red and its lower half green, to see which way up it went.</summary>
         public static bool ReflectionTest;

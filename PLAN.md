@@ -11237,3 +11237,15 @@ frame): is it night and still playable, men and plates readable, muzzle flashes 
 ground? The three dials are on the `SkyLighting` component (`NightLight`, `NightSkyStops`, `NightTint`) to set by eye; if
 the sky photograph reads as day however far it is stopped down, a night sky (a plain gradient, no sun disc) is the next
 step. Check too that going from The Dikes to any other operation brings the day back.
+
+**Looked at on the Mac (2026-12-08, `tools/capture.sh`, The Dikes seed 3, tick 900, camera x 0, 2592 x 1370).** Unity
+compiled it with no error; EditMode 210 of 211. At 0.22 / -3.2, 98% of the frame under L* 10: nobody to be seen. At 0.3 /
+-2, 96%. At **0.45 / -2**, 79%: moonlit, blue water, a navy sky, the men on both bridges, in the water and on the bank
+made out. Those are the values now. Rice Fields by day unchanged. Still to look at: a frame with men firing (the
+flashes), the white patch of sky through the canopy over the far bridge (brightest thing at night: clamp it, or put the
+moon there), and the dike faces beside the bridge that stay warm brown.
+
+The one failing test, `SoldierViewTests.The_view_writes_nothing_to_the_simulation`, read `Command.` in a doc comment of
+SoldierView.cs (`<see cref="Command.Aim"/>`, from §12.108); the comment says it in words now. The start screen's third row
+of operations put FULL SCREEN half off the bottom at 2592 x 1370: an operation's button is 46 px high, not 58 (38 on a
+phone), which gives back 42 px. The Mac to capture the start screen again.

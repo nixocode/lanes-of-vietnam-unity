@@ -45,7 +45,7 @@ namespace LanesOfVietnam.View
         public const float TurnKeys = 150f;
 
         /// <summary>
-        /// How the walked man holds his rifle (PLAN §12.108; Commander sends it to the simulation as <see cref="Command.Aim"/>):
+        /// How the walked man holds his rifle (PLAN §12.108; Commander sends it to the simulation as an Aim command):
         /// from the hip (the over-the-shoulder lens), down the sights (the right button: the lens closes to
         /// <see cref="SightsLens"/>), or, a sniper's man, in the scope (the camera at his eye, <see cref="ScopeLens"/>, and
         /// the wheel turns it to <see cref="ScopeHighLens"/> and back).
