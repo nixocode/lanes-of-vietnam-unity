@@ -11375,3 +11375,12 @@ the lane, its row in the roster clicked, S.
   the HUD's thread: put it away while `Soldier.Aim >= Sight.Scope`, or draw the scope's black over it.
 - Not tried: the pointer lock itself and its mouse look (headless Chrome refuses it); the scope lying and kneeling (he
   was stood up when taken, as c11bd8a does).
+
+### 12.123 The scope's two faults from the browser run, fixed (2026-12-08, a cloud session; on `claude/project-thread-6r3nfo`)
+
+From §12.122's run in Chrome on the Mac: in the scope the top strip, the hints and the card bar showed inside its black
+ring; and with the mouse lock refused and the pointer over the squad list, the right button raised nothing. `Hud` now
+hides its whole panel while the walked man is in his scope (`Soldier.Aim >= Sight.Scope`) and shows it again as the scope
+comes down; `Commander.AimHeld` asks the HUD about the left button only (nothing on the HUD answers the right). View only,
+viewcheck 0 errors, not run: the Mac to play the scope once more, and to try the mouse look and the scope lying and
+kneeling, which headless Chrome could not.

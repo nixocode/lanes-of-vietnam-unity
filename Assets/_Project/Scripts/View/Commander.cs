@@ -414,9 +414,12 @@ namespace LanesOfVietnam.View
             var eye = Root.CameraRig.Soldier;
             if (_held < 0 || !eye.Controlling || Root.Driver == null || _held >= State.Men.Count) { AimedAt = -1; return; }
             var me = State.Men[_held];
+            // (The HUD is asked about the left button only: where the browser refused the mouse lock and the pointer was over
+            // the squad list, the right button raised nothing (the Mac's browser run of 2026-12-08, PLAN §12.123). Nothing on the
+            // HUD answers the right button, so it is the sights' alone. A left click over the HUD is the HUD's, as it should be.)
             bool onHud = HudHasPointer();
             bool scoped = Possess.Scoped(State, me);
-            bool up = Input.GetMouseButton(1) && !onHud;
+            bool up = Input.GetMouseButton(1);
             eye.SetAim(up ? (scoped ? Sight.Scope : Sight.Sights) : Sight.Hip);
             if (Input.GetMouseButtonDown(0) && !onHud) _firing = true;
             if (!Input.GetMouseButton(0)) _firing = false;
