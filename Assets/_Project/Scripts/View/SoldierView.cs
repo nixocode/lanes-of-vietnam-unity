@@ -155,6 +155,16 @@ namespace LanesOfVietnam.View
             return true;
         }
 
+        /// <summary>Go over this man's shoulder, by number (a double click on him). False if he is not one of the side's, alive.</summary>
+        public bool EnterMan(SimState st, Side side, int id)
+        {
+            if (st == null || id < 0 || id >= st.Men.Count || !st.Men[id].Alive || st.Men[id].Side != side) return false;
+            _of = st; _side = side;
+            if (Man != id) Take(id);
+            if (!On) { _back = SoldierShot.Back; On = true; Changed?.Invoke(true); }
+            return true;
+        }
+
         /// <summary>Back to the view it came from (the rig cranes there).</summary>
         public void Leave()
         {
