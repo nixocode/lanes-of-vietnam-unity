@@ -836,13 +836,17 @@ namespace LanesOfVietnam.View
             // stacked; and a squad tent or two at the back of the base, where there is room for one, on ground level enough.
             if (Structures.Dressing != null)
             {
-                foreach (var (fx, z, fyaw, key, length, width) in new (double, double, float, string, float, float)[]
+                foreach (var (fx, z0, fyaw, key, length, width) in new (double, double, float, string, float, float)[]
                 {
                     (-33.0, -16.4, 8f, "dress_stores", 1.92f, 3.82f), (-26.6, -15.8, 84f, "dress_jerrycans", 0.34f, 1.11f),
                     (-39.2, -15.6, 72f, "crate stack", 1.0f, 0.7f), (-51.6, 1.2, 15f, "crate stack", 1.0f, 0.7f),
                     (-29.8, 1.6, 0f, "dress_jerrycans", 0.34f, 1.11f), (-47.0, -16.6, 100f, "dress_stores", 1.92f, 3.82f),
                 })
                 {
+                    // (The firebase's back lane, PLAN §12.124, runs past the base's rear at z -19: the stores at its back are
+                    // brought 3 m in from it, inside the wall's end, rather than left off by Clear. The crate stack by the tower
+                    // stays where it was, clear of both; the stores at x -47 would stand on the drums there, and are left off.)
+                    double z = !_lowlands && Lanes.Length > 2 && z0 < -15.7 && fx > -40 ? z0 + 3.0 : z0;
                     if (fx > BaseEdge - 4.0) continue;
                     double x = F(fx);
                     if (!Clear(g, x, z, 0.5 * Mathf.Max(length, width) + 0.3, tx, tz)) continue;

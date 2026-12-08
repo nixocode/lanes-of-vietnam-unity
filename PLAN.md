@@ -11457,8 +11457,10 @@ is the AI's to look at if a playtest finds the order weak in the middle lane.
 nearer than 4.5 m behind the hindmost lane (`BackLaneClear`; its bushes reach 2.5 m forward of it); scrub bushes kept 2.2 m
 and half their width off a lane; elephant grass not on a lane (a tuft in its place). Each check comes after the plant's
 draws, so every other plant stands where it stood; on the firebase's two lanes and LZ X-Ray none of them changes anything,
-and on Rice Fields they take bushes and tall grass off its back lane too. The base's rear stores and tents at z -15.6 to
--16.6 are within `Clear`'s 2.6 m of the new lane and are not set out. The HUD, lane tags, deploy picker and strip already
+and on Rice Fields they take bushes and tall grass off its back lane too. The base's rear stores (the sourced tarpaulin
+stores and a row of jerrycans, x -33 and -26.6) are brought 3 m in from the new lane, to z -13.4 and -12.8; the stores at x
+-47, -16.6, would stand on the drums there if moved, and are left off by `Clear` (2.6 m of a lane); the crate stack by the
+tower stays. The HUD, lane tags, deploy picker and strip already
 draw as many lanes as the match has (§12.65).
 
 The camera, worked out from `CameraRig`'s pose (the battle view at zoom 0, the firebase's `CameraDrop` 3.5, `CameraBack` -8,
@@ -11470,7 +11472,6 @@ top bar is about 12% (176 of 1440 in Hud.uss), and the firebase's back lane abou
 1. EditMode in Unity (the headless suite's count is in the commit); PlayMode, `HudTests`' rule of the lanes on the firebase
    now that it has a back lane (and `RiverTests`' lane clearance).
 2. A capture of the firebase from the battle view at x -40, 0 and 40: the back lane clear of the top bar, the treeline's
-   edge behind it, nothing standing on it; the base's rear without its tents (move them inside the wall, nearer z -13, if
-   the base looks bare); the east wall ends at z -14.6, so the back lane runs past the base outside it.
+   edge behind it, nothing standing on it; the base's rear stores moved in to z -13; the east wall ends at z -14.6, so the back lane runs past the base outside it.
 3. Play First Light: three positions to take; and The Wire, three lanes to hold with four men at the start.
 4. In a playtest, whether a squad told to advance in the middle lane reads as obeying.
