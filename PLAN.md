@@ -11881,3 +11881,70 @@ He should try them in his Chrome. The simulation is untouched; no pin moved.
 
 New files: `Assets/_Project/Scripts/View/Controls.cs`, `Assets/_Project/Tests/PlayMode/ControlsTests.cs` (their `.meta`
 made by Unity).
+
+### 12.133 The menus and the HUD, redesigned (2026-12-08, in the cloud, `claude/project-thread-gz4yd5`)
+
+**Asked.** The owner, 2026-12-08: "we also need to make a nice UI and menu the current one is hard to read and sucks,
+simplify and make it pretty." The start screen was eleven operations as small two-line buttons four to a row, then side,
+length, enemy, detail and full screen as more rows of the same buttons, with the briefing in a second panel; the HUD's
+small labels were Courier Prime at 10 to 13 px over the jungle; the settings were one column with a paragraph of keys and
+the credits in the same type as everything else.
+
+**Built.** One look for every screen and the HUD, in `Hud.uss`:
+- *Three faces, each with one job.* Black Ops One for a screen's title (and the faction labels, plates and keys sheet
+  titles); Bebas Neue for every label, button and number; Courier Prime only for what is read as prose (a briefing, the
+  tutor's line, a card's tip, the report, subtitles). Stardos Stencil is no longer used by the stylesheet (its file and
+  its credit stay).
+- *Three inks.* Paper (238, 230, 206) for what is read, khaki (168, 158, 128) for a heading or a second line, dim for
+  fine print. Brass (196, 160, 84) marks what is chosen, and a choice that is on is filled with brass and lettered in dark
+  ink, on every screen and on the HUD's buttons and orders alike.
+- *One panel.* Dark (13, 15, 11) at 0.9, a hairline of brass round it and a 3 px one along its top: the screens, the keys
+  sheet, the card a man's walk waits under.
+
+The start screen (`Screens.BuildStart`):
+- At the left, the name and the operations as a list, a row each: the name at the left, the kind at the right ("SIEGE · 5
+  MIN · US"; an operation without a clock now says "OPEN BATTLE"), the chosen one with a brass bar. The campaign is the
+  last row; the detail and full screen are small chips under it (hidden on a phone, as before).
+- At the right, the briefing, and under it the setup as three segmented rows (SIDE, LENGTH, ENEMY), each choice its name
+  and, at 70% under it, what it means (`Screens.Two`, rich text). DEPLOY is the full width of the panel.
+- Every button keeps its id (`op-*`, `side-*`, `len-*`, `level-*`, `qs-*`, `full-start`, `deploy`, `campaign`), so the
+  audit and the tests press the same things.
+
+The settings (`Screens.BuildSettings`): two columns. At the left SOUND (the five sliders), QUALITY (four segments), GAME
+(the switches three to a row: SUBTITLES, CAMERA SHAKE, GORE, AIM: TOGGLE, HIDE HUD, FULL SCREEN; a seventh, the depth of
+field the soldier's view thread is adding, wraps to a row of its own in `#settings-toggles`). At the right RESUME, KEYS and
+QUIT TO MENU, and the four keys worth knowing. The version beside the title; the credits under both columns in small
+Courier, still with the settings as the music's licence asks (on a phone hidden, as they were).
+
+The HUD:
+- The radio, the squads' column, the squad and lane tags, the plates, the marks, the armed hint and the keys sheet in
+  Bebas at 14 to 21 px where they were Courier at 10 to 15. The clock in Bebas at 25 (Stardos at 19), the orders line in
+  Bebas at 18.
+- The squads' column 228 wide (216), rows 56 high (50), the orders under the selected squad 36 high (32), the order that
+  is on filled with brass.
+- The buttons at the top right in three groups: the clock's (pause, speed), the camera's (SOLDIER, VIEW, and on a touch
+  screen FIGHT and GLASS), the screen's (FULL, KEYS, the gear). FULL moved after the camera's in `Hud.cs` for it; SND and
+  MUS are no longer on the bar (`display: none`; the settings' sliders have the sound, and the buttons still exist).
+- The topbar keeps its 176 px, the deck its 152, the phone's bars theirs: the lanes' clearance (HudTests) is unchanged.
+  The radio now fills 169 of the 176 (161 before): label 50, morale 14, the radio's head 15 and four lines of 19.
+
+**Measured.** The simulation is untouched; in the cloud on .NET 8 (`dotnet tools/simcs/bin/Release/net8.0/simcs.dll`):
+`determinism` ok; `hash 1` 4390 ticks, `2256114725u`; `scenario hash 1` unchanged from the branch it started from (the
+firebase 3322 `325337560u`, The Wire 3050 `1387267203u`, First Light 8400 `2407942743u`, The Earth Fights 5144
+`3114080040u`, Rice Fields 3985 `3710774495u`, LZ X-Ray 2581 `4193632190u`, The Creek Bed 7012 `1723099575u`, Broken
+Arrow 2246 `1434817279u`, The Crossing 7397 `2543591862u`, The Dikes 5982 `2001013511u`, The Sappers 7200 `2308789416u`).
+No pin moved and balance is not touched.
+
+The look was checked in the cloud only through a stand-in: the stylesheet converted to CSS (font definitions to font
+families, `-unity-text-align` to alignment) and the start screen and settings laid out in Chromium at 1920 x 1080 and at a
+phone's 1140 x 640 panel. Nothing in Unity has been compiled or drawn from this branch yet.
+
+**Left for the Mac.**
+- Compile; run `HudTests` (the phone's start screen inside its panel; the bars, the radio inside the top bar, the column
+  between the bars, the keys sheet clear of the top bar) and `UIAuditInterfaceTests` (the start screen's choices, the
+  settings' credits, full screen's buttons).
+- Captures before and after, at 2592 x 1370 and as a phone: the start screen, the settings, the H sheet, the HUD in a
+  fight, the end screen and the campaign.
+- Look for: rich text `<size=70%>` drawn in a button (the second line of a choice); the start list's rows (a Button
+  holding two Labels); the toggles' brass bar when on; the top-right buttons' width in a narrow window (they wrap, as
+  since §12.127).

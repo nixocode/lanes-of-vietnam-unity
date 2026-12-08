@@ -286,22 +286,24 @@ namespace LanesOfVietnam.View.UI
             AddButton(buttons, "speed", "1×", CycleSpeed);
             AddButton(buttons, "snd", "SND", () => Sound = !Sound);
             AddButton(buttons, "mus", "MUS", () => Music = !Music);
-            // The picture to the whole screen, and back (the owner, 2026-10-11; Alt and Enter do it too).
-            AddButton(buttons, "full", "FULL", FullScreen.Toggle);
             // Over a man's shoulder and walk him yourself (SoldierView, MatchOptions.Possess; the owner, 2026-12-07: "a soldiers
             // view ... like a gta perspective"), and back. Tab too. (SOLDIER and TAKE were two buttons until PLAN §12.132.)
             AddButton(buttons, "soldier", "SOLDIER", () => Commander.TakeOrGive());
             // The camera's views (CameraRig.Look; the owner, 2026-11-20: "add different perspectives and camera modes"). L too.
             AddButton(buttons, "view", "VIEW", () => Root.CameraRig.NextLook());
-            // The sheet of the keys (H too).
-            AddButton(buttons, "keys", "KEYS", ToggleKeys);
             // A phone or a tablet (PLAN §12.105): the two the keys do that nothing else on the HUD did, the fight camera (O)
-            // and the field glasses (F). (KEYS and the sound buttons are not shown on a phone: the settings have the sound.)
+            // and the field glasses (F), with the camera's. (KEYS and the sound buttons are not shown on a phone: the
+            // settings have the sound.)
             if (Page.Touch)
             {
                 AddButton(buttons, "fight", "FIGHT", () => Commander.ToggleFightCamera());
                 AddButton(buttons, "glass", "GLASS", () => { Commander.ToggleGlasses(); Tutor.Teach("glasses"); });
             }
+            // The screen's three, last (PLAN §12.133: the bar in groups, the clock's, the camera's, the screen's). The picture
+            // to the whole screen, and back (the owner, 2026-10-11; Alt and Enter do it too).
+            AddButton(buttons, "full", "FULL", FullScreen.Toggle);
+            // The sheet of the keys (H too).
+            AddButton(buttons, "keys", "KEYS", ToggleKeys);
             AddButton(buttons, "settings", "", () => SettingsRequested?.Invoke());
             Buttons["settings"].Add(new Glyph(Glyph.Shape.Gear, "button-glyph"));
             vc.Add(buttons);
