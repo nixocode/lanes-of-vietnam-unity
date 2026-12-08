@@ -849,6 +849,21 @@ namespace LanesOfVietnam.View
                     // climbs he is carried over its lip (the simulation holds him at the lip
                     // for the climb, then walks him in).
                     if (m.Cover >= 0 && m.Cover < st.Cover.Count && Fieldcraft.Dug(st.Cover[m.Cover])) z = st.Cover[m.Cover].Z;
+                    // A bridge is a deck wide (PLAN §12.119): the simulation carries a man over the river by where he is along
+                    // his lane alone, so on a line abreast he can stand a little off the deck's edge (The Dikes: 1.9 m off a
+                    // 3.4 m deck, prone and firing), and he was drawn in the river beside it, a rifle firing out of the water.
+                    // He is drawn on the deck.
+                    if (st.Water && g != null && m.Squad >= 0 && m.Squad < st.Squads.Count && m.High <= 0)
+                    {
+                        int lane = st.Squads[m.Squad].Lane;
+                        if (lane >= 0 && lane < st.Lanes.Length && Water.Carried(st, lane, m.X))
+                            foreach (var deck in g.Decks)
+                                if (System.Math.Abs(deck.Z - st.Lanes[lane]) < 0.5 && x >= deck.X0 && x <= deck.X1)
+                                {
+                                    double half = System.Math.Max(0.2, deck.Width * 0.5 - 0.35);
+                                    z = System.Math.Max(deck.Z - half, System.Math.Min(deck.Z + half, z));
+                                }
+                    }
                     float left = _climbUntil[i] - (st.Tick + (float)d.Alpha);
                     bool carried = false;
                     // (Only from somewhere a climb could start: after a jump in time the place he was

@@ -11282,3 +11282,11 @@ attacker: the simulation gives a held first volley no extra weight, so holding f
 **Left.** Not committed. A discipline that pays would need the ambush itself: the first volley of men who held their fire
 hitting harder (surprise), which is a rule about how fire lands and would want measuring on every operation. Night stays
 as §12.117 has it, the attacker's.
+
+**The rifle in the river, found (cloud, 2026-12-08).** `the-dikes` seeds 1 to 8: of 11,112 shots, 1,164 were fired by a man
+over drawn water 0.3 m deep or more (`Ground.WaterAt` less `FootAt`). Two kinds. A man in a water-filled shell hole on the
+steps (cover 9, 0.44 m): meant, the map says so. And a man the simulation has on a bridge (`Water.Carried`, by his x along
+the lane) standing off the deck's edge (seed 1, man 15: 1.9 m off a 3.4 m deck, prone): `FootAt` finds the deck only
+within its width, so he was drawn on the river bed under 1 m of water, his rifle firing out of it. `ArmyView` now draws a
+man the simulation carries over on the deck, his z held within its width less 0.35 m. View only (viewcheck 0 errors), no
+pin moves; the Mac to look again at `flash-v4-t760.23`'s frame.
