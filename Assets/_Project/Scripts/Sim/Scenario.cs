@@ -365,7 +365,30 @@ namespace LanesOfVietnam.Sim
             Vc = new Means { Opening = 14, Income = 1.4, Will = 0.3 },
         };
 
-        public static readonly Scenario[] All = { Firebase, TheWire, FirstLight, EarthFights, RiceFields, LzXRay, CreekBed, BrokenArrow, TheCrossing, TheDikes };
+        /// <summary>
+        /// The Sappers (PLAN §12.125): a siege, as the Americans, on the firebase at night (MatchOptions.Night). A local-force
+        /// battalion's sappers come through the wire in the dark with satchel charges, cells and rocket teams behind them, up
+        /// all three lanes and the new one under the treeline (§12.124); the Americans hold until first light. No aircraft at
+        /// night and no carriers inside the wire: the guns, the mortars of the weapons squads, the machine guns and the medevac.
+        /// Measured at 192 seeds against a Veteran (`simcs scenario sappers 192 level=veteran [will=]`, 2026-12-08), a player's
+        /// Americans at the band's low end: with The Wire's means and six minutes they held 24 of 96. With the VC's riflemen their
+        /// deck's cells (Captain.Raise; before, the commander's fallback raised NVA squads anyway): the Americans' will at 0.45,
+        /// 136 of 192; 0.5, 119; 0.55, 98; 0.6, 73.
+        /// </summary>
+        public static readonly Scenario TheSappers = new Scenario
+        {
+            Id = "sappers", Title = "THE SAPPERS", DateLine = "CENTRAL HIGHLANDS · MARCH 1966 · PLAYING: US INFANTRY",
+            Briefing = "Two in the morning, and the trip flares are going up along the wire. Sappers: stripped to their shorts, satchel charges on their backs, and a battalion in the treeline waiting for them to open the way.\n\nNo aircraft will come before dawn. Keep them out of your positions, and hold until first light.",
+            Orders = new[] { "Hold until first light: the clock", "It is night: they are close before you see them, and a muzzle flash gives a man away", "Sappers throw satchel charges into a position they reach: keep them off it" },
+            Mode = MatchMode.Siege, ClockSeconds = 360, Attacker = Side.Vc, Plays = Side.Us, Length = MatchLength.Standard,
+            TimeOfDay = "night",
+            UsDeck = new[] { "us-rifle", "us-weapons", "us-mg", "us-sniper", "us-arty", "us-smoke", "us-medevac", "us-frag" },
+            VcDeck = new[] { "vc-cell", "vc-rpg", "vc-sapper", "vc-marksman", "vc-spider", "vc-frag" },
+            Us = new Means { Opening = 4, Will = 0.5 },
+            Vc = new Means { Opening = 12, Income = 1.5, Will = 0.6 },
+        };
+
+        public static readonly Scenario[] All = { Firebase, TheWire, FirstLight, EarthFights, RiceFields, LzXRay, CreekBed, BrokenArrow, TheCrossing, TheDikes, TheSappers };
 
         /// <summary>The scenario of that name, or null.</summary>
         public static Scenario ById(string id)

@@ -11475,3 +11475,32 @@ top bar is about 12% (176 of 1440 in Hud.uss), and the firebase's back lane abou
    edge behind it, nothing standing on it; the base's rear stores moved in to z -13; the east wall ends at z -14.6, so the back lane runs past the base outside it.
 3. Play First Light: three positions to take; and The Wire, three lanes to hold with four men at the start.
 4. In a playtest, whether a squad told to advance in the middle lane reads as obeying.
+
+### 12.125 The Sappers: an eleventh operation, a siege at night on the firebase (2026-12-08, a cloud session; on `claude/project-thread-6r3nfo`)
+
+**Asked.** The owner, 2026-12-08: "keep working and planning all you can while Mac is off ... make this game". The firebase
+had three daytime operations for the Americans; Night (§12.117) had only The Dikes; the sappers' satchels (Satchel) had
+no operation built round them.
+
+**Built.**
+- `Scenarios.TheSappers` (`sappers`): a siege, as the Americans, on the three-lane firebase (§12.124), at night
+  (`TimeOfDay = "night"`, so `MatchOptions.Night`), six minutes to first light. The Americans' deck without aircraft and
+  carriers (rifles, weapons squads, machine guns, a sniper team, the guns, smoke, the medevac, grenades); the VC's without
+  NVA squads (cells, RPG teams, sappers, marksmen, spider holes, grenades). Its briefing, orders and field orders ("WATCH
+  FOR MUZZLE FLASHES: FIRE ON THEM", "ONE MINUTE TO FIRST LIGHT"). Not in the campaign (its ten stay as they are). The
+  start screen's operations are four to a row, so an eleventh button goes in the third row and the panel does not grow.
+- `Captain.Raise`: where a deck lacks the squad the commander wanted, it raised NVA squads, "which every deck has"; The
+  Sappers' does not, and its VC came with NVA squads anyway. Now a VC deck without them raises cells. Every operation before
+  it has NVA squads in its deck, so nothing else moved (`scenario hash 1`: the other ten as in §12.124).
+
+**Measured** (`simcs scenario sappers 192 level=veteran [will=]`): with The Wire's means it was 24 of 96 for the Americans
+(the NVA squads leaking in). With cells: the Americans' will 0.45, 136 of 192; **0.5, 119** (mean 325 s, held out 119,
+broken 73); 0.55, 98; 0.6, 73. Seeds 1 to 4: six sapper squads and eight satchels thrown. `simcs mirror 12 sappers`: a
+mirror throughout 12/12. `determinism` ok.
+
+**Pins.** `scenario hash 1` sappers 7200 `2308789416u` (held out); `SimTests` cases seed 1 and seed 2 (6731 `434536931u`,
+broken). New test `The_sappers_come_at_night_with_satchels`; the night test now asks every operation whether it is at night.
+
+**For the Mac.** The night look on the firebase (only Rice Fields has been seen at night, §12.117): the wire, the tower and
+the treeline under `SkyLighting.Night`; muzzle flashes reading in the dark; the start screen with eleven operations at
+2592 x 1370. Play it once as the Americans.

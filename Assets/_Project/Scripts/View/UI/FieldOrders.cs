@@ -44,6 +44,7 @@ namespace LanesOfVietnam.View.UI
             if (scenario == Scenarios.FirstLight && side == Side.Us) return Light;
             if (scenario == Scenarios.TheCrossing && side == Side.Us) return Crossing;
             if (scenario == Scenarios.TheDikes && side == Side.Vc) return Dikes;
+            if (scenario == Scenarios.TheSappers && side == Side.Us) return Sappers;
             return For(side);
         }
 
@@ -55,6 +56,17 @@ namespace LanesOfVietnam.View.UI
             new Step { Text = "CALL A FIRE MISSION ON THEIR ADVANCE [Q]", Mark = "call:us-arty" },
             new Step { Text = "PUT A TEAM UP THE WATCHTOWER", Done = st => Any(st, m => m.Side == Side.Us && m.High > 0) },
             new Step { Text = "ONE MINUTE MORE", Done = st => st.ClockTicks > 0 && Match.ClockLeft(st) <= 60 },
+            new Step { Text = "HOLD", Done = st => st.Over },
+        };
+
+        // The Sappers (PLAN §12.125): a siege at night. Man the positions, keep the sappers out of them, hold till dawn.
+        private static readonly Step[] Sappers =
+        {
+            new Step { Text = "DEPLOY A RIFLE SQUAD INTO A LANE [Z]", Mark = "deployed" },
+            new Step { Text = "HOLD A STRONGPOINT: HOLD ON ITS PLATE [J]", Mark = "lever:hold" },
+            new Step { Text = "WATCH FOR MUZZLE FLASHES: FIRE ON THEM", Done = st => Any(st, m => m.Side == Side.Vc && m.Pin >= Tune.PinDrop) },
+            new Step { Text = "CALL A FIRE MISSION ON THE WIRE [Q]", Mark = "call:us-arty" },
+            new Step { Text = "ONE MINUTE TO FIRST LIGHT", Done = st => st.ClockTicks > 0 && Match.ClockLeft(st) <= 60 },
             new Step { Text = "HOLD", Done = st => st.Over },
         };
 

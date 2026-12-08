@@ -3683,6 +3683,9 @@ namespace LanesOfVietnam.Tests
         // (The Crossing, PLAN §12.113: an assault over Rice Fields' river, its line three positions wide.)
         [TestCase("the-crossing", 1, 7397, 1716137064u, 3552478054u, 2543591862u, "us took the line")]
         // (The Dikes, PLAN §12.114: the same river the other way, as the PAVN; at night since §12.117.)
+        // (The Sappers, PLAN §12.125: a siege at night on the firebase's three lanes.)
+        [TestCase("sappers", 1, 7200, 216211184u, 2087402624u, 2308789416u, "us held out")]
+        [TestCase("sappers", 2, 6731, 1658351160u, 925290258u, 434536931u, "us morale broke")]
         [TestCase("the-dikes", 1, 5982, 3979004758u, 1788885617u, 2001013511u, "us morale broke")]
         public void A_scenario_is_pinned_and_still_a_pure_function_of_its_seed(
             string id, int seed, int ticks, uint at100, uint at1000, uint final, string reason)
@@ -5521,6 +5524,8 @@ namespace LanesOfVietnam.Tests
             var o = sc.Options(1, null, Difficulty.Veteran);
             Assert.IsTrue(o.Night);
             Assert.IsFalse(Scenarios.Firebase.Options(1, null, Difficulty.Veteran).Night, "the firebase by night");
+            foreach (var other in Scenarios.All)
+                Assert.AreEqual(other == sc || other == Scenarios.TheSappers, other.Options(1, null, Difficulty.Veteran).Night, $"{other.Id}: night or not");
             var st = new LiveMatch(o).State;
             Assert.IsTrue(st.Night);
             Man us = st.Men.First(m => m.Side == Side.Us && m.Alive), vc = st.Men.First(m => m.Side == Side.Vc && m.Alive);
@@ -5547,6 +5552,49 @@ namespace LanesOfVietnam.Tests
         /// a scenario's line was found in the firebase's two lanes whatever its map, which on Rice Fields would have left
         /// the back lane out and put the near lane's position where the far lane's men are.
         /// </summary>
+        /// <summary>
+        /// The Sappers (PLAN §12.125): a siege at night on the firebase, the Americans' to play. Night is on; no aircraft and no
+        /// carriers for them, no NVA squads for the VC; and the sappers come, and throw their charges (seeds 1 to 4: six sapper
+        /// squads, eight charges).
+        /// </summary>
+        [Test]
+        public void The_sappers_come_at_night_with_satchels()
+        {
+            var sc = Scenarios.ById("sappers");
+            Assert.AreSame(Scenarios.TheSappers, sc);
+            Assert.AreSame(Maps.Firebase, sc.Map);
+            Assert.AreEqual(MatchMode.Siege, sc.Mode); Assert.AreEqual(Side.Vc, sc.Attacker);
+            Assert.IsTrue(sc.Offers(Side.Us)); Assert.IsFalse(sc.Offers(Side.Vc));
+            var o = sc.Options(1, Side.Us, Difficulty.Veteran);
+            Assert.IsTrue(o.Night, "the sappers by day");
+            CollectionAssert.DoesNotContain(sc.UsDeck, "us-airstrike"); CollectionAssert.DoesNotContain(sc.UsDeck, Armour.Card);
+            CollectionAssert.DoesNotContain(sc.VcDeck, "vc-squad"); CollectionAssert.Contains(sc.VcDeck, "vc-sapper");
+            int sappers = 0, thrown = 0;
+            for (int seed = 1; seed <= 4; seed++)
+            {
+                var lm = new LiveMatch(sc.Options(seed, null, Difficulty.Veteran));
+                var st = lm.State;
+                Assert.IsTrue(st.Night);
+                // (The men a side opens with come as the match's opening squads, whatever its deck: what it raises is its deck's.)
+                var seen = new HashSet<int>(st.Squads.Select(q => q.Id));
+                while (!st.Over && st.Tick < lm.Cap)
+                {
+                    int from = st.Events.Count;
+                    lm.Step();
+                    thrown += st.Events.Skip(from).Count(e => e.Kind == EventKind.SatchelThrown);
+                    foreach (var q in st.Squads)
+                    {
+                        if (!seen.Add(q.Id)) continue;
+                        if (q.Card == "vc-sapper") sappers++;
+                        Assert.AreNotEqual("vc-squad", q.Card, "an NVA squad among the sappers");
+                        Assert.AreNotEqual(Armour.Card, q.Card, "a carrier inside the wire at night");
+                    }
+                }
+            }
+            Assert.Greater(sappers, 0, "no sappers came");
+            Assert.Greater(thrown, 0, "no satchel was thrown");
+        }
+
         /// <summary>
         /// The firebase's third lane (PLAN §12.68, §12.124): a back lane 13 m behind the far one, as on Rice Fields, with a bank
         /// between them; the two lanes it had kept as they were, piece for piece; cover in the back lane from one end to the

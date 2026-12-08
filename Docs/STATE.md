@@ -163,7 +163,7 @@ The audit's token item, this page, is done; its other, a look checklist per map 
 
 - Hitches and frame time: the two misses of §12.90 were the uncapped harness, not the player's game (§12.92).
 - Download 28.6 MiB against 30: met (§12.82).
-- Content: 3 maps (the firebase with three lanes since §12.124), 10 operations (The Crossing and The Dikes, §12.113-114), the campaign through all ten (§12.116): met (§12.86).
+- Content: 3 maps (the firebase with three lanes since §12.124), 11 operations (The Sappers, §12.125) (The Crossing and The Dikes, §12.113-114), the campaign through all ten (§12.116): met (§12.86).
 - **Still open:** the stranger test (someone new finishes the first operation); Safari, Firefox and Edge a minute each;
   the owner's batch and his yes on `captures/e/pairs.html` (§12.90, §12.91).
 
@@ -202,3 +202,8 @@ map for every pinned `hash ... map` line. Balance at 192 against a Veteran: the 
 Wire 120 (the Americans' will 0.62); First Light 123 (the VC 10 men, pay 0.93, will 0.25; 115 on a second block); The Earth
 Fights 125. Open: a squad told to advance in the middle lane is pinned in its rushes more often (`simcs advance`: 6 of 12
 went further than untold, 9 of 11 on two lanes).
+
+## The Sappers (PLAN §12.125)
+
+An eleventh operation: a siege at night on the firebase, the Americans' to play, six minutes to first light; no aircraft,
+no carriers, no NVA squads. 119 of 192 against a Veteran (the Americans' will 0.5). Not in the campaign.

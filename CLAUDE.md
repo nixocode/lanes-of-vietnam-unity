@@ -213,6 +213,9 @@ and say so:
   Fights 5144 `3114080040u`; the other six unmoved. Balance at 192: the firebase US 122 / VC 128; The Wire 120; First Light
   123; The Earth Fights 125. `simcs scenario <id> ... map=firebase-two` (an operation on the two-lane firebase); `simcs
   follow ... scenario=<id> told=<tick>`. The Possess pins here: `PossessWalkPin` `796759969u`, `PossessFirePin` `3028814823u`.
+- Also on `claude/project-thread-6r3nfo` (PLAN §12.125: an eleventh operation, The Sappers, `sappers`, a siege at night on
+  the firebase; `Captain.Raise` raises cells for a VC deck without NVA squads, which moves no other operation): `scenario
+  hash 1` sappers 7200 `2308789416u`. Balance at 192: 119 (the Americans' will 0.5).
 - **To find out why a squad does something, use `simcs follow`, not the `turn=`/`why` sample lines.**
   `tools/simcs/run.sh follow <seed> <squad> <from> <to> <every> squad think ${=BASE} mind` prints the whole squad
   tick by tick — anchor, every man's X/Z, his place and cover, and the squad's line as the thinking view shows it.
@@ -228,7 +231,7 @@ and say so:
 - **Every Part 2 rule sits behind a `MatchOptions` flag** (Frag, SquadSmoke,
   Drill, Fieldcraft, Arms, Senses, Gunnery, Ammo, Tactics, Fortune, FireControl, Ballistics,
   Vantage, Commander, Cohesion, Bearing, Inbound, FragCard, Emplace, Satchel, Destruction, Shootdown, Water, Heights, Strike, Soldiering,
-  Flank, Shock, Airframe, Mind, Slopes, AirCav, Armour, Formation, Eyes, Overwatch, Spread, Possess, Hulls, Night: all on in the game, Night where a scenario is at night). With a
+  Flank, Shock, Airframe, Mind, Slopes, AirCav, Armour, Formation, Eyes, Overwatch, Spread, Possess, Hulls, Night: all on in the game, Night where a scenario is at night: The Dikes and The Sappers). With a
   flag off the match is what it was to the bit: check with `simcs hash` that
   only the layers you meant to change have moved.
 - **A scenario is data** (`Sim/Scenario.cs`, on a map from `Sim/Maps.cs`), and
