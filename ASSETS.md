@@ -906,27 +906,107 @@ Still to source: the UH-1 and voices.
 | `mortar_0.m4a`, `mortar_1.m4a` | `794a73fc…`, `44893c60…` |
 | `music_0.m4a`, `music_1.m4a` | `5a3767f9…`, `0c9f7e60…` |
 
-## Sketchfab, round 2 (approved by the owner 2026-12-06, not yet fetched)
+## Sketchfab, round 2 (approved by the owner 2026-12-06, fetched 2026-12-06)
 
-All CC BY 4.0 and downloadable, confirmed by Sketchfab's public API on 2026-12-06. To go to the ignored
-`SourceArt/sketchfab/<name>/`, the smallest GLB of each, with its size, SHA-256 and credit logged here when fetched.
-Fetching needs a signed-in browser (the Chrome extension was not connected on 2026-12-06).
+All CC BY 4.0 and downloadable, checked again through Sketchfab's public API (`/v3/models/<uid>`: licence `by`,
+`isDownloadable` true) on the day they were fetched. Fetched with the owner's sign-in in Chrome, each the smallest GLB
+Sketchfab offers (the one with 1k textures), into the ignored `SourceArt/sketchfab/<name>/<name>.glb`; the hashes are
+also in `SourceArt/sketchfab/SHA256.txt`. Each is credited as "<model>" by <author> (Sketchfab, CC BY 4.0, the
+model's link); the game's settings will need these added beside the weapons and aircraft when they are used.
+#4, #8 and #11 are to be cut to about 5,000 triangles before they go in the game.
+#16, the M113, was not fetched: it was approved as a reference only.
 
-| # | use | model | author | uid | faces |
-|---|---|---|---|---|---|
-| 1 | banana plants | Banana Plant | evolveduk | 85695b82c7ba4b3497a663616cc3bf25 | 4,402 |
-| 2 | undergrowth | Elephant Ear Plant | BAND_ANNA | 9cd6cf1553844d4999530f8916991cef | 1,514 |
-| 3 | palms | Coconut Palm | evolveduk | 26e787f2ff2e4c0fb004c3b0210805a3 | 7,432 |
-| 4 | palm groves | Realistic Palm Tree 2 Free | NextSpring | d05c8ffb6ec64a7184c4b673e21f7224 | 60,764 |
-| 5 | undergrowth | Tropical Plants Pack M02P | mozzarellaARC | 2f093afb792742438f0f7ba7eaab90f0 | 46,575 |
-| 6 | LZ X-Ray's forest | Jungle Tree | kobaltsecond | 46f83ec5f6c04abf9d509c1070f67d1e | 30,720 |
-| 7 | broadleaf trees | Tree GN | Node_Art | 40da979cb23f492583ec89c4196cff4e | 22,577 |
-| 8 | termite mounds | Termite Mound | chaitanyak | 1479964b7e2a4190b107a0d2e0bc2cf8 | 64,250 |
-| 9 | log cover | Mossy old tree log | julianmalik | c65a00ca4a174653beb4c59cb42b9143 | 20,390 |
-| 10 | log cover | Fallen Tree | SmallpolyArt | 975cf39d12074ee68cd337fa3a4d6818 | 19,999 |
-| 11 | rocks | Mossy Beach Boulder Photoscan | evan4129 | 26d9808f1ff64dc2a7e2d27bc9ab6ffe | 72,588 |
-| 12 | firebase dressing | Old Ammo Crate | pajamakeke | 6a834e917e4f4194a29e9f66e6915d8a | 1,102 |
-| 13 | firebase dressing | Crates And Barrels | jeandiz | 5ae3c72285474862a89d69c2f2ad2246 | 7,509 |
-| 14 | firebase dressing | Game Ready Jerry Cans | liamch | 01fea903b3464194a4d0eec7d9a1a5d1 | 4,728 |
-| 15 | firebase dressing | Tent | venik42 | 979c0784868b4fdeb2b4563f65e0b5b4 | 5,360 |
-| 16 | armour (reference) | M113 | arc4de | 7fe132c071584049b51d3569726021a0 | 65,735 |
+| # | use | name | model | author (Sketchfab user) | link | faces | bytes | SHA-256 |
+|---|---|---|---|---|---|---|---|---|
+| 1 | banana plants | `banana` | "Banana Plant" | evolveduk (`evolveduk`) | `https://sketchfab.com/3d-models/85695b82c7ba4b3497a663616cc3bf25` | 4,402 | 7,737,552 | `ccce648a517f678cd1f6e8c825a270f3a738c3873231e01fc9b5701b113ba759` |
+| 2 | undergrowth | `elephantear` | "Elephant Ear Plant" | BANDANNA (`BAND_ANNA`) | `https://sketchfab.com/3d-models/9cd6cf1553844d4999530f8916991cef` | 1,514 | 1,005,612 | `74929815ae81e0031ed668ddba88a6e844d44e8356cb71ff314ca7a178c9272c` |
+| 3 | palms | `coconutpalm` | "Coconut Palm" | evolveduk (`evolveduk`) | `https://sketchfab.com/3d-models/26e787f2ff2e4c0fb004c3b0210805a3` | 7,432 | 11,839,872 | `bf2efce12b8fb96e50aac9637e927aca2da21fccdacfb888449771a750470e8c` |
+| 4 | palm groves | `palm2` | "Realistic Palm Tree 2 Free" | Next Spring (`NextSpring`) | `https://sketchfab.com/3d-models/d05c8ffb6ec64a7184c4b673e21f7224` | 60,764 | 5,824,168 | `432014917da7cb9eec39dfa7193c6d21c9a2ddf566a2be893cc144386b0e6508` |
+| 5 | undergrowth | `tropicalplants` | "Tropical Plants Pack M02P" | MozzarellaARC (`mozzarellaARC`) | `https://sketchfab.com/3d-models/2f093afb792742438f0f7ba7eaab90f0` | 46,575 | 16,137,500 | `b77a09c1a04110cab97e9a03400ce7bbc690e9138890b7ccae025118b6c679fb` |
+| 6 | LZ X-Ray's forest | `jungletree` | "Jungle Tree" | kobaltsecond (`kobaltsecond6c7d6150917a4267`) | `https://sketchfab.com/3d-models/46f83ec5f6c04abf9d509c1070f67d1e` | 30,720 | 12,884,180 | `87ba9219bf87d9d1ce10104b518660e96dbfc4857048e063d08a131b17c95444` |
+| 7 | broadleaf trees | `treegn` | "Tree GN" | Node_λrt (`Node_Art`) | `https://sketchfab.com/3d-models/40da979cb23f492583ec89c4196cff4e` | 22,577 | 24,071,396 | `ae087e69edfca5245b2bb7cf66fb350521d342ff15cb3db5279a0ec58b0bedbb` |
+| 8 | termite mounds | `termite` | "Termite Mound" | Chaitanya Krishnan (`chaitanyak`) | `https://sketchfab.com/3d-models/1479964b7e2a4190b107a0d2e0bc2cf8` | 64,250 | 7,362,772 | `3629840cba674e498078f22158546700567b4ab04f0c310bd5e2466b9f544a39` |
+| 9 | log cover | `mossylog` | "Mossy old tree log" | Julian Malik (`julianmalik`) | `https://sketchfab.com/3d-models/c65a00ca4a174653beb4c59cb42b9143` | 20,390 | 3,577,104 | `87b258b15e09b2a39350801f9db4194f13d667fe3df7ceb07aafe95bd2497ea6` |
+| 10 | log cover | `fallentree` | "Fallen Tree" | SmallpolyArt (`SmallpolyArt`) | `https://sketchfab.com/3d-models/975cf39d12074ee68cd337fa3a4d6818` | 19,999 | 1,607,736 | `78053fddfcfb31aa8fd98aa8b306955f86303ab57450df680227329c4f080c81` |
+| 11 | rocks | `boulder` | "Mossy Beach Boulder Photoscan" | sixonetwo (`evan4129`) | `https://sketchfab.com/3d-models/26d9808f1ff64dc2a7e2d27bc9ab6ffe` | 72,588 | 6,438,036 | `4a0cb6d94ee3ffd234f4dda16f9a75e66ff13e13523dd986122e93c798c752b1` |
+| 12 | firebase dressing | `ammocrate` | "Old Ammo Crate" | SuperMopsek (`pajamakeke`) | `https://sketchfab.com/3d-models/6a834e917e4f4194a29e9f66e6915d8a` | 1,102 | 3,326,596 | `36d12436cda15b6eb93fe3e4c477ad34e48b3d0d808e6320f9c6c551f9da9be4` |
+| 13 | firebase dressing | `crates` | "Crates And Barrels" | SpatialNeglect (`jeandiz`) | `https://sketchfab.com/3d-models/5ae3c72285474862a89d69c2f2ad2246` | 7,509 | 15,010,256 | `21f02454fa86bf290ded2da18ed571b2bb11fe4981072f534295f7f05b782d74` |
+| 14 | firebase dressing | `jerrycans` | "Game Ready Jerry Cans" | Liam3D (`liamch`) | `https://sketchfab.com/3d-models/01fea903b3464194a4d0eec7d9a1a5d1` | 4,728 | 10,738,628 | `78628b367c723ab77ef8eb9a30dd3e0b51c09d6b6980e68a35ee669e85914cf9` |
+| 15 | firebase dressing | `tent` | "Tent" | VENIKAMEN (`venik42`) | `https://sketchfab.com/3d-models/979c0784868b4fdeb2b4563f65e0b5b4` | 5,360 | 10,653,796 | `24b29573bb9fe2aadc63530eec6abd86c55e60114552b41cbbbc2a9d197db42e` |
+| 16 | armour (reference) | (not fetched) | "M113" | arc4de | `https://sketchfab.com/3d-models/7fe132c071584049b51d3569726021a0` | 65,735 | | |
+
+## Poly Haven, close-up textures for the soldier's view (fetched 2026-12-07, not yet used)
+
+Asked by the owner on 2026-12-07 ("we need new animations and textures"), for the soldier's view (PLAN §12.106-109),
+where the camera stands 3 m from a man and his ground. All **CC0** from Poly Haven, each the 2K PNG set (colour, GL
+normal, roughness, displacement) from `https://api.polyhaven.com/files/<id>`, every file's MD5 checked against the
+API's, kept in the ignored `SourceArt/polyhaven/<id>/`. Nothing in the game reads them yet.
+
+| id | author | covers | for |
+|---|---|---|---|
+| `stretch_poplin` | Poly Haven | fabric | the US uniform's weave as a detail normal and roughness up close (OG-107 was cotton poplin); its colour map, a lime green, is not used |
+| `rough_linen` | Poly Haven | fabric | the same for the VC's black cotton and the webbing |
+| `mud_forest` | eye-candy.xyz | 2.35 m | dug earth with leaves: trench walls and spoil seen from a man's height |
+| `brown_mud_leaves_01` | Rob Tuytel | 1.3 m | the verge and the forest's edge up close |
+| `muddy_tracks` | Amal Kumar | 2.25 m | wet tracks: the firebase's road and Rice Fields' dykes |
+| `forest_leaves_02` | Rob Tuytel | 3.0 m | leaf litter for LZ X-Ray's forest floor |
+
+| file | sha256 |
+|---|---|
+| `stretch_poplin/stretch_poplin_diff_2k.png` | `1963cd120367ff214d8aa1381a032294c386128be7fb1d72d690c7db26b35898` |
+| `stretch_poplin/stretch_poplin_disp_2k.png` | `1c120f4ea2e190ce487c58f747f58895d3ea129f9cd05e06cad9912133c3c3e1` |
+| `stretch_poplin/stretch_poplin_nor_gl_2k.png` | `f1eaad0dfdcf128c65a39ec395b885796eac8b1e6a7fd5ff53e8dcb51a5a32b2` |
+| `stretch_poplin/stretch_poplin_rough_2k.png` | `75c83c146680866d66cb6e63b4e177a5a38c73374435db6da3a8678df6800bd4` |
+| `rough_linen/rough_linen_diff_2k.png` | `92a274c46f24af3d7761c6722e54fec8188e3b7ef6b92dc2c874bfc0ed3d4069` |
+| `rough_linen/rough_linen_disp_2k.png` | `f50d326854357cfcce3b8af26169502d7065282f787439e0b63a7fed23444a55` |
+| `rough_linen/rough_linen_nor_gl_2k.png` | `1de2d1e782a54340b9a047a78382c1a0218cc1933bdffb331d6ed5fa2164e932` |
+| `rough_linen/rough_linen_rough_2k.png` | `2f6e4b19ab8c26bca1ad88748185ea5e72e1fde292f3b5eccd956bb9aecabc1f` |
+| `mud_forest/mud_forest_diff_2k.png` | `72aa68b16a715b7ffb1d96e343d290a346efda6bdacff4176ce5e0885844ad6d` |
+| `mud_forest/mud_forest_disp_2k.png` | `ea775c25a83b90ad843dfdd2af61b388cc2ae4c3c27f9f8faa03986ac667afcb` |
+| `mud_forest/mud_forest_nor_gl_2k.png` | `999d8791e94860ce4b011b8e64167f5804a5fd397bafe3b775ba76d729b3aa9a` |
+| `mud_forest/mud_forest_rough_2k.png` | `ae7f8f691a8a5ae02600b3ae378f9f9637a1d07615ec94a6b93cafae8a8f2dbe` |
+| `brown_mud_leaves_01/brown_mud_leaves_01_diff_2k.png` | `2c60338dd2c83276b7b6b93abb637c6fe88660d7fe034ce26ce1bbce79466071` |
+| `brown_mud_leaves_01/brown_mud_leaves_01_disp_2k.png` | `a6d41eee4c01717b7b0b71e6fbd9a46b903312ee440c3ada3d3c013cafc65263` |
+| `brown_mud_leaves_01/brown_mud_leaves_01_nor_gl_2k.png` | `1737073d6e4af451ed7f818c12644d7eb197bfadec14ba6ea00d17c9e043db49` |
+| `brown_mud_leaves_01/brown_mud_leaves_01_rough_2k.png` | `2814ae484902295dd2b0be31662aada136350874862ec387a7b8aeb2f0454ef2` |
+| `muddy_tracks/muddy_tracks_diff_2k.png` | `20b5e54d2a05320cad5ce23de24ba6ad330872b314875109a94f4c37179d259e` |
+| `muddy_tracks/muddy_tracks_disp_2k.png` | `8859fb9a9b84c335dc8d8a8ad9d47a0dcdf753cde91e3b66e242522bca75c033` |
+| `muddy_tracks/muddy_tracks_nor_gl_2k.png` | `db55423f311d2fdfa86b80e7d6e2bbf23c134edfcdd45a4cbdf45788583203f5` |
+| `muddy_tracks/muddy_tracks_rough_2k.png` | `e2c6642335720f31d79eb8f85c94db60eaac190dc5504ad5c44ead90b286965f` |
+| `forest_leaves_02/forest_leaves_02_diffuse_2k.png` | `5f572a23d6e4a7c7ea132272945f7dabb301101641083f9f490e89b1f65be4e7` |
+| `forest_leaves_02/forest_leaves_02_disp_2k.png` | `97a110abde191c2cf1dd30cf93c169c9e4395792568a4a7dd3757571f5a704bd` |
+| `forest_leaves_02/forest_leaves_02_nor_gl_2k.png` | `b352e89611239796aa307afd3d34a83aca77b8e2a98244e3458ec3fa5b635af2` |
+| `forest_leaves_02/forest_leaves_02_rough_2k.png` | `88d0ae62b0ee124a183fcefece544f021125da709ead233717326bcb0d4baebd` |
+
+## Mixamo, the wounded, the hit and the shaken (fetched 2026-12-07, not yet used)
+
+Twenty clips, fetched on the owner's word ("we need new animations and textures", then "yes do it" to this list), the
+same way as every batch before (`/api/v1/animations/export`, fbx7_unity, no skin, 30 fps, no keyframe reduction, on
+the primary character), each checked to start `Kaydara FBX Binary`, into the ignored `Assets/_Licensed/Mixamo/<role>.fbx`.
+Their `.meta` files come when Unity on the Mac imports them; nothing plays them yet. Left out as clips we have: Hit
+Reaction From Rifle Crouched (`kneel_hit_b`), Rifle Run To Dying (`death_run`), Throwing Grenade While Crouched
+(`kneel_grenade`). Several are unarmed (the CPR pair, the carry pair, the pointing, digging, terrified, knocked down,
+getting up): the rifle fixed to the right hand will have to be slung or dropped while they play.
+
+| role | Mixamo clip | for | sha256 |
+|---|---|---|---|
+| `wounded_ground` | Dying: "Laying On The Ground Dying" | a man down and alive | `f7c9f7aa1c6d296e72d04d4d03eb9ddf6b8f87ee0916b79a2aa2e93d571ad8eb` |
+| `injured_walk` | Injured Walk: "Injured Walking" | the walking wounded | `576f1bc3cd4dc35593f13a16be70586990388b2d49913f389a7d13e435a05f17` |
+| `injured_idle` | Injured Hurting Idle: "Injured Holding Hurt Leg Idle" | the walking wounded | `3e6437bec1f6c305961f884ea11f3237820f5aa9ea751dd507921fbbf1049d09` |
+| `carry_walk` | Walking: "Walking While Carrying Someone" | a man carried to the medevac | `3edc87f2caf857e3cd84978223c4b65b14a46d187281cf0bd3739b6e399e039d` |
+| `carried` | Being Carried: "Injured And Being Carried To A Safer Place" | a man carried to the medevac | `34639a2d66fcac78d5d891cf6629a8837fbcd611331d0cc081a44e4ec316d23c` |
+| `cpr_give` | Administering Cpr: "Administering Cpr To A Victim On The Ground" | the medic at work | `86b520172a127ab529b08475cab4f8737ec09c0bbf4ec31ed84ba3ec4845e1ed` |
+| `cpr_get` | Receiving Cpr: "Receiving Cpr On The Ground" | the medic at work | `a6c4e30e4a002861c034eecd63a8a9e0011e8e7d30bedcacbe0b08972e6ad1b4` |
+| `hit_rifle` | Hit Reaction: "Hit Reaction While Holding A Rifle" | hit on his feet | `10dd9c111651b601c64fa7101b60704d6f6bac9f9e7d4d338ca244bc6ec57672` |
+| `hit_run` | Hit Reaction: "Hit Reaction When Running With Rifle" | hit at a run | `3550d0bff85545f278d0d238db97a7ffa6e154b6248e44f395fa3ec4bcd09c9a` |
+| `hit_walk_aim` | Walking Hit Reaction: "Hit Reaction When Walking While Aiming Rifle" | hit while advancing | `89458817e385ccad7c7b84d1930920e634dde0cedfe9f9dca7acf2a7b1c9ca6a` |
+| `death_walk_aim` | Walking To Dying: "Walking While Aiming Rifle To Dying" | killed while advancing | `132818e51f62a920ca3448ce71e2ac07d044e0d7f6a0b3a1fe68549fa8daacd9` |
+| `grenade_prone` | Throw Grenade: "Throw Grenade While In Prone Position" | a grenade from the ground | `2ca2cfd7e44dcf5e0552f2fcf6b9ffb8bbae5f106b7b44d850e7f10640c15027` |
+| `grenade_run` | Run And Throw Grenade: "Throw Grenade While Running" | a grenade on the move | `acd11630686f601b92123488365383afa3639752e312e3d1920e297c0c58c775` |
+| `charge_point` | Charge: "Pointing Onward Charge" | a leader sending men on | `6792d24fe045b37168466e314f6b1a317654ce63fe8dcf028d55c348d235b3b8` |
+| `kneel_point` | Kneeling Pointing: "Kneeling To Pointing" | a leader pointing out a target | `ab37664cd1995d72857fa5e7c7183329bc6ac02352042d9bf5e1e2304bcc4e56` |
+| `terrified` | Terrified: "Being Terrified While Standing" | a man the Shock rule breaks | `91ce5c359bd0e5a3e45470f82e9fb9dcdbaea33c0d1425422f1951e1f143e6b6` |
+| `dig` | Digging: "Digging Hole With Shovel" | digging in (Emplace) | `20a906eb7d56ea06a775bd5142b230b124b5da8dfacf40210e5b9aadcad6b5ad` |
+| `crawl_fear` | Crawling Backwards: "Frantically Crawling Backwards On Stomach" | a man the Shock rule breaks | `d16996ca6f6c4b369164fabd694ecd19f7a3ab7ddb5a6620b8c41a8b346bb5b5` |
+| `knocked_down` | Knocked Down: "Knocked Down To Stomach" | a blast that does not kill | `5b864a16b35a73744902e3deccb54f01104afaa1e18b61643e08795681714919` |
+| `get_up` | Getting Up: "Getting Up From Being Knocked Down On The Ground" | a blast that does not kill | `0c990fee836f7d4dab88b8debd0d65ca5bf75db4a08a34299b0f14fc0a2e1546` |

@@ -171,8 +171,8 @@ namespace LanesOfVietnam.View.UI
                 b.AddToClassList("op");
             }
 
-            // Or the campaign (§12.76): the five in their order, one after another.
-            Btn(StartPanel, "campaign", "CAMPAIGN · THE FIVE IN THEIR ORDER", OpenCampaign, "choice").AddToClassList("campaign-button");
+            // Or the campaign (§12.76): its battles in their order, one after another (eight since §12.86; the count is Campaign.Run's).
+            Btn(StartPanel, "campaign", $"CAMPAIGN · {Sim.Campaign.Run.Length} BATTLES IN THEIR ORDER", OpenCampaign, "choice").AddToClassList("campaign-button");
 
             Text(StartPanel, "YOUR SIDE", "field");
             var sides = new VisualElement(); sides.AddToClassList("choice-row"); StartPanel.Add(sides);

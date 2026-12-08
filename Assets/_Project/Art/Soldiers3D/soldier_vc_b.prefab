@@ -1715,6 +1715,8 @@ MonoBehaviour:
   - 39.414936
   - 33.832695
   Turning: 0
+  Rested: 0
+  Swung: 0
   Gait: 0
   Pace: 0
   CrawlBackSpeed: 0.27399126
@@ -1769,6 +1771,7 @@ MonoBehaviour:
   - Reload 2
   - Throw 0
   - Throw 1
+  - Throw 2
   - Melee 0
   - Melee 1
   - Climb in
@@ -1782,6 +1785,13 @@ MonoBehaviour:
   - Signal stay
   - Look about
   - Inspect
+  - Hit stand
+  - Hit run
+  - Hit walk
+  - Charge
+  - Kneel point
+  - Knocked down
+  - Get up
   - Ladder
   - Seated
   - Falling
@@ -1819,6 +1829,9 @@ MonoBehaviour:
   - thigh_r
   Carriage: {x: 0, y: 0}
   Ladders: 1
+  OnGrips: 0
+  GripAtL: {x: 0, y: 0, z: 0}
+  GripAtR: {x: 0, y: 0, z: 0}
 --- !u!1 &6961771339303102815
 GameObject:
   m_ObjectHideFlags: 0

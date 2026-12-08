@@ -930,7 +930,7 @@ namespace LanesOfVietnam.SimCs
                 Mode = s.Mode, ClockSeconds = s.ClockSeconds, Attacker = s.Attacker, LineBack = s.LineBack, Plays = s.Plays, Length = s.Length,
                 Us = new Means { Income = s.Us.Income, Purse = s.Us.Purse, Will = s.Us.Will, Opening = s.Us.Opening },
                 Vc = new Means { Income = s.Vc.Income, Purse = s.Vc.Purse, Will = s.Vc.Will, Opening = s.Vc.Opening },
-                UsDeck = s.UsDeck, VcDeck = s.VcDeck, Carriers = s.Carriers,
+                UsDeck = s.UsDeck, VcDeck = s.VcDeck, Carriers = s.Carriers, Weather = s.Weather, TimeOfDay = s.TimeOfDay,
                 UsPlaying = s.UsPlaying == null ? null : new Means { Income = s.UsPlaying.Income, Purse = s.UsPlaying.Purse, Will = s.UsPlaying.Will, Opening = s.UsPlaying.Opening },
             };
             if (Arg("mode") is string mode) t.Mode = mode == "siege" ? MatchMode.Siege : mode == "assault" ? MatchMode.Assault : MatchMode.Standard;
@@ -1120,7 +1120,7 @@ namespace LanesOfVietnam.SimCs
                             // `cost=<recruit>,<veteran>,<elite>`: what a squad costs the computer at each level, in place of Scenario.CostFor.
                             if (Pair(a, "cost") is double[] cost && cost.Length >= 3) opts.MusterCost = cost[level == Difficulty.Recruit ? 0 : level == Difficulty.Veteran ? 1 : 2];
                             // `mirror`: the scenario's map turned end for end, the Americans in the east (Maps.Mirrored).
-                            if (a.Contains("mirror")) { opts.Map = Maps.Mirrored(opts.Map ?? Maps.Firebase); opts.Cover = opts.Map.Cover(); if (opts.Objectives != null) opts.Objectives = Match.LastLine(opts.Cover, sc.Defender, sc.LineBack, -1); }
+                            if (a.Contains("mirror")) { opts.Map = Maps.Mirrored(opts.Map ?? Maps.Firebase); opts.Cover = opts.Map.Cover(); if (opts.Objectives != null) opts.Objectives = Match.LastLine(opts.Cover, sc.Defender, sc.LineBack, opts.Map.UsEast ? -1 : 1, opts.Map.Lanes); }
                             // `usopen=N`: the Americans open with N men at least, in place of the scenario's (`usopen=0`: none).
                             string usOpen = a.Where(x => x.StartsWith("usopen=")).Select(x => x.Substring(7)).FirstOrDefault();
                             if (usOpen != null)
@@ -1220,7 +1220,7 @@ namespace LanesOfVietnam.SimCs
                     if (a.Contains("aiposts")) { o1.ComputerPosts = true; o2.ComputerPosts = true; }
                     o2.Map = Maps.Mirrored(o2.Map ?? Maps.Firebase);
                     o2.Cover = o2.Map.Cover();
-                    if (o2.Objectives != null) o2.Objectives = Match.LastLine(o2.Cover, sc.Defender, sc.LineBack, -1);
+                    if (o2.Objectives != null) o2.Objectives = Match.LastLine(o2.Cover, sc.Defender, sc.LineBack, o2.Map.UsEast ? -1 : 1, o2.Map.Lanes);
                     var m1 = new LiveMatch(o1);
                     var m2 = new LiveMatch(o2);
                     string where = null;
@@ -1588,7 +1588,7 @@ namespace LanesOfVietnam.SimCs
         }
 
         /// <summary>The rules after Soldiering, by word (and `no<word>` to take one away): `flank`, `mind`.</summary>
-        private static readonly string[] RuleWords = { "flank", "noflank", "shock", "noshock", "airframe", "noairframe", "mind", "nomind", "slopes", "noslopes", "noheights", "aircav", "noaircav", "armour", "noarmour", "formation", "noformation", "spread", "nospread", "possess", "nopossess", "eyesight", "noeyesight", "overwatch", "nooverwatch" };
+        private static readonly string[] RuleWords = { "flank", "noflank", "shock", "noshock", "airframe", "noairframe", "mind", "nomind", "slopes", "noslopes", "noheights", "aircav", "noaircav", "armour", "noarmour", "formation", "noformation", "spread", "nospread", "possess", "nopossess", "eyesight", "noeyesight", "overwatch", "nooverwatch", "hulls", "nohulls", "night", "nonight" };
 
         /// <summary>The rules after Soldiering, as the words on the command line ask: on with the word, off with `no` before it.</summary>
         private static void Rules(MatchOptions o, string[] a)
@@ -1617,6 +1617,10 @@ namespace LanesOfVietnam.SimCs
             if (a.Contains("noeyesight")) o.Eyes = false;
             if (a.Contains("overwatch")) o.Overwatch = true;
             if (a.Contains("nooverwatch")) o.Overwatch = false;
+            if (a.Contains("hulls")) o.Hulls = true;
+            if (a.Contains("nohulls")) o.Hulls = false;
+            if (a.Contains("night")) o.Night = true;
+            if (a.Contains("nonight")) o.Night = false;
             // (`noheights`: a scenario without the higher ground's rule, to measure what it does there.)
             if (a.Contains("noheights")) o.Heights = false;
             // `usperks=<id>,<id>` and `vcperks=...`: each side's doctrine (Sim.Doctrine), as a campaign gives it.

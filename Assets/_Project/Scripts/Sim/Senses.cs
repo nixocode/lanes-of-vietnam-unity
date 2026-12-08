@@ -67,6 +67,8 @@ namespace LanesOfVietnam.Sim
             double r = st.Eyes ? Tune.EyesRange(target.Posture) : Tune.SpotRange(target.Posture);
             if (Squads.IsMoving(target)) r += st.Eyes ? Tune.EyesMoving : Tune.SpotMovingBonus;
             if (target.Cover >= 0 && target.Posture != Posture.Standing) r *= Tune.SightInCover;
+            // Night: seen less far, but a muzzle flash as far as ever (the line below).
+            if (st.Night) r *= Tune.NightSight;
             if (st.Tick - target.FiredAt <= Tune.SightFiredTicks) r = Math.Max(r, st.Eyes ? Tune.EyesFired : Tune.SightFired);
             if (observer.Pin >= Tune.PinStop) r *= Tune.SightPinned;
             if (observer.Weapon == Weapon.Sniper) r *= Tune.SightScope;

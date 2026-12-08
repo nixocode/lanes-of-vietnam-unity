@@ -202,6 +202,17 @@ namespace LanesOfVietnam.Sim
         public bool Eyes;
         /// <summary>Part 2: with the enemy in sight and in reach a squad never moves all at once, and goes in by rushes, one half firing (<see cref="Sim.Mind"/>; with the mind). Off is the baseline.</summary>
         public bool Overwatch;
+        /// <summary>
+        /// Part 2: a rocket is fired at a carrier from further than at a man, a hull being a bigger mark than a man in a hole
+        /// (<see cref="Sim.Armour.Target"/>, PLAN §12.111; with Armour). Off is the baseline.
+        /// </summary>
+        public bool Hulls;
+        /// <summary>
+        /// Part 2: the match is fought at night (a scenario's TimeOfDay, PLAN §12.117): a man is seen from NightSight of the
+        /// way he would be by day, but a man who has just fired is seen from as far as ever, his muzzle flash giving him
+        /// away (<see cref="Sim.Senses.Sight"/>; with Senses). Off is the baseline, and every match by day.
+        /// </summary>
+        public bool Night;
         /// Part 2: the player may take one of his own men and walk him himself, and have his squad keep with him (<see
         /// cref="Sim.Possess"/>, PLAN §12.107). With nobody taken, nothing in a match moves: it is on in the game.
         /// </summary>
@@ -405,6 +416,8 @@ namespace LanesOfVietnam.Sim
                 Formation = opts.Formation && opts.Mind && opts.Senses && opts.Fieldcraft,
                 Eyes = opts.Eyes && opts.Senses,
                 Overwatch = opts.Overwatch && opts.Mind && opts.Senses && opts.Fieldcraft,
+                Hulls = opts.Hulls && opts.Armour && opts.Arms,
+                Night = opts.Night && opts.Senses,
                 Possess = opts.Possess,
                 ComputerPosts = opts.Vantage && opts.ComputerPosts,
                 CpRate = opts.CpRate, MusterCost = opts.MusterCost, Player = opts.Player,

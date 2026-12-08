@@ -10704,6 +10704,18 @@ the trigger pulled since his last round, so one goes; cleared by the round, a re
 with his aim. A new test, `A_click_is_a_round`; 177 of 177. `PossessWalkPin` `371394452u`, `PossessFirePin`
 `2314668419u` (the new flag hashed); `scenario hash 1` all eight unmoved.
 
+**Tried in the browser, the same evening** (the Mac's localhost build of `mac/playtest-2026-12-07` with this branch merged,
+in Chrome): U took a man; W walked him; the crosshair was there, red on an enemy; three clicks a second apart fired three
+rounds (20 to 17); the right button closed the sights; R showed RELOADING and came back to 20; T threw his grenade (1 to
+0). The Mac's own headless check found one of three quick clicks firing: the rifle worked at the drill's pace, a round a
+second. Now the player works it as fast as `Tune.HeldRifleGap` (0.3 s; a sniper's bolt `HeldBoltGap`, 2 s); a round
+fired within `HeldSettle` (1 s) of his last has from `HeldQuickHit` 0.35 of the chance back to the whole
+(`Possess.Settled`); and each round pins `Possess.PinScale` of a drill round, so a second of his fire pins no more than a
+second of theirs (`Combat.Loose`'s new `pinScale`, 1 for everyone else). Balance at 192 with `gunner=`: the firebase as
+the US 143 down the sights, 141 from the hip; as the VC 142; The Wire 146. All inside the band, and higher than at a
+round a second (133, 131, 114, 136): a walked man firing all the time is worth about a tenth of the wins. `PossessFirePin`
+`3411077258u`; `scenario hash 1` all eight unmoved; 177 of 177.
+
 ### 12.104 The look checklist: every map in one command (2026-12-06)
 
 **Asked.** The audit's "Tokens" (Docs/audit/EARLY-ACCESS-AUDIT.md): a look checklist per map, captured by one command,
@@ -10936,14 +10948,345 @@ answered where it lands. Not drawn over a man's shoulder. `GoalShown` and `GoalA
    ping read as an answer to the order, is it hidden behind the berm in the faint pass where it should be?
 4. Play The Creek Bed as the PAVN: the Americans now break a little sooner.
 
-**Tried in the browser, the same evening** (the Mac's localhost build of `mac/playtest-2026-12-07` with this branch merged,
-in Chrome): U took a man; W walked him; the crosshair was there, red on an enemy; three clicks a second apart fired three
-rounds (20 to 17); the right button closed the sights; R showed RELOADING and came back to 20; T threw his grenade (1 to
-0). The Mac's own headless check found one of three quick clicks firing: the rifle worked at the drill's pace, a round a
-second. Now the player works it as fast as `Tune.HeldRifleGap` (0.3 s; a sniper's bolt `HeldBoltGap`, 2 s); a round
-fired within `HeldSettle` (1 s) of his last has from `HeldQuickHit` 0.35 of the chance back to the whole
-(`Possess.Settled`); and each round pins `Possess.PinScale` of a drill round, so a second of his fire pins no more than a
-second of theirs (`Combat.Loose`'s new `pinScale`, 1 for everyone else). Balance at 192 with `gunner=`: the firebase as
-the US 143 down the sights, 141 from the hip; as the VC 142; The Wire 146. All inside the band, and higher than at a
-round a second (133, 131, 114, 136): a walked man firing all the time is worth about a tenth of the wins. `PossessFirePin`
-`3411077258u`; `scenario hash 1` all eight unmoved; 177 of 177.
+### 12.110 New clips: hit on the move, the leader's arm, knocked flat and up, a throw from the ground (2026-12-07, on the Mac, `claude/project-thread-vu6jvr`)
+
+**Asked.** The owner, 2026-12-07: "we need new animations and textures", then "yes do it" to a list of twenty Mixamo
+clips, and later "work endlessly to keep adding and polishing the game".
+
+**Fetched.** Twenty Mixamo clips and six Poly Haven texture sets (CC0, 2K), logged in ASSETS.md (its last two sections).
+Three asked-for gaps were already filled (aim-walk, crouch-walk, prone crawl, reloads, deaths) and left out.
+
+**Wired (the view alone; nothing in `Sim/` changed).**
+- `SoldierBuilder.Mixamo`: all twenty roles. The React layer's throw now has a prone state (`grenade_prone`). New named
+  acts: `Hit stand` (`hit_rifle`), `Hit run` (`hit_run`), `Hit walk` (`hit_walk_aim`), `Charge` (`charge_point`),
+  `Kneel point` (`kneel_point`), `Knocked down` (`knocked_down`), which the Animator carries on into `Get up` (`get_up`)
+  and then to calm. The leader's two are imported left for right: with his right arm Mixamo's man threw our rifle at
+  the sky. The knock down and the getting up keep their travel in the root (they threw him over two metres).
+- `SoldierFigure`: the acts' names; `OnTheMove` (a dive, a fall, the knock down and both hits on the move are played
+  out at a run, everything else he stops when he goes); on his feet one flinch in six is `Hit stand`.
+- `ArmyView`: a man pinned while moving on his feet stumbles (`Hit run` above 2.2 m/s, else `Hit walk`); half of the men
+  a burst knocks over are knocked flat on their face and get up again; the lead man holding his squad where it is
+  points out what he has seen half the time; going in, the leader on his feet sends them on with his arm.
+
+**Measured.** `SoldierBuilder.Build` in batch: compiles, six men built, the log lists every new state.
+`SoldierPreview.RenderNew` (new): `captures/soldiers/us_a_new_a.png` and `_new_b.png` (not committed), looked at.
+PlayMode tests, the motion audit and a WebGL build were not run.
+
+**Not wired, on disk.** `wounded_ground`, `injured_walk`, `injured_idle`, `carry_walk`, `carried`, `cpr_give`,
+`cpr_get` (nothing in the simulation keeps a wounded man), `terrified`, `crawl_fear` (the Shock rule's broken men),
+`dig` (Emplace), `grenade_run`, `death_walk_aim`. The textures want a cloth mask baked per man first (the soldier's
+mask atlas has its blue channel free: `tools/blender/soldier_rig.py`), so that the weave's detail normal falls on his
+clothes and not his face; the ground's four want `Ground.shader`'s near layer.
+
+### 12.111 Carriers on the firebase's four operations, and rockets that reach them: Hulls (2026-12-08, a cloud session; on `claude/project-thread-6r3nfo`)
+
+**Asked.** §12.103 and STATE's "Planned" no. 3: carriers on the other maps, with a weaker gun there, measured. The owner,
+2026-12-07: keep adding and polishing.
+
+**What was measured first.** With every rule on (§12.110), a player who buys an M113 whenever he can, against one who
+does not (`simcs scenario <id> 192 side=us [carrier] armour level=veteran`): The Wire 133 against 119, First Light 140
+against 124, Rice Fields 122 against 121, the firebase 122 against 122. A weaker .50 changed nothing: its hit 0.3 -> 0.2
+gave The Wire 133 and First Light 136; 0.12, 134 and 137; with no hit at all, 130 and 137 (a trial setting, measured and
+taken out again). So the gun was no longer what made a carrier strong. A probe over the firebase's first 24 seeds with
+carriers: the nearest VC rocket man to a living carrier was 37 m off at the median (quartiles 37, 37, 44) and **never
+within his 24 m reach**; 17 rockets were fired in all those matches and none at a carrier. With Eyes and Overwatch the
+fight is at the edge of reach, and the carrier keeps to its squad's anchor behind it: nothing answered it.
+
+**Built: `MatchOptions.Hulls`** (on in the game; needs Armour and Arms; no new file). `Armour.Target`: a rocket man
+fires at a carrier within `Tune.HullReach` 1.6 times his reach at a man (38 m for the RPG), a hull being a bigger mark
+than a man in a hole; the rest as before (its gunner seen, or the carrier within earshot; not through smoke; its
+scatter at a hull half of what it is at men). Simcs words `hulls`, `nohulls`. And `Scenario.Carriers` on The Wire,
+First Light and The Earth Fights, which are the firebase's; Rice Fields (Bong Son, January 1966) and Ia Drang's three
+were the 1st Cavalry's, who had none, and stay without.
+
+**Measured after.** `simcs carriers earth-fights 1 seeds=24` (the computer's Americans with carriers against the VC
+player's stand-in): 9 carriers, 15 rockets at them, 8 stopped, 6 burnt, a mean 70 s on the field. Buying carriers all
+match against not, at 192: the firebase 122 against 122; The Wire 112 against 119; First Light 135 against 124; Rice
+Fields (with `armour`, for the measure) 114 against 121. The sides as the game plays them (`simcs scenario <id> 192
+[side=] level=veteran`): The Wire 119, First Light 124, The Earth Fights as the VC 126 (124 before), the firebase as the
+VC 119. Every one in the band 112 to 160.
+
+**Pins.** `simcs determinism`: ok. `scenario hash 1`: The Earth Fights 4970 `731153574u` (14400 `540638357u` before: the
+computer's Americans now buy carriers there, and rockets reach them); the other seven unmoved (in the firebase's and The
+Wire's seed 1 no rocket reached a carrier). In `SimTests`: First Light's seed 2, 4691 `668745441u`, and seed 15, 7309
+`2678840194u`, now broken, no longer wiped out; the M113 test's operation without carriers is Rice Fields, not The Wire;
+a new test, *With_hulls_a_rocket_reaches_a_carrier_from_further*, with the rule off the firebase's seed 1 pin. EditMode
+without Unity: **189 passed, 0 failed**. Nothing in `View/`: `tools/viewcheck/run.sh` 0 errors.
+
+**For the Mac.** The M113 card now shows in The Wire, First Light and The Earth Fights (the deck draws it from the
+scenario; nothing else changed in the view). In a playtest: does a carrier coming up a lane get rockets from 30-odd
+metres, with the launch and the hit readable; does the VC player in The Earth Fights see the American carriers and
+have an answer (the rocket card)?
+
+### 12.112 The difficulty curve with every rule on (2026-12-08, a cloud session; on `claude/project-thread-6r3nfo`)
+
+**Asked.** Polish pass 3: with every rule of §12.110-111 on, is Recruit still easier than Veteran and Elite harder, for
+every side of every operation, and is the step between them about what it was?
+
+**Measured.** `simcs scenario <id> 96 side=<us|vc> level=recruit|elite`, seeds 1 to 96, the game's numbers (Scenario.cs),
+against the computer at that level. Veteran is §12.111's 192, halved here for the comparison.
+
+| operation, side | Recruit /96 | Veteran /96 (of 192) | Elite /96 |
+|---|---|---|---|
+| the firebase, US | 91 | 61 (122) | 55 |
+| the firebase, VC | 86 | 60 (119) | 40 |
+| The Wire, US | 73 | 60 (119) | 47 |
+| First Light, US | 91 | 62 (124) | 45 |
+| The Earth Fights, VC | 94 | 63 (126) | 33 |
+| Rice Fields, US | 75 | 61 (121) | 38 |
+| Rice Fields, VC | 83 | 63 (125) | 49 |
+| LZ X-Ray, US | 75 | 61 (121) | 46 |
+| The Creek Bed, VC | 84 | 64 (127) | 37 |
+| Broken Arrow, US | 76 | 64 (128) | 57 |
+
+Every side goes Recruit > Veteran > Elite. Recruit wins 73 to 94 of 96 (76 to 98 per cent); the table of §12.41's time
+had 139 to 181 of 192 (72 to 94). Elite wins 33 to 57 of 96 (34 to 59 per cent), where that table had 71 to 119 of 192
+(37 to 62): the same spread, a little lower at its low end. The Earth Fights as the VC is the steepest (94 / 63 / 33): a
+Recruit's Americans break almost at once, an Elite's hold the paddies. The holding operations (The Wire, LZ X-Ray, Broken
+Arrow) are the flattest at Recruit, because a defence on a clock is won by surviving it, and a poor enemy still shoots.
+
+**Changed.** Nothing: no side is out of order and none sits outside the old spread by more than a seed block's noise
+(§12.41: one block of 48 can be ten wins off another). The curve is recorded here so the next rule that moves how men
+fight can be checked against it.
+
+**For the Mac.** Nothing to build. In a playtest at Elite, The Earth Fights as the VC is the one to try: a third of
+matches won is the hardest the game gets.
+
+### 12.113 A ninth operation: The Crossing, over Rice Fields' river (2026-12-08, a cloud session; on `claude/project-thread-6r3nfo`)
+
+**Asked.** Polish pass 4, chosen for the owner's "keep adding": more to play on the ground the game has, with no new map
+and no download. Rice Fields had one operation, a standard match; the river and its two bridges were never the thing a
+side had to take.
+
+**Built.** `Scenarios.TheCrossing` (`the-crossing`, Scenario.cs): an assault, as the Americans, Bong Son, February 1966.
+Down off their steps and over the river to take the VC's line on the west bank, the trench short of each bridge and the
+reeds above the ford (`LineBack = 2`: the near lane's trench at x -19, the far lane's berm at -12.5, the back lane's
+trench at -21), and hold all three at once; eight minutes. Its field orders (`FieldOrders.Crossing`, the view): fire on
+the west bank, smoke the ford, over the top, a foothold, all three.
+
+**Fixed on the way.** `Scenario.Options` found an assault's line in the firebase's two lanes whatever the map
+(`Match.LastLine` without the map's lanes). On the firebase and Ia Drang, whose lanes are the firebase's, nothing moves;
+on Rice Fields it would have left the back lane out. `scenario hash 1`: every other operation as in §12.111.
+
+**Measured.** `simcs scenario the-crossing 96 level=veteran [from=97]` with `open=`, `income=`, `will=` (2026-12-08). The
+VC's will hardly matters (the Americans win by the line, not by breaking them); the openings and the VC's income do:
+
+| Americans' opening, VC's; incomes; wills | won of 192 (two blocks of 96) | the line taken |
+|---|---|---|
+| 8, 8; 1.4, 0.9; 0.4, 0.45 | 102 (one block x2) | 15 of 96 |
+| 12, 8 | 140 | 44 |
+| 12, 10 | 135 | 43, 35 |
+| 12, 10; 1.4, 1.0 | 102 | 27, 27 |
+| 12, 10; 1.4, 0.95 | 126 | 40, 27 |
+| **12, 10; 1.4, 0.97** (as committed) | **124** (61 + 63) | 34, 31 |
+
+At Recruit 90 of 96, at Elite 35 of 96 (`simcs scenario the-crossing 96 level=recruit|elite`): the curve of §12.112.
+Pin: `scenario hash 1` the-crossing 7397 `2543591862u`, "us took the line". New test
+`An_assault_on_three_lanes_is_for_the_line_in_all_three`. `tools/viewcheck/run.sh`: 0 errors.
+
+**Left alone.** The campaign stays the eight it was (§12.76's order and its tests count them); the owner can say whether
+The Crossing goes in after Rice Fields.
+
+**For the Mac.** The start screen's operations are four to a row (`.choice.op`), so the ninth starts a third row: check
+it fits at 1920 x 1080 and the owner's 2592 x 1370, and on a phone. The HUD line reads "TAKE THE LINE n/3". The three
+objective plates on Rice Fields: are they readable, and is the back lane's under the top bar? Play it once: does the
+ford get smoked, and do the bridges become the fight?
+
+### 12.114 A tenth operation: The Dikes, the same river the other way (2026-12-08, a cloud session; on `claude/project-thread-6r3nfo`)
+
+**Asked.** Polish pass 5: The Crossing (§12.113) gave Rice Fields an American assault; its pair is the PAVN's, so the map
+has an operation for each side's attack as well as its standard match.
+
+**Built.** `Scenarios.TheDikes` (`the-dikes`, Scenario.cs): an assault, as the PAVN, Bong Son, March 1966. Out of the
+forest, over the river, and up the paddies' steps to take the Americans' line on the third step: the shell holes in the
+near and back lanes and the sluice gate in the far (`LineBack = 3`), all three at once; nine minutes. Its field orders
+(`FieldOrders.Dikes`, the view): fire on their line, over the top, a foothold, all three.
+
+**Measured.** `simcs scenario the-dikes 96 level=veteran [from=97]` with `back=`, `clock=`, `open=`, `income=`, `will=`
+(2026-12-08). The PAVN player's own income moved nothing the stand-in could spend; the line's distance, the clock and the
+Americans' means did:
+
+| line; clock; openings US, PAVN; incomes; wills | won of 96 | the line taken |
+|---|---|---|
+| fourth step; 480 s; 10, 12; 0.97, 1.4; 0.45, 0.4 | 21 | 10 |
+| fourth step; 480 s; 8, 12; 0.9, 1.4; 0.6, 0.25 | 49 | 11 |
+| third step; 480 s; the same | 49 | 24 |
+| third step; 540 s; 8, 12; 0.8, 1.4; 0.5, 0.3 | 54 (with purse 2, 54) | 34 |
+| **third step; 540 s; 6, 14; 0.8, 1.4; 0.5, 0.3** (as committed) | **61 + 77 = 138 of 192** | 46, 59 |
+| the same at the Americans' income 0.75 | 62 + 70 = 132 | 41, 49 |
+
+A PAVN player higher in the band than an American, as on The Creek Bed. At Recruit 84 of 96, at Elite 48 of 96 (the
+flattest step of any operation's: against an Elite the Americans reinforce faster, but the line is still near the water).
+Pin: `scenario hash 1` the-dikes 10800 `2877606063u`, "us held the line" (the clock ran out on seed 1). The three-lane
+test now checks its line too. `tools/viewcheck/run.sh`: 0 errors. editrun: 192 passed. Every other operation's pin as in
+§12.113.
+
+**For the Mac.** The start screen now has ten operations, three rows (4, 4, 2): check it fits. In The Dikes, the three
+plates are up the steps: are they readable over the paddies, and does the HUD's "TAKE THE LINE n/3" read? Play it once
+as the PAVN: is crossing at night with nine minutes a fight that feels like it could go either way?
+
+### 12.115 A turned map's line in its own lanes (2026-12-08, a cloud session; on `claude/project-thread-6r3nfo`)
+
+**Asked.** Polish pass 6: do Rice Fields' two new assaults (§12.113-114) play the same on the map turned end for end, as
+every other operation does (`simcs mirror`, §12.56)?
+
+**Found and fixed.** `simcs mirror` and the mirror test found a turned map's line with the firebase's sign and lanes
+(`Match.LastLine(..., -1)`), as `Scenario.Options` did until §12.113. On the firebase and Ia Drang that is the same thing;
+on Rice Fields, which the Americans hold from the east, it would have put the line at the wrong end in the wrong lanes.
+Both now take the turned map's own (`Map.UsEast`, `Map.Lanes`). Nothing the game plays moves.
+
+**Measured.** `simcs mirror 12 <id>` (2026-12-08): The Crossing, The Dikes, First Light and The Creek Bed each a mirror
+throughout in 12 of 12, the same side winning in 12 of 12. The mirror test
+(`On_a_map_turned_end_for_end_each_side_starts_and_goes_from_its_own_end`) now plays The Crossing's seed 1 and The Dikes'
+seed 2 as well; it passes.
+
+**For the Mac.** Nothing to look at.
+
+### 12.116 The campaign through the river both ways (2026-12-08, a cloud session; on `claude/project-thread-6r3nfo`)
+
+**Asked.** Polish pass 6, on the recommended answer to a question put to the owner (add The Crossing and The Dikes after
+Rice Fields, or keep the campaign at eight; a one-line revert of `Campaign.Run` if he says keep it).
+
+**Built.** `Campaign.Run` ends with The Crossing as the Americans (February 1966) and The Dikes as the PAVN (March 1966):
+ten battles, in date order, the sides still alternating as the operations do. The start screen's campaign button said
+"THE FIVE IN THEIR ORDER" (it was eight since §12.86); it now counts `Campaign.Run` (view, compiled by viewcheck, not run).
+
+**Measured.** `simcs campaign 48` (2026-12-08): 21 of 48 runs finished in three tries a battle. Won at the first try:
+the firebase 26/48, The Wire 36/43, First Light 30/42, LZ X-Ray 32/40, The Creek Bed 22/39, Broken Arrow 19/35, The Earth
+Fights 19/32, Rice Fields 17/29, The Crossing 12/29, The Dikes 14/23. The Crossing is the hardest first try (41%): by
+then the computer's VC have nine perks to the player's twelve, and a river is a harder thing to take than a line. A battle lost is fought again, so it holds a run up rather than ending
+it; if the owner finds it a wall, its Americans' opening (12) is the dial (§12.113's table).
+
+**For the Mac.** The campaign screen lists ten rows now: check they fit. The PlayMode test that plays a whole campaign
+(`UIAuditInterfaceTests`, §12.80's stage E) walks `Campaign.Run`, so it plays ten.
+
+### 12.117 Night: the rule `Night`, and The Dikes fought in the dark (2026-12-08, a cloud session; on `claude/project-thread-6r3nfo`)
+
+**Asked.** Polish pass 7. A scenario's `TimeOfDay` was named and did nothing (§12.27: "the rules come with the maps that
+need them"). The Dikes' briefing says "tonight", so it is the operation that needs one.
+
+**Built.** `MatchOptions.Night` (needs Senses; `SimState.Night`), on where a scenario's `TimeOfDay` is "night", which is
+The Dikes alone. In `Senses.Sight` a man is seen from `Tune.NightSight` (0.6) of the way he would be by day, after cover
+and before the muzzle flash: a man who has fired in the last three seconds is seen from as far as ever (`EyesFired`, 55 m
+with Eyes). So at night the side that holds still in its holes is the hard one to find, and the side that has to fire to
+take a hole gives itself away. The Dikes' third order says so. simcs words `night` and `nonight`.
+
+**Fixed on the way.** `simcs`'s `Tried` (the scenario with numbers from the command line) dropped `Weather` and
+`TimeOfDay`, so `simcs scenario the-dikes` measured it by day while `scenario hash` played it at night. It copies both now.
+
+**Measured.** `simcs scenario hash 1`: every operation but The Dikes unmoved; The Dikes 5982 `2001013511u`, "us morale
+broke" (by day, `o.Night = false`, §12.114's 10800 `2877606063u`, checked in the new test). `simcs scenario the-dikes 96
+level=veteran [from=97]` (2026-12-08): by day 61 + 77 = 138 of 192, at night 54 + 70 = **124**, the line taken in 35 and
+38; at Recruit 79 of 96, at Elite 42. The firebase at night as the VC (`scenario firebase 96 level=veteran night`): 76
+of 96, where by day it is about 60: a VC that comes on in the dark against a line that fires does better there. The
+campaign (§12.116) was measured before this; its tenth battle is a little harder now.
+
+New test: `At_night_a_man_is_seen_less_far_but_his_muzzle_flash_as_far`. editrun: 193 passed; viewcheck 0 errors;
+determinism ok.
+
+**For the Mac.** The view has no night: The Dikes is drawn in daylight and fought in the dark. It needs a night grade
+for the scene when `Root.Scenario.TimeOfDay == "night"` (darker, bluer ambient, the sky strip at night; the muzzle flashes
+and tracers, which the view already draws, will carry it), and perhaps flares later as a card of the Americans'. Nothing
+else in the view changes. In a playtest: is a PAVN rush across the ford in the dark readable, and do the Americans'
+positions show only when they fire?
+
+### 12.118 Flares, tried and left out (2026-12-08, a cloud session; nothing committed but this section)
+
+**Asked.** Polish pass 8: night (§12.117) is the attacker's; the Americans' answer in 1966 was the mortars' illumination
+round. A card FLARE, in the deck only at night: under it, once it is in, a man is seen as by day for 20 s; the computer's
+Americans firing one over three or more of the enemy close to their men (40 m) that none of them could see.
+
+**Measured.** `simcs scenario the-dikes 96 level=veteran [from=97]` (a PAVN player; 124 of 192 with no flares, §12.117):
+
+| the computer's flares | won of 192 | flares a match |
+|---|---|---|
+| one every 10 s, 8 points | 154 | (most of its income) |
+| one every 20 s, over 5 or more | 148 | |
+| one every 10 s, not over its own men | 150 | |
+| only from points over a squad's cost | 129 | 0.1 |
+| one every 30 s, over 4 or more | 140 | 1.0 (a flare burning 10% of the match) |
+
+Every version helped the attacker, not the side firing them. Spending is part of it (at one every 10 s the Americans
+raised far fewer squads), but one flare a match still gave the PAVN player 16 more wins: lit, the PAVN are fired on
+sooner, and the Americans who fire are seen by their muzzle flash at 55 m whatever the light. At night the side that
+fires first gives itself away, and a flare makes the defender fire first.
+
+**Left.** Nothing is committed: a card the computer is better off never playing is no answer to the night. What would make
+one: a flare that also dazzles (the lit side sees less far out of it), or a defender's discipline rule (men in their holes
+at night hold fire until the enemy is within a range). Either moves how men fight at night and needs measuring at 192
+again. The owner may prefer the night as it is: the attacker's, as it was.
+
+### 12.119 The Dikes drawn at night (2026-12-08, a cloud session; on `claude/project-thread-6r3nfo`)
+
+**Asked.** nico, back at work; the coordinator: the night grade for The Dikes (§12.117 left the view drawing it by day).
+
+**Built (view, compiled by `tools/viewcheck`, 0 errors; not yet run).** `SkyLighting.Night`, set by `GameRoot.NewMatch`
+from the operation's `TimeOfDay` and applied when it changes. The day's photograph stays the light's shape (the sun's
+direction, the sky's fall-off), so shadows and shading are the day's; what changes is how much light and its colour:
+
+- the sun and the ambient at `NightLight` (0.22, about two stops down), both tinted `NightTint` (0.62, 0.74, 1: moonlit
+  blue); the sky's reflection at the same share;
+- the sky the lens sees `NightSkyStops` (-3.2) further down;
+- the fog and the haze in the dimmed, tinted horizon;
+- the white balance taken from the day's grey card, so the blue is kept rather than balanced away.
+
+The next operation by day puts it all back (`Night` false, `Apply`).
+
+**For the Mac.** Compile, then look at The Dikes against Rice Fields (`tools/capture.sh` on each, the same seed and
+frame): is it night and still playable, men and plates readable, muzzle flashes and tracers the brightest things on the
+ground? The three dials are on the `SkyLighting` component (`NightLight`, `NightSkyStops`, `NightTint`) to set by eye; if
+the sky photograph reads as day however far it is stopped down, a night sky (a plain gradient, no sun disc) is the next
+step. Check too that going from The Dikes to any other operation brings the day back.
+
+**Looked at on the Mac (2026-12-08, `tools/capture.sh`, The Dikes seed 3, tick 900, camera x 0, 2592 x 1370).** Unity
+compiled it with no error; EditMode 210 of 211. At 0.22 / -3.2, 98% of the frame under L* 10: nobody to be seen. At 0.3 /
+-2, 96%. At **0.45 / -2**, 79%: moonlit, blue water, a navy sky, the men on both bridges, in the water and on the bank
+made out. Those are the values now. Rice Fields by day unchanged. Still to look at: a frame with men firing (the
+flashes), the white patch of sky through the canopy over the far bridge (brightest thing at night: clamp it, or put the
+moon there), and the dike faces beside the bridge that stay warm brown.
+
+The one failing test, `SoldierViewTests.The_view_writes_nothing_to_the_simulation`, read `Command.` in a doc comment of
+SoldierView.cs (`<see cref="Command.Aim"/>`, from §12.108); the comment says it in words now. The start screen's third row
+of operations put FULL SCREEN half off the bottom at 2592 x 1370: an operation's button is 46 px high, not 58 (38 on a
+phone), which gives back 42 px. The Mac to capture the start screen again.
+
+**Second look on the Mac (0924a80).** EditMode 211 of 211. The night reads at 0.45 / -2 (79 to 81% of the frame under L* 10,
+men, hats and rifles made out). FULL SCREEN fitted, DEPLOY did not: about 80 to 100 px more were wanted, so the start
+panel now starts at 20 px (was 96), its padding is 22 px top and bottom (was 30) and an operation's button is 42 px: 104 px
+back. No muzzle flash fell on any frozen frame (ticks 466, 771, 1500, 2400, chosen by the most rounds fired near the
+camera): a frames=2 capture on a burst, or a look in the game, is still wanted. The sky's white patch over the far bridge
+is 236 of 255 against 66 around it at night, the brightest thing on screen in every frame: the sky shader wants a clamp
+at night, or a moon put there on purpose.
+
+**The night sky and the flashes (the Mac, 38d5851; 2026-12-08).** Sky.shader compiled clean; by day Rice Fields' sky
+identical to before (the top 300 rows unchanged to the pixel). The cloud over the far bridge (a 40 px box at 1226, 316,
+The Dikes seed 3 tick 900): mean 121, max 229 before; at the cap 0.3 105 / 199; 0.2, 93 / 175; **0.15, 84 / 156**; 0.1,
+71 / 129 (flat). The open sky 100 at every cap, the trees around it 12. `NightSkyCap` is 0.15: the cloud under the open
+sky, a gap in the trees rather than a glare. Flashes, in two movies of 40 frames (`movie=20,frames=40` from ticks 460
+and 760): one or more in about 11 frames of 40, 210 to 231, warm, with a halo; without one the brightest thing on the
+ground is 140 to 150. So at night a flash is the brightest thing on the screen, as the rule (§12.117) says it gives a man
+away. Tracers read nearly white. One flash came up from the river in frames 760.23 and 760.25, a rifle and no man: the
+simulation never fires from the water (`the-dikes` seeds 1 to 8, 11,112 shots, none from a man in a ford, by his
+squad's lane or where he stands), so it is the view: a man on the bank or the bridge drawn into the water's surface. For
+the Mac to look at with those two frames (`captures/night/flash-v4-t760.23.png`, `.25`).
+
+### 12.120 Fire discipline at night, tried and left out (2026-12-08, a cloud session; nothing committed but this section)
+
+**Asked.** §12.118's second idea: at night a man in his hole holds fire at a man further than 20 m until he is pinned
+(0.25) or has fired in the last 4 s, so a defender is not the first to show his flash. Flag `Discipline`, on with Night.
+
+**Measured.** `scenario hash 1`: the other nine unmoved, as the flag promised. `simcs scenario the-dikes 96 [from=97]` as the
+PAVN: Veteran 68 + 76 = **144** of 192 (124 without it), Recruit 78 of 96, Elite 59. Like the flares, it helped the
+attacker: the simulation gives a held first volley no extra weight, so holding fire only lets the PAVN close unhurt.
+
+**Left.** Not committed. A discipline that pays would need the ambush itself: the first volley of men who held their fire
+hitting harder (surprise), which is a rule about how fire lands and would want measuring on every operation. Night stays
+as §12.117 has it, the attacker's.
+
+**The rifle in the river, found (cloud, 2026-12-08).** `the-dikes` seeds 1 to 8: of 11,112 shots, 1,164 were fired by a man
+over drawn water 0.3 m deep or more (`Ground.WaterAt` less `FootAt`). Two kinds. A man in a water-filled shell hole on the
+steps (cover 9, 0.44 m): meant, the map says so. And a man the simulation has on a bridge (`Water.Carried`, by his x along
+the lane) standing off the deck's edge (seed 1, man 15: 1.9 m off a 3.4 m deck, prone): `FootAt` finds the deck only
+within its width, so he was drawn on the river bed under 1 m of water, his rifle firing out of it. `ArmyView` now draws a
+man the simulation carries over on the deck, his z held within its width less 0.35 m. View only (viewcheck 0 errors), no
+pin moves; the Mac to look again at `flash-v4-t760.23`'s frame.

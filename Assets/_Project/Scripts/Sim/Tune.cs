@@ -472,6 +472,8 @@ namespace LanesOfVietnam.Sim
         /// </summary>
         public const double EyesProne = 16, EyesCrouch = 26, EyesStand = 38, EyesMoving = 10, EyesFired = 55;
         public const int EyesKeep = 100;
+        /// <summary>Night (PLAN §12.117): of the way a man is seen by day, how far he is seen at night, unless he has just fired.</summary>
+        public const double NightSight = 0.6;
         public static double EyesRange(Posture p) => p == Posture.Standing ? EyesStand : p == Posture.Crouched ? EyesCrouch : EyesProne;
         /// <summary>
         /// Overwatch (PLAN §12.109): a squad of LeapMen or more with the enemy in sight and in reach never moves all at once
@@ -984,6 +986,12 @@ namespace LanesOfVietnam.Sim
         public const double VehicleDisabledAt = 0.5, VehicleCrewKill = 0.5;
         /// <summary>The hull's half length and half width (m); a rocket's scatter at it, of what it is at men.</summary>
         public const double HullHalfLength = 2.4, HullHalfWidth = 1.35, RocketAtHull = 0.5;
+        /// <summary>
+        /// MatchOptions.Hulls (PLAN §12.111): a rocket man's reach at a carrier, against his reach at a man. Measured on the
+        /// firebase with Eyes and Overwatch, the nearest rocket man to a carrier was 37 m off at the median and never within
+        /// his 24: carriers stood behind their line with nothing to answer them.
+        /// </summary>
+        public const double HullReach = 1.6;
         /// <summary>How near the carrier a man of its squad has to be to take its gun, and how long climbing up takes him.</summary>
         public const double GunRelief = 8.0;
         public const int GunReliefTicks = TickHz * 2;

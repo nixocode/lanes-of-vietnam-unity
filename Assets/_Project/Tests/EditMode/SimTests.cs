@@ -3644,16 +3644,23 @@ namespace LanesOfVietnam.Tests
         // Bed's Americans at a will of 0.8. Before, in this order: 5172 2111541741u; 3804 2166750926u; The Wire's seed 3,
         // now broken, 6000 120534895u (seed 6 holds out); First Light's seed 1, now wiped out, 5858 3162068760u (seed 2 is
         // taken); 2915 3856269552u; 7109 1038264017u; 5230 910482292u; 1919 1899028783u; 6000 1043982542u.)
+        // (And 2026-12-08: carriers on the firebase's four, with rockets that reach them, MatchOptions.Hulls, PLAN §12.111.
+        // Before: First Light's seed 2 4759 738986717u, seed 15 4481 2242387355u (then wiped out); The Earth Fights 14400
+        // 540638357u (drawn). The firebase and The Wire unmoved: no rocket reached a carrier in them.)
         [TestCase("firebase", 1, 4443, 3788394766u, 634082062u, 4269887499u, "vc morale broke")]
         [TestCase("the-wire", 1, 2639, 2327358017u, 4171910828u, 4161512650u, "us morale broke")]
         [TestCase("the-wire", 6, 6000, 2197518264u, 1718102657u, 178723613u, "us held out")]
-        [TestCase("first-light", 2, 4759, 183677012u, 1720116363u, 738986717u, "us took the line")]
-        [TestCase("first-light", 15, 4481, 2442893875u, 211967263u, 2242387355u, "vc wiped out")]
-        [TestCase("earth-fights", 1, 14400, 3557437700u, 3324088071u, 540638357u, "time, drawn")]
+        [TestCase("first-light", 2, 4691, 183677012u, 1720116363u, 668745441u, "us took the line")]
+        [TestCase("first-light", 15, 7309, 2442893875u, 211967263u, 2678840194u, "vc morale broke")]
+        [TestCase("earth-fights", 1, 4970, 3557437700u, 3324088071u, 731153574u, "us morale broke")]
         // (Ia Drang's three, Day 6 of PLAN §12.80, with MatchOptions.AirCav: `simcs scenario hash 1`.)
         [TestCase("lz-x-ray", 1, 2581, 3447452181u, 521109598u, 4193632190u, "us wiped out")]
         [TestCase("creek-bed", 1, 7012, 2860443773u, 1293425633u, 1723099575u, "vc morale broke")]
         [TestCase("broken-arrow", 1, 2246, 4194440900u, 130019421u, 1434817279u, "us morale broke")]
+        // (The Crossing, PLAN §12.113: an assault over Rice Fields' river, its line three positions wide.)
+        [TestCase("the-crossing", 1, 7397, 1716137064u, 3552478054u, 2543591862u, "us took the line")]
+        // (The Dikes, PLAN §12.114: the same river the other way, as the PAVN; at night since §12.117.)
+        [TestCase("the-dikes", 1, 5982, 3979004758u, 1788885617u, 2001013511u, "us morale broke")]
         public void A_scenario_is_pinned_and_still_a_pure_function_of_its_seed(
             string id, int seed, int ticks, uint at100, uint at1000, uint final, string reason)
         {
@@ -3795,14 +3802,15 @@ namespace LanesOfVietnam.Tests
 
             // And nothing about a side depends on which end it starts from: each operation, turned end for end, is the
             // same match seen in a mirror, every man at -x where he was at x, tick by tick, and won by the same side
-            // (`simcs mirror 24` and `simcs mirror 24 aiposts`: every operation, 24 seeds each, a mirror throughout).
-            foreach (var (sc, seed, posts) in new[] { (Scenarios.Firebase, 1, true), (Scenarios.Firebase, 2, false), (Scenarios.ById("the-wire"), 1, false), (Scenarios.ById("first-light"), 1, false), (Scenarios.ById("earth-fights"), 1, false) })
+            // (`simcs mirror 24` and `simcs mirror 24 aiposts`: every operation, 24 seeds each, a mirror throughout; Rice Fields'
+            // two assaults, §12.115, with their line found in the turned map's three lanes, `simcs mirror 12 <id>`, 12/12).
+            foreach (var (sc, seed, posts) in new[] { (Scenarios.Firebase, 1, true), (Scenarios.Firebase, 2, false), (Scenarios.ById("the-wire"), 1, false), (Scenarios.ById("first-light"), 1, false), (Scenarios.ById("earth-fights"), 1, false), (Scenarios.ById("the-crossing"), 1, false), (Scenarios.ById("the-dikes"), 2, false) })
             {
                 var o1 = sc.Options(seed, null, Difficulty.Veteran);
                 var o2 = sc.Options(seed, null, Difficulty.Veteran);
                 o1.ComputerPosts = o2.ComputerPosts = posts;
                 o2.Map = Maps.Mirrored(o2.Map ?? Maps.Firebase); o2.Cover = o2.Map.Cover();
-                if (o2.Objectives != null) o2.Objectives = Match.LastLine(o2.Cover, sc.Defender, sc.LineBack, -1);
+                if (o2.Objectives != null) o2.Objectives = Match.LastLine(o2.Cover, sc.Defender, sc.LineBack, o2.Map.UsEast ? -1 : 1, o2.Map.Lanes);
                 var a = new LiveMatch(o1);
                 var b = new LiveMatch(o2);
                 while (!a.State.Over && a.State.Tick < a.Cap)
@@ -4163,8 +4171,8 @@ namespace LanesOfVietnam.Tests
         [Test]
         public void The_m113_shelters_its_men_stops_at_half_and_burns()
         {
-            // (The Wire is the 1st Cavalry's: no carriers.)
-            var off = new LiveMatch(Scenarios.TheWire.Options(3, Side.Us, Difficulty.Veteran));
+            // (Rice Fields is the 1st Cavalry's: no carriers. The Wire was until PLAN §12.111 gave the firebase's four theirs.)
+            var off = new LiveMatch(Scenarios.RiceFields.Options(3, Side.Us, Difficulty.Veteran));
             var m113 = Deck.Find(Side.Us, Armour.Card);
             Assert.IsNotNull(m113);
             Assert.IsFalse(off.State.Armour);
@@ -4241,13 +4249,62 @@ namespace LanesOfVietnam.Tests
         }
 
         /// <summary>
-        /// The campaign (PLAN §12.76; Ia Drang's three in it since Day 6): its eight operations in the order they were
-        /// fought, each one there is, its side one it offers.
+        /// Hulls (MatchOptions.Hulls, PLAN §12.111): a rocket man fires at a carrier from further than at a man, a hull
+        /// being the bigger mark; without the rule, only from his reach at a man. On the firebase's four operations the
+        /// Americans have carriers, and on Rice Fields, the 1st Cavalry's, they have none. Off, a match is what it was.
+        /// </summary>
+        [Test]
+        public void With_hulls_a_rocket_reaches_a_carrier_from_further()
+        {
+            foreach (var sc in new[] { Scenarios.Firebase, Scenarios.TheWire, Scenarios.FirstLight, Scenarios.EarthFights })
+                Assert.IsTrue(sc.Carriers, $"{sc.Id} without carriers");
+            Assert.IsFalse(Scenarios.RiceFields.Carriers);
+            Assert.IsTrue(Scenarios.Firebase.Options(1, null, Difficulty.Veteran).Hulls, "the game plays without the rule");
+
+            var m113 = Deck.Find(Side.Us, Armour.Card);
+            foreach (bool hulls in new[] { true, false })
+            {
+                var o = Scenarios.Firebase.Options(3, Side.Us, Difficulty.Veteran);
+                o.Hulls = hulls;
+                var m = new LiveMatch(o);
+                var st = m.State;
+                m.Step();
+                st.Cp[(int)Side.Us] = 500;
+                Assert.IsTrue(Deck.Buy(st, Side.Us, m113, 0, new Rng(5), 0), "the M113 not bought");
+                var v = st.Vehicles[0];
+                var rpg = st.Men.First(x => x.Alive && x.Side == Side.Vc);
+                rpg.Weapon = Weapon.Rpg;
+                var arm = Arms.Of(st, rpg);
+                double way = Combat.Advance(st, Side.Vc);
+                // Inside his reach at a man, he fires at it either way (its gunner seen, as a man firing is).
+                st.Men[v.Gunner].Seen = true;
+                rpg.X = v.X - way * (arm.Range - 2); rpg.Z = v.Z;
+                Assert.AreSame(v, Armour.Target(st, rpg, arm), "a carrier in a rocket's reach not fired at");
+                // Past it and within HullReach of it, only with the rule (its gunner seen).
+                rpg.X = v.X - way * (arm.Range * Tune.HullReach - 2);
+                if (hulls) Assert.AreSame(v, Armour.Target(st, rpg, arm), "a carrier past a man's reach not fired at with the rule");
+                else Assert.IsNull(Armour.Target(st, rpg, arm), "a carrier past a man's reach fired at without the rule");
+                // And past that, never.
+                rpg.X = v.X - way * (arm.Range * Tune.HullReach + 2);
+                Assert.IsNull(Armour.Target(st, rpg, arm), "a carrier out of reach fired at");
+            }
+
+            // Off, the match the game had before it: the firebase's seed 1 has a carrier in it and no rocket reached it.
+            var off = Scenarios.Firebase.Options(1, null, Difficulty.Veteran);
+            off.Hulls = false;
+            var (h, done) = Played(off);
+            Assert.AreEqual(4443, done.State.Tick);
+            Assert.AreEqual(4269887499u, h[h.Count - 1]);
+        }
+
+        /// <summary>
+        /// The campaign (PLAN §12.76; Ia Drang's three in it since Day 6, Rice Fields' two assaults since §12.116): its ten
+        /// operations in the order they were fought, each one there is, its side one it offers.
         /// </summary>
         [Test]
         public void The_campaign_runs_in_date_order_with_ia_drang()
         {
-            CollectionAssert.AreEqual(new[] { "firebase", "the-wire", "first-light", "lz-x-ray", "creek-bed", "broken-arrow", "earth-fights", "rice-fields" },
+            CollectionAssert.AreEqual(new[] { "firebase", "the-wire", "first-light", "lz-x-ray", "creek-bed", "broken-arrow", "earth-fights", "rice-fields", "the-crossing", "the-dikes" },
                 Campaign.Run.Select(r => r.Scenario).ToArray());
             foreach (var (id, side) in Campaign.Run)
             {
@@ -5417,6 +5474,77 @@ namespace LanesOfVietnam.Tests
         /// of the defender's last in each lane. And the side that comes on is the one that moves in the opening:
         /// here the Americans, against VC who open in their positions.
         /// </summary>
+        /// <summary>
+        /// Night (MatchOptions.Night, PLAN §12.117): a man is seen from NightSight of the way he would be by day, and a man who
+        /// has just fired from as far as ever. The Dikes is fought at night; with the rule off it is the match it was by day.
+        /// </summary>
+        [Test]
+        public void At_night_a_man_is_seen_less_far_but_his_muzzle_flash_as_far()
+        {
+            var sc = Scenarios.ById("the-dikes");
+            Assert.AreEqual("night", sc.TimeOfDay);
+            var o = sc.Options(1, null, Difficulty.Veteran);
+            Assert.IsTrue(o.Night);
+            Assert.IsFalse(Scenarios.Firebase.Options(1, null, Difficulty.Veteran).Night, "the firebase by night");
+            var st = new LiveMatch(o).State;
+            Assert.IsTrue(st.Night);
+            Man us = st.Men.First(m => m.Side == Side.Us && m.Alive), vc = st.Men.First(m => m.Side == Side.Vc && m.Alive);
+            vc.FiredAt = Senses.Never;
+            double night = Senses.Sight(st, us, vc);
+            st.Night = false;
+            double day = Senses.Sight(st, us, vc);
+            Assert.Less(night, day, "seen as far by night as by day");
+            Assert.AreEqual(day * Tune.NightSight, night, 0.5);
+            vc.FiredAt = st.Tick;
+            double flashDay = Senses.Sight(st, us, vc);
+            st.Night = true;
+            Assert.AreEqual(flashDay, Senses.Sight(st, us, vc), 1e-9, "a muzzle flash seen less far by night");
+
+            // Off, The Dikes is the match it was by day (§12.114's pin).
+            o.Night = false;
+            var (h, done) = Played(o);
+            Assert.AreEqual(10800, done.State.Tick);
+            Assert.AreEqual(2877606063u, h[h.Count - 1]);
+        }
+
+        /// <summary>
+        /// The Crossing (PLAN §12.113): an assault on a map of three lanes is for a position in each of them. Until it,
+        /// a scenario's line was found in the firebase's two lanes whatever its map, which on Rice Fields would have left
+        /// the back lane out and put the near lane's position where the far lane's men are.
+        /// </summary>
+        [Test]
+        public void An_assault_on_three_lanes_is_for_the_line_in_all_three()
+        {
+            var sc = Scenarios.ById("the-crossing");
+            Assert.AreSame(Maps.RiceFields, sc.Map);
+            var st = new LiveMatch(sc.Options(1, Side.Us, Difficulty.Veteran)).State;
+            Assert.AreEqual(Side.Us, st.Attacker);
+            Assert.AreEqual(3, st.Objectives.Length);
+            for (int lane = 0; lane < 3; lane++)
+            {
+                var c = st.Cover[st.Objectives[lane]];
+                Assert.AreEqual(Maps.RiceFields.Lanes[lane], c.Z, 1.0, $"lane {lane}: its position is not in it");
+                Assert.Less(c.X, 0, $"lane {lane}: its position is not on the west bank");
+            }
+            Assert.AreEqual(CoverKind.Berm, st.Cover[st.Objectives[1]].Kind, "the ford's is the reeds on the bank");
+            foreach (int id in st.Objectives) st.Cover[id].Owner = Side.Us;
+            Assert.IsTrue(Match.Taken(st));
+            st.Cover[st.Objectives[2]].Owner = Side.Vc;
+            Assert.IsFalse(Match.Taken(st), "two of three, and it was called taken");
+
+            // And the other way (The Dikes, §12.114): the Americans' line on the paddies' third step, east of the river.
+            var dikes = Scenarios.ById("the-dikes");
+            var sd = new LiveMatch(dikes.Options(1, Side.Vc, Difficulty.Veteran)).State;
+            Assert.AreEqual(Side.Vc, sd.Attacker);
+            Assert.AreEqual(3, sd.Objectives.Length);
+            for (int lane = 0; lane < 3; lane++)
+            {
+                var c = sd.Cover[sd.Objectives[lane]];
+                Assert.AreEqual(Maps.RiceFields.Lanes[lane], c.Z, 1.0, $"the dikes, lane {lane}: its position is not in it");
+                Assert.Greater(c.X, 15, $"the dikes, lane {lane}: its position is not up the steps");
+            }
+        }
+
         [Test]
         public void An_assault_is_won_by_having_the_line_in_both_lanes_at_once()
         {
@@ -5828,6 +5956,6 @@ namespace LanesOfVietnam.Tests
         }
 
         /// <summary>A_fight_with_his_rifle_replays_to_the_bit_and_is_pinned's final hash (PLAN §12.108).</summary>
-        private const uint PossessFirePin = 1076413057u; // (3411077258u on mucfl4 alone with the 0.3 s rifle; 231980846u before it; 2314668419u before Spread met Eyes and Overwatch, PLAN §12.110.)
+        private const uint PossessFirePin = 1076413057u; // (3411077258u on its own branch, PLAN §12.108, where the match is §12.109's without Spread; 231980846u before the rifle's own pace.)
     }
 }

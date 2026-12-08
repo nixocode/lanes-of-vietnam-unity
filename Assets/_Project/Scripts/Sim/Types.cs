@@ -745,6 +745,10 @@ namespace LanesOfVietnam.Sim
         public bool Eyes;
         /// <summary>Part 2: never all up at once in reach; going in by rushes (MatchOptions.Overwatch).</summary>
         public bool Overwatch;
+        /// <summary>Part 2: rockets at a carrier from further (MatchOptions.Hulls).</summary>
+        public bool Hulls;
+        /// <summary>Part 2: fought at night, seen less far but for a muzzle flash (MatchOptions.Night).</summary>
+        public bool Night;
         /// <summary>Part 2: the player may take one of his men and walk him himself (MatchOptions.Possess).</summary>
         public bool Possess;
         /// <summary>MatchOptions.Strike: the map's forests, and what of them has burned (the napalm on the forest).</summary>
