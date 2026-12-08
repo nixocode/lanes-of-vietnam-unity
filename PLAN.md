@@ -11625,3 +11625,51 @@ Sappers p50 6, p95 12, p99 14 ms. The soldier's view's frame time was not taken 
 **Left.** The phone's lanes rule on the firebase and Rice Fields (the camera's framing on a phone, as before); the knoll's
 motion audit; the grey card in the sky; the iron sights and the mouse look in a real browser; a squad told to advance in
 the middle lane (§12.124).
+
+### 12.128 The grey card in the sky, and a second round from one click (2026-12-08, on the Mac, `claude/project-thread-zlgdb3`)
+
+**Asked.** The coordinator's next brief: find what draws the flat grey rectangle in the sky behind the trees in the
+soldier's view (§12.127, seen in passing) and fix it, with captures before and after; try to reproduce the second round
+after a single click in the scope (`run9`, §12.127) and read the fire path for a press counted twice, and fix it if
+found, saying how I know; rerun EditMode and the PlayMode tests the changes touch; rebuild the localhost build.
+
+**The grey card: the far hills ending.** `MountainView` draws the Chu Pong massif as a fan of 240 rings by 720 columns,
+built to fill ±25 degrees of azimuth about the battle camera's line of sight, which never turned. The soldier's view
+turns. Looking 25 degrees or more off that line, the fan's last column stood as a straight vertical edge, the ridge
+cut off with sky beyond it: the rectangle. Built: the grid carries a skirt of `SkirtDeg` (20 degrees) more columns each
+side; a skirt column takes its height mirrored from the data inside the edge and lowers it, by a smoothstep, to
+`SkirtFloor` (-120 m, under the horizon), so the ridge runs on and slopes away instead of stopping. 240 x 1296 grid,
+619,010 triangles (the log line says "45 degrees each side").
+
+Measured (`tools/capture.sh`, 2592 x 1370, `captures/soldiers/`, not committed): `sky_before_soldier25.png` against
+`sky_after_soldier25.png` (the soldier's view turned 25 degrees): the cut edge is gone, the ridge falls off into haze.
+`sky_after_along.png`, looking along the line: unchanged. The battle view: `sky_before_battle.png` and
+`sky_after_battle.png` the same to 0 pixels (the skirt is outside its frame).
+
+**The second round: the aim re-sent while the button is held.** `Commander` sends `Possess.Aim(trigger)` when the trigger
+changes, and also every `SteerEvery` (0.05 s) while the aim has moved more than `AimMove` (0.3 m) — which, with the sight's
+sway, is all the time in the scope. `Possess.Aim` set `m.Shot = true` on every call with the trigger held. The first send
+fired the round; the re-sends during the 0.1 s of the click re-armed `Shot` after it; the rifle (a bolt) was not ready,
+so the armed round waited and went when it was ready again, a second or two after the button was up: `run9`'s 5 to 4 at
+the click and 3 later. Fixed in `Sim/Possess.cs`: a round is armed on the pull alone, `if (trigger && !m.Trigger)`, and
+the trigger is stored after. A burst weapon held down still fires through `m.Trigger`, as before.
+
+How I know. A new EditMode test, `A_click_is_one_round_however_often_the_aim_is_sent_while_it_is_held`, does what the
+view does: aim with the trigger, two steps, aim again with the trigger at a point 0.4 m over, let go, 120 steps. Before
+the fix it failed with 2 rounds; after, 1. In the browser (`captures/scope/s10.json` on the rebuilt `Builds/near`, firebase
+seed 5, two runs, `run11` and `run12`): a click, 5 to 4, still 4 three seconds later; a click held 0.8 s with the pointer
+moved, 4 to 3, still 3 three seconds later. Both runs the same. The scripted pins hold: `PossessFirePin` `3028814823u`
+and `PossessWalkPin` `796759969u` unmoved (they pull once and let go), and no `simcs` line moves (no possessed man).
+
+**Tests.** `tools/editrun/run.sh` 199 of 199; EditMode in Unity 217 of 217. PlayMode 63 of 67, three failing, none
+from this: the phone's lanes rule and the knoll's motion audit as in §12.127, and `Every_man_is_a_3D_figure_standing_
+where_the_sim_puts_him` (a man's hips under a trench's ground), which is flaky: run alone, four of six passed with these
+changes, two of six without them (`Logs/pm-man*.xml`). Not looked into; my guess is that the match runs on wall-clock time between the
+deploy and the pause, so which men stand where differs run to run.
+
+**Built.** `Builds/near` again (`Build.WebGL -lovOut Builds/near -lovNoPhone`): initial 33.3 MB, `data.br` 29.7 MB,
+served at `http://127.0.0.1:8072/`.
+
+**Left.** The flaky soldiers test: make its deploy independent of the wall clock, then see whether a man really stands
+under a trench's floor. The phone's lanes rule and the knoll's audit, as before. The mouse look and iron sights in a real
+browser.

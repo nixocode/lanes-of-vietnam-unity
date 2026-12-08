@@ -210,9 +210,11 @@ namespace LanesOfVietnam.Sim
             m.AimX = x; m.AimZ = z;
             if (sights >= Sight.Scope && !Scoped(st, m)) sights = Sight.Sights;
             m.Sights = sights;
+            // (A click is a round: the trigger pulled and let go between two ticks still fires once. Only the pull: the view
+            // sends the aim again while the button is held, and each send re-armed it, so a round was left to come when the
+            // rifle was ready again after it was let go; PLAN §12.128.)
+            if (trigger && !m.Trigger) m.Shot = true;
             m.Trigger = trigger;
-            // (A click is a round: the trigger pulled and let go between two ticks still fires once.)
-            if (trigger) m.Shot = true;
             return true;
         }
 

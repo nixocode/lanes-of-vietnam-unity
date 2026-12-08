@@ -6001,6 +6001,26 @@ namespace LanesOfVietnam.Tests
         }
 
         [Test]
+        public void A_click_is_one_round_however_often_the_aim_is_sent_while_it_is_held()
+        {
+            // The view sends the aim again while the button is down whenever the crosshair has moved (Commander.SteerEvery,
+            // AimMove; the sway of the sights moves it all the time). A second send of the trigger held is not a second click:
+            // let go, no round is left to come when his rifle is ready again (the browser run of PLAN §12.127-128).
+            var (m, man, enemy) = Shooter();
+            int Fired() => m.State.Events.Count(e => e.Kind == EventKind.Fire && e.Id == man.Id);
+            int before = Fired();
+            m.Issue(Command.Aim(Side.Us, enemy.X, enemy.Z, Sight.Sights, true));
+            m.Step(); m.Step();
+            Assert.AreEqual(before + 1, Fired(), "the test's premise: the click fired at once");
+            m.Issue(Command.Aim(Side.Us, enemy.X, enemy.Z + 0.4, Sight.Sights, true));
+            m.Step();
+            m.Issue(Command.Aim(Side.Us, enemy.X, enemy.Z + 0.4, Sight.Sights, false));
+            for (int i = 0; i < 120; i++) m.Step();
+            if (!man.Alive) Assert.Inconclusive("he was killed");
+            Assert.AreEqual(before + 1, Fired(), "the aim sent again while the button was down fired a second round after it was let go");
+        }
+
+        [Test]
         public void The_round_is_on_the_man_under_the_crosshair_and_the_sights_beat_the_hip()
         {
             var (m, man, enemy) = Shooter();
