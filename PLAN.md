@@ -11290,3 +11290,11 @@ the lane) standing off the deck's edge (seed 1, man 15: 1.9 m off a 3.4 m deck, 
 within its width, so he was drawn on the river bed under 1 m of water, his rifle firing out of it. `ArmyView` now draws a
 man the simulation carries over on the deck, his z held within its width less 0.35 m. View only (viewcheck 0 errors), no
 pin moves; the Mac to look again at `flash-v4-t760.23`'s frame.
+
+**Looked at on the Mac (2026-12-08).** `tools/capture.sh scenario=the-dikes,seed=3,tick=760,x=0,w=2592,h=1370,movie=20,frames=40`
+against `captures/night/flash-v4-t760.*`: the man firing out of the river (frames 23 and 25) and the man standing
+waist-deep beside him are both on the deck now, prone and firing. One thing was left in the water: from frame 20 on, a
+grey puff on the surface under the deck, where the prone man's dust and his cases came down. `CombatView.Chest` put a
+man on `HeightAt`, the river bed under a bridge; it is `FootAt` now, the deck where there is one (and the ground
+everywhere else, so nothing else moves). With it, no puff in frames 15 to 36. Before and after: `captures/river/before-after-t760.23.png`,
+`captures/river/fix2/smoke-seq.png`. EditMode 211 of 211.
