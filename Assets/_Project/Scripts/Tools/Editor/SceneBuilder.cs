@@ -367,6 +367,13 @@ namespace LanesOfVietnam.Tools
                 else m.SetFloat("_Tile4", info.layers[i].tile_m);
             }
             m.SetVector("_Tile", tile);
+            // The ground close to, for the soldier's view (PLAN §12.127): one texture, laid as the pack says.
+            const string nearPath = dir + "ground_near_detail.png";
+            var near = AssetDatabase.LoadAssetAtPath<Texture2D>(nearPath);
+            if (near == null) throw new System.Exception($"{nearPath} missing — run tools/art/terrain_pack.py --near 1024");
+            m.SetTexture("_NearDetail", near);
+            m.SetVector("_Near", new Vector4(9f, 15f, 2f, near.width));
+            bytes += UnityEngine.Profiling.Profiler.GetRuntimeMemorySizeLong(near);
             // One mip level of bias. Measured on a still frame (TAA on): near-ground
             // shimmer 0.424 mean |dL*| at 1, 0.317 at 1.5, 0.242 at 2; through the
             // field glasses the softening at 2 is barely visible.

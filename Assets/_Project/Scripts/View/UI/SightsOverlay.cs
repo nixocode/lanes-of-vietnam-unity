@@ -44,6 +44,10 @@ namespace LanesOfVietnam.View.UI
                 GUI.DrawTexture(new Rect(cx - r, cy - r, r * 2, r * 2), _ring);
                 GUI.DrawTexture(new Rect(0, 0, cx - r + 1, Screen.height), Texture2D.whiteTexture);
                 GUI.DrawTexture(new Rect(cx + r - 1, 0, Screen.width - (cx + r) + 1, Screen.height), Texture2D.whiteTexture);
+                // (And above and below the ring: it is nine tenths of the height, and the picture showed through a band at the
+                // top and the bottom of its column; the browser run of PLAN §12.127.)
+                GUI.DrawTexture(new Rect(cx - r, 0, r * 2, cy - r + 1), Texture2D.whiteTexture);
+                GUI.DrawTexture(new Rect(cx - r, cy + r - 1, r * 2, Screen.height - (cy + r) + 1), Texture2D.whiteTexture);
                 GUI.color = new Color(0f, 0f, 0f, 0.9f);
                 GUI.DrawTexture(new Rect(cx - r, cy - 0.5f * u, r * 2, Mathf.Max(1f, 1f * u)), Texture2D.whiteTexture);
                 GUI.DrawTexture(new Rect(cx - 0.5f * u, cy - r, Mathf.Max(1f, 1f * u), r), Texture2D.whiteTexture);

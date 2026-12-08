@@ -4,6 +4,7 @@ samples (PLAN §12.10, "terrain materials: albedo measured, not guessed").
 
     tools/.venv/bin/python tools/art/terrain_pack.py            # 1K per layer
     tools/.venv/bin/python tools/art/terrain_pack.py --size 2048
+    tools/.venv/bin/python tools/art/terrain_pack.py --near 1024   # the near detail alone (PLAN §12.127)
 
 Sources are the 2K PNG downloads in SourceArt/ (gitignored, re-fetchable; the
 URLs and hashes are in ASSETS.md). Outputs, in Assets/_Project/Art/Terrain/,
@@ -118,10 +119,61 @@ def lum(lin):
     return lin @ np.array([0.2126, 0.7152, 0.0722])
 
 
+# The ground close to (PLAN §12.127): four Poly Haven scans (CC0, ASSETS.md) seen only in the soldier's view, within
+# ~15 m of the camera, as a detail over the layer the ground already is there. One channel each of one texture, in the
+# shader's order: R under the grass floor and the meadow (leaf litter), G the verge, B the track, A the disturbed earth.
+# Each channel is the scan's luminance over its broad average, 0.5 the average (so 0.25 is half as bright, 0.75 half as
+# bright again): it carries the detail and not the colour, which stays the layer's. The shader takes a height from it as
+# well, for the light across it. All four laid on one tile of NEAR_TILE_M, each resampled from its own scan size to it.
+NEAR_TILE_M = 2.0
+NEAR = [
+    dict(name="leaf_litter", source="polyhaven/forest_leaves_02", scan_m=3.0,
+         diff="polyhaven/forest_leaves_02/forest_leaves_02_diffuse_2k.png"),
+    dict(name="mud_leaves", source="polyhaven/brown_mud_leaves_01", scan_m=1.3,
+         diff="polyhaven/brown_mud_leaves_01/brown_mud_leaves_01_diff_2k.png"),
+    dict(name="muddy_tracks", source="polyhaven/muddy_tracks", scan_m=2.25,
+         diff="polyhaven/muddy_tracks/muddy_tracks_diff_2k.png"),
+    dict(name="forest_mud", source="polyhaven/mud_forest", scan_m=2.35,
+         diff="polyhaven/mud_forest/mud_forest_diff_2k.png"),
+]
+
+
+def tile_to(a, scan_m, tile_m, size):
+    """A tiling scan of scan_m metres laid over a tile of tile_m: repeated or cropped by whole repeats is not possible
+    in general, so it is resampled (the scan's features grow or shrink by tile_m / scan_m), which keeps it tiling."""
+    return resize(a, size)
+
+
+def near(size):
+    chans, meta = [], []
+    for L in NEAR:
+        lin = to_linear(load(L["diff"], 3))
+        y = lum(lin)
+        broad = wrap_blur(y, y.shape[0] / 8.0)
+        ratio = np.clip(y / np.maximum(broad, 1e-4), 0.0, 2.0)
+        r = np.clip(tile_to(ratio[..., None], L["scan_m"], NEAR_TILE_M, size)[..., 0], 0, 2)
+        chans.append(r * 0.5)
+        meta.append(dict(name=L["name"], source=L["source"], scan_m=L["scan_m"], scale=round(NEAR_TILE_M / L["scan_m"], 3),
+                         spread=round(float(r.std()), 4)))
+        print(f"[terrain] near {L['name']:13s} from {L['source']}: detail spread {r.std():.3f} of its mean, "
+              f"features x{NEAR_TILE_M / L['scan_m']:.2f}")
+    rgba = np.stack(chans, -1)
+    Image.fromarray((np.clip(rgba, 0, 1) * 255 + 0.5).astype(np.uint8), "RGBA").save(
+        os.path.join(OUT, "ground_near_detail.png"), optimize=True)
+    with open(os.path.join(OUT, "ground_near.json"), "w") as f:
+        json.dump(dict(size=size, tile_m=NEAR_TILE_M, channels=meta), f, indent=1)
+    print(f"[terrain] wrote ground_near_detail.png ({size}, one tile {NEAR_TILE_M} m, {NEAR_TILE_M / size * 1000:.1f} mm/texel)")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--size", type=int, default=1024)
-    size = ap.parse_args().size
+    ap.add_argument("--near", type=int, default=0, help="pack only the near detail, at this size (1024)")
+    args = ap.parse_args()
+    if args.near:
+        near(args.near)
+        return
+    size = args.size
     os.makedirs(OUT, exist_ok=True)
 
     meta = []

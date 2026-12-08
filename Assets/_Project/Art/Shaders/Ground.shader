@@ -22,6 +22,11 @@
 //     frequency. Near the camera, world-space noise picks one or the other in
 //     ~5 m patches, so neighbouring stretches never repeat; far off the two
 //     are averaged, which dissolves the grid a single period would draw.
+//
+// And the ground close to (PLAN §12.127): within _Near.y metres of the camera, which only the soldier's view comes (the
+// battle view's nearest ground is 23 m off), four more scans as a detail over whatever layer the ground is there: leaf
+// litter under the grass, mud and leaves on the verge, a muddy track, forest mud on the dug earth. One texture, a channel
+// each, the scan's brightness over its own average; its slopes are the light across it. Past _Near.y it is not read.
 Shader "LOV/Ground"
 {
     Properties
@@ -46,6 +51,9 @@ Shader "LOV/Ground"
         _Macro ("Macro variation: scale (1/m), brightness, verge patches, far averaging", Vector) = (0.035, 0.22, 0.55, 0.45)
         _Cavity ("Cavity occlusion at height 0", Range(0, 1)) = 0.3
         _GradScale ("Texture gradient scale (1 = no mip bias)", Range(1, 3)) = 2
+        _NearDetail ("Near detail: R litter, G verge, B track, A earth (brightness over average, 0.5 = 1)", 2D) = "grey" {}
+        _Near ("Near detail: full within (m), gone at (m), metres per repeat, texels across", Vector) = (9, 15, 2, 1024)
+        _NearStrength ("Near detail: brightness, relief (m of height for the full range)", Vector) = (1, 0.02, 0, 0)
         [Enum(Off,0,Albedo,1,Normal,2,Layers,3,Lit flat normal,4,Grey card,5)] _DebugView ("Debug view", Float) = 0
     }
 
@@ -60,6 +68,7 @@ Shader "LOV/Ground"
         TEXTURE2D(_Albedo1); TEXTURE2D(_Albedo2); TEXTURE2D(_Albedo3); TEXTURE2D(_Albedo4);
         TEXTURE2D(_Normal0); SAMPLER(sampler_Normal0);
         TEXTURE2D(_Normal1); TEXTURE2D(_Normal2); TEXTURE2D(_Normal3); TEXTURE2D(_Normal4);
+        TEXTURE2D(_NearDetail);
 
         CBUFFER_START(UnityPerMaterial)
             float4 _Tile;
@@ -73,6 +82,8 @@ Shader "LOV/Ground"
             float _Tile4;
             float4 _Field;
             half4 _DryTint;
+            float4 _Near;
+            half4 _NearStrength;
         CBUFFER_END
 
         struct Attributes
@@ -223,6 +234,27 @@ Shader "LOV/Ground"
                 half3 albedo = a[0].rgb * b.x + a[1].rgb * b.y + a[2].rgb * b.z + a[3].rgb * b.w + a4.rgb * b4;
                 half height = a[0].a * b.x + a[1].a * b.y + a[2].a * b.z + a[3].a * b.w + a4.a * b4;
                 half3 n = normalize(nt[0] * b.x + nt[1] * b.y + nt[2] * b.z + nt[3] * b.w + nt4 * b4);
+
+                // The ground close to: read only within _Near.y of the camera, so the battle view draws what it drew.
+                half nearW = saturate((_Near.y - dist) / max(_Near.y - _Near.x, 0.01));
+                UNITY_BRANCH if (nearW > 0.001)
+                {
+                    float invN = 1 / _Near.z;
+                    float2 un = w * invN, dxn = ddx(w) * invN, dyn = ddy(w) * invN;
+                    // The slope taken across a step of a texel, or of the footprint where a texel is under a pixel.
+                    float e = max(1 / _Near.w, max(length(dxn), length(dyn)));
+                    half4 d0 = SAMPLE_TEXTURE2D_GRAD(_NearDetail, sampler_Albedo0, un, dxn, dyn);
+                    half4 d1 = SAMPLE_TEXTURE2D_GRAD(_NearDetail, sampler_Albedo0, un + float2(e, 0), dxn, dyn);
+                    half4 d2 = SAMPLE_TEXTURE2D_GRAD(_NearDetail, sampler_Albedo0, un + float2(0, e), dxn, dyn);
+                    // Which scan where: the litter under both grasses, then the verge, the track, the earth.
+                    half4 wn = half4(b.x + b4, b.y, b.z, b.w);
+                    half dv = dot(d0, wn), dvx = dot(d1, wn), dvy = dot(d2, wn);
+                    albedo *= lerp(1, dv * 2, nearW * _NearStrength.x);
+                    // Its height (_NearStrength.y metres from 0 to 1) over the step's metres: the slope, into the normal.
+                    float2 slope = float2(dvx - dv, dvy - dv) * (_NearStrength.y / (e * _Near.z));
+                    n = normalize(half3(n.xy - slope * nearW, n.z));
+                    height = lerp(height, saturate(height + (dv - 0.5) * 0.6), nearW);
+                }
                 half smooth = dot(_Smooth, b) + 0.08 * b4;
 
                 // Large-scale brightness, so a field is not one flat tone.

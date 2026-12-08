@@ -11543,3 +11543,85 @@ firebase, Rice Fields and LZ X-Ray show no difference to the eye.
 theatres already stream (`StreamingAssets/Theatres/`), which would take them off the first download; and if the
 download has to come down sooner, the bananas' and the understory's colour at 1024 (about 0.2 s; they are the plants
 seen nearest).
+
+### 12.127 On the Mac: the branches together, tested, seen, and the ground close to (2026-12-08, `claude/project-thread-zlgdb3`)
+
+**Asked.** The coordinator's brief when the Mac came back: merge `mac/playtest-2026-12-07` (the aim rework, free pitch, iron
+sights, sway and recoil, the far trees) into the third-lane branch; compile and run both suites; capture the three-lane
+firebase, First Light, The Wire, The Sappers at night and the start screen; play the scope in the browser; build the
+ground's near layer (§12.110, §12.121) from the four Poly Haven scans if it looks better and costs little; leave a build
+the owner can play.
+
+**Merged.** `mac/playtest-2026-12-07` on `e4bc5b0`: two conflicts. `Commander.AimHeld` keeps the rifle's climb after each
+round (the rework) and §12.123's rule that the right button is not asked of the HUD; `drive.mjs` keeps both held-button
+steps (`down`/`up` at a point, `press`/`release` where the pointer is). Then `mac/map-dressing` (4749c1a, 8a4e77d, c2bdb6c;
+its §12.111 is §12.126 above): without it the ground's material had no `_Albedo4`/`_Normal4`, and the meadow of §12.108 drew
+a flat blue-grey on this branch, in every capture of it and in the morning's (`captures/clips/firebase-t1400.png`).
+`Build.Phone` keeps this branch's `Builds/phone-tmp`.
+
+**Tests.** EditMode in Unity 216 of 216. PlayMode first 57 of 67 (9 failed). A baseline in the playtest worktree, from
+before the third lane, failed six of the same, so three came with §12.124-125 and six were older:
+
+| test | cause | now |
+|---|---|---|
+| the lane selector | over the trees is the hindmost lane (2 of 3); the top of the picture is ground since the nearer framing, and the tower stands into it | the hindmost lane, aimed away from the tower: passes |
+| the watchtower | down from the tower is the hindmost lane | passes |
+| the start screen | First Light has three positions | 0/3, 1/3, 2/3: passes |
+| the campaign | ten battles since §12.116, four of them the VC's | counted from `Campaign.Run`: passes |
+| the high view | the firebase's battle view stands 4 m higher since §12.84 | 5 m over it, not 8: passes |
+| the soldiers | failed once (a man's hips under the ground), passed in every run since | it now says where he stands if it fails again |
+| the HUD at 1296 x 1370 | the buttons (SOLDIER, TAKE, VIEW since §12.106-107) ran left over the strip | `.narrow .buttons` wrap inside their column: passes |
+| a phone | the start screen 190 px past the screen (eleven operations); the buttons over the strip at 834 x 469 | the detail rows left to the gear on a phone, the rows lower; the wrap above. Still failing: the lanes rule, the firebase's near lane 2.9% over the deck (under 3%) and Rice Fields' -0.7%, as before the merge |
+| the knoll's motion audit | 4.3% of travelling on a knee or flat against 2.5% | unchanged, as before the merge |
+
+PlayMode now 64 of 67, the phone's lanes rule and the knoll left as they were.
+
+**Seen** (`tools/capture.sh`, 2592 x 1370 with the HUD, `captures/lanes3/`, not committed). The firebase at x -40, 0 and 40:
+three bands, the back lane's men at about 31% of the height from the top against the top bar's 16%: well clear (the cloud
+estimate was 10% under it; it is nearer 15). The treeline stands behind it and nothing grows on it; at x -40 the base's
+rear (the truck, jeep, drums) is inside the wall. First Light (smoke over the line, TAKE THE LINE 0/3), The Wire (four
+squads holding, the back lane's men at the treeline). The Sappers at night: the night look works on the firebase, the wire
+and the treeline in a blue dark, and a muzzle flash reads as a bright point among the bushes; with the meadow merged the
+ground is green where it was grey. The start screen: eleven operations in three rows of four, the panel just reaching the
+bottom at 2592 x 1370. At 1296 x 1370 the buttons over the strip (fixed above). Seen in passing in the soldier's view: a
+flat grey rectangle in the sky behind the trees at the left (the far hills' card's edge?), not looked into.
+
+**The scope in the browser** (`Builds/near`, `tools/serve.py` on 8072, `captures/scope/s9.json`, frames in
+`captures/scope/run9`, `run10`; firebase seed 5, a sniper team in, its row in the roster clicked, S). The right button
+pressed with the pointer still on the roster raised the scope (§12.123's fix holds with the aim rework merged). The HUD is
+gone in the scope; only the rounds and grenades show. A click fired, 5 to 4, the strike's dust in the reticle. C and Z
+put him on a knee and flat in the scope; flat, the view is the grass in front of him. Found: the scope's black covered
+left and right of its ring but not above and below it, and the picture showed through a band at the top and bottom of
+the ring's column; fixed in `SightsOverlay` (two rectangles more) and seen black in `run10`. In `run9` a second round went
+between the click and the knee (4 to 3); `run10`, the same steps, fired one: not reproduced. Not tried: the mouse look
+(headless Chrome refuses the pointer lock) and the iron sights of a rifleman.
+
+**The ground close to (built, kept).**
+- `tools/art/terrain_pack.py --near 1024`: `ground_near_detail.png`, the four scans as one texture, a channel each, the
+  scan's luminance over its own broad blur (0.5 its average): R `forest_leaves_02` under both grasses, G
+  `brown_mud_leaves_01` on the verge, B `muddy_tracks` on the track, A `mud_forest` on the dug earth; each resampled from
+  its scan size (3.0, 1.3, 2.25, 2.35 m) to one 2 m tile. `ground_near.json` says how.
+- `Ground.shader`: within `_Near` (full to 9 m, gone at 15 m) the detail scales the albedo (`_NearStrength.x`) and its
+  slopes, taken from two more reads a texel apart, tilt the normal (`_NearStrength.y`, 2 cm of relief for the full range).
+  Read in a branch only where it has weight: the battle view's nearest ground is 23 m away and never reads it. One
+  texture more (13 of WebGL's 16), three reads a pixel near the camera.
+- `ArtImport`: the near detail linear (it is not a colour) and at 1024. `SceneBuilder.GroundMaterial` sets it;
+  `Ground.mat` has it by hand, so the scene need not be rebuilt.
+- Captures: `soldier=<degrees>` (the soldier's view over the player's man nearest the camera's x, cut to, not craned) and
+  `near=0` (the detail off on an instance of the material).
+
+Measured. The battle view with and without it: bit for bit the same (`captures/near/before_battle.png` against
+`after_battle.png`, 0 pixels of 3.55 million). The soldier's view: 0.45 million pixels changed, all on the ground nearer
+than 15 m; the earth at the man's feet is grained mud and litter where it was a smear (`captures/near/k_s0_near0.png`
+against `k_s0_near1.png`). At 2048 it was 1.8 MB crunched, the largest texture in the build; at 1024 509 KB. The build
+(`Build.WebGL -lovOut Builds/near -lovNoPhone`): `data.br` 29.7 MB, initial 33.3 MB; ready at 12.8 s at 25 Mbit/s
+(`NET=25 drive.mjs ... load.json`; §12.126 accepted 12.6 s before this merge brought in the playtest branch, The Sappers
+and this). The stress match at 2592 x 1370 (`?perf=1&stress=1&seed=3`): the firebase p50 6, p95 12, p99 14 ms; The
+Sappers p50 6, p95 12, p99 14 ms. The soldier's view's frame time was not taken on its own.
+
+**For the owner.** The build is served on the Mac: `http://127.0.0.1:8072/` (`python3 tools/serve.py Builds/near --port
+8072`). Play the firebase's three lanes, The Sappers at night, and a man in the soldier's view: the ground at his feet.
+
+**Left.** The phone's lanes rule on the firebase and Rice Fields (the camera's framing on a phone, as before); the knoll's
+motion audit; the grey card in the sky; the iron sights and the mouse look in a real browser; a squad told to advance in
+the middle lane (§12.124).

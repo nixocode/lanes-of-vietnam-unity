@@ -186,12 +186,15 @@ namespace LanesOfVietnam.Tools
                 bool normal = p.EndsWith("_normal.png");
                 ti.textureShape = TextureImporterShape.Texture2D;
                 ti.textureType = normal ? TextureImporterType.NormalMap : TextureImporterType.Default;
-                ti.sRGBTexture = !normal;
+                // The near detail (PLAN §12.127) is four channels of brightness over the average, not a colour: linear.
+                bool nearDetail = p.Contains("/ground_near_");
+                ti.sRGBTexture = !normal && !nearDetail;
                 ti.alphaSource = normal ? TextureImporterAlphaSource.None : TextureImporterAlphaSource.FromInput;
                 ti.alphaIsTransparency = false;
                 // The dry grass (PLAN §12.108) at 1024: it lies in patches over the floor, and the download is over
                 // budget without it (PLAN §12.111).
-                ti.maxTextureSize = p.Contains("_dry_grass_") ? 1024 : 2048;
+                // And the near detail at 1024: at 2048 it was 1.8 MB crunched, the largest texture in the build (PLAN §12.127).
+                ti.maxTextureSize = p.Contains("_dry_grass_") || nearDetail ? 1024 : 2048;
                 ti.mipmapEnabled = true;
                 ti.wrapMode = TextureWrapMode.Repeat;
                 ti.filterMode = FilterMode.Trilinear;
