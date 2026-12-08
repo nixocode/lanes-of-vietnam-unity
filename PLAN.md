@@ -11215,3 +11215,25 @@ fires first gives itself away, and a flare makes the defender fire first.
 one: a flare that also dazzles (the lit side sees less far out of it), or a defender's discipline rule (men in their holes
 at night hold fire until the enemy is within a range). Either moves how men fight at night and needs measuring at 192
 again. The owner may prefer the night as it is: the attacker's, as it was.
+
+### 12.119 The Dikes drawn at night (2026-12-08, a cloud session; on `claude/project-thread-6r3nfo`)
+
+**Asked.** nico, back at work; the coordinator: the night grade for The Dikes (§12.117 left the view drawing it by day).
+
+**Built (view, compiled by `tools/viewcheck`, 0 errors; not yet run).** `SkyLighting.Night`, set by `GameRoot.NewMatch`
+from the operation's `TimeOfDay` and applied when it changes. The day's photograph stays the light's shape (the sun's
+direction, the sky's fall-off), so shadows and shading are the day's; what changes is how much light and its colour:
+
+- the sun and the ambient at `NightLight` (0.22, about two stops down), both tinted `NightTint` (0.62, 0.74, 1: moonlit
+  blue); the sky's reflection at the same share;
+- the sky the lens sees `NightSkyStops` (-3.2) further down;
+- the fog and the haze in the dimmed, tinted horizon;
+- the white balance taken from the day's grey card, so the blue is kept rather than balanced away.
+
+The next operation by day puts it all back (`Night` false, `Apply`).
+
+**For the Mac.** Compile, then look at The Dikes against Rice Fields (`tools/capture.sh` on each, the same seed and
+frame): is it night and still playable, men and plates readable, muzzle flashes and tracers the brightest things on the
+ground? The three dials are on the `SkyLighting` component (`NightLight`, `NightSkyStops`, `NightTint`) to set by eye; if
+the sky photograph reads as day however far it is stopped down, a night sky (a plain gradient, no sun disc) is the next
+step. Check too that going from The Dikes to any other operation brings the day back.

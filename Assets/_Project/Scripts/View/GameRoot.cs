@@ -372,6 +372,10 @@ namespace LanesOfVietnam.View
             Scenario = scenario ?? Scenarios.Firebase;
             // An operation on another map is fought in another world.
             if (WorldMap != Scenario.Map) BuildWorld(Scenario.Map);
+            // An operation fought at night is drawn at night (PLAN §12.119); the next by day again.
+            var sky = FindAnyObjectByType<SkyLighting>();
+            bool night = Scenario.TimeOfDay == "night";
+            if (sky != null && sky.Night != night) { sky.Night = night; sky.Apply(); }
             // A scenario that is one side's to play is played from that side.
             if (!Scenario.Offers(player)) player = Scenario.Plays.Value;
             PlayerSide = player;

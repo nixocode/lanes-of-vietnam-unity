@@ -67,6 +67,17 @@ namespace LanesOfVietnam.View
         /// own sky (Water.shader) and does not read this.
         /// </summary>
         public bool ReflectSky = true;
+        /// <summary>
+        /// Night (MatchOptions.Night, PLAN §12.119): an operation fought in the dark is drawn by moonlight. The day's photograph
+        /// stays the light's shape (where the sun is, how the sky falls off), so its shadows and its shading are the day's;
+        /// what changes is how much of it there is (NightLight of the sun and the ambient, NightSkyStops on the sky the lens
+        /// sees) and its colour (NightTint, a moonlit blue, on the light, the fog and the grade). Set by GameRoot from the
+        /// operation's TimeOfDay, then Apply.
+        /// </summary>
+        public bool Night;
+        [Range(0, 1)] public float NightLight = 0.22f;
+        public float NightSkyStops = -3.2f;
+        public Color NightTint = new Color(0.62f, 0.74f, 1f);
         /// <summary>For tools/capture.sh's refltest=1: the cube's upper half red and its lower half green, to see which way up it went.</summary>
         public static bool ReflectionTest;
         private Cubemap _reflection;
@@ -92,11 +103,13 @@ namespace LanesOfVietnam.View
         {
             if (SkyJson == null) return;
             var info = JsonUtility.FromJson<Info>(SkyJson.text);
+            float moon = Night ? NightLight : 1f;
+            var tint = Night ? NightTint : Color.white;
 
             if (SkyMaterial != null)
             {
                 SkyMaterial.SetFloat("_K", info.exposure_k);
-                SkyMaterial.SetFloat("_Scale", Scale * Mathf.Pow(2f, SkyStops));
+                SkyMaterial.SetFloat("_Scale", Scale * Mathf.Pow(2f, SkyStops + (Night ? NightSkyStops : 0f)));
                 SkyMaterial.SetVector("_WindowAz", new Vector4(info.window.az0, info.window.az1));
                 SkyMaterial.SetVector("_WindowEl", new Vector4(info.window.el0, info.window.el1));
                 RenderSettings.skybox = SkyMaterial;
@@ -116,8 +129,8 @@ namespace LanesOfVietnam.View
                 Sun.useColorTemperature = false;
                 var warm = new Color(E[0] / lumE * (1f + 0.22f * Warmth), E[1] / lumE * (1f + 0.02f * Warmth), E[2] / lumE * (1f - 0.30f * Warmth));
                 float lw = 0.2126f * warm.r + 0.7152f * warm.g + 0.0722f * warm.b;
-                Sun.color = (warm / lw).gamma;
-                SunIntensity = lumE / Mathf.PI * Scale * SunShare;
+                Sun.color = (warm / lw * tint).gamma;
+                SunIntensity = lumE / Mathf.PI * Scale * SunShare * moon;
                 Sun.intensity = SunIntensity;
                 RenderSettings.sun = Sun;
             }
@@ -140,18 +153,20 @@ namespace LanesOfVietnam.View
                     var dir = new Vector3(Mathf.Cos(el) * Mathf.Sin(az), Mathf.Sin(el), Mathf.Cos(el) * Mathf.Cos(az));
                     int i = (y * g.width + x) * 3;
                     var L = new Color(g.rgb[i], g.rgb[i + 1], g.rgb[i + 2]);   // stored as radiance, not / k
-                    sh.AddDirectionalLight(ShDirectionTowardLight ? dir : -dir, L,
-                                           dOmega / Mathf.PI * Scale * AmbientShare * ShCalibration);
+                    sh.AddDirectionalLight(ShDirectionTowardLight ? dir : -dir, L * tint,
+                                           dOmega / Mathf.PI * Scale * AmbientShare * ShCalibration * moon);
                 }
             }
             RenderSettings.ambientMode = AmbientMode.Custom;
             RenderSettings.ambientProbe = sh;
-            if (ReflectSky) Reflection(g, Scale * AmbientShare);
+            if (ReflectSky) Reflection(g, Scale * AmbientShare * moon);
 
             // The grey card: the ambient an upward face samples, plus the sun on it.
             var up = new Color[1];
             sh.Evaluate(new[] { Vector3.up }, up);
             var sunLinear = new Color(E[0] / lumE, E[1] / lumE, E[2] / lumE);
+            // (At night the card is taken as by day, so the white balance stays the day's and the moon's blue is kept.)
+            if (Night) up[0] = new Color(up[0].r / Mathf.Max(1e-4f, tint.r), up[0].g / Mathf.Max(1e-4f, tint.g), up[0].b / Mathf.Max(1e-4f, tint.b)) / moon;
             var card = up[0] + sunLinear * (lumE / Mathf.PI * Scale * SunShare) * Mathf.Max(0f, toSun.y);
             GreyCard = card / card.g;
             if (Post != null && Post.profile.TryGet<ColorAdjustments>(out var grade))
@@ -162,7 +177,7 @@ namespace LanesOfVietnam.View
             }
 
             // Fog takes the colour of the horizon it is fading toward.
-            HorizonLinear = Horizon(g, info.window) * Scale;
+            HorizonLinear = Horizon(g, info.window) * Scale * moon * tint;
             RenderSettings.fogColor = HorizonLinear.gamma;
             Shader.SetGlobalVector("_LovHaze", new Vector4(HazeFrom, HazeDensity, HazeMost, HazeHigher));
             Shader.SetGlobalColor("_LovHazeColor", HorizonLinear);   // linear: the shader mixes in linear
