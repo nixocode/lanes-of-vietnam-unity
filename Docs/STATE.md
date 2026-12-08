@@ -163,14 +163,14 @@ The audit's token item, this page, is done; its other, a look checklist per map 
 
 - Hitches and frame time: the two misses of §12.90 were the uncapped harness, not the player's game (§12.92).
 - Download 28.6 MiB against 30: met (§12.82).
-- Content: 3 maps, 10 operations (The Crossing and The Dikes, §12.113-114), the campaign through all ten (§12.116): met (§12.86).
+- Content: 3 maps (the firebase with three lanes since §12.124), 10 operations (The Crossing and The Dikes, §12.113-114), the campaign through all ten (§12.116): met (§12.86).
 - **Still open:** the stranger test (someone new finishes the first operation); Safari, Firefox and Edge a minute each;
   the owner's batch and his yes on `captures/e/pairs.html` (§12.90, §12.91).
 
 ### Planned, in the owner's order
 
 1. The audit's items in its order, above.
-2. The firebase's third lane, with its four operations re-balanced at 192 (§12.68, §12.80 "After the week").
+2. The firebase's third lane: built and balanced (§12.124); the Mac to capture and play it.
 3. Carriers on the other maps: done for the firebase's four with Hulls (§12.111); the 1st Cavalry's maps stay without.
 4. More maps, each with what it brings: Khe Sanh, Cu Chi, Hill 937, the Mekong (§12.27, §12.80).
 5. Voices; the .50's own recording (a download, the owner's word) (§12.80, §12.103).
@@ -194,3 +194,11 @@ Recruit 73-94 of 96, Veteran 60-64 of 96 (the 192 balance halved), Elite 33-57 o
 ## Night (PLAN §12.117)
 
 The rule `Night` (MatchOptions.Night): on where a scenario's TimeOfDay is "night" (The Dikes). Men seen at 0.6 of the way; a muzzle flash as far as ever. The view has no night grade yet (Mac).
+
+## The firebase's third lane (PLAN §12.124)
+
+A back lane at z -19, behind the far lane and the base's rear, with a bank between. `Maps.FirebaseTwoLanes` keeps the old
+map for every pinned `hash ... map` line. Balance at 192 against a Veteran: the firebase US 122 (will 0.83) / VC 128; The
+Wire 120 (the Americans' will 0.62); First Light 123 (the VC 10 men, pay 0.93, will 0.25; 115 on a second block); The Earth
+Fights 125. Open: a squad told to advance in the middle lane is pinned in its rushes more often (`simcs advance`: 6 of 12
+went further than untold, 9 of 11 on two lanes).

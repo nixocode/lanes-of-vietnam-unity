@@ -933,6 +933,8 @@ namespace LanesOfVietnam.SimCs
                 UsDeck = s.UsDeck, VcDeck = s.VcDeck, Carriers = s.Carriers, Weather = s.Weather, TimeOfDay = s.TimeOfDay,
                 UsPlaying = s.UsPlaying == null ? null : new Means { Income = s.UsPlaying.Income, Purse = s.UsPlaying.Purse, Will = s.UsPlaying.Will, Opening = s.UsPlaying.Opening },
             };
+            // (`map=<id>`: the operation on another map: `map=firebase-two`, the firebase before its third lane, PLAN §12.124.)
+            if (Arg("map") is string mapId) t.Map = Maps.ById(mapId) ?? throw new ArgumentException($"no map called \"{mapId}\"");
             if (Arg("mode") is string mode) t.Mode = mode == "siege" ? MatchMode.Siege : mode == "assault" ? MatchMode.Assault : MatchMode.Standard;
             if (Arg("attacker") is string att) t.Attacker = att == "us" ? Side.Us : Side.Vc;
             if (Arg("clock") is string clock) t.ClockSeconds = double.Parse(clock, System.Globalization.CultureInfo.InvariantCulture);
@@ -1120,7 +1122,7 @@ namespace LanesOfVietnam.SimCs
                             // `cost=<recruit>,<veteran>,<elite>`: what a squad costs the computer at each level, in place of Scenario.CostFor.
                             if (Pair(a, "cost") is double[] cost && cost.Length >= 3) opts.MusterCost = cost[level == Difficulty.Recruit ? 0 : level == Difficulty.Veteran ? 1 : 2];
                             // `mirror`: the scenario's map turned end for end, the Americans in the east (Maps.Mirrored).
-                            if (a.Contains("mirror")) { opts.Map = Maps.Mirrored(opts.Map ?? Maps.Firebase); opts.Cover = opts.Map.Cover(); if (opts.Objectives != null) opts.Objectives = Match.LastLine(opts.Cover, sc.Defender, sc.LineBack, opts.Map.UsEast ? -1 : 1, opts.Map.Lanes); }
+                            if (a.Contains("mirror")) { opts.Map = Maps.Mirrored(opts.Map ?? Maps.FirebaseTwoLanes); opts.Cover = opts.Map.Cover(); if (opts.Objectives != null) opts.Objectives = Match.LastLine(opts.Cover, sc.Defender, sc.LineBack, opts.Map.UsEast ? -1 : 1, opts.Map.Lanes); }
                             // `usopen=N`: the Americans open with N men at least, in place of the scenario's (`usopen=0`: none).
                             string usOpen = a.Where(x => x.StartsWith("usopen=")).Select(x => x.Substring(7)).FirstOrDefault();
                             if (usOpen != null)
@@ -1218,7 +1220,7 @@ namespace LanesOfVietnam.SimCs
                     var o2 = sc.Options(seed, null, Difficulty.Veteran).With(o => Rules(o, a));
                     // `aiposts`: the computer mans its tower, which the game does not do, so the posts' rules are seen mirrored too.
                     if (a.Contains("aiposts")) { o1.ComputerPosts = true; o2.ComputerPosts = true; }
-                    o2.Map = Maps.Mirrored(o2.Map ?? Maps.Firebase);
+                    o2.Map = Maps.Mirrored(o2.Map ?? Maps.FirebaseTwoLanes);
                     o2.Cover = o2.Map.Cover();
                     if (o2.Objectives != null) o2.Objectives = Match.LastLine(o2.Cover, sc.Defender, sc.LineBack, o2.Map.UsEast ? -1 : 1, o2.Map.Lanes);
                     var m1 = new LiveMatch(o1);
@@ -2505,9 +2507,18 @@ namespace LanesOfVietnam.SimCs
             Card card = null, frag = null;
             if (player.HasValue) { card = Deck.For(player.Value).First(c => c.Group == CardGroup.Line && Deck.Has(st, player.Value, c)); frag = Deck.Grenades(player.Value); }
             var goalWas = new Dictionary<int, (int since, int cover, int kind, Way way)>();
+            // (`told=<tick>`: the squad followed is told to advance at that tick, as `simcs advance` tells it. `scenario=<id>`
+            // without player=: that operation as the game plays it, nobody playing.)
+            int toldAt = a.Where(x => x.StartsWith("told=")).Select(x => int.Parse(x.Substring(5))).DefaultIfEmpty(-1).First();
+            if (!player.HasValue && a.FirstOrDefault(x => x.StartsWith("scenario=")) is string scArg)
+            {
+                opts = Scenarios.ById(scArg.Substring(9)).Options(seed, null, Difficulty.Veteran).With(x => Rules(x, a));
+                m = new LiveMatch(opts); st = m.State;
+            }
             while (st.Tick < to && !st.Over)
             {
                 if (player.HasValue) StandIn(m, player.Value, card, frag, null, a);
+                if (st.Tick == toldAt) m.Issue(Command.OrderSquad(st.Squads[id].Side, id, Order.Advance));
                 m.Step();
                 // (`goals`: every squad's each new place to be, with what it was before and its line.)
                 if (a.Contains("goals") && st.Tick >= from)
@@ -2912,6 +2923,8 @@ namespace LanesOfVietnam.SimCs
             for (int seed = 1; seed <= seeds; seed++)
             {
                 var o = sc.Options(seed, null, Difficulty.Veteran).With(x => Rules(x, a));
+                // (`map=<id>`: the same operation on another map, e.g. `map=firebase-two`, the firebase before its third lane.)
+                if (a.FirstOrDefault(x => x.StartsWith("map=")) is string mapArg) { o.Map = Maps.ById(mapArg.Substring(4)); o.Cover = o.Map.Cover(); }
                 Squad Steady(SimState s) => s.Squads.FirstOrDefault(q => q.Side == Side.Us && q.Way == Way.Hold && q.Task == SquadTask.Firefight
                     && q.Held >= Tune.MindSteady && q.Assaults && q.PlayerOrder == null
                     && s.Men.Count(x => x.Alive && x.Squad == q.Id && x.Pin < Tune.PinDrop) >= 2);

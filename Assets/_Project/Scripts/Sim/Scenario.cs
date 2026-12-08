@@ -141,13 +141,14 @@ namespace LanesOfVietnam.Sim
         /// Veteran, at 0.85 122, at 0.9 112; a VC player wins 130 (the computer's Americans as they were: both sides alike
         /// with nobody playing, the match the game always had).
         /// With Formation (PLAN §12.105) a player's Americans lose 1.1 of the will they would: at 0.85 he won 154 of 192, at 1.0 137, at 1.1 122. As the VC, 130. With Eyes and Overwatch (§12.109) the computer's Americans' will is 1.15: as the VC he won 111 of 192 at 1, 128 at 1.15; as the US, 122.
+        /// With the third lane (PLAN §12.124) a player's Americans lose 0.83 of the will they would: at 1.1 he won 81 of 192, at 0.9 107, at 0.83 122, at 0.8 127, at 0.7 145. As the VC, 128, unchanged.
         /// </summary>
         public static readonly Scenario Firebase = new Scenario
         {
             Id = "firebase", Title = "THE FIREBASE", DateLine = "CENTRAL HIGHLANDS · 1965",
-            Briefing = "A firebase on a red-dirt track, and the jungle that wants it back. Two lanes: the perimeter, dug in and built up, and the track verge under the treeline, where the only cover is what the fighting left.\n\nNo clock but the men's own will. Break theirs before they break yours.",
+            Briefing = "A firebase on a red-dirt track, and the jungle that wants it back. Three lanes: the perimeter, dug in and built up; the track verge, where the only cover is what the fighting left; and the back lane, past the base's rear and along the scrub under the treeline.\n\nNo clock but the men's own will. Break theirs before they break yours.",
             Orders = new[] { "Break the enemy's will to fight", "Hold what you take: ground lost costs will", "Follow your field orders at the top of the screen" },
-            UsPlaying = new Means { Opening = Means.None, Will = 1.1 },
+            UsPlaying = new Means { Opening = Means.None, Will = 0.83 },
             Us = new Means { Will = 1.15 },
             Carriers = true,
         };
@@ -158,6 +159,7 @@ namespace LanesOfVietnam.Sim
         /// it is the clock that decides. (`simcs scenario the-wire 192`, 2026-10-15: 161, 124 and 86 of 192.)
         /// With the mind (PLAN §12.77) the Americans' will is 0.62: 127 of 192 at 0.6, 119 at 0.62, 110 at 0.65.
         /// With Formation (PLAN §12.105) the Americans' will is 0.64: 136 of 192 at 0.62, 124 at 0.64, 113 at 0.66, 99 at 0.7. With Eyes and Overwatch (§12.109) 0.8: 169 at 0.64, 141 at 0.75, 122 at 0.8.
+        /// With the third lane (PLAN §12.124), a third lane to hold with the same men, 0.62: 52 at 0.8, 120 at 0.62, 128 at 0.6, 161 at 0.5 (and 118 with six men at 0.7).
         /// </summary>
         public static readonly Scenario TheWire = new Scenario
         {
@@ -166,13 +168,13 @@ namespace LanesOfVietnam.Sim
             Orders = new[] { "Hold until the clock runs out", "If your will breaks first, the firebase falls", "They have the numbers: make every position cost them" },
             Mode = MatchMode.Siege, ClockSeconds = 300, Attacker = Side.Vc, Plays = Side.Us, Length = MatchLength.Standard,
             Carriers = true,
-            Us = new Means { Opening = 4, Will = 0.8 },
+            Us = new Means { Opening = 4, Will = 0.62 },
             Vc = new Means { Opening = 12, Income = 1.5, Will = 0.6 },
         };
 
         /// <summary>
         /// An assault, as the Americans: seven minutes to take the line in front of the enemy's last, the
-        /// trench in the far lane and the berm in the near, and have both at once. They open dug in; the
+        /// trench in the far lane and the berm in the near (and since §12.124 the logs in the back lane), and have them all at once. They open dug in; the
         /// Americans open with two squads (three until 2026-10-15, PLAN §12.52) and are paid more. (`simcs scenario
         /// first-light 192`, 2026-10-15: 172, 128 and 117 of 192; against a Veteran 73 by taking the line, 55 by breaking
         /// him or leaving him no men.) Since Soldiering (PLAN §12.64: the men holding the line stay in it) the Americans'
@@ -181,16 +183,20 @@ namespace LanesOfVietnam.Sim
         /// With the mind (PLAN §12.77) the VC's will is 0.75: 95 of 192 at 0.55, 112 at 0.65, 115 at 0.75. A longer clock did
         /// not help the Americans (at 0.65: 114 with 480 s, 111 with 540 s); the line is taken early or not at all.
         /// With Formation (PLAN §12.105) the VC's will is 0.55: at 0.75 the Americans won 145 of 192, 121 at 0.55, 100 at 0.45; their own will moved it little (141 to 145 from 0.4 to 0.7). With Eyes and Overwatch (§12.109) 0.45: 135 at 0.55, 129 at 0.5, 126 at 0.45.
+        /// With the third lane (PLAN §12.124) the line is three positions, and the VC hold it thin: as they were the Americans won 161
+        /// of 192, most by leaving them no men. Their will moved it little (157 at 0.3; floored at 133 below 0.25, where it never
+        /// breaks); their opening a great deal (143 with 10 men, 103 with 11); their pay most smoothly: with 10 men and a will of
+        /// 0.25, 133 at 0.9, 123 at 0.93 (115 on the next 192 seeds), 120 at 0.95, 98 at 1.0.
         /// </summary>
         public static readonly Scenario FirstLight = new Scenario
         {
             Id = "first-light", Title = "FIRST LIGHT", DateLine = "CENTRAL HIGHLANDS · NOVEMBER 1965 · PLAYING: US INFANTRY",
-            Briefing = "The patrols found where the mortars are coming from: a line of fighting positions dug into the treeline, eight hundred metres up the track. Battalion wants it gone before the sun is over the ridge.\n\nThey are dug in and they know you are coming. Take their trench and the berm beside it, and hold both. A line with one end still in their hands is not taken.",
-            Orders = new[] { "Take the trench in the far lane and the berm in the near lane: hold BOTH at once", "Or break their will", "When the clock runs out the attack is called off" },
+            Briefing = "The patrols found where the mortars are coming from: a line of fighting positions dug into the treeline, eight hundred metres up the track. Battalion wants it gone before the sun is over the ridge.\n\nThey are dug in and they know you are coming. Take their line in all three lanes, the berm, the trench and the logs at the treeline, and hold it. A line with one position still in their hands is not taken.",
+            Orders = new[] { "Take their line in all three lanes: the berm, the trench and the logs, ALL at once", "Or break their will", "When the clock runs out the attack is called off" },
             Mode = MatchMode.Assault, ClockSeconds = 420, Attacker = Side.Us, LineBack = 1, Plays = Side.Us, Length = MatchLength.Standard,
             Carriers = true,
             Us = new Means { Opening = 8, Income = 1.4, Will = 0.4 },
-            Vc = new Means { Opening = 8, Income = 0.9, Will = 0.45 },
+            Vc = new Means { Opening = 10, Income = 0.93, Will = 0.25 },
         };
 
         /// <summary>
@@ -201,6 +207,7 @@ namespace LanesOfVietnam.Sim
         /// will is 0.5, not 0.65: at 0.65 the VC player won 105 of 192 against a Veteran, at 0.52 127.
         /// With the mind (PLAN §12.77) the VC's will is 0.55: 155 of 192 at 0.5, 149 at 0.55, 144 at 0.6.
         /// With Formation (PLAN §12.105) the VC's will is 0.7: at 0.55 the VC player won 164 of 192, 151 at 0.7, 143 at 0.8. With Eyes and Overwatch (§12.109) 0.4: 98 at 0.7, 112 at 0.5, 123 at 0.4.
+        /// With the third lane (PLAN §12.124), unchanged: 125.
         /// </summary>
         public static readonly Scenario EarthFights = new Scenario
         {

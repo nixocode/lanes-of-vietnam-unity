@@ -408,10 +408,10 @@ namespace LanesOfVietnam.Sim
                     : new[] { new List<Veteran>(opts.UsVeterans ?? new List<Veteran>()), new List<Veteran>(opts.VcVeterans ?? new List<Veteran>()) },
                 Airframe = opts.Airframe && opts.Shootdown && opts.Inbound,
                 Slopes = opts.Slopes,
-                AirCav = opts.AirCav && opts.Inbound && !double.IsNaN((opts.Map ?? Maps.Firebase).Lz),
+                AirCav = opts.AirCav && opts.Inbound && !double.IsNaN((opts.Map ?? Maps.FirebaseTwoLanes).Lz),
                 Armour = opts.Armour && opts.Arms,
                 Spread = opts.Spread && opts.Fieldcraft,
-                LzX = (opts.Map ?? Maps.Firebase).Lz,
+                LzX = (opts.Map ?? Maps.FirebaseTwoLanes).Lz,
                 Mind = opts.Mind && opts.Senses && opts.Fieldcraft,
                 Formation = opts.Formation && opts.Mind && opts.Senses && opts.Fieldcraft,
                 Eyes = opts.Eyes && opts.Senses,
@@ -438,12 +438,12 @@ namespace LanesOfVietnam.Sim
                 // GRENADES is in every deck when its rule is on, and in none when it is off.
                 st.Barred[(int)side][Deck.Grenades(side).Index] = !opts.FragCard;
                 // NAPALM (on the forest) is the Americans', with MatchOptions.Strike, on a map with a forest.
-                if (side == Side.Us) st.Barred[(int)side][Deck.Find(side, "us-napalm").Index] = !(opts.Strike && opts.Inbound && (opts.Map ?? Maps.Firebase).Forests.Length > 0);
+                if (side == Side.Us) st.Barred[(int)side][Deck.Find(side, "us-napalm").Index] = !(opts.Strike && opts.Inbound && (opts.Map ?? Maps.FirebaseTwoLanes).Forests.Length > 0);
                 // M113 (MatchOptions.Armour): the Americans', where they do not come by helicopter, and in a deck that names it.
                 if (side == Side.Us)
                 {
                     var m113 = Deck.Find(side, Armour.Card);
-                    bool flies = opts.AirCav && opts.Inbound && !double.IsNaN((opts.Map ?? Maps.Firebase).Lz);
+                    bool flies = opts.AirCav && opts.Inbound && !double.IsNaN((opts.Map ?? Maps.FirebaseTwoLanes).Lz);
                     st.Barred[(int)side][m113.Index] = !(opts.Armour && opts.Arms && !flies) || (deck != null && Array.IndexOf(deck, Armour.Card) < 0);
                 }
             }
@@ -454,7 +454,7 @@ namespace LanesOfVietnam.Sim
             if (opts.Commander) st.CommandRng = rng.Fork("commander");
             if (opts.Shootdown && opts.Inbound) st.ShootRng = rng.Fork("shootdown");
             if (st.AirCav) st.LiftRng = rng.Fork("aircav");
-            var map = opts.Map ?? Maps.Firebase;
+            var map = opts.Map ?? Maps.FirebaseTwoLanes;
             (st.BankZ, st.BankHeight, st.BankPhase) = map.Bank();
             // Its lanes, and the banks between them beyond the first (a map of three lanes has two).
             st.Lanes = map.Lanes;
@@ -466,7 +466,7 @@ namespace LanesOfVietnam.Sim
             if (opts.Heights || opts.Slopes) foreach (var h in map.Hills) st.Hills.Add(h.Clone());
             if (st.Strike) foreach (var f in map.Forests) st.Forests.Add(new Forest { X0 = f.X0, X1 = f.X1, Z0 = f.Z0, Z1 = f.Z1 });
             // Where each side's front starts: at its own end (MapDef.UsEast: a map may have the Americans in the east).
-            st.UsSign = (opts.Map ?? Maps.Firebase).UsEast ? -1 : 1;
+            st.UsSign = (opts.Map ?? Maps.FirebaseTwoLanes).UsEast ? -1 : 1;
             st.Front[(int)Side.Us] = -st.UsSign * Tune.HalfLength * 0.6;
             st.Front[(int)Side.Vc] = st.UsSign * Tune.HalfLength * 0.6;
 

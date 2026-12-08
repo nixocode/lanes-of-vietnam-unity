@@ -205,6 +205,14 @@ and say so:
 - Also on `claude/project-thread-6r3nfo` (PLAN §12.117: the rule `Night`, `MatchOptions.Night`, on where a scenario's
   `TimeOfDay` is "night", The Dikes alone: men seen at 0.6 of the way, a muzzle flash as far as ever; simcs words `night`,
   `nonight`): `scenario hash 1` the-dikes 5982 `2001013511u`, the other nine unmoved. Balance: The Dikes 124 (Recruit 79/96, Elite 42/96).
+- Also on `claude/project-thread-6r3nfo` (PLAN §12.124: the firebase's third lane, a back lane at z -19 behind the far one
+  with a bank between; `Maps.Firebase` is the three-lane map the game plays, `Maps.FirebaseTwoLanes` (`firebase-two`) the
+  firebase as it was, which `Map.*` and every `hash ... map` line still read, so **no `hash` line moved**; a player's
+  Americans on the firebase at will 0.83, The Wire's at 0.62, First Light's VC with 10 men at pay 0.93 and will 0.25):
+  `scenario hash 1` the firebase 3322 `325337560u`; The Wire 3050 `1387267203u`; First Light 8400 `2407942743u`; The Earth
+  Fights 5144 `3114080040u`; the other six unmoved. Balance at 192: the firebase US 122 / VC 128; The Wire 120; First Light
+  123; The Earth Fights 125. `simcs scenario <id> ... map=firebase-two` (an operation on the two-lane firebase); `simcs
+  follow ... scenario=<id> told=<tick>`. The Possess pins here: `PossessWalkPin` `796759969u`, `PossessFirePin` `3028814823u`.
 - **To find out why a squad does something, use `simcs follow`, not the `turn=`/`why` sample lines.**
   `tools/simcs/run.sh follow <seed> <squad> <from> <to> <every> squad think ${=BASE} mind` prints the whole squad
   tick by tick — anchor, every man's X/Z, his place and cover, and the squad's line as the thinking view shows it.

@@ -58,15 +58,16 @@ namespace LanesOfVietnam.View.UI
             new Step { Text = "HOLD", Done = st => st.Over },
         };
 
-        // First Light: an assault. Fire on the line, then go in, and have both ends of it at once.
+        // First Light: an assault. Fire on the line, then go in, and have all three of its positions at once (the firebase's
+        // third lane, PLAN §12.124).
         private static readonly Step[] Light =
         {
             new Step { Text = "DEPLOY A RIFLE SQUAD INTO A LANE [Z]", Mark = "deployed" },
             new Step { Text = "PUT FIRE ON THEIR LINE", Done = st => Any(st, m => m.Side == Side.Vc && m.Pin >= Tune.PinDrop) },
             new Step { Text = "SMOKE THE GROUND IN FRONT OF IT [W]", Mark = "call:us-smoke" },
             new Step { Text = "OVER THE TOP: GO ON THEIR PLATE [G]", Mark = "lever:go" },
-            new Step { Text = "TAKE ONE END OF THE LINE", Done = st => Held(st) >= 1 },
-            new Step { Text = "TAKE BOTH — AND HOLD BOTH", Done = st => Match.Taken(st) },
+            new Step { Text = "TAKE A FOOTHOLD IN THEIR LINE", Done = st => Held(st) >= 1 },
+            new Step { Text = "TAKE ALL THREE — AND HOLD THEM", Done = st => Match.Taken(st) },
         };
 
         // The Crossing (PLAN §12.113): an assault over the river. Fire on the west bank, smoke the ford, and have all

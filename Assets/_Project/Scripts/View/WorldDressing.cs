@@ -51,6 +51,9 @@ namespace LanesOfVietnam.View
         /// <summary>Scrub between the far lane and the treeline: bushes and grass, knee to head high.</summary>
         public double ScrubNearZ = -10.5, ScrubFarZ = -22;
 
+        /// <summary>How far behind the hindmost lane the treeline's front edge stays, metres: its bushes reach 2.5 m forward of it.</summary>
+        public const double BackLaneClear = 4.5;
+
         /// <summary>The wire runs along the bank between the near lane and the track.</summary>
         public double WireZ = 3.9;
 
@@ -269,6 +272,9 @@ namespace LanesOfVietnam.View
             {
                 // The ragged edge: how far forward this stretch of jungle comes.
                 double edge = TreelineZ - rng.Range(0, 4) + System.Math.Sin(x * 0.07) * 2.0;
+                // (Never forward onto a lane behind the far one: the firebase's back lane, 5 m short of the treeline, PLAN
+                // §12.124. Its bushes and their clumps reach 2.5 m forward of the edge.)
+                edge = System.Math.Min(edge, Lanes[Lanes.Length - 1] - BackLaneClear);
                 if (NearCover(cover, x, edge, 1.5)) continue;
                 int depth = rng.Int(2, 6);
                 for (int k = 0; k < depth; k++)
@@ -383,6 +389,9 @@ namespace LanesOfVietnam.View
                 double x = rng.Range(-150, 150), z = rng.Range(ScrubFarZ, ScrubNearZ);
                 if (NearCover(cover, x, z, 1.0)) continue;
                 float h = (float)rng.Range(0.8, 2.6), w = (float)rng.Range(0.8, 2.4);
+                // (Off a lane that runs through the scrub, the firebase's back lane, PLAN §12.124; after the draws, so every
+                // other bush stands where it stood.)
+                if (Coords.LaneDistance(z, Lanes) < 2.2 + w * 0.5) continue;
                 float y = (float)g.HeightAt(x, z);
                 // The aroid is a cultivated, variegated form: an occasional one only.
                 bool placed = h > 1.7f
@@ -483,6 +492,8 @@ namespace LanesOfVietnam.View
                     if (rng.Next() > density) { why[bandI, 3]++; continue; }
                     why[bandI, 0]++;
                     bool tall = pz < -10.5 && !clearing && rng.Next() < 0.1 + 0.25 * patch;
+                    // (Not on a lane that runs through the scrub: the firebase's back lane, PLAN §12.124. A tuft in its place.)
+                    if (tall && lane < 3.5) tall = false;
                     if (tall) Plant(g, px, pz, (float)rng.Range(2.0, 3.2), "elephant_grass");
                     else Plant(g, px, pz, (float)rng.Range(lo, hi), "grass_tuft");
                     // Low broadleaf through the grass, under knee height: never

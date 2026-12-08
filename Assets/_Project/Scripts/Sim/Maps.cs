@@ -288,15 +288,17 @@ namespace LanesOfVietnam.Sim
     public static class Maps
     {
         /// <summary>
+        /// The firebase as it was until PLAN §12.124, with two lanes: the ground every pinned `hash ... map` line was
+        /// recorded on (Map.Cover() and the rest read it), and the map a match without one falls back to. Nobody plays it.
         /// The firebase in the Central Highlands, 1965. Authored, not rolled per seed: the brief asks for "one
         /// map, built as well as a map can be built", and a map can only be built (lit, planted, dressed) if it
         /// holds still. The two lanes are meant to play differently, and the list says why: the near lane is the
         /// firebase's own ground, dug in and built up; the far lane is the track verge and the treeline edge,
         /// where the only cover is what the fighting left. West is the firebase (US, advancing +x); east, the jungle.
         /// </summary>
-        public static readonly MapDef Firebase = new MapDef
+        public static readonly MapDef FirebaseTwoLanes = new MapDef
         {
-            Id = "firebase", Name = "THE FIREBASE",
+            Id = "firebase-two", Name = "THE FIREBASE",
             // The near lane's ground was at the cards' top edge, and under it at the lane's ends (PLAN §12.84: 11% of the
             // screen up at its lowest, the cards' bar 14 to 14.5%): looking 1.4 degrees further down puts it 3.8% clear.
             CameraDrop = 3.5,
@@ -335,6 +337,45 @@ namespace LanesOfVietnam.Sim
                 new Post { Id = 0, Name = "WATCHTOWER", Side = Side.Us, X = Map.TowerX, Z = Map.TowerZ, Height = 8.45, FootX = Map.TowerX, FootZ = Map.TowerZ + 0.45, Lane = Map.Far },
             },
         };
+
+        /// <summary>
+        /// The firebase, with its third lane (PLAN §12.68, §12.124; the owner, 2026-10-22: "add a third lane to the first
+        /// map"): the two lanes it always had, and a back lane 13 m behind the far one, as on Rice Fields, with a bank
+        /// between them. The back lane runs past the base's rear, outside its wall, and along the scrub under the treeline
+        /// to the VC's end: the base's mortar pit and its rear trench at the Americans' end, a spoil bank, then what the
+        /// shelling and the jungle left (shell holes, fallen trees), and the VC's spider holes dug in at the treeline.
+        /// </summary>
+        public static readonly MapDef Firebase = new MapDef
+        {
+            Id = "firebase", Name = "THE FIREBASE",
+            CameraDrop = FirebaseTwoLanes.CameraDrop, CameraBack = FirebaseTwoLanes.CameraBack, CameraLift = FirebaseTwoLanes.CameraLift,
+            Lanes = new[] { 7.0, -6.0, -19.0 },
+            Pieces = Join(FirebaseTwoLanes.Pieces, new[]
+            {
+                // --- back lane: behind the base, and along the treeline (§12.124) ---
+                new MapPiece(CoverKind.Sandbag, Map.Back, -37.5, 0.6, 6.0),    // the base's mortar pit, sandbagged
+                new MapPiece(CoverKind.Trench, Map.Back, -27.0, 0.4, 9.0),     // the rear trench
+                new MapPiece(CoverKind.Berm, Map.Back, -16.0, 0.7, 9.0),       // the spoil bank, from digging it
+                new MapPiece(CoverKind.Crater, Map.Back, -5.5, -0.5, 6.0),     // shell holes
+                new MapPiece(CoverKind.Berm, Map.Back, 5.0, -0.6, 10.0),       // fallen trees in the scrub
+                new MapPiece(CoverKind.Crater, Map.Back, 15.5, 0.4, 5.0),
+                new MapPiece(CoverKind.Berm, Map.Back, 24.5, -0.4, 9.0),       // logs and brush at the treeline's edge
+                new MapPiece(CoverKind.Trench, Map.Back, 34.0, -0.5, 8.0),     // VC spider holes, dug in under the trees
+            }),
+            // (The bank behind the far lane, as the first is behind the near one, and as on Rice Fields; the old shell holes
+            // that lay along the back lane's line moved back into the jungle's edge.)
+            GroundShape = new GroundParams { MoreBermZ = new[] { -9.6 } },
+            OldCraterBandsZ = new[] { 12.5, -12.5, -27.0 },
+            Posts = FirebaseTwoLanes.Posts,
+        };
+
+        private static MapPiece[] Join(MapPiece[] a, MapPiece[] b)
+        {
+            var outv = new MapPiece[a.Length + b.Length];
+            a.CopyTo(outv, 0);
+            b.CopyTo(outv, a.Length);
+            return outv;
+        }
 
         /// <summary>
         /// Rice Fields, the lowlands, 1966 (the owner, 2026-10-15; PLAN, Rice Fields): the VC come out of the forest in the
@@ -509,7 +550,7 @@ namespace LanesOfVietnam.Sim
             Forests = new[] { new Forest { X0 = 16, X1 = 45, Z0 = -26, Z1 = 12 } },
         };
 
-        public static readonly MapDef[] All = { Firebase, RiceFields, LzXRay };
+        public static readonly MapDef[] All = { Firebase, RiceFields, LzXRay, FirebaseTwoLanes };
 
         /// <summary>
         /// A map turned end for end: its cover and its posts at the other ends, and the Americans starting where the VC

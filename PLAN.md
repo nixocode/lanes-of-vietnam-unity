@@ -11384,3 +11384,93 @@ hides its whole panel while the walked man is in his scope (`Soldier.Aim >= Sigh
 comes down; `Commander.AimHeld` asks the HUD about the left button only (nothing on the HUD answers the right). View only,
 viewcheck 0 errors, not run: the Mac to play the scope once more, and to try the mouse look and the scope lying and
 kneeling, which headless Chrome could not.
+
+### 12.124 The firebase's third lane (2026-12-08, a cloud session; on `claude/project-thread-6r3nfo`)
+
+**Asked.** §12.68 (the owner, 2026-10-22: "also add to the plan to add a third lane to the first map"), STATE's "Planned"
+no. 2: a lane behind the far one, as on Rice Fields, its four operations re-balanced at 192 and re-pinned. The owner,
+2026-12-08: "keep working and planning all you can while Mac is off".
+
+**Built (the simulation).**
+- `Maps.Firebase` is the firebase with three lanes, z 7, -6 and -19: the two it had, piece for piece, and a back lane 13 m
+  behind the far one, past the base's rear and along the scrub under the treeline, with a bank between it and the far lane
+  (`GroundParams.MoreBermZ` -9.6, as on Rice Fields). Its cover, from the Americans' end: the base's mortar pit (sandbags,
+  x -37.5), the rear trench (-27), the spoil bank (-16), shell holes (-5.5), fallen trees in the scrub (5), shell holes
+  (15.5), logs and brush at the treeline's edge (24.5), the VC's spider holes under the trees (34). The old shell holes
+  that lay along the new lane's line moved back into the jungle's edge (`OldCraterBandsZ` -17 -> -27). The watchtower
+  stands where it did, 7.4 m in front of the new lane.
+- `Maps.FirebaseTwoLanes` (`firebase-two`) is the firebase as it was. `Map` (Cover, Ground, Posts...), by which every
+  pinned `hash ... map` line reads the firebase, reads it, and a match with no map falls back to it, so **no `hash` line in
+  CLAUDE.md moved**, nor any operation off the firebase. Nobody plays it.
+- First Light's line is now three positions: the berm (near, 26.5), the trench (far, 29) and the logs (back, 24.5). Its
+  briefing, orders and field orders say so ("TAKE ALL THREE — AND HOLD THEM"). The firebase's briefing names three lanes.
+- `tools/simcs`: `map=<id>` in `scenario` (any operation on another map: `map=firebase-two` is the firebase before this)
+  and in `advance`; `follow ... scenario=<id> told=<tick>` (an operation as the game plays it, the squad followed told to
+  advance at that tick).
+
+**Measured** (`simcs scenario <id> 192 [side=] level=veteran [map=firebase-two] [usplaying=|will=|open=|income=]`). The two-lane
+map gives §12.111's numbers back to the seed (the firebase US 122 / VC 119, The Wire 119, The Earth Fights 126), so the
+tool measures what it says. On three lanes, at the old means:
+
+| operation | two lanes | three, old means | three, new means |
+|---|---|---|---|
+| the firebase, as the US (a player's Americans' will 1.1) | 122, mean 202 s | 81, 164 s | **122** at 0.83, 188 s (0.9: 107; 0.8: 127; 0.7: 145) |
+| the firebase, as the VC | 119, 203 s | 128, 180 s | 128 (unchanged) |
+| The Wire (the Americans' will 0.8) | 119, 284 s | 52 | **120** at 0.62 (0.6: 128; 0.5: 161; six men at 0.7: 118) |
+| First Light (the VC: 8 men, pay 0.9, will 0.45) | 124 | 161 | **123** with 10 men, pay 0.93, will 0.25; 115 on seeds 193-384 |
+| The Earth Fights | 126, 319 s | 125, 306 s | 125 (unchanged) |
+
+First Light took the most finding. As they were, the VC held three positions with the men that had held two and were left
+with nobody in 80 of 192; their will moved it little (157 at 0.3, and below 0.25 it never breaks: 133); their opening a
+great deal (143 with 10 men, 103 with 11); their pay most smoothly (with 10 men and a will of 0.25: 133 at 0.9, 123 at 0.93,
+120 at 0.95, 98 at 1.0). A shorter clock did little (139 at 360 s). Difficulty at 96: First Light Recruit 85, Elite 41; The
+Wire Recruit 72; the firebase as the US Recruit 83, Elite 49. `simcs mirror 12 <id>`: a mirror throughout 12/12 for all
+four. Matches are a little shorter on three lanes with a player (7 to 11%), and a quarter shorter with nobody playing
+(the firebase, seeds 1 to 16: 3623 ticks against 4925).
+
+**Pins** (`simcs scenario hash 1`): the firebase 3322 `325337560u`; The Wire 3050 `1387267203u`; First Light 8400
+`2407942743u` (held); The Earth Fights 5144 `3114080040u`; the other six unmoved. `SimTests`' cases: The Wire's seed 3
+holds out (6000 `2694714599u`), First Light's seed 11 is taken (5884 `3471733717u`) and seed 4 wiped out (7619
+`1053054197u`). Doctrine 3607 `2814865505u`, veterans 2657 `1489552260u` (`simcs scenario firebase hash 1 usperks=...` and
+`usvets=...` as their tests say); `PossessWalkPin` `796759969u`, `PossessFirePin` `3028814823u` (the match walked in is
+another). `determinism` ok.
+
+**Tests.** New: `The_firebase_has_a_third_lane_behind_the_far_one` (the two lanes kept, eight pieces end to end in the back
+lane, the bank between, the tower off it, both sides raising squads into all three, First Light's line one a lane). The
+assault test is `An_assault_is_won_by_having_the_line_in_every_lane_at_once`. Eight tests that pin or measure a match
+recorded before this, or a rule's own working, now run on `Maps.FirebaseTwoLanes` through `TwoLanes(...)`: the air
+strike's and the soldiers' without their rules, Hulls off, Spread off, the medevac's own stream (on three lanes seed 2's is
+hit and limps home), a scenario's means (on three lanes, nobody raising a man, nobody of the Americans fell in 4000
+ticks), the satchels (on three lanes, with nobody playing, the computer raised 3 sapper squads in seeds 1 to 16 against 8,
+and they threw none), and a squad told to advance.
+
+**Left open: a squad told to advance on three lanes.** `simcs advance 12 secs=20`: told, 6 of 12 went further than untold
+(on two lanes, `map=firebase-two`, 9 of 11, and the test's six all). `simcs follow 1 0 560 900 15 squad think
+scenario=firebase told=568` shows why in seed 1: the squad goes as told, by rushes of a half (Overwatch), and the half that
+rushes is pinned 4 m on and goes flat; the other half stays in the cover behind, and twenty seconds on the squad is 4.6 m
+forward against 3.5 untold. More guns reach the middle lane, from both sides of it, than reached it with two. Two changes
+to the mind for a told squad (out of cover, not to stay where a bound left it; a place in the open less than a dash ahead
+counted as staying) moved it from 5 of 12 to 6 of 12 and were taken out again: the order is obeyed; the fire stops it. It
+is the AI's to look at if a playtest finds the order weak in the middle lane.
+
+**Built (the view, compiled by `tools/viewcheck`, 0 errors; not run).** `WorldDressing`: the treeline's front edge never
+nearer than 4.5 m behind the hindmost lane (`BackLaneClear`; its bushes reach 2.5 m forward of it); scrub bushes kept 2.2 m
+and half their width off a lane; elephant grass not on a lane (a tuft in its place). Each check comes after the plant's
+draws, so every other plant stands where it stood; on the firebase's two lanes and LZ X-Ray none of them changes anything,
+and on Rice Fields they take bushes and tall grass off its back lane too. The base's rear stores and tents at z -15.6 to
+-16.6 are within `Clear`'s 2.6 m of the new lane and are not set out. The HUD, lane tags, deploy picker and strip already
+draw as many lanes as the match has (§12.65).
+
+The camera, worked out from `CameraRig`'s pose (the battle view at zoom 0, the firebase's `CameraDrop` 3.5, `CameraBack` -8,
+`CameraLift` 4, a standing man's head 1.8 m over `Ground.SurfaceAt`): the back lane's heads are at worst 22.7% of the screen
+from the top, at x -29. The same sum for Rice Fields gives 15.4%, where §12.105 measured 3.4% under the top bar: so the
+top bar is about 12% (176 of 1440 in Hud.uss), and the firebase's back lane about 10% under it. To be measured.
+
+**For the Mac.**
+1. EditMode in Unity (the headless suite's count is in the commit); PlayMode, `HudTests`' rule of the lanes on the firebase
+   now that it has a back lane (and `RiverTests`' lane clearance).
+2. A capture of the firebase from the battle view at x -40, 0 and 40: the back lane clear of the top bar, the treeline's
+   edge behind it, nothing standing on it; the base's rear without its tents (move them inside the wall, nearer z -13, if
+   the base looks bare); the east wall ends at z -14.6, so the back lane runs past the base outside it.
+3. Play First Light: three positions to take; and The Wire, three lanes to hold with four men at the start.
+4. In a playtest, whether a squad told to advance in the middle lane reads as obeying.
