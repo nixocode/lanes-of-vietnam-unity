@@ -11290,3 +11290,49 @@ the lane) standing off the deck's edge (seed 1, man 15: 1.9 m off a 3.4 m deck, 
 within its width, so he was drawn on the river bed under 1 m of water, his rifle firing out of it. `ArmyView` now draws a
 man the simulation carries over on the deck, his z held within its width less 0.35 m. View only (viewcheck 0 errors), no
 pin moves; the Mac to look again at `flash-v4-t760.23`'s frame.
+
+**Looked at on the Mac (2026-12-08).** `tools/capture.sh scenario=the-dikes,seed=3,tick=760,x=0,w=2592,h=1370,movie=20,frames=40`
+against `captures/night/flash-v4-t760.*`: the man firing out of the river (frames 23 and 25) and the man standing
+waist-deep beside him are both on the deck now, prone and firing. One thing was left in the water: from frame 20 on, a
+grey puff on the surface under the deck, where the prone man's dust and his cases came down. `CombatView.Chest` put a
+man on `HeightAt`, the river bed under a bridge; it is `FootAt` now, the deck where there is one (and the ground
+everywhere else, so nothing else moves). With it, no puff in frames 15 to 36. Before and after: `captures/river/before-after-t760.23.png`,
+`captures/river/fix2/smoke-seq.png`. EditMode 211 of 211.
+
+### 12.121 The rest of the clips and the six textures (2026-12-08, on the Mac, `claude/project-thread-6r3nfo`)
+
+**Asked.** The coordinator's brief from the owner's "carry on all tasks": wire the clips of §12.110 left on disk where they
+fit, bake a cloth mask so that Poly Haven's weave goes on the uniforms and not the faces, and leave out with a reason
+whatever cannot be used well.
+
+**Wired (the view alone; nothing in `Sim/` changed, no pin moves).**
+- `grenade_run`, a grenade on the run: a man on his feet throwing while moving faster than `RunAbove` (1.7 m/s) plays
+  it without stopping (`SoldierFigure.ThrowRun`, an act played out on the move). Imported left for right like the
+  kneeling throw: as made, the right arm threw our rifle over his head (the first render, `captures/soldiers/us_a_new_c.png`
+  before the change); now the left arm throws and the rifle stays at his hip, the grenade held in the left hand. Its
+  release is Mixamo's 1.7 s in against the standing toss's 1.8 s (measured in Blender, the right hand's speed against the
+  hips), so it is started from its beginning.
+- `death_walk_aim`, shot walking on with his rifle up: a new fall, `Fall.Walking` (moving, slower than a run, faster than
+  0.5 m/s), takes it for two men in three (code 107, `SoldierBuilder.WalkDeath`, and its mirror).
+- `SoldierPreview.RenderNew` draws both: `captures/soldiers/us_a_new_c.png` (not committed), looked at.
+
+**Left out.** `wounded_ground`, `injured_walk`, `injured_idle`, `carry_walk`, `carried`, `cpr_give`, `cpr_get`: the
+simulation keeps no wounded man; a man is alive or dead. `dig`: nobody digs (Emplace sets up a mortar, it does not dig a
+hole). `terrified`, `crawl_fear`: Shock only puts a leaderless squad's heads down, which the existing pin and dive
+already draw; `terrified` is an unarmed clip (his hands go to his face, the rifle fixed to the right hand with them), and
+a squad falling back on its belly already has `crawl_back`. Each wants a rule in the simulation first.
+
+**The weave, tried and left out.** The cloth mask was made (a Blender pass laying the atlas out as `soldier_rig.py` does,
+checked against the shipped albedo: 0.25 of 255 apart on all six men; cloth on 47 to 53% of the atlas: the fatigues 1,
+helmet covers and the boonie 0.8, webbing 0.7, flak vest 0.5, skin, boots, steel and rifle 0), and the poplin and linen
+normals put on as URP Lit's detail normal under it, 8 tiles over the atlas at 0.6. `SoldierPreview.RenderClose`
+(1.3 mm a pixel, nearer than the soldier's view comes) before and after: on the US man 21 pixels of 3 million changed by
+more than 3 of 255, the largest by 5; on the VC man 388, the largest 8. At 4 tiles and 1.5, 37 pixels. A poplin's threads
+are a few tenths of a millimetre: at 2K the map has a spread of 15 levels, and at the 512 a man's detail could carry,
+under 1. The weave is finer than any pixel the game draws a man with, so it adds download and nothing to see. Not
+committed; the mask tool and the two maps are kept outside the repository. The four ground sets still want
+`Ground.shader`'s near layer (§12.110), not done here.
+
+**Measured.** `SoldierBuilder.Build` in batch (101 of 101 clips, `Throw run: grenade_run x1.0`, `death_walk_aim` started
+0.83 s in); `tools/capture.sh seed=3,tick=1400,x=0` runs with no exception; EditMode 211 of 211. How often a man throws at
+a run, or is shot walking, in a match was not counted; a WebGL build and the motion audit were not run.

@@ -225,6 +225,15 @@ namespace LanesOfVietnam.Tools
                 States = states.ToArray(); Play = play.ToArray();
                 Sheet("us_a", 1.4f, suffix, 1.6f);
             }
+            // PLAN §12.121: the grenade on the run, and shot walking on with his rifle up: captures/soldiers/us_a_new_c.png.
+            {
+                var states = new System.Collections.Generic.List<(string, float, int, bool, bool, int, float)>();
+                var play = new System.Collections.Generic.List<string>();
+                foreach (float t in new[] { 0.4f, 0.9f, 1.3f, 1.6f, 1.75f, 2.2f }) { states.Add(($"throw run {t:F2}", 4.0f, 0, false, false, -9, t)); play.Add(null); }
+                foreach (float t in new[] { 0.3f, 0.8f, 1.3f, 2.2f }) { states.Add(($"walk death {t:F2}", 0.9f, 0, true, true, SoldierFigure.WalkCode, t)); play.Add(null); }
+                States = states.ToArray(); Play = play.ToArray();
+                Sheet("us_a", 1.4f, "_new_c", 1.6f);
+            }
             States = orig; Play = null;
         }
 
@@ -628,6 +637,7 @@ namespace LanesOfVietnam.Tools
                 if (!s.dead && s.death == -1) f.React();
                 if (!s.dead && s.death == -2) f.Reload();
                 if (!s.dead && s.death == -3) f.Throw();
+                if (!s.dead && s.death == -9) f.Throw(Ordnance.Get(Ordnance.Kind.Lemon), true);
                 if (!s.dead && s.death == -8) f.Look(new Vector3(20f, s.posture == 2 ? 0.35f : 1.0f, 0f), 1f);
                 if (!s.dead && s.death == -4) f.Strike(0);
                 if (!s.dead && s.death == -5) f.Strike(1);

@@ -300,9 +300,9 @@ namespace LanesOfVietnam.Tools
             ("crawl_back", true, true),
             // 2026-12-07, on the owner's word ("we need new animations and textures", then "yes do it" to the list): hit on
             // his feet, at a run and walking with his rifle up; a grenade from the ground and on the run; a leader sending his
-            // men on standing and pointing from a knee; knocked flat by a blast and getting up again; and, not wired yet
-            // (nothing in the simulation has them; ASSETS.md), the wounded, the medic and the carried, the shaken, and a
-            // man digging. The leader's arm is his left (imported left for right): the right one, which holds the
+            // men on standing and pointing from a knee; knocked flat by a blast and getting up again; a grenade on the run and
+            // shot walking on (PLAN §12.121); and, not wired (nothing in the simulation has them; ASSETS.md, PLAN §12.121),
+            // the wounded, the medic and the carried, the shaken, and a man digging. The leader's arm is his left (imported left for right): the right one, which holds the
             // rifle, threw it at the sky. Every clip made on the move, and the knock down and getting up (which threw him
             // two metres and more), keep their travel in the root, which the Animator never applies:
             // run in place, he stays where the simulation has him.
@@ -314,7 +314,7 @@ namespace LanesOfVietnam.Tools
             ("terrified", false, false), ("crawl_fear", true, true), ("dig", true, false),
         };
         /// <summary>Clips imported left for right, so that the hand that is free does what Mixamo's right hand does (ours holds the rifle).</summary>
-        private static readonly HashSet<string> LeftForRight = new HashSet<string> { "kneel_grenade", "radio_talk", "charge_point", "kneel_point" };
+        private static readonly HashSet<string> LeftForRight = new HashSet<string> { "kneel_grenade", "radio_talk", "charge_point", "kneel_point", "grenade_run" };
 
         /// <summary>
         /// A limb as a thing by itself: the part of his skin that follows this bone and the bones below it, as
@@ -394,6 +394,8 @@ namespace LanesOfVietnam.Tools
         public const int RunDeath = 100, BlastDeath = 101, CrouchDeath = 102, ProneDeath = 103;
         /// <summary>And a second of three of them: running, hit from behind and down on his face; thrown forward by a burst behind him; another from a knee.</summary>
         public const int RunFlatDeath = 104, BlastForwardDeath = 105, CrouchDeath2 = 106;
+        /// <summary>Walking on with his rifle up and shot (PLAN §12.121).</summary>
+        public const int WalkDeath = 107;
 
         /// <summary>A clip imported left for right: its blade's offset against the same clip's as made (+1 or -1): set by looking (-1 turned him to face the camera).</summary>
         private const float MirroredBlade = 1f;
@@ -751,7 +753,8 @@ namespace LanesOfVietnam.Tools
             for (int k = 0; k < deaths.Length; k++) Death("Dead " + (deaths.Length + k), deaths[k], deaths.Length + k, true);
             var special = new (string clip, int code)[] { ("death_run", RunDeath), ("death_blast", BlastDeath),
                                                           ("death_crouch_head", CrouchDeath), ("prone_death", ProneDeath),
-                                                          ("death_run_flat", RunFlatDeath), ("death_blast_fwd", BlastForwardDeath), ("death_crouch", CrouchDeath2) };
+                                                          ("death_run_flat", RunFlatDeath), ("death_blast_fwd", BlastForwardDeath), ("death_crouch", CrouchDeath2),
+                                                          ("death_walk_aim", WalkDeath) };
             foreach (var (clip, code) in special.Where(x => clips.ContainsKey(x.clip)))
             {
                 Death("Dead " + clip, clip, code);
@@ -836,6 +839,8 @@ namespace LanesOfVietnam.Tools
                     (SoldierFigure.HitStand, R("hit_rifle"), 1.1f, 0.85f), (SoldierFigure.HitRun, R("hit_run"), 1f, 0.85f),
                     (SoldierFigure.HitWalk, R("hit_walk_aim"), 1f, 0.85f), (SoldierFigure.Charge, R("charge_point"), 1.15f, 0.88f),
                     (SoldierFigure.KneelPoint, R("kneel_point"), 1.1f, 0.88f), (SoldierFigure.KnockDown, R("knocked_down"), 1.1f, 0.97f),
+                    // PLAN §12.121: a grenade on the run, without stopping (SoldierFigure.Throw).
+                    (SoldierFigure.ThrowRun, R("grenade_run"), 1f, 0.9f),
                 })
                 {
                     if (clip == null) continue;
@@ -1341,6 +1346,7 @@ namespace LanesOfVietnam.Tools
                 fig.RunFlatDeath = states.Contains("Dead death_run_flat");
                 fig.BlastForwardDeath = states.Contains("Dead death_blast_fwd");
                 fig.CrouchDeath2 = states.Contains("Dead death_crouch");
+                fig.WalkDeath = states.Contains("Dead death_walk_aim");
                 fig.MirroredDeaths = states.Contains("Dead death_blast mirrored");
                 // What a burst can take off him: a forearm and hand, a lower leg and foot, either side.
                 // (And, for a burst close by or a heavy round: his head, a whole arm, a whole leg.)

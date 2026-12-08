@@ -378,8 +378,9 @@ namespace LanesOfVietnam.View
         {
             var (x, z) = At(m.Id);
             float h = m.Posture == Posture.Prone ? 0.3f : m.Posture == Posture.Crouched ? 0.95f : 1.35f;
-            // (Up a post, he is that much higher: MatchOptions.Vantage.)
-            return Coords.World(x, z, (float)_root.Ground.HeightAt(x, z) + h + (float)m.High);
+            // (Up a post, he is that much higher: MatchOptions.Vantage. On a bridge he stands on its deck, not on the
+            // river bed under it: from the ground there, a prone man's dust and his cases came up out of the river.)
+            return Coords.World(x, z, (float)_root.Ground.FootAt(x, z) + h + (float)m.High);
         }
 
         private void Shot(IReadOnlyList<SimEvent> ev, int i, float age)
