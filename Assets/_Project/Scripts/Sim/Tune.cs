@@ -472,6 +472,8 @@ namespace LanesOfVietnam.Sim
         /// </summary>
         public const double EyesProne = 16, EyesCrouch = 26, EyesStand = 38, EyesMoving = 10, EyesFired = 55;
         public const int EyesKeep = 100;
+        /// <summary>Night (PLAN §12.117): of the way a man is seen by day, how far he is seen at night, unless he has just fired.</summary>
+        public const double NightSight = 0.6;
         public static double EyesRange(Posture p) => p == Posture.Standing ? EyesStand : p == Posture.Crouched ? EyesCrouch : EyesProne;
         /// <summary>
         /// Overwatch (PLAN §12.109): a squad of LeapMen or more with the enemy in sight and in reach never moves all at once

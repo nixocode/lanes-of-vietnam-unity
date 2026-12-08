@@ -64,7 +64,10 @@ namespace LanesOfVietnam.Sim
         /// </summary>
         public bool Carriers;
 
-        /// <summary>Named, and nothing yet: the rules come with the maps that need them.</summary>
+        /// <summary>
+        /// Named, and the weather nothing yet: its rules come with the maps that need them. A TimeOfDay of "night" is
+        /// MatchOptions.Night (PLAN §12.117).
+        /// </summary>
         public string Weather = "", TimeOfDay = "";
 
         public bool Timed => Mode != MatchMode.Standard;
@@ -99,7 +102,7 @@ namespace LanesOfVietnam.Sim
                 Seed = seed, Map = Map, Cover = Map.Cover(), Length = len,
                 Frag = true, SquadSmoke = true, Drill = true, Fieldcraft = true, Arms = true, Senses = true,
                 Gunnery = true, Ammo = true, Tactics = true, Fortune = true, FireControl = true, Ballistics = true,
-                Vantage = true, Commander = true, Cohesion = true, Bearing = true, Inbound = true, FragCard = true, Emplace = true, Satchel = true, Destruction = true, Shootdown = true, Water = true, Heights = true, Strike = true, Soldiering = true, Flank = true, Shock = true, Airframe = true, Mind = true, Slopes = true, AirCav = true, Armour = Carriers, Formation = true, Spread = true, Possess = true, Eyes = true, Overwatch = true, Hulls = true,
+                Vantage = true, Commander = true, Cohesion = true, Bearing = true, Inbound = true, FragCard = true, Emplace = true, Satchel = true, Destruction = true, Shootdown = true, Water = true, Heights = true, Strike = true, Soldiering = true, Flank = true, Shock = true, Airframe = true, Mind = true, Slopes = true, AirCav = true, Armour = Carriers, Formation = true, Spread = true, Possess = true, Eyes = true, Overwatch = true, Hulls = true, Night = TimeOfDay == "night",
                 CpRate = CpRate, StartCp = StartCp, OpeningStrength = OpeningStrength,
                 MusterCost = CostFor(level), MoraleRate = RateFor(len),
                 Player = player,
@@ -340,14 +343,17 @@ namespace LanesOfVietnam.Sim
         /// the line on the fourth step (`back=2`) and eight minutes he won 21 to 49 of 96, the clock running out on him; on the
         /// third step, nine minutes, the Americans opening with 6 men to his 14, their income 0.8 to his 1.4 and their will
         /// 0.5 to his 0.3, 61 and 77 of 96, 138 (the line taken in 46 and 59); at their income 0.75, 62 and 70, 132.
+        /// At night (MatchOptions.Night, PLAN §12.117), as it is fought: 54 and 70, 124; his men are seen less far, but every
+        /// one who fires is seen as far as ever, and it is he who has to fire to take a hole.
         /// </summary>
         public static readonly Scenario TheDikes = new Scenario
         {
             Id = "the-dikes", Title = "THE DIKES", DateLine = "BONG SON PLAIN · MARCH 1966 · PLAYING: PAVN",
             Briefing = "The Americans crossed the river last month and called the plain theirs. Tonight the regiment comes back over it. Their base is on the top step; below it they hold the paddies, dike by dike, down to the water.\n\nCross where you can, and climb. Take their line on the third step, all three lanes of it, and hold it: from there their base is under your guns.",
-            Orders = new[] { "Take their line on the steps: the shell holes in the near and back lanes, the sluice gate in the far: hold ALL THREE at once", "Or break their will", "The steps are theirs: men climbing them are slow and seen" },
+            Orders = new[] { "Take their line on the steps: the shell holes in the near and back lanes, the sluice gate in the far: hold ALL THREE at once", "Or break their will", "It is night: a man is hard to see until he fires, and then his flash gives him away" },
             Map = Maps.RiceFields,
             Mode = MatchMode.Assault, ClockSeconds = 540, Attacker = Side.Vc, LineBack = 3, Plays = Side.Vc, Length = MatchLength.Standard,
+            TimeOfDay = "night",
             Us = new Means { Opening = 6, Income = 0.8, Will = 0.5 },
             Vc = new Means { Opening = 14, Income = 1.4, Will = 0.3 },
         };

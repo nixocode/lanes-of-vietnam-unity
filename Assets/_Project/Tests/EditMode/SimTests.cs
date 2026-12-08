@@ -3659,8 +3659,8 @@ namespace LanesOfVietnam.Tests
         [TestCase("broken-arrow", 1, 2246, 4194440900u, 130019421u, 1434817279u, "us morale broke")]
         // (The Crossing, PLAN §12.113: an assault over Rice Fields' river, its line three positions wide.)
         [TestCase("the-crossing", 1, 7397, 1716137064u, 3552478054u, 2543591862u, "us took the line")]
-        // (The Dikes, PLAN §12.114: the same river the other way, as the PAVN.)
-        [TestCase("the-dikes", 1, 10800, 3495671495u, 87327781u, 2877606063u, "us held the line")]
+        // (The Dikes, PLAN §12.114: the same river the other way, as the PAVN; at night since §12.117.)
+        [TestCase("the-dikes", 1, 5982, 3979004758u, 1788885617u, 2001013511u, "us morale broke")]
         public void A_scenario_is_pinned_and_still_a_pure_function_of_its_seed(
             string id, int seed, int ticks, uint at100, uint at1000, uint final, string reason)
         {
@@ -5474,6 +5474,39 @@ namespace LanesOfVietnam.Tests
         /// of the defender's last in each lane. And the side that comes on is the one that moves in the opening:
         /// here the Americans, against VC who open in their positions.
         /// </summary>
+        /// <summary>
+        /// Night (MatchOptions.Night, PLAN §12.117): a man is seen from NightSight of the way he would be by day, and a man who
+        /// has just fired from as far as ever. The Dikes is fought at night; with the rule off it is the match it was by day.
+        /// </summary>
+        [Test]
+        public void At_night_a_man_is_seen_less_far_but_his_muzzle_flash_as_far()
+        {
+            var sc = Scenarios.ById("the-dikes");
+            Assert.AreEqual("night", sc.TimeOfDay);
+            var o = sc.Options(1, null, Difficulty.Veteran);
+            Assert.IsTrue(o.Night);
+            Assert.IsFalse(Scenarios.Firebase.Options(1, null, Difficulty.Veteran).Night, "the firebase by night");
+            var st = new LiveMatch(o).State;
+            Assert.IsTrue(st.Night);
+            Man us = st.Men.First(m => m.Side == Side.Us && m.Alive), vc = st.Men.First(m => m.Side == Side.Vc && m.Alive);
+            vc.FiredAt = Senses.Never;
+            double night = Senses.Sight(st, us, vc);
+            st.Night = false;
+            double day = Senses.Sight(st, us, vc);
+            Assert.Less(night, day, "seen as far by night as by day");
+            Assert.AreEqual(day * Tune.NightSight, night, 0.5);
+            vc.FiredAt = st.Tick;
+            double flashDay = Senses.Sight(st, us, vc);
+            st.Night = true;
+            Assert.AreEqual(flashDay, Senses.Sight(st, us, vc), 1e-9, "a muzzle flash seen less far by night");
+
+            // Off, The Dikes is the match it was by day (§12.114's pin).
+            o.Night = false;
+            var (h, done) = Played(o);
+            Assert.AreEqual(10800, done.State.Tick);
+            Assert.AreEqual(2877606063u, h[h.Count - 1]);
+        }
+
         /// <summary>
         /// The Crossing (PLAN §12.113): an assault on a map of three lanes is for a position in each of them. Until it,
         /// a scenario's line was found in the firebase's two lanes whatever its map, which on Rice Fields would have left

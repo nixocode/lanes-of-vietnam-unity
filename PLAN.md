@@ -11159,3 +11159,33 @@ it; if the owner finds it a wall, its Americans' opening (12) is the dial (§12.
 
 **For the Mac.** The campaign screen lists ten rows now: check they fit. The PlayMode test that plays a whole campaign
 (`UIAuditInterfaceTests`, §12.80's stage E) walks `Campaign.Run`, so it plays ten.
+
+### 12.117 Night: the rule `Night`, and The Dikes fought in the dark (2026-12-08, a cloud session; on `claude/project-thread-6r3nfo`)
+
+**Asked.** Polish pass 7. A scenario's `TimeOfDay` was named and did nothing (§12.27: "the rules come with the maps that
+need them"). The Dikes' briefing says "tonight", so it is the operation that needs one.
+
+**Built.** `MatchOptions.Night` (needs Senses; `SimState.Night`), on where a scenario's `TimeOfDay` is "night", which is
+The Dikes alone. In `Senses.Sight` a man is seen from `Tune.NightSight` (0.6) of the way he would be by day, after cover
+and before the muzzle flash: a man who has fired in the last three seconds is seen from as far as ever (`EyesFired`, 55 m
+with Eyes). So at night the side that holds still in its holes is the hard one to find, and the side that has to fire to
+take a hole gives itself away. The Dikes' third order says so. simcs words `night` and `nonight`.
+
+**Fixed on the way.** `simcs`'s `Tried` (the scenario with numbers from the command line) dropped `Weather` and
+`TimeOfDay`, so `simcs scenario the-dikes` measured it by day while `scenario hash` played it at night. It copies both now.
+
+**Measured.** `simcs scenario hash 1`: every operation but The Dikes unmoved; The Dikes 5982 `2001013511u`, "us morale
+broke" (by day, `o.Night = false`, §12.114's 10800 `2877606063u`, checked in the new test). `simcs scenario the-dikes 96
+level=veteran [from=97]` (2026-12-08): by day 61 + 77 = 138 of 192, at night 54 + 70 = **124**, the line taken in 35 and
+38; at Recruit 79 of 96, at Elite 42. The firebase at night as the VC (`scenario firebase 96 level=veteran night`): 76
+of 96, where by day it is about 60: a VC that comes on in the dark against a line that fires does better there. The
+campaign (§12.116) was measured before this; its tenth battle is a little harder now.
+
+New test: `At_night_a_man_is_seen_less_far_but_his_muzzle_flash_as_far`. editrun: 193 passed; viewcheck 0 errors;
+determinism ok.
+
+**For the Mac.** The view has no night: The Dikes is drawn in daylight and fought in the dark. It needs a night grade
+for the scene when `Root.Scenario.TimeOfDay == "night"` (darker, bluer ambient, the sky strip at night; the muzzle flashes
+and tracers, which the view already draws, will carry it), and perhaps flares later as a card of the Americans'. Nothing
+else in the view changes. In a playtest: is a PAVN rush across the ford in the dark readable, and do the Americans'
+positions show only when they fire?

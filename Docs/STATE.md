@@ -190,3 +190,7 @@ The audit's token item, this page, is done; its other, a look checklist per map 
 ## Difficulty with every rule on (PLAN §12.112)
 
 Recruit 73-94 of 96, Veteran 60-64 of 96 (the 192 balance halved), Elite 33-57 of 96; every side Recruit > Veteran > Elite. Steepest: The Earth Fights as the VC (94/63/33). Measured with `simcs scenario <id> 96 side=<s> level=recruit|elite`.
+
+## Night (PLAN §12.117)
+
+The rule `Night` (MatchOptions.Night): on where a scenario's TimeOfDay is "night" (The Dikes). Men seen at 0.6 of the way; a muzzle flash as far as ever. The view has no night grade yet (Mac).

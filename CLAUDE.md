@@ -202,6 +202,9 @@ and say so:
   the-crossing 7397 `2543591862u`. Balance at 192: 124 (Recruit 90/96, Elite 35/96).
 - Also on `claude/project-thread-6r3nfo` (PLAN §12.114: a tenth operation, The Dikes, `the-dikes`, the PAVN's assault the
   other way over the same river): `scenario hash 1` the-dikes 10800 `2877606063u`. Balance at 192: 138 (Recruit 84/96, Elite 48/96).
+- Also on `claude/project-thread-6r3nfo` (PLAN §12.117: the rule `Night`, `MatchOptions.Night`, on where a scenario's
+  `TimeOfDay` is "night", The Dikes alone: men seen at 0.6 of the way, a muzzle flash as far as ever; simcs words `night`,
+  `nonight`): `scenario hash 1` the-dikes 5982 `2001013511u`, the other nine unmoved. Balance: The Dikes 124 (Recruit 79/96, Elite 42/96).
 - **To find out why a squad does something, use `simcs follow`, not the `turn=`/`why` sample lines.**
   `tools/simcs/run.sh follow <seed> <squad> <from> <to> <every> squad think ${=BASE} mind` prints the whole squad
   tick by tick — anchor, every man's X/Z, his place and cover, and the squad's line as the thinking view shows it.
@@ -217,7 +220,7 @@ and say so:
 - **Every Part 2 rule sits behind a `MatchOptions` flag** (Frag, SquadSmoke,
   Drill, Fieldcraft, Arms, Senses, Gunnery, Ammo, Tactics, Fortune, FireControl, Ballistics,
   Vantage, Commander, Cohesion, Bearing, Inbound, FragCard, Emplace, Satchel, Destruction, Shootdown, Water, Heights, Strike, Soldiering,
-  Flank, Shock, Airframe, Mind, Slopes, AirCav, Armour, Formation, Eyes, Overwatch, Spread, Possess, Hulls: all on in the game). With a
+  Flank, Shock, Airframe, Mind, Slopes, AirCav, Armour, Formation, Eyes, Overwatch, Spread, Possess, Hulls, Night: all on in the game, Night where a scenario is at night). With a
   flag off the match is what it was to the bit: check with `simcs hash` that
   only the layers you meant to change have moved.
 - **A scenario is data** (`Sim/Scenario.cs`, on a map from `Sim/Maps.cs`), and
