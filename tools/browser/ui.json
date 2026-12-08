@@ -1,0 +1,19 @@
+[
+  {"waitFor": "\\[LOV\\] (ready|start screen)", "timeout": 300},
+  {"wait": 3},
+  {"shot": "1-start"},
+  {"key": "Enter"},
+  {"wait": 2},
+  {"key": " "},
+  {"wait": 12},
+  {"shot": "2-hud-fight"},
+  {"key": "h"},
+  {"wait": 1},
+  {"shot": "3-keys"},
+  {"key": "h"},
+  {"wait": 0.5},
+  {"key": "Escape"},
+  {"wait": 1.5},
+  {"shot": "4-settings"},
+  {"grep": "Exception|\\[LOV\\] (ready|start screen)", "cut": 300}
+]

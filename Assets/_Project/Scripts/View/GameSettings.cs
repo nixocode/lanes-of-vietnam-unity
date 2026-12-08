@@ -60,6 +60,9 @@ namespace LanesOfVietnam.View
         public bool HideHud;
         /// <summary>The right button raises a walked man's sights while it is held (false), or a press raises them and the next lowers them (true).</summary>
         public bool AimToggle;
+        /// <summary>In the soldier's view, the distance past what the crosshair is on drawn soft, more down the sights and in a
+        /// scope (SoldierLook, PLAN §12.133). The battle view has none either way.</summary>
+        public bool DepthOfField = true;
 
         private const string Key = "lov_settings";
 

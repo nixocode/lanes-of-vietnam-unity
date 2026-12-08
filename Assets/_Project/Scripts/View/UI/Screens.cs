@@ -262,6 +262,7 @@ namespace LanesOfVietnam.View.UI
             Btn(toggles, "shake", "CAMERA SHAKE", () => { Root.Settings.CameraShake = !Root.Settings.CameraShake; Save(); }, "choice");
             Btn(toggles, "gore", "GORE", () => { Root.Settings.Gore = !Root.Settings.Gore; Save(); }, "choice");
             Btn(toggles, "aimtoggle", "AIM: TOGGLE", () => { Root.Settings.AimToggle = !Root.Settings.AimToggle; Save(); }, "choice");
+            Btn(toggles, "dof", "DEPTH OF FIELD", () => { Root.Settings.DepthOfField = !Root.Settings.DepthOfField; Save(); }, "choice");
             Btn(toggles, "hidehud", "HIDE HUD", () => { Root.Settings.HideHud = !Root.Settings.HideHud; Save(); }, "choice");
             Btn(toggles, "full", "FULL SCREEN", FullScreen.Toggle, "choice");
             // Every key on the H sheet, written from Controls, where a key is changed by clicking it (PLAN §12.132).
@@ -605,6 +606,7 @@ namespace LanesOfVietnam.View.UI
             On("gore", st.Gore);
             On("hidehud", st.HideHud);
             On("aimtoggle", st.AimToggle);
+            On("dof", st.DepthOfField);
         }
 
         private bool _fullShown;

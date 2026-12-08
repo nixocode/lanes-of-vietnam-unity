@@ -71,7 +71,11 @@ namespace LanesOfVietnam.View
     /// </summary>
     public sealed class PlantBatch
     {
-        private const float ChunkWidth = 34f;
+        private readonly float ChunkWidth = 34f;
+
+        public PlantBatch() { }
+        /// <summary>With stretches of another width (m): the outer world's jungle, seen from far off, in a few wide ones (OuterWorld).</summary>
+        public PlantBatch(float chunkWidth) { ChunkWidth = chunkWidth; }
 
         private readonly Dictionary<(PlantSpecies, int), Quads> _quads = new Dictionary<(PlantSpecies, int), Quads>();
         public int Count { get; private set; }

@@ -35,6 +35,8 @@ namespace LanesOfVietnam.View
         };
 
         public const double XMin = -170, XMax = 170, ChunkWidth = 34;
+        /// <summary>The ground's near and far edges (sim z): the first band's near and the last band's far (OuterWorld goes on from them).</summary>
+        public const double NearZ = 32, FarZ = -170;
         private const float Skirt = 0.6f;
 
         public int Vertices { get; private set; }

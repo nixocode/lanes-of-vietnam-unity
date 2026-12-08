@@ -31,9 +31,15 @@ namespace LanesOfVietnam.View
         public float HazeFrom = 120f, HazeDensity = 0.0022f, HazeMost = 0.42f;
         /// <summary>Where the far distance begins to soften, and where it is as soft as it gets (m).</summary>
         public float FocusFar = 70f, FocusFarEnd = 260f;
-        /// <summary>The highest detail step (AutoQuality.Level) that keeps the depth of field: none, since the owner
-        /// read the softened distance as lost quality (2026-12-08). Kept, off, should a nearer focus ever be wanted.</summary>
-        public int DepthStep = -1;
+        /// <summary>The highest detail step (AutoQuality.Level) that keeps the depth of field. A blur that began at a fixed
+        /// 70 m was left off: the owner read the softened distance as lost quality (2026-12-08, morning). The same evening he
+        /// asked for one ("we need to add some depth of field"), and it is now focused where the crosshair is (PLAN §12.134):
+        /// what a man looks at is sharp, the distance past it softens, a little at the hip, more down the sights, most in a
+        /// scope; the setting DEPTH OF FIELD turns it off. Kept down to the step that gives up the shadows (6).</summary>
+        public int DepthStep = 5;
+        /// <summary>The blur past the focus: where it begins (as a share of the focus distance past it, and metres past it),
+        /// how many metres it takes to come in, and the most it reaches, at the hip, down the sights and in a scope.</summary>
+        public Vector4 HipBlur = new Vector4(0.6f, 40f, 300f, 0.55f), SightsBlur = new Vector4(0.15f, 10f, 150f, 1.0f), ScopeBlur = new Vector4(0.08f, 6f, 90f, 1.5f);
 
         /// <summary>A man other than the one it is over, nearer the lens than this (m, from his chest), is not drawn while the view is on.</summary>
         public float NearestMan = 2.0f;
@@ -45,6 +51,8 @@ namespace LanesOfVietnam.View
         private Volume _volume;
         private DepthOfField _dof;
         private float _shown = -1f;
+        private Vector3 _hazeShown = new Vector3(-1, -1, -1);
+        private float _focus = 80f;
         private static readonly int HazeId = Shader.PropertyToID("_LovHaze");
         private static readonly int ScaleId = Shader.PropertyToID("_Scale");
         private static readonly int SharpId = Shader.PropertyToID("_LovSharp");
@@ -78,11 +86,15 @@ namespace LanesOfVietnam.View
         private void LateUpdate()
         {
             float w = Rig != null ? Rig.SoldierWeight : 0f;
-            bool deep = AutoQuality.Level <= DepthStep;
+            bool deep = AutoQuality.Level <= DepthStep && (_root == null || _root.Settings == null || _root.Settings.DepthOfField);
             if (_dof != null && _dof.active != deep) _dof.active = deep;
+            if (deep && w > 0.001f) Focus();
             HideNearMen(w > 0.5f);
-            if (Mathf.Approximately(w, _shown)) return;
+            var haze = HazeHere();
+            if (Mathf.Approximately(w, _shown) && haze == _hazeShown) return;
             _shown = w;
+            _hazeShown = haze;
+            HazeFrom = haze.x; HazeDensity = haze.y; HazeMost = haze.z;
             if (_volume != null)
             {
                 _volume.weight = w;
@@ -95,6 +107,51 @@ namespace LanesOfVietnam.View
             if (_sky.SkyMaterial != null) _sky.SkyMaterial.SetFloat(ScaleId, _sky.Scale * Mathf.Pow(2f, _sky.SkyStops + SkyStops * w));
             Shader.SetGlobalVector(HazeId, new Vector4(Mathf.Lerp(_sky.HazeFrom, HazeFrom, w), Mathf.Lerp(_sky.HazeDensity, HazeDensity, w),
                                                        Mathf.Lerp(_sky.HazeMost, HazeMost, w), _sky.HazeHigher));
+        }
+
+        /// <summary>
+        /// The haze over a man's shoulder on this map (PLAN §12.134): the highlands' air clear, the lowlands' wetter, and at
+        /// night (The Dikes, The Sappers) the dark closing in sooner, so the country past the ground (OuterWorld) goes into
+        /// it rather than standing against the sky. (x where it begins, m; y how fast it thickens; z the most it reaches.)
+        /// </summary>
+        private Vector3 HazeHere()
+        {
+            var map = _root != null ? _root.WorldMap : null;
+            bool night = _root != null && _root.Scenario != null && _root.Scenario.TimeOfDay == "night";
+            if (night) return new Vector3(70f, 0.0025f, 0.5f);
+            if (map != null && map.Theatre == "lowlands") return new Vector3(100f, 0.0018f, 0.55f);
+            return new Vector3(120f, 0.0015f, 0.5f);
+        }
+
+        /// <summary>
+        /// Where the crosshair is: along the camera's line to the ground (the ground's own heights, and past its edge the
+        /// outer world's), or 600 m when it is on the sky; eased, so the focus pulls rather than jumps. Then the blur set
+        /// past it, by how far the view is down the sights or in a scope.
+        /// </summary>
+        private void Focus()
+        {
+            var cam = Rig != null ? Rig.Camera : null;
+            if (cam == null || _root == null || _root.Ground == null || _dof == null) return;
+            Vector3 o = cam.transform.position, f = cam.transform.forward;
+            float hit = 600f;
+            float prev = 0f;
+            for (float d = 1f; d < 600f; d += d < 60f ? 1f : d < 200f ? 3f : 8f)
+            {
+                var p = o + f * d;
+                double sx = p.x, sz = Coords.SimZ(p.z);
+                double gy = OuterWorld.Outside(sx, sz) > 0 && _root.Outer != null ? _root.Outer.HeightAt(sx, sz) : _root.Ground.HeightAt(sx, sz);
+                if (p.y <= gy) { hit = Mathf.Lerp(prev, d, 0.5f); break; }
+                prev = d;
+            }
+            _focus = Mathf.Lerp(_focus, hit, 1f - Mathf.Exp(-Time.unscaledDeltaTime * 6f));
+            var eye = Rig.Soldier;
+            bool scope = eye.Aim == LanesOfVietnam.Sim.Sight.Scope || eye.Aim == LanesOfVietnam.Sim.Sight.ScopeHigh;
+            float ads = eye.On ? eye.AdsWeight : 0f;
+            var b = Vector4.Lerp(HipBlur, scope ? ScopeBlur : SightsBlur, ads);
+            float start = _focus * (1f + b.x) + b.y;
+            _dof.gaussianStart.Override(start);
+            _dof.gaussianEnd.Override(start + b.z);
+            _dof.gaussianMaxRadius.Override(b.w);
         }
 
         // (Renderer.forceRenderingOff, which nothing else in the game sets: the figures' own switching of what they hold
