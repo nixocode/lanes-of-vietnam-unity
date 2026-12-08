@@ -11336,3 +11336,7 @@ committed; the mask tool and the two maps are kept outside the repository. The f
 **Measured.** `SoldierBuilder.Build` in batch (101 of 101 clips, `Throw run: grenade_run x1.0`, `death_walk_aim` started
 0.83 s in); `tools/capture.sh seed=3,tick=1400,x=0` runs with no exception; EditMode 211 of 211. How often a man throws at
 a run, or is shot walking, in a match was not counted; a WebGL build and the motion audit were not run.
+
+**The campaign with The Dikes at night (cloud, 2026-12-08).** `simcs campaign 48`: 22 of 48 runs finished (21 by day);
+the first nine battles as in §12.116 to the run; The Dikes won at the first try 17 of 23 (14 of 23 by day). The
+computer's Americans by then have nine perks and the PAVN player's veterans, and the night is the attacker's.
