@@ -11673,3 +11673,22 @@ served at `http://127.0.0.1:8072/`.
 **Left.** The flaky soldiers test: make its deploy independent of the wall clock, then see whether a man really stands
 under a trench's floor. The phone's lanes rule and the knoll's audit, as before. The mouse look and iron sights in a real
 browser.
+
+### 12.129 The three PlayMode tests left failing (2026-12-08, on the Mac, `claude/project-thread-zlgdb3`)
+
+**Asked.** The coordinator's third brief: the three PlayMode tests §12.128 left failing. Make the flaky soldiers test pass
+ten of ten, saying whether the game or the test was made deterministic and why; bring the phone's lanes rule inside on
+the firebase and Rice Fields without moving the desktop's framing; find what makes up the knoll's motion audit and fix
+the largest cause if it is the view's.
+
+**1. The soldiers test (`Every_man_is_a_3D_figure_standing_where_the_sim_puts_him`).** What varied: the match. The test
+deploys as the player does, on the clock's seed, so every run is another battle; it fails in the battles where a man in a
+trench stands by a wall. The two failures read it: "man 6 (Standing) is (0.00, -1.29, -0.75) from where the sim has him,
+put aside (0.00, -0.75)", and a man at -29.0, 6.5 in a trench whose line is z 7.4, his hips 0.81 m under the ground
+there. The view draws a living man in a dug position on the trench's line (`ArmyView`, "a trench is one man wide"), which
+throws away what he was put across the lane by, `_wallOff` among it; but `PutAside`, which tells the tests where the view
+put him, still reported `_wallOff`. So the test looked for him on the trench's lip, 0.75 m across and 1.3 m higher, while
+he stood on its floor where he belongs. Neither the game nor the test was wrong about the man; the view's report of him
+was. Fixed there: `ArmyView` keeps whether each man was drawn on a trench's line (`_onLine`), and `PutAside` reports no
+offset across the lane for him. The test still plays a new battle every run, which is what keeps it looking at men in
+places nobody chose. Measured: run alone, 10 of 10 (`Logs/pm-g*.xml`), against 4 of 6 and 2 of 6 before.

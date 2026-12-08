@@ -141,7 +141,7 @@ namespace LanesOfVietnam.View
             _climbTicks = new int[0]; _climbStart = new int[0]; _climbWay = new int[0]; _climbFrom = new Vector2[0];
             _drawn = new Vector2[0]; _pace = new Vector2[0]; _going = new bool[0]; _pivot = new bool[0];
             _height = new float[0]; _high = new float[0]; _settle = new Quaternion[0]; _lift = new float[0];
-            _lying = new bool[0]; _wallOff = new float[0]; _hullOff = new Vector2[0]; _sep = new Vector2[0]; _sepWant = new Vector2[0];
+            _lying = new bool[0]; _wallOff = new float[0]; _hullOff = new Vector2[0]; _sep = new Vector2[0]; _onLine = new bool[0]; _sepWant = new Vector2[0];
             _slide = new Vector3[0]; _slideTo = new Vector3[0]; _turnOff = new Vector3[0]; _layAt = new float[0];
             _layTo = new Quaternion[0]; _stepFrom = new Vector2[0]; _stepLeft = new float[0]; _wasOnLadder = new bool[0];
             _tumbleFrom = new Vector3[0]; _tumbleAt = new float[0]; _firedAt = new int[0];
@@ -288,6 +288,8 @@ namespace LanesOfVietnam.View
         /// </summary>
         private float[] _wallOff = new float[0];
         private Vector2[] _hullOff = new Vector2[0];
+        /// <summary>Drawn on a trench's line as he was last drawn: across the lane he is where the trench is, whatever he was put aside by.</summary>
+        private bool[] _onLine = new bool[0];
         public const double WallRoom = 0.3;
         /// <summary>
         /// Drawn clear of each other: where two men's bodies would be drawn into one another (on their feet or a knee a disc
@@ -518,6 +520,7 @@ namespace LanesOfVietnam.View
                 System.Array.Resize(ref _layAt, n);
                 System.Array.Resize(ref _wallOff, n);
                 System.Array.Resize(ref _hullOff, n);
+                System.Array.Resize(ref _onLine, n);
                 System.Array.Resize(ref _sep, n);
                 for (int k = had; k < n; k++) _settle[k] = _layTo[k] = Quaternion.identity;
                 System.Array.Resize(ref _stepFrom, n);
@@ -849,7 +852,8 @@ namespace LanesOfVietnam.View
                     // A trench is one man wide: in it he is drawn on its line, and while he
                     // climbs he is carried over its lip (the simulation holds him at the lip
                     // for the climb, then walks him in).
-                    if (m.Cover >= 0 && m.Cover < st.Cover.Count && Fieldcraft.Dug(st.Cover[m.Cover])) z = st.Cover[m.Cover].Z;
+                    _onLine[i] = m.Cover >= 0 && m.Cover < st.Cover.Count && Fieldcraft.Dug(st.Cover[m.Cover]);
+                    if (_onLine[i]) z = st.Cover[m.Cover].Z;
                     // A bridge is a deck wide (PLAN §12.119): the simulation carries a man over the river by where he is along
                     // his lane alone, so on a line abreast he can stand a little off the deck's edge (The Dikes: 1.9 m off a
                     // 3.4 m deck, prone and firing), and he was drawn in the river beside it, a rifle firing out of the water.
@@ -1527,7 +1531,12 @@ namespace LanesOfVietnam.View
         public Vector2 PutAside(int i, bool alive)
         {
             if (i < 0 || i >= _lift.Length) return Vector2.zero;
-            return (alive ? _sep[i] : Vector2.zero) + new Vector2(0f, _wallOff[i]) + (i < _hullOff.Length ? _hullOff[i] : Vector2.zero);
+            var aside = (alive ? _sep[i] : Vector2.zero) + new Vector2(0f, _wallOff[i]) + (i < _hullOff.Length ? _hullOff[i] : Vector2.zero);
+            // (On a trench's line he is drawn where it is across the lane: put aside along it, never across. Reported across
+            // as well, a man in a trench by a wall was looked for on its lip, 0.75 m off and 1.3 m higher, in one match in
+            // three. PLAN §12.129.)
+            if (alive && i < _onLine.Length && _onLine[i]) aside.y = 0f;
+            return aside;
         }
 
         /// <summary>How far a man at (x, z) has to be moved to be out of every carrier's hull, and a hand's breadth clear (sim x, z).</summary>
