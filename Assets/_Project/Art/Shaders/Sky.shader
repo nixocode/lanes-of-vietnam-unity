@@ -17,6 +17,9 @@ Shader "LOV/Sky"
         _Scale ("Scene light scale", Float) = 1
         _WindowAz ("Window azimuth min, max (deg)", Vector) = (-32, 32, 0, 0)
         _WindowEl ("Window elevation min, max (deg)", Vector) = (-2, 24, 0, 0)
+        _Night ("Night (0 day, 1 night)", Float) = 0
+        _NightCap ("At night, the brightest the photograph may be (radiance / k)", Float) = 0.3
+        _NightTint ("At night, the sky's colour", Color) = (0.62, 0.74, 1, 1)
     }
 
     SubShader
@@ -38,6 +41,9 @@ Shader "LOV/Sky"
                 float _Scale;
                 float4 _WindowAz;
                 float4 _WindowEl;
+                float _Night;
+                float _NightCap;
+                float4 _NightTint;
             CBUFFER_END
 
             struct Attributes { float4 positionOS : POSITION; };
@@ -69,6 +75,15 @@ Shader "LOV/Sky"
 
                 // Textures are sRGB, so the sampler has already decoded them to linear.
                 half3 c = lerp(full, win, inside);
+                // Night (SkyLighting.Night, PLAN §12.119): the day's photograph stopped down, but its brightest cloud,
+                // over the far bridge on Rice Fields, stayed the brightest thing on the screen (236 of 255 against 66
+                // around it). Held to _NightCap, in the moon's colour.
+                if (_Night > 0)
+                {
+                    float lum = max(dot(c, half3(0.2126, 0.7152, 0.0722)), 1e-4);
+                    c *= lerp(1.0, min(1.0, _NightCap / lum), _Night);
+                    c *= lerp(half3(1, 1, 1), _NightTint.rgb, _Night);
+                }
                 return half4(c * _K * _Scale, 1);
             }
             ENDHLSL

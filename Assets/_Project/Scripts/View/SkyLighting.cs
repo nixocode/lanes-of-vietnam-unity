@@ -78,6 +78,9 @@ namespace LanesOfVietnam.View
         [Range(0, 1)] public float NightLight = 0.45f;
         public float NightSkyStops = -2f;
         public Color NightTint = new Color(0.62f, 0.74f, 1f);
+        /// <summary>At night, the brightest the sky's photograph may be (radiance / k, as the sky shader reads it): its white
+        /// cloud over Rice Fields' far bridge was the brightest thing on the screen (the Mac, 2026-12-08).</summary>
+        public float NightSkyCap = 0.3f;
         /// <summary>For tools/capture.sh's refltest=1: the cube's upper half red and its lower half green, to see which way up it went.</summary>
         public static bool ReflectionTest;
         private Cubemap _reflection;
@@ -110,6 +113,9 @@ namespace LanesOfVietnam.View
             {
                 SkyMaterial.SetFloat("_K", info.exposure_k);
                 SkyMaterial.SetFloat("_Scale", Scale * Mathf.Pow(2f, SkyStops + (Night ? NightSkyStops : 0f)));
+                SkyMaterial.SetFloat("_Night", Night ? 1f : 0f);
+                SkyMaterial.SetFloat("_NightCap", NightSkyCap);
+                SkyMaterial.SetColor("_NightTint", NightTint);
                 SkyMaterial.SetVector("_WindowAz", new Vector4(info.window.az0, info.window.az1));
                 SkyMaterial.SetVector("_WindowEl", new Vector4(info.window.el0, info.window.el1));
                 RenderSettings.skybox = SkyMaterial;
