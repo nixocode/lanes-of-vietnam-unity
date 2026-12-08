@@ -193,10 +193,11 @@ namespace LanesOfVietnam.View.UI
             Btn(levels, "level-elite", "ELITE\nOUTNUMBERS YOU", () => ChooseLevel(Difficulty.Elite), "choice");
 
             // How much the game draws: chosen by the frame time (AUTO), or by hand.
-            Text(StartPanel, "DETAIL", "field");
-            var quality = new VisualElement(); quality.AddToClassList("choice-row"); StartPanel.Add(quality);
+            // (On a phone the settings' gear has these, and the start screen has no room for them: Hud.uss .start-detail.)
+            Text(StartPanel, "DETAIL", "field").AddToClassList("start-detail");
+            var quality = new VisualElement(); quality.AddToClassList("choice-row"); quality.AddToClassList("start-detail"); StartPanel.Add(quality);
             QualityRow(quality, "qs-");
-            var view = new VisualElement(); view.AddToClassList("choice-row"); StartPanel.Add(view);
+            var view = new VisualElement(); view.AddToClassList("choice-row"); view.AddToClassList("start-detail"); StartPanel.Add(view);
             Btn(view, "full-start", "FULL SCREEN", FullScreen.Toggle, "choice");
             Btn(StartPanel, "deploy", "DEPLOY", () => Deploy(), "deploy");
             Text(StartPanel, "Sound starts when you deploy.", "fineprint");

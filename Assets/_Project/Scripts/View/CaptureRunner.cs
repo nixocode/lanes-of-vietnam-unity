@@ -443,6 +443,21 @@ namespace LanesOfVietnam.View
                     { r.enabled = false; hidden++; }
                 Debug.Log($"[LOV] capture: {hidden} renderers hidden ({string.Join(", ", cap.Hide)})");
             }
+            if (cap.NoNear)
+                foreach (var r in FindObjectsByType<Renderer>())
+                    if (r.sharedMaterial != null && r.sharedMaterial.shader.name == "LOV/Ground")
+                        r.material.SetVector("_Near", Vector4.zero);   // (an instance: the asset is untouched)
+            if (!float.IsNaN(cap.Soldier))
+            {
+                var eye = root.CameraRig.Soldier;
+                if (eye.Enter(root.Driver.State, root.PlayerSide, -1, root.CameraRig.X))
+                {
+                    eye.Look(0f, cap.Soldier);
+                    eye.TakeCut();   // (cut to him, not craned: the capture's clock is stopped and a crane would never arrive)
+                    Debug.Log($"[LOV] capture: the soldier's view over man {eye.Man}, {cap.Soldier:F0} degrees down");
+                }
+                else Debug.Log("[LOV] capture: nobody of the player's side for the soldier's view");
+            }
             if (cap.Glasses != null)
             {
                 root.CameraRig.AimGlasses(new Vector2(cap.Glasses[0], cap.Glasses[1]));

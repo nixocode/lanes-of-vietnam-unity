@@ -46,6 +46,11 @@ namespace LanesOfVietnam.View
         public bool NoPost;
         /// <summary>Hide the interface.</summary>
         public bool NoUi = true;
+        /// <summary>The soldier's view over the shoulder of the player's man nearest the camera's x, looking this many degrees
+        /// further down (soldier=0, soldier=20; the ground's near layer, PLAN §12.126). NaN: the view asked for, not his.</summary>
+        public float Soldier = float.NaN;
+        /// <summary>near=0: the ground's near detail off (PLAN §12.127), for a before and after from one build.</summary>
+        public bool NoNear;
         /// <summary>
         /// Antialiasing for the capture: smaa (the game's), taa, fxaa, none.
         /// "none" is the flicker instrument's zero: two renders of a frozen
@@ -385,6 +390,8 @@ namespace LanesOfVietnam.View
                         c.Glasses = new[] { float.Parse(xy[0], inv), float.Parse(xy[1], inv) };
                         break;
                     }
+                    case "soldier": c.Soldier = float.Parse(v, inv); break;
+                    case "near": c.NoNear = v == "0" || v == "false"; break;
                     case "screen":
                         if (v != "start" && v != "settings" && v != "end" && v != "campaign" && v != "requisition")
                             throw new ArgumentException($"capture: screen must be start, settings, end, campaign or requisition, not \"{v}\"");
