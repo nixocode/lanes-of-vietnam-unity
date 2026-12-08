@@ -11124,3 +11124,20 @@ test now checks its line too. `tools/viewcheck/run.sh`: 0 errors. editrun: 192 p
 **For the Mac.** The start screen now has ten operations, three rows (4, 4, 2): check it fits. In The Dikes, the three
 plates are up the steps: are they readable over the paddies, and does the HUD's "TAKE THE LINE n/3" read? Play it once
 as the PAVN: is crossing at night with nine minutes a fight that feels like it could go either way?
+
+### 12.115 A turned map's line in its own lanes (2026-12-08, a cloud session; on `claude/project-thread-6r3nfo`)
+
+**Asked.** Polish pass 6: do Rice Fields' two new assaults (§12.113-114) play the same on the map turned end for end, as
+every other operation does (`simcs mirror`, §12.56)?
+
+**Found and fixed.** `simcs mirror` and the mirror test found a turned map's line with the firebase's sign and lanes
+(`Match.LastLine(..., -1)`), as `Scenario.Options` did until §12.113. On the firebase and Ia Drang that is the same thing;
+on Rice Fields, which the Americans hold from the east, it would have put the line at the wrong end in the wrong lanes.
+Both now take the turned map's own (`Map.UsEast`, `Map.Lanes`). Nothing the game plays moves.
+
+**Measured.** `simcs mirror 12 <id>` (2026-12-08): The Crossing, The Dikes, First Light and The Creek Bed each a mirror
+throughout in 12 of 12, the same side winning in 12 of 12. The mirror test
+(`On_a_map_turned_end_for_end_each_side_starts_and_goes_from_its_own_end`) now plays The Crossing's seed 1 and The Dikes'
+seed 2 as well; it passes.
+
+**For the Mac.** Nothing to look at.

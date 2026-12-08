@@ -1120,7 +1120,7 @@ namespace LanesOfVietnam.SimCs
                             // `cost=<recruit>,<veteran>,<elite>`: what a squad costs the computer at each level, in place of Scenario.CostFor.
                             if (Pair(a, "cost") is double[] cost && cost.Length >= 3) opts.MusterCost = cost[level == Difficulty.Recruit ? 0 : level == Difficulty.Veteran ? 1 : 2];
                             // `mirror`: the scenario's map turned end for end, the Americans in the east (Maps.Mirrored).
-                            if (a.Contains("mirror")) { opts.Map = Maps.Mirrored(opts.Map ?? Maps.Firebase); opts.Cover = opts.Map.Cover(); if (opts.Objectives != null) opts.Objectives = Match.LastLine(opts.Cover, sc.Defender, sc.LineBack, -1); }
+                            if (a.Contains("mirror")) { opts.Map = Maps.Mirrored(opts.Map ?? Maps.Firebase); opts.Cover = opts.Map.Cover(); if (opts.Objectives != null) opts.Objectives = Match.LastLine(opts.Cover, sc.Defender, sc.LineBack, opts.Map.UsEast ? -1 : 1, opts.Map.Lanes); }
                             // `usopen=N`: the Americans open with N men at least, in place of the scenario's (`usopen=0`: none).
                             string usOpen = a.Where(x => x.StartsWith("usopen=")).Select(x => x.Substring(7)).FirstOrDefault();
                             if (usOpen != null)
@@ -1220,7 +1220,7 @@ namespace LanesOfVietnam.SimCs
                     if (a.Contains("aiposts")) { o1.ComputerPosts = true; o2.ComputerPosts = true; }
                     o2.Map = Maps.Mirrored(o2.Map ?? Maps.Firebase);
                     o2.Cover = o2.Map.Cover();
-                    if (o2.Objectives != null) o2.Objectives = Match.LastLine(o2.Cover, sc.Defender, sc.LineBack, -1);
+                    if (o2.Objectives != null) o2.Objectives = Match.LastLine(o2.Cover, sc.Defender, sc.LineBack, o2.Map.UsEast ? -1 : 1, o2.Map.Lanes);
                     var m1 = new LiveMatch(o1);
                     var m2 = new LiveMatch(o2);
                     string where = null;

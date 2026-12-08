@@ -3802,14 +3802,15 @@ namespace LanesOfVietnam.Tests
 
             // And nothing about a side depends on which end it starts from: each operation, turned end for end, is the
             // same match seen in a mirror, every man at -x where he was at x, tick by tick, and won by the same side
-            // (`simcs mirror 24` and `simcs mirror 24 aiposts`: every operation, 24 seeds each, a mirror throughout).
-            foreach (var (sc, seed, posts) in new[] { (Scenarios.Firebase, 1, true), (Scenarios.Firebase, 2, false), (Scenarios.ById("the-wire"), 1, false), (Scenarios.ById("first-light"), 1, false), (Scenarios.ById("earth-fights"), 1, false) })
+            // (`simcs mirror 24` and `simcs mirror 24 aiposts`: every operation, 24 seeds each, a mirror throughout; Rice Fields'
+            // two assaults, §12.115, with their line found in the turned map's three lanes, `simcs mirror 12 <id>`, 12/12).
+            foreach (var (sc, seed, posts) in new[] { (Scenarios.Firebase, 1, true), (Scenarios.Firebase, 2, false), (Scenarios.ById("the-wire"), 1, false), (Scenarios.ById("first-light"), 1, false), (Scenarios.ById("earth-fights"), 1, false), (Scenarios.ById("the-crossing"), 1, false), (Scenarios.ById("the-dikes"), 2, false) })
             {
                 var o1 = sc.Options(seed, null, Difficulty.Veteran);
                 var o2 = sc.Options(seed, null, Difficulty.Veteran);
                 o1.ComputerPosts = o2.ComputerPosts = posts;
                 o2.Map = Maps.Mirrored(o2.Map ?? Maps.Firebase); o2.Cover = o2.Map.Cover();
-                if (o2.Objectives != null) o2.Objectives = Match.LastLine(o2.Cover, sc.Defender, sc.LineBack, -1);
+                if (o2.Objectives != null) o2.Objectives = Match.LastLine(o2.Cover, sc.Defender, sc.LineBack, o2.Map.UsEast ? -1 : 1, o2.Map.Lanes);
                 var a = new LiveMatch(o1);
                 var b = new LiveMatch(o2);
                 while (!a.State.Over && a.State.Tick < a.Cap)
