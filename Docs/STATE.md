@@ -163,7 +163,7 @@ The audit's token item, this page, is done; its other, a look checklist per map 
 
 - Hitches and frame time: the two misses of §12.90 were the uncapped harness, not the player's game (§12.92).
 - Download 28.6 MiB against 30: met (§12.82).
-- Content: 3 maps, 8 operations, the campaign through them: met (§12.86).
+- Content: 3 maps, 9 operations (The Crossing, §12.113), the campaign through the first eight: met (§12.86).
 - **Still open:** the stranger test (someone new finishes the first operation); Safari, Firefox and Edge a minute each;
   the owner's batch and his yes on `captures/e/pairs.html` (§12.90, §12.91).
 

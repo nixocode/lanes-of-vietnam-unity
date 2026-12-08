@@ -11051,3 +11051,43 @@ fight can be checked against it.
 
 **For the Mac.** Nothing to build. In a playtest at Elite, The Earth Fights as the VC is the one to try: a third of
 matches won is the hardest the game gets.
+
+### 12.113 A ninth operation: The Crossing, over Rice Fields' river (2026-12-08, a cloud session; on `claude/project-thread-6r3nfo`)
+
+**Asked.** Polish pass 4, chosen for the owner's "keep adding": more to play on the ground the game has, with no new map
+and no download. Rice Fields had one operation, a standard match; the river and its two bridges were never the thing a
+side had to take.
+
+**Built.** `Scenarios.TheCrossing` (`the-crossing`, Scenario.cs): an assault, as the Americans, Bong Son, February 1966.
+Down off their steps and over the river to take the VC's line on the west bank, the trench short of each bridge and the
+reeds above the ford (`LineBack = 2`: the near lane's trench at x -19, the far lane's berm at -12.5, the back lane's
+trench at -21), and hold all three at once; eight minutes. Its field orders (`FieldOrders.Crossing`, the view): fire on
+the west bank, smoke the ford, over the top, a foothold, all three.
+
+**Fixed on the way.** `Scenario.Options` found an assault's line in the firebase's two lanes whatever the map
+(`Match.LastLine` without the map's lanes). On the firebase and Ia Drang, whose lanes are the firebase's, nothing moves;
+on Rice Fields it would have left the back lane out. `scenario hash 1`: every other operation as in §12.111.
+
+**Measured.** `simcs scenario the-crossing 96 level=veteran [from=97]` with `open=`, `income=`, `will=` (2026-12-08). The
+VC's will hardly matters (the Americans win by the line, not by breaking them); the openings and the VC's income do:
+
+| Americans' opening, VC's; incomes; wills | won of 192 (two blocks of 96) | the line taken |
+|---|---|---|
+| 8, 8; 1.4, 0.9; 0.4, 0.45 | 102 (one block x2) | 15 of 96 |
+| 12, 8 | 140 | 44 |
+| 12, 10 | 135 | 43, 35 |
+| 12, 10; 1.4, 1.0 | 102 | 27, 27 |
+| 12, 10; 1.4, 0.95 | 126 | 40, 27 |
+| **12, 10; 1.4, 0.97** (as committed) | **124** (61 + 63) | 34, 31 |
+
+At Recruit 90 of 96, at Elite 35 of 96 (`simcs scenario the-crossing 96 level=recruit|elite`): the curve of §12.112.
+Pin: `scenario hash 1` the-crossing 7397 `2543591862u`, "us took the line". New test
+`An_assault_on_three_lanes_is_for_the_line_in_all_three`. `tools/viewcheck/run.sh`: 0 errors.
+
+**Left alone.** The campaign stays the eight it was (§12.76's order and its tests count them); the owner can say whether
+The Crossing goes in after Rice Fields.
+
+**For the Mac.** The start screen's operations are four to a row (`.choice.op`), so the ninth starts a third row: check
+it fits at 1920 x 1080 and the owner's 2592 x 1370, and on a phone. The HUD line reads "TAKE THE LINE n/3". The three
+objective plates on Rice Fields: are they readable, and is the back lane's under the top bar? Play it once: does the
+ford get smoked, and do the bridges become the fight?

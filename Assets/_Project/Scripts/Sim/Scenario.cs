@@ -109,7 +109,7 @@ namespace LanesOfVietnam.Sim
                 // the side that comes on takes it and the other holds his: his squads go to cover and stay in it.
                 Us = Role(Side.Us), Vc = Role(Side.Vc),
             };
-            if (Mode == MatchMode.Assault) o.Objectives = Match.LastLine(o.Cover, Defender, LineBack, Map.UsEast ? -1 : 1);
+            if (Mode == MatchMode.Assault) o.Objectives = Match.LastLine(o.Cover, Defender, LineBack, Map.UsEast ? -1 : 1, Map.Lanes);
             return o;
         }
 
@@ -314,7 +314,24 @@ namespace LanesOfVietnam.Sim
             Vc = new Means { Opening = 16, Income = 1.8, Will = 0.3 },
         };
 
-        public static readonly Scenario[] All = { Firebase, TheWire, FirstLight, EarthFights, RiceFields, LzXRay, CreekBed, BrokenArrow };
+        /// <summary>
+        /// The Crossing (PLAN §12.113): an assault, as the Americans, on Rice Fields, the 1st Cavalry on the Bong Son plain in
+        /// Operation Masher, early 1966. The other way from Rice Fields: down off their own steps, over both bridges and through
+        /// the ford, to take the VC's line on the west bank, the trench short of each bridge and the reeds above the ford, and
+        /// hold all three at once. Its numbers are measured in §12.113 (`simcs scenario the-crossing 192 level=veteran`).
+        /// </summary>
+        public static readonly Scenario TheCrossing = new Scenario
+        {
+            Id = "the-crossing", Title = "THE CROSSING", DateLine = "BONG SON PLAIN · FEBRUARY 1966 · PLAYING: US INFANTRY",
+            Briefing = "For a week they have shot at your patrols from across the river and slipped back into the forest. Now they have dug in along the west bank to hold the crossings: a trench short of each bridge, and the reeds above the ford between them.\n\nGo down the steps and over. Take the west bank, all three, and hold them together: a crossing they still hold is a crossing they can come back over.",
+            Orders = new[] { "Take the west bank: the trench at each bridge and the reeds at the ford: hold ALL THREE at once", "Or break their will", "A man wading the ford cannot fire back: cross at the bridges, or under smoke" },
+            Map = Maps.RiceFields,
+            Mode = MatchMode.Assault, ClockSeconds = 480, Attacker = Side.Us, LineBack = 2, Plays = Side.Us, Length = MatchLength.Standard,
+            Us = new Means { Opening = 12, Income = 1.4, Will = 0.4 },
+            Vc = new Means { Opening = 10, Income = 0.97, Will = 0.45 },
+        };
+
+        public static readonly Scenario[] All = { Firebase, TheWire, FirstLight, EarthFights, RiceFields, LzXRay, CreekBed, BrokenArrow, TheCrossing };
 
         /// <summary>The scenario of that name, or null.</summary>
         public static Scenario ById(string id)

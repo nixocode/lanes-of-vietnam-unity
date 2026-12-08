@@ -42,6 +42,7 @@ namespace LanesOfVietnam.View.UI
         {
             if (scenario == Scenarios.TheWire && side == Side.Us) return Wire;
             if (scenario == Scenarios.FirstLight && side == Side.Us) return Light;
+            if (scenario == Scenarios.TheCrossing && side == Side.Us) return Crossing;
             return For(side);
         }
 
@@ -65,6 +66,18 @@ namespace LanesOfVietnam.View.UI
             new Step { Text = "OVER THE TOP: GO ON THEIR PLATE [G]", Mark = "lever:go" },
             new Step { Text = "TAKE ONE END OF THE LINE", Done = st => Held(st) >= 1 },
             new Step { Text = "TAKE BOTH — AND HOLD BOTH", Done = st => Match.Taken(st) },
+        };
+
+        // The Crossing (PLAN §12.113): an assault over the river. Fire on the west bank, smoke the ford, and have all
+        // three of its positions at once.
+        private static readonly Step[] Crossing =
+        {
+            new Step { Text = "DEPLOY A RIFLE SQUAD INTO A LANE [Z]", Mark = "deployed" },
+            new Step { Text = "PUT FIRE ON THE WEST BANK", Done = st => Any(st, m => m.Side == Side.Vc && m.Pin >= Tune.PinDrop) },
+            new Step { Text = "SMOKE THE FORD BEFORE YOU WADE IT [W]", Mark = "call:us-smoke" },
+            new Step { Text = "OVER THE TOP: GO ON THEIR PLATE [G]", Mark = "lever:go" },
+            new Step { Text = "TAKE A FOOTHOLD ON THE WEST BANK", Done = st => Held(st) >= 1 },
+            new Step { Text = "TAKE ALL THREE — AND HOLD THEM", Done = st => Match.Taken(st) },
         };
 
         /// <summary>How many of an assault's positions the attacker has now.</summary>

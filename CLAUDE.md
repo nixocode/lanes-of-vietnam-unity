@@ -197,6 +197,9 @@ and say so:
   reaches a carrier from 1.6 times its reach at a man; carriers on The Wire, First Light and The Earth Fights): `scenario
   hash 1` The Earth Fights 4970 `731153574u`, the other seven as above. Balance: The Wire 119 (buying carriers 112), First
   Light 124 (135), The Earth Fights 126, the firebase 122 / 119.
+- Also on `claude/project-thread-6r3nfo` (PLAN §12.113: a ninth operation, The Crossing, `the-crossing`, an assault over
+  Rice Fields' river; an assault's line now found in its map's lanes, which moves no other operation): `scenario hash 1`
+  the-crossing 7397 `2543591862u`. Balance at 192: 124 (Recruit 90/96, Elite 35/96).
 - **To find out why a squad does something, use `simcs follow`, not the `turn=`/`why` sample lines.**
   `tools/simcs/run.sh follow <seed> <squad> <from> <to> <every> squad think ${=BASE} mind` prints the whole squad
   tick by tick — anchor, every man's X/Z, his place and cover, and the squad's line as the thinking view shows it.

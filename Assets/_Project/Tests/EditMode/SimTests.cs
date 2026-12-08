@@ -3657,6 +3657,8 @@ namespace LanesOfVietnam.Tests
         [TestCase("lz-x-ray", 1, 2581, 3447452181u, 521109598u, 4193632190u, "us wiped out")]
         [TestCase("creek-bed", 1, 7012, 2860443773u, 1293425633u, 1723099575u, "vc morale broke")]
         [TestCase("broken-arrow", 1, 2246, 4194440900u, 130019421u, 1434817279u, "us morale broke")]
+        // (The Crossing, PLAN §12.113: an assault over Rice Fields' river, its line three positions wide.)
+        [TestCase("the-crossing", 1, 7397, 1716137064u, 3552478054u, 2543591862u, "us took the line")]
         public void A_scenario_is_pinned_and_still_a_pure_function_of_its_seed(
             string id, int seed, int ticks, uint at100, uint at1000, uint final, string reason)
         {
@@ -5469,6 +5471,32 @@ namespace LanesOfVietnam.Tests
         /// of the defender's last in each lane. And the side that comes on is the one that moves in the opening:
         /// here the Americans, against VC who open in their positions.
         /// </summary>
+        /// <summary>
+        /// The Crossing (PLAN §12.113): an assault on a map of three lanes is for a position in each of them. Until it,
+        /// a scenario's line was found in the firebase's two lanes whatever its map, which on Rice Fields would have left
+        /// the back lane out and put the near lane's position where the far lane's men are.
+        /// </summary>
+        [Test]
+        public void An_assault_on_three_lanes_is_for_the_line_in_all_three()
+        {
+            var sc = Scenarios.ById("the-crossing");
+            Assert.AreSame(Maps.RiceFields, sc.Map);
+            var st = new LiveMatch(sc.Options(1, Side.Us, Difficulty.Veteran)).State;
+            Assert.AreEqual(Side.Us, st.Attacker);
+            Assert.AreEqual(3, st.Objectives.Length);
+            for (int lane = 0; lane < 3; lane++)
+            {
+                var c = st.Cover[st.Objectives[lane]];
+                Assert.AreEqual(Maps.RiceFields.Lanes[lane], c.Z, 1.0, $"lane {lane}: its position is not in it");
+                Assert.Less(c.X, 0, $"lane {lane}: its position is not on the west bank");
+            }
+            Assert.AreEqual(CoverKind.Berm, st.Cover[st.Objectives[1]].Kind, "the ford's is the reeds on the bank");
+            foreach (int id in st.Objectives) st.Cover[id].Owner = Side.Us;
+            Assert.IsTrue(Match.Taken(st));
+            st.Cover[st.Objectives[2]].Owner = Side.Vc;
+            Assert.IsFalse(Match.Taken(st), "two of three, and it was called taken");
+        }
+
         [Test]
         public void An_assault_is_won_by_having_the_line_in_both_lanes_at_once()
         {
