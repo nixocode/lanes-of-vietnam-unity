@@ -12039,3 +12039,28 @@ bar, and the H sheet runs down behind the deck (it did before too).
 - The hamlets are boxes under gables. No people, fences, smoke or gardens.
 - No rice in the outer paddies (only their water and dikes), and no dikes running off the map on the firebase.
 - Nothing past the ground in the battle view: by the brief, it was to stay as it was.
+
+### 12.136 A double click on a man takes him (2026-12-08, a cloud session, `claude/project-thread-6r3nfo`)
+
+**Asked.** The owner, 2026-12-08: "as for selecting a soldier we should be able to just click on a slider and that would go
+for him allied (and any side in godmode- we will add down the line)". Tab takes the selected squad's leader (§12.132); a
+man of the squad who is not its leader could be reached only by taking the leader and stepping along.
+
+**Built.** In the battle view one click on a man of ours still selects his squad, because that is how a squad is ordered;
+a second click on the same man within 0.4 s (and 24 px at 1080 lines) takes *that* man and walks him over his shoulder,
+whoever he is in his squad. A double tap on a phone is the same. `Commander.ClickAt` (the field's click, which was
+`SelectAt`), `Commander.ManAt` (the man under a point, which `SelectAt` now reads), `Commander.TakeMan(id)`, and
+`SoldierView.EnterMan(st, side, id)` (over this man's shoulder, by number). Walking a man the left button is his
+trigger, so the field's click is not read: Tab gives him back and the battle view's double click takes another. The
+key sheet's CLICK row says it: "SELECT ONE (TWICE ON ITS ROW: FOLLOW IT; TWICE ON A MAN: TAKE HIM)". Only the player's
+own men: a god mode taking either side's is the owner's for later, and would be a `Possess.CanTake` that lets a side
+take the other's men, in the simulation and behind a flag.
+
+**Measured.** Nothing in the simulation moved, so no pin moved. `tools/viewcheck/run.sh`: 0 errors; `ControlsTests.cs`
+compiled with Sim and View against the engine's DLLs and NUnit (a stub for `UnityTest` and the deploy helper): 0
+errors. Not run: it is a PlayMode test.
+
+**Left for the Mac.** Run `ControlsTests.A_double_click_on_a_man_takes_him` (a man of a rifle squad who is not its
+leader: one click takes nobody, two take him and his match's `Held` is set, Tab gives him back, two slow clicks take
+nobody) and the rest of `ControlsTests` and `UIAuditTests` (`SelectAt` is the same as it was, through `ManAt`). In the
+browser: double click a man in the battle view, and double tap one on a phone; see the camera crane to *him*.

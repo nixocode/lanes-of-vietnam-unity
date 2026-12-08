@@ -113,6 +113,55 @@ namespace LanesOfVietnam.Tests
             finally { Controls.PressedForTest.Clear(); }
         }
 
+        /// <summary>
+        /// A double click on a man of ours takes that man, not his squad's leader (the owner, 2026-12-08: "just click on a
+        /// soldier and that would go for him"); one click only selects his squad; and a double click on another man while
+        /// walking one is not possible (the left button is his trigger), so Tab gives him back first.
+        /// </summary>
+        [UnityTest, Category("Controls")]
+        public IEnumerator A_double_click_on_a_man_takes_him()
+        {
+            Controls.Forget();
+            Controls.Reset();
+            yield return UIAuditInterfaceTests.LoadAndDeploy(Side.Us, seed: 4);
+            var st = Root.Driver.State;
+            st.Cp[(int)Side.Us] = 1000;
+            Root.Driver.Match.Issue(Command.Buy(Side.Us, "us-rifle", 0, 0));
+            Root.Driver.FastForward(240);
+            yield return null;
+            var cmd = Object.FindAnyObjectByType<Commander>();
+            var eye = Root.CameraRig.Soldier;
+            var squad = st.Squads.First(q => q.Side == Side.Us && q.Card == "us-rifle" && st.Men.Count(m => m.Alive && m.Squad == q.Id) >= 2);
+            // A man of the squad who is not the one Tab would take.
+            int leader = SoldierShot.Choose(st, Side.Us, squad.Id, -1, Root.CameraRig.X);
+            var man = st.Men.First(m => m.Alive && m.Squad == squad.Id && m.Id != leader);
+            yield return null;
+            var p = Root.CameraRig.Camera.WorldToScreenPoint(cmd.ChestOf(man.Id));
+            var at = new Vector2(p.x, p.y);
+            Assert.AreEqual(man.Id, cmd.ManAt(at), "the man is not the one under the click");
+
+            cmd.ClickAt(at);
+            Assert.IsFalse(eye.On || eye.Controlling, "one click took a man");
+            cmd.ClickAt(at);
+            Assert.IsTrue(eye.On && eye.Controlling, "a double click took nobody");
+            Assert.AreEqual(man.Id, eye.Man, "a double click took another man than the one clicked");
+            Root.Driver.FastForward(2);
+            Assert.IsTrue(st.Men[man.Id].Held, "the man clicked was not taken in the match");
+            Assert.AreEqual(Controls.Mode.Soldier, Controls.Now);
+
+            yield return Press(Controls.Act.Take);
+            Assert.IsFalse(eye.On || eye.Controlling, "Tab did not give the clicked man back");
+            Root.Driver.FastForward(2);
+            Assert.IsFalse(st.Men[man.Id].Held);
+
+            // Two clicks too far apart in time are two selections.
+            cmd.ClickAt(at);
+            yield return new WaitForSecondsRealtime(Commander.DoubleClickSecs + 0.1f);
+            p = Root.CameraRig.Camera.WorldToScreenPoint(cmd.ChestOf(man.Id));
+            cmd.ClickAt(new Vector2(p.x, p.y));
+            Assert.IsFalse(eye.Controlling, "two slow clicks took a man");
+        }
+
         private static IEnumerator Press(Controls.Act a)
         {
             Controls.PressedForTest.Add(a);

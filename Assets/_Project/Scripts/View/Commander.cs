@@ -161,7 +161,7 @@ namespace LanesOfVietnam.View
             }
             if (_pressed && Input.GetMouseButtonUp(0))
             {
-                if (!_panning) SelectAt(_press);
+                if (!_panning) ClickAt(_press);
                 else Root.CameraRig.EndDrag();
                 _pressed = _panning = false;
             }
@@ -531,19 +531,64 @@ namespace LanesOfVietnam.View
         /// </summary>
         public bool SelectAt(Vector2 screen)
         {
+            int man = ManAt(screen);
+            if (man < 0) return false;
+            int squad = State.Men[man].Squad;
+            SetSelected(squad, $"select squad {squad} by click");
+            return true;
+        }
+
+        /// <summary>Our man nearest a screen point, near enough to be the one clicked, or -1.</summary>
+        public int ManAt(Vector2 screen)
+        {
             float best = PickRadius * Screen.height / 1080f;
-            int bestSquad = -1;
+            int bestMan = -1;
             foreach (var m in State.Men)
             {
                 if (!m.Alive || m.Side != Root.PlayerSide) continue;
                 var p = Cam.WorldToScreenPoint(ChestOf(m.Id));
                 if (p.z <= 0) continue;
                 float d = Vector2.Distance(screen, new Vector2(p.x, p.y));
-                if (d < best) { best = d; bestSquad = m.Squad; }
+                if (d < best) { best = d; bestMan = m.Id; }
             }
-            if (bestSquad < 0) return false;
-            SetSelected(bestSquad, $"select squad {bestSquad} by click");
-            return true;
+            return bestMan;
+        }
+
+        /// <summary>Seconds, and pixels, within which a second click on the same man is a double click.</summary>
+        public const float DoubleClickSecs = 0.4f, DoubleClickPixels = 24f;
+        private float _clickAt = -100f;
+        private int _clickMan = -1;
+        private Vector2 _clickPos;
+
+        /// <summary>
+        /// A click on the field (the owner, 2026-12-08: "we should be able to just click on a soldier and that would go for
+        /// him"): once selects his squad, as ever, so it can be ordered; twice on the same man takes that man and walks him,
+        /// whoever he is in his squad. A double tap on a phone the same.
+        /// </summary>
+        public void ClickAt(Vector2 screen)
+        {
+            int man = ManAt(screen);
+            bool twice = man >= 0 && man == _clickMan && Time.unscaledTime - _clickAt <= DoubleClickSecs
+                         && (screen - _clickPos).magnitude <= DoubleClickPixels * Screen.height / 1080f;
+            if (twice) { _clickMan = -1; _clickAt = -100f; TakeMan(man); return; }
+            _clickMan = man; _clickAt = Time.unscaledTime; _clickPos = screen;
+            SelectAt(screen);
+        }
+
+        /// <summary>
+        /// Take this man, by number, and walk him over his shoulder (a double click on him): a man walked already is given
+        /// back first. Only the player's own men, and only with Possess. Returns whether he is walked now.
+        /// </summary>
+        public bool TakeMan(int id)
+        {
+            if (Root.Driver == null || Root.Options == null || !Root.Options.Possess) return false;
+            if (!Possess.CanTake(State, Root.PlayerSide, id)) { Log.Add($"cannot take man {id}"); return false; }
+            var eye = Root.CameraRig.Soldier;
+            if (eye.Controlling) HandBack();
+            if (!eye.EnterMan(State, Root.PlayerSide, id)) return false;
+            Log.Add($"soldier's view: man {id} by double click");
+            _retake = false;
+            return ToggleControl() && _held == id;
         }
 
         /// <summary>Own squads with men alive, nearest the camera first.</summary>

@@ -81,7 +81,7 @@ namespace LanesOfVietnam.View
             B(Act.FightCamera, Mode.Command, GroupCamera, "FOLLOW THE FIGHTING (A PAN LETS GO)", null, KeyCode.O),
             B(Act.Glasses, Mode.Both, GroupCamera, "FIELD GLASSES (TAP TO KEEP THEM UP)", null, KeyCode.F),
 
-            M(Act.Select, Mode.Command, GroupSquads, "SELECT ONE (TWICE ON ITS ROW: FOLLOW IT)", "CLICK"),
+            M(Act.Select, Mode.Command, GroupSquads, "SELECT ONE (TWICE ON ITS ROW: FOLLOW IT; TWICE ON A MAN: TAKE HIM)", "CLICK"),
             B(Act.NextSquad, Mode.Command, GroupSquads, "THE NEXT SQUAD ALONG THE LINE", null, KeyCode.RightBracket),
             B(Act.PrevSquad, Mode.Command, GroupSquads, "THE SQUAD BEFORE", null, KeyCode.LeftBracket),
             B(Act.Follow, Mode.Command, GroupSquads, "THE CAMERA FOLLOWS THE SELECTED SQUAD", null, KeyCode.Space),
