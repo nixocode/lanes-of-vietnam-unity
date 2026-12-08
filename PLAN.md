@@ -11189,3 +11189,29 @@ for the scene when `Root.Scenario.TimeOfDay == "night"` (darker, bluer ambient, 
 and tracers, which the view already draws, will carry it), and perhaps flares later as a card of the Americans'. Nothing
 else in the view changes. In a playtest: is a PAVN rush across the ford in the dark readable, and do the Americans'
 positions show only when they fire?
+
+### 12.118 Flares, tried and left out (2026-12-08, a cloud session; nothing committed but this section)
+
+**Asked.** Polish pass 8: night (§12.117) is the attacker's; the Americans' answer in 1966 was the mortars' illumination
+round. A card FLARE, in the deck only at night: under it, once it is in, a man is seen as by day for 20 s; the computer's
+Americans firing one over three or more of the enemy close to their men (40 m) that none of them could see.
+
+**Measured.** `simcs scenario the-dikes 96 level=veteran [from=97]` (a PAVN player; 124 of 192 with no flares, §12.117):
+
+| the computer's flares | won of 192 | flares a match |
+|---|---|---|
+| one every 10 s, 8 points | 154 | (most of its income) |
+| one every 20 s, over 5 or more | 148 | |
+| one every 10 s, not over its own men | 150 | |
+| only from points over a squad's cost | 129 | 0.1 |
+| one every 30 s, over 4 or more | 140 | 1.0 (a flare burning 10% of the match) |
+
+Every version helped the attacker, not the side firing them. Spending is part of it (at one every 10 s the Americans
+raised far fewer squads), but one flare a match still gave the PAVN player 16 more wins: lit, the PAVN are fired on
+sooner, and the Americans who fire are seen by their muzzle flash at 55 m whatever the light. At night the side that
+fires first gives itself away, and a flare makes the defender fire first.
+
+**Left.** Nothing is committed: a card the computer is better off never playing is no answer to the night. What would make
+one: a flare that also dazzles (the lit side sees less far out of it), or a defender's discipline rule (men in their holes
+at night hold fire until the enemy is within a range). Either moves how men fight at night and needs measuring at 192
+again. The owner may prefer the night as it is: the attacker's, as it was.
