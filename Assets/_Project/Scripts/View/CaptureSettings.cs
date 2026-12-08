@@ -49,6 +49,9 @@ namespace LanesOfVietnam.View
         /// <summary>The soldier's view over the shoulder of the player's man nearest the camera's x, looking this many degrees
         /// further down (soldier=0, soldier=20; the ground's near layer, PLAN §12.126). NaN: the view asked for, not his.</summary>
         public float Soldier = float.NaN;
+        /// <summary>And turned this many degrees round him (180: his front); and the man taken (walked), as U takes him. PLAN §12.130.</summary>
+        public float SoldierYaw;
+        public bool Take;
         /// <summary>near=0: the ground's near detail off (PLAN §12.127), for a before and after from one build.</summary>
         public bool NoNear;
         /// <summary>
@@ -391,6 +394,8 @@ namespace LanesOfVietnam.View
                         break;
                     }
                     case "soldier": c.Soldier = float.Parse(v, inv); break;
+                    case "soldieryaw": c.SoldierYaw = float.Parse(v, inv); break;
+                    case "take": c.Take = v == "1" || v == "true"; break;
                     case "near": c.NoNear = v == "0" || v == "false"; break;
                     // (A phone held sideways, PLAN §12.129: its HUD and its camera, at the size w and h say.)
                     case "phone": { bool on = v == "1" || v == "true"; UI.Hud.ForcePhone = on; Page.TouchOverride = on; break; }

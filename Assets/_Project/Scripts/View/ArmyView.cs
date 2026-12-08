@@ -954,7 +954,13 @@ namespace LanesOfVietnam.View
                 // (Possess, PLAN §12.108: the man the player walks has his rifle up while the player's sights are, on the move
                 // too, and points it where the player aims. The clips are the ones every man aims with: the Aim layer.)
                 bool held = st.Possess && m.Held && m.Alive && !mounted;
-                if (held) aiming = m.Sights != Sight.Hip || fired;
+                // (And from the hip too, PLAN §12.130: in the soldier's view the crosshair is always up, and his gun hung at his
+                // side 30 to 60 degrees off it and 27 down, in the clip's carry, until the right button was pressed (the owner,
+                // 2026-12-08, "the gun holding issue ... in gta perspective mode"). It is on the crosshair now, at his
+                // shoulder, unless he runs, crawls, climbs or changes his magazine.)
+                if (held) aiming = m.Sights != Sight.Hip || fired
+                                   || (!(away && (m.SteerRun || m.Posture == Posture.Prone)) && m.Climb == 0 && m.Vault == 0
+                                       && (!st.Ammo || m.Reloading == 0));
                 // Where he looks and points his rifle, in the world's yaw (0 = +z, 90 = +x; the sim's z runs the other way).
                 float yaw = _yaw[i];
                 int posture = m.Posture == Posture.Prone ? 2 : m.Posture == Posture.Crouched ? 1 : 0;

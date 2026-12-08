@@ -59,6 +59,14 @@ namespace LanesOfVietnam.View
         public Vector3 Centre { get; private set; }
         /// <summary>In the rifle's own space, from the bind pose: where each wrist holds it, and which way is up.</summary>
         public Vector3 RifleGripR, RifleGripL, RifleUp = Vector3.up;
+        /// <summary>For the tests: how far each hand (its wrist, where the gun is laid from) is off the gun's grip it goes on,
+        /// metres: the right off GripR, the left off GripL. PLAN §12.130.</summary>
+        public (float right, float left) HandsOffGun()
+        {
+            if (Rifle == null || HandR == null || HandL == null) return (0f, 0f);
+            var r = Rifle.transform;
+            return ((HandR.position - r.TransformPoint(RifleGripR)).magnitude, (HandL.position - r.TransformPoint(RifleGripL)).magnitude);
+        }
         /// <summary>
         /// How his left hand is turned on the line from his right wrist to his left when he aims (learned by
         /// SoldierBuilder from the aiming clip, in the frame of that line and the world's up): at rest it is held so

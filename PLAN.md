@@ -11748,3 +11748,40 @@ Rebuilt `Builds/near`, served at `http://127.0.0.1:8072/`.
 
 **For a playtest.** On a phone held sideways, the battle view a little wider and lower: the near lane's men clear of the
 cards. On LZ X-Ray, men on a knee pressed together settle apart more slowly.
+
+### 12.130 The walked man's gun on the crosshair (2026-12-08, on the Mac, `claude/project-thread-zlgdb3`)
+
+**Asked.** The owner: "fix the gun holding issue for us side when in gta perspective mode", the soldier's view with a man
+taken (U, PLAN §12.106-108).
+
+**What was wrong, measured.** A new PlayMode sheet, `GunHoldTests` (category GunHold): a man of each kind taken as U takes
+him (an American rifleman, the M60 gunner, the sniper; a VC rifleman), on his feet, on a knee and flat, from the hip and
+down the sights, each drawn from the soldier's view, from his front-left and from his right, into
+`captures/gunhold/<before|after>/`, with a table of his hands and his gun (`hands_us.txt`, `hands_vc.txt`). His hands
+were on his gun in every one, within 1.6 cm of its grips (the gun is laid from them). Down the sights the gun was on the
+aim, 0 degrees across. From the hip it was not: 28 to 62 degrees across the aim and 7 to 28 down, the clips' carry, for
+every American gun and posture (the VC 12 to 30 across, the same carry; the owner plays the Americans). In the soldier's
+view the crosshair is always up, so the man walked with the crosshair ahead of him and his gun hanging at his side,
+pointing at the ground off to his left; on a knee it stood nearly upright in front of his face. A round from the hip
+went where the crosshair was and the gun pointed somewhere else.
+
+**Built.** `ArmyView`: the man the player walks has his gun up and on the crosshair from the hip as down the sights (the
+aim layer every man aims with, pointed at the aim the view sends), except while he runs (Shift), crawls, climbs a
+parapet or changes his magazine, when he carries it as before. The sights are still the camera's (the lens and the
+overlay, `SoldierView`); the hip and the sights differ in the camera now, not in the man. Nothing changes for a man nobody
+walks, so the battle view is as it was.
+
+Measured (the same sheet): the gun 0 degrees across the aim and within 2 up or down, for all four guns in all three
+postures, hip and sights; the hands as before. `GunHoldTests` now fails if a walked man's gun is more than 8 degrees
+across his aim (16 up or down) or a hand is more than 7 cm off its grip. Seen: `captures/gunhold/before_after_view.png`,
+the soldier's view at the hip on his feet and on a knee, before (the rifle low at his side; upright before his face) and
+after (at his shoulder, along the crosshair); and the sheets themselves. The captures are not committed.
+
+New files: `Assets/_Project/Tests/PlayMode/GunHoldTests.cs` (its `.meta` made by Unity). `SoldierFigure.HandsOffGun` for
+the test; the capture keys `soldieryaw=` and `take=1`.
+
+In the WebGL build (`Builds/near`, served on :8072), checked in Chrome: the rifle squad's leader taken with U, the gun's
+bore 44 degrees across the aim in the first frame and 0 a fifth of a second later (the aim layer's blend-in), and 0
+from then on with the man standing still and turning (`captures/gunhold/browser_final/`). Tests: GunHold 3/3; the PlayMode suite 67
+of 69 before the last test was added. Its one failure, `Every_man_is_a_3D_figure` ("head 0.91 m, hips 0.64 m, not
+upright"), fails 1 run in 10 on its own and walks nobody; it is left open.

@@ -452,7 +452,12 @@ namespace LanesOfVietnam.View
                 var eye = root.CameraRig.Soldier;
                 if (eye.Enter(root.Driver.State, root.PlayerSide, -1, root.CameraRig.X))
                 {
-                    eye.Look(0f, cap.Soldier);
+                    if (cap.Take)
+                    {
+                        var taker = FindAnyObjectByType<Commander>();
+                        if (taker != null && taker.ToggleControl()) { root.Driver.FastForward(2); yield return null; }
+                    }
+                    eye.Look(cap.SoldierYaw, cap.Soldier);
                     eye.TakeCut();   // (cut to him, not craned: the capture's clock is stopped and a crane would never arrive)
                     Debug.Log($"[LOV] capture: the soldier's view over man {eye.Man}, {cap.Soldier:F0} degrees down");
                 }
