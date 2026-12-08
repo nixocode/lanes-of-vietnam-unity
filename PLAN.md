@@ -10704,6 +10704,18 @@ the trigger pulled since his last round, so one goes; cleared by the round, a re
 with his aim. A new test, `A_click_is_a_round`; 177 of 177. `PossessWalkPin` `371394452u`, `PossessFirePin`
 `2314668419u` (the new flag hashed); `scenario hash 1` all eight unmoved.
 
+**Tried in the browser, the same evening** (the Mac's localhost build of `mac/playtest-2026-12-07` with this branch merged,
+in Chrome): U took a man; W walked him; the crosshair was there, red on an enemy; three clicks a second apart fired three
+rounds (20 to 17); the right button closed the sights; R showed RELOADING and came back to 20; T threw his grenade (1 to
+0). The Mac's own headless check found one of three quick clicks firing: the rifle worked at the drill's pace, a round a
+second. Now the player works it as fast as `Tune.HeldRifleGap` (0.3 s; a sniper's bolt `HeldBoltGap`, 2 s); a round
+fired within `HeldSettle` (1 s) of his last has from `HeldQuickHit` 0.35 of the chance back to the whole
+(`Possess.Settled`); and each round pins `Possess.PinScale` of a drill round, so a second of his fire pins no more than a
+second of theirs (`Combat.Loose`'s new `pinScale`, 1 for everyone else). Balance at 192 with `gunner=`: the firebase as
+the US 143 down the sights, 141 from the hip; as the VC 142; The Wire 146. All inside the band, and higher than at a
+round a second (133, 131, 114, 136): a walked man firing all the time is worth about a tenth of the wins. `PossessFirePin`
+`3411077258u`; `scenario hash 1` all eight unmoved; 177 of 177.
+
 ### 12.104 The look checklist: every map in one command (2026-12-06)
 
 **Asked.** The audit's "Tokens" (Docs/audit/EARLY-ACCESS-AUDIT.md): a look checklist per map, captured by one command,

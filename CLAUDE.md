@@ -174,7 +174,7 @@ and say so:
 - On `claude/project-thread-mucfl4` (PLAN §12.106-107: the soldier's view, and the rule `Possess`, `MatchOptions.Possess`,
   on in the game: the player takes a man and walks him, and since §12.108 aims and fires his rifle, down the sights and
   in a sniper's scope; with nobody taken nothing moves, so every line above holds, `scenario hash 1` included). Its pins
-  are a scripted walk and a scripted fight in `SimTests` (`PossessWalkPin` `371394452u`, `PossessFirePin` `2314668419u`);
+  are a scripted walk and a scripted fight in `SimTests` (`PossessWalkPin` `371394452u`, `PossessFirePin` `3411077258u`);
   `simcs scenario ... gunner=hip|sights|scope` measures a walked man's rifle.
 - On `claude/project-thread-gqpxvn` (PLAN §12.109: the rules `Eyes` (men seen at 16/26/38 m flat/kneeling/standing, 55 m
   when they fire; needs Senses) and `Overwatch` (a squad in reach goes by bounds, the assault by rushes of a half, long
@@ -191,7 +191,8 @@ and say so:
   Earth Fights 14400 `540638357u`; rice-fields 3985 `3710774495u`; lz-x-ray 2581 `4193632190u`; creek-bed 7012
   `1723099575u`; broken-arrow 2246 `1434817279u`. Balance at 192: the firebase US 122 / VC 119; The Wire 119; First Light
   124; The Earth Fights 124; Rice Fields 121 / 125; LZ X-Ray 121; The Creek Bed 127; Broken Arrow 128. `tools/viewcheck/run.sh`
-  compiles Sim and View against Unity's engine DLLs, without Unity.
+  compiles Sim and View against Unity's engine DLLs, without Unity. Here the Possess pins are `PossessWalkPin`
+  `1641197880u` and `PossessFirePin` `1076413057u` (the match they are walked in has every rule on).
 - **To find out why a squad does something, use `simcs follow`, not the `turn=`/`why` sample lines.**
   `tools/simcs/run.sh follow <seed> <squad> <from> <to> <every> squad think ${=BASE} mind` prints the whole squad
   tick by tick — anchor, every man's X/Z, his place and cover, and the squad's line as the thinking view shows it.

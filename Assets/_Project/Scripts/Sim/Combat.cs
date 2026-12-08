@@ -266,7 +266,7 @@ namespace LanesOfVietnam.Sim
         /// gives him away, it hits or it goes past, and what it does either way. (Fire's own end, and the walked man's when
         /// he has the player's rifle: Possess.Fire.)
         /// </summary>
-        internal static bool Loose(SimState st, Man a, Man target, double p, int rounds, bool automatic, bool blind, bool longShot, Arm arm, Rng rng)
+        internal static bool Loose(SimState st, Man a, Man target, double p, int rounds, bool automatic, bool blind, bool longShot, Arm arm, Rng rng, double pinScale = 1)
         {
             // Firing gives away concealment.
             a.Seen = true;
@@ -315,6 +315,8 @@ namespace LanesOfVietnam.Sim
             // Ammo: a burst's pin is by its rounds against a short one's.
             if (automatic) near *= Math.Min(2.0, (double)rounds / Ammo.Of(st, a).Burst);
             if (longShot) near *= Tune.LongPin;
+            // (Possess: the player's rifle, faster than the drill's, pins no more in a second than the drill's does.)
+            near *= pinScale;
             // Tactics: a sniper is one man with his eye in a scope: fire that comes near him puts him off it.
             if (st.Tactics && target.Weapon == Weapon.Sniper) near *= Tune.SniperShaken;
             ApplyPin(st, target, near);
