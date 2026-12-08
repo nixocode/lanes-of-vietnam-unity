@@ -11269,3 +11269,16 @@ away. Tracers read nearly white. One flash came up from the river in frames 760.
 simulation never fires from the water (`the-dikes` seeds 1 to 8, 11,112 shots, none from a man in a ford, by his
 squad's lane or where he stands), so it is the view: a man on the bank or the bridge drawn into the water's surface. For
 the Mac to look at with those two frames (`captures/night/flash-v4-t760.23.png`, `.25`).
+
+### 12.120 Fire discipline at night, tried and left out (2026-12-08, a cloud session; nothing committed but this section)
+
+**Asked.** §12.118's second idea: at night a man in his hole holds fire at a man further than 20 m until he is pinned
+(0.25) or has fired in the last 4 s, so a defender is not the first to show his flash. Flag `Discipline`, on with Night.
+
+**Measured.** `scenario hash 1`: the other nine unmoved, as the flag promised. `simcs scenario the-dikes 96 [from=97]` as the
+PAVN: Veteran 68 + 76 = **144** of 192 (124 without it), Recruit 78 of 96, Elite 59. Like the flares, it helped the
+attacker: the simulation gives a held first volley no extra weight, so holding fire only lets the PAVN close unhurt.
+
+**Left.** Not committed. A discipline that pays would need the ambush itself: the first volley of men who held their fire
+hitting harder (surprise), which is a rule about how fire lands and would want measuring on every operation. Night stays
+as §12.117 has it, the attacker's.
