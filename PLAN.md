@@ -11336,3 +11336,38 @@ committed; the mask tool and the two maps are kept outside the repository. The f
 **Measured.** `SoldierBuilder.Build` in batch (101 of 101 clips, `Throw run: grenade_run x1.0`, `death_walk_aim` started
 0.83 s in); `tools/capture.sh seed=3,tick=1400,x=0` runs with no exception; EditMode 211 of 211. How often a man throws at
 a run, or is shot walking, in a match was not counted; a WebGL build and the motion audit were not run.
+
+### 12.122 The sniper's scope and the hand-over, played in the browser (2026-12-08, on the Mac, `claude/project-thread-6r3nfo`)
+
+**Asked.** The coordinator's brief: take a sniper team in the soldier's view, go into the scope, aim and fire, and see who
+is taken when the walked man dies; on top of c11bd8a (S takes the man, he stands, the pointer is locked, Escape is back),
+cherry-picked here as a3c5302 (no conflict, EditMode 211 of 211).
+
+**How.** A WebGL build (`Build.WebGL -lovOut Builds/scope -lovNoPhone`, 2.5 minutes) served by `tools/serve.py` on 8071
+and driven in headless Chrome by `tools/browser/drive.mjs`, which can now hold a button down and let it go (`down`/`up`,
+the right one for the scope), moving the pointer there first as a hand does. The steps are `captures/scope/s4.json` to
+`s6.json`, the frames in `captures/scope/run5` and `run8` (not committed). The firebase, seed 5: the SNIPER TEAM card into
+the lane, its row in the roster clicked, S.
+
+**Seen.**
+- S took the sniper (5 / 5 rounds, the overlay's count), standing.
+- The right button held: the scope, the black ring with its cross and post, at x6; the wheel turned it to x12 (the lens 4
+  degrees). A click fired: 4 / 5, and the strike's dust in the reticle. Let go, the lens back to the shoulder's 50.
+- Walked forward with W, the sniper was killed; the camera went on to the other man of his team and the player walked
+  him (17 / 20, the M16's magazine; "1st Sniper Team broken, falling back, squad leader down" on the radio). When he fell
+  too the side had nobody left and the match ended (US wiped out).
+
+**Found.**
+- In the first runs the scope never came up and the trigger did nothing. A probe (`[LOVDBG]` lines, taken out again)
+  showed `Hud.HasPointer` true: `Input.mousePosition` was still on the roster row clicked to choose the squad, because
+  the driver pressed the button without moving the pointer first. Headless Chrome refuses a pointer lock, so the
+  locked case (`CameraRig.MouseLocked`, where the HUD is not asked) was never what ran. A player whose browser grants
+  the lock does not meet this; one whose browser refuses it, and who presses S with the pointer over the roster and
+  then right-clicks without moving the mouse, has no scope until he moves it. Not changed: `Commander`, `Hud`,
+  `CameraRig` and `LovInput.jslib` are another thread's files today. The plain fix is to ask the HUD only for the left
+  button while a man is walked (no control of the HUD takes the right one).
+- In the scope the HUD is still drawn: the top strip, the hints and the card bar show inside the ring (the ring is the
+  immediate GUI's, `SightsOverlay`; the HUD is UI Toolkit, `Hud.SetVisible` set by `Screens` by the flow's state). For
+  the HUD's thread: put it away while `Soldier.Aim >= Sight.Scope`, or draw the scope's black over it.
+- Not tried: the pointer lock itself and its mouse look (headless Chrome refuses it); the scope lying and kneeling (he
+  was stood up when taken, as c11bd8a does).

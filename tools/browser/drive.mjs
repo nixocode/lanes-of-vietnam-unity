@@ -2,6 +2,7 @@
 //   node tools/browser/drive.mjs <url> <steps.json> <outDir>
 // steps: [{"waitFor": "regex", "timeout": 120}, {"wait": 2}, {"key": "Enter"}, {"keyDown": "f"}, {"keyUp": "f"},
 //         {"move": [x, y]}, {"click": [x, y]}, {"drag": [x1, y1, x2, y2]}, {"wheel": [x, y, dy, times]},
+//         {"down": [x, y, "right"]}, {"up": [x, y, "right"]},
 //         {"shot": "name"}, {"grep": "regex", "cut": 600}, {"eval": "js"}]   (x, y in CSS pixels of the window)
 // Each run has a profile of its own under <outDir>, so a load is a cold one. The page is opened only once the
 // throttles below are set, and a waitFor line says how long after the page was asked for it came.
@@ -102,6 +103,14 @@ async function main() {
       await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: s.click[0], y: s.click[1], button: 'left', clickCount: 1 });
       await sleep(0.05);
       await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: s.click[0], y: s.click[1], button: 'left', clickCount: 1 });
+    } else if (s.down || s.up) {
+      // A button held down and let go again later: {"down": [x, y, "right"]} ... {"up": [x, y, "right"]} (the sights, a burst).
+      const [x, y, button] = s.down ?? s.up;
+      pointer = [x, y];
+      // (Moved there first, as a hand does: the game reads where the pointer is from its moves.)
+      await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y, buttons: s.down ? 0 : (button === 'right' ? 2 : 1) });
+      await send('Input.dispatchMouseEvent', { type: s.down ? 'mousePressed' : 'mouseReleased', x, y, button: button ?? 'left', clickCount: 1,
+        buttons: s.down ? (button === 'right' ? 2 : 1) : 0 });
     } else if (s.drag) {
       const [x1, y1, x2, y2] = s.drag;
       await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: x1, y: y1 });
