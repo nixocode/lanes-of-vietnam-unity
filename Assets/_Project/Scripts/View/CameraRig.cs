@@ -477,7 +477,9 @@ namespace LanesOfVietnam.View
             if (drag != 0 && !_pressOnHud) Soldier.Look(-drag * cssToScreen * deg, 0f);
             if (sideways != 0) Soldier.Look(sideways * cssToScreen * deg * 0.5f, 0f);
             if (steering) Soldier.Look(steerX * cssToScreen * deg, steerY * cssToScreen * deg);
-            if ((Input.GetMouseButtonDown(1) || Input.GetMouseButtonDown(2)) && !_pressOnHud) BeginDrag(Input.mousePosition);
+            // (The pointer locked, the mouse already turns him, and the right button is the sights' alone: a drag begun with it
+            // turned the camera a second time by wherever the browser left the pointer, PLAN §12.131.)
+            if ((Input.GetMouseButtonDown(1) || Input.GetMouseButtonDown(2)) && !_pressOnHud && !(Soldier.Controlling && MouseLocked)) BeginDrag(Input.mousePosition);
             if (_dragging && !(Input.GetMouseButton(0) || Input.GetMouseButton(1) || Input.GetMouseButton(2))) _dragging = false;
             if (_dragging) DragTo(Input.mousePosition);
         }

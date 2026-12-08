@@ -65,6 +65,76 @@ namespace LanesOfVietnam.Tests
             Assert.Less(Mathf.Abs(pitch), 16f, line);
         }
 
+        /// <summary>
+        /// The right button raises the sights (PLAN §12.131): a rifleman's to his eye, a sniper's scope; held, they are up while
+        /// it is down; with the settings' AIM: TOGGLE, a press raises them and the next lowers them. The lens narrows with them,
+        /// and the man himself goes onto his sights in the match.
+        /// </summary>
+        [UnityTest, Category("GunHold")]
+        public IEnumerator The_right_button_raises_the_sights_held_and_toggled()
+        {
+            yield return UIAuditInterfaceTests.LoadAndDeploy(Side.Us, seed: 4);
+            var st = Root.Driver.State;
+            st.Cp[(int)Side.Us] = 1000;
+            Root.Driver.Match.Issue(Command.Buy(Side.Us, "us-rifle", 0, 0));
+            Root.Driver.Match.Issue(Command.Buy(Side.Us, "us-sniper", 0, 0));
+            Root.Driver.FastForward(240);
+            yield return null;
+            var cmd = Object.FindAnyObjectByType<Commander>();
+            var eye = Root.CameraRig.Soldier;
+            bool toggleWas = Root.Settings.AimToggle;
+            var failed = new List<string>();
+            try
+            {
+                foreach (var card in new[] { "us-rifle", "us-sniper" })
+                {
+                    var squad = st.Squads.First(q => q.Side == Side.Us && q.Card == card && st.Men.Exists(m => m.Alive && m.Squad == q.Id));
+                    if (eye.On && eye.Controlling) cmd.ToggleControl();
+                    for (float t = 0; t < 0.3f; t += Time.deltaTime) yield return null;
+                    cmd.SelectSquad(squad.Id);
+                    Assert.IsTrue(cmd.ToggleControl(), $"{card}: U took nobody");
+                    var want = Possess.Scoped(st, st.Men[eye.Man]) ? Sight.Scope : Sight.Sights;
+                    foreach (bool toggle in new[] { false, true })
+                    {
+                        Root.Settings.AimToggle = toggle;
+                        Commander.RightButtonForTest = false;
+                        for (float t = 0; t < 0.5f; t += Time.deltaTime) yield return null;
+                        float hipLens = Root.CameraRig.Camera.fieldOfView;
+                        string how = $"{card} {(toggle ? "toggled" : "held")}";
+                        if (eye.Aim != Sight.Hip) failed.Add($"{how}: up before the button ({eye.Aim})");
+                        // Pressed and held a moment.
+                        Commander.RightButtonForTest = true;
+                        for (float t = 0; t < 0.6f; t += Time.deltaTime) yield return null;
+                        var man = st.Men[eye.Man];
+                        float upLens = Root.CameraRig.Camera.fieldOfView;
+                        Debug.Log($"[LOV] gunhold sights {how}: eye {eye.Aim}, man {man.Sights}, lens {hipLens:F1} to {upLens:F1}");
+                        if (eye.Aim < want) failed.Add($"{how}: the button down, the eye at {eye.Aim}, not {want}");
+                        if (man.Sights == Sight.Hip) failed.Add($"{how}: the button down, the man still at the hip in the match");
+                        if (upLens > hipLens * 0.9f) failed.Add($"{how}: the lens {hipLens:F1} to {upLens:F1}, not narrowed");
+                        // Let go: held, down again; toggled, still up until the next press.
+                        Commander.RightButtonForTest = false;
+                        for (float t = 0; t < 0.4f; t += Time.deltaTime) yield return null;
+                        if (!toggle && eye.Aim != Sight.Hip) failed.Add($"{how}: let go, still {eye.Aim}");
+                        if (toggle && eye.Aim < want) failed.Add($"{how}: let go, down already ({eye.Aim})");
+                        if (toggle)
+                        {
+                            Commander.RightButtonForTest = true;
+                            for (float t = 0; t < 0.2f; t += Time.deltaTime) yield return null;
+                            Commander.RightButtonForTest = false;
+                            for (float t = 0; t < 0.4f; t += Time.deltaTime) yield return null;
+                            if (eye.Aim != Sight.Hip) failed.Add($"{how}: pressed again, still {eye.Aim}");
+                        }
+                    }
+                }
+            }
+            finally
+            {
+                Commander.RightButtonForTest = null;
+                Root.Settings.AimToggle = toggleWas;
+            }
+            Assert.IsEmpty(failed, string.Join("\n", failed));
+        }
+
         private static string Name()
         {
             var args = System.Environment.GetCommandLineArgs();

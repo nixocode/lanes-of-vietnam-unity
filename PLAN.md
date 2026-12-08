@@ -11785,3 +11785,36 @@ bore 44 degrees across the aim in the first frame and 0 a fifth of a second late
 from then on with the man standing still and turning (`captures/gunhold/browser_final/`). Tests: GunHold 3/3; the PlayMode suite 67
 of 69 before the last test was added. Its one failure, `Every_man_is_a_3D_figure` ("head 0.91 m, hips 0.64 m, not
 upright"), fails 1 run in 10 on its own and walks nobody; it is left open.
+
+### 12.131 The sights in the browser, and AIM: TOGGLE (2026-12-08, on the Mac, `claude/project-thread-zlgdb3`)
+
+**Asked.** The project's brief after §12.130: aiming down the sights reported broken in the browser; reproduce it with and
+without the pointer lock and full screen, for a rifleman and a sniper; fix it; a setting to hold or toggle the sights,
+hold by default; a PlayMode test.
+
+**What was found.** In the WebGL build in Chrome (`tools/browser/drive.mjs`, `captures/ads/`), a rifleman taken with U:
+the right button held raises the sights (the lens 40 to 30 degrees, the overlay up) and letting go lowers them. A
+headless Chrome refuses both the pointer lock and full screen, and so does a window it opens on the screen
+(`HEADFUL=1`, new, for the attempt), so the locked case was tried with the page told the canvas has the lock
+(`document.pointerLockElement` overridden): the sights rose there too. One fault showed: with the pointer locked, a right
+press still began the camera's drag (`CameraRig.SoldierInput`), which turns the view by how far the browser's pointer
+moves. Locked, the mouse already turns the man, so the view could be turned twice. I did not see the sights fail. If
+the owner still finds them broken, what he does to make them fail is the next thing to know (a trackpad's two-finger
+click, Ctrl and a click, or a mouse).
+
+**Built.**
+- `CameraRig`: with a man walked and the pointer locked, the right button begins no drag. Without the lock it still turns
+  the view, as before (it is the only look there).
+- `GameSettings.AimToggle` and the settings' **AIM: TOGGLE** button (`Screens`): held (the default), the sights are up while
+  the right button is down; toggled, a press raises them and the next lowers them. A trackpad's two-finger click is hard
+  to hold while moving. Taking a man starts at the hip either way.
+- `Commander.AimHeld` reads the right button once (`Commander.RightButtonForTest` lets a test hold it).
+
+**Measured.** `GunHoldTests.The_right_button_raises_the_sights_held_and_toggled` (category GunHold, 4/4 with the three of
+§12.130): a rifleman and a sniper, held and toggled; the eye goes to its sights (the sniper to his scope), the man in the
+match goes onto them, and the lens narrows (rifleman 40 or 50 to 30 degrees, sniper 50 to 8); held, they come down when
+the button is let go; toggled, they stay up and come down on the next press. EditMode was not run: the simulation is
+untouched.
+
+**Left for the owner.** A real pointer lock and full screen are only in his Chrome: right button in and out of full
+screen, with the mouse he plays with.

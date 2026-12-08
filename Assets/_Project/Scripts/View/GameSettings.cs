@@ -58,6 +58,8 @@ namespace LanesOfVietnam.View
         /// <summary>Blood in quantity, and limbs taken off by a burst. Off: a little blood, and whole bodies.</summary>
         public bool Gore = true;
         public bool HideHud;
+        /// <summary>The right button raises a walked man's sights while it is held (false), or a press raises them and the next lowers them (true).</summary>
+        public bool AimToggle;
 
         private const string Key = "lov_settings";
 

@@ -20,9 +20,10 @@ if (!url || !stepsFile || !outDir) { console.error('node drive.mjs <url> <steps.
 const steps = JSON.parse(fs.readFileSync(stepsFile, 'utf8'));
 fs.mkdirSync(outDir, { recursive: true });
 const port = 9333 + Math.floor(Math.random() * 500);
+// HEADFUL=1: a window on the screen, where the browser gives a pointer lock and full screen (headless refuses both).
 const chromeBin = process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const chrome = spawn(chromeBin, [
-  '--headless=new', `--user-data-dir=${outDir}/chrome-prof`, '--no-first-run', '--no-default-browser-check', '--mute-audio',
+  ...(process.env.HEADFUL ? [] : ['--headless=new']), `--user-data-dir=${outDir}/chrome-prof`, '--no-first-run', '--no-default-browser-check', '--mute-audio',
   ...(process.env.FPS60 ? [] : ['--disable-gpu-vsync', '--disable-frame-rate-limit']),
   '--disable-renderer-backgrounding', '--disable-background-timer-throttling',
   '--disable-backgrounding-occluded-windows',

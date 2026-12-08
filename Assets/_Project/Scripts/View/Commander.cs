@@ -297,7 +297,7 @@ namespace LanesOfVietnam.View
             // crouch's pace when W was pressed, and seemed not to move; the owner, 2026-12-08). C and Z put him down again.
             _stance = Posture.Standing;
             _sentAt = -1f;
-            _aimSent = Sight.Hip; _triggerSent = false; _aimAt = -1f; _firing = false;
+            _aimSent = Sight.Hip; _triggerSent = false; _aimAt = -1f; _firing = false; _aimToggled = false;
             if (_sights == null) _sights = gameObject.AddComponent<UI.SightsOverlay>();
             Root.CameraRig.SetMouseLock(true);
             SetSelected(State.Men[id].Squad, $"take man {id}");
@@ -396,7 +396,9 @@ namespace LanesOfVietnam.View
         /// <summary>Metres the aim must move before a new aim is sent for it (and no oftener than <see cref="SteerEvery"/>).</summary>
         public const float AimMove = 0.3f;
         private Sight _aimSent;
-        private bool _triggerSent, _firing;
+        private bool _triggerSent, _firing, _aimToggled, _rightWas;
+        /// <summary>The right button as a test holds it (null: the mouse's own).</summary>
+        public static bool? RightButtonForTest;
         private double _aimX, _aimZ;
         private float _aimAt = -1f;
         private int _roundsSeen = int.MaxValue;
@@ -423,7 +425,13 @@ namespace LanesOfVietnam.View
             // HUD answers the right button, so it is the sights' alone. A left click over the HUD is the HUD's, as it should be.)
             bool onHud = HudHasPointer();
             bool scoped = Possess.Scoped(State, me);
-            bool up = Input.GetMouseButton(1);
+            // Held (the default) the sights are up while the button is down; toggled (the settings' AIM: TOGGLE, PLAN §12.131)
+            // a press raises them and the next lowers them: a trackpad's two-finger click is hard to hold and move with.
+            bool right = RightButtonForTest ?? Input.GetMouseButton(1);
+            if (right && !_rightWas) _aimToggled = !_aimToggled;
+            _rightWas = right;
+            bool up = Root.Settings != null && Root.Settings.AimToggle ? _aimToggled : right;
+            if (!up) _aimToggled = false;
             eye.SetAim(up ? (scoped ? Sight.Scope : Sight.Sights) : Sight.Hip);
             if (Input.GetMouseButtonDown(0) && !onHud) _firing = true;
             if (!Input.GetMouseButton(0)) _firing = false;

@@ -260,6 +260,7 @@ namespace LanesOfVietnam.View.UI
             Btn(toggles, "subtitles", "SUBTITLES", () => { Root.Settings.Subtitles = !Root.Settings.Subtitles; Save(); }, "choice");
             Btn(toggles, "shake", "CAMERA SHAKE", () => { Root.Settings.CameraShake = !Root.Settings.CameraShake; Save(); }, "choice");
             Btn(toggles, "gore", "GORE", () => { Root.Settings.Gore = !Root.Settings.Gore; Save(); }, "choice");
+            Btn(toggles, "aimtoggle", "AIM: TOGGLE", () => { Root.Settings.AimToggle = !Root.Settings.AimToggle; Save(); }, "choice");
             Btn(toggles, "hidehud", "HIDE HUD", () => { Root.Settings.HideHud = !Root.Settings.HideHud; Save(); }, "choice");
             Btn(toggles, "full", "FULL SCREEN", FullScreen.Toggle, "choice");
 
@@ -600,6 +601,7 @@ namespace LanesOfVietnam.View.UI
             On("shake", st.CameraShake);
             On("gore", st.Gore);
             On("hidehud", st.HideHud);
+            On("aimtoggle", st.AimToggle);
         }
 
         private bool _fullShown;
