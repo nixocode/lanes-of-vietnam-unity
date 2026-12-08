@@ -186,3 +186,7 @@ The audit's token item, this page, is done; its other, a look checklist per map 
 - A change to a rule, a pin or a balance number: change its line here and in CLAUDE.md in the same commit.
 - A new PLAN section: add its line under "Built" or "Open", and take it out of "Open" when it closes.
 - "Measured" is re-taken whole when any pin moves, with the date and the command.
+
+## Difficulty with every rule on (PLAN §12.112)
+
+Recruit 73-94 of 96, Veteran 60-64 of 96 (the 192 balance halved), Elite 33-57 of 96; every side Recruit > Veteran > Elite. Steepest: The Earth Fights as the VC (94/63/33). Measured with `simcs scenario <id> 96 side=<s> level=recruit|elite`.

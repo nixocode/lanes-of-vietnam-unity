@@ -11017,3 +11017,37 @@ without Unity: **189 passed, 0 failed**. Nothing in `View/`: `tools/viewcheck/ru
 scenario; nothing else changed in the view). In a playtest: does a carrier coming up a lane get rockets from 30-odd
 metres, with the launch and the hit readable; does the VC player in The Earth Fights see the American carriers and
 have an answer (the rocket card)?
+
+### 12.112 The difficulty curve with every rule on (2026-12-08, a cloud session; on `claude/project-thread-6r3nfo`)
+
+**Asked.** Polish pass 3: with every rule of §12.110-111 on, is Recruit still easier than Veteran and Elite harder, for
+every side of every operation, and is the step between them about what it was?
+
+**Measured.** `simcs scenario <id> 96 side=<us|vc> level=recruit|elite`, seeds 1 to 96, the game's numbers (Scenario.cs),
+against the computer at that level. Veteran is §12.111's 192, halved here for the comparison.
+
+| operation, side | Recruit /96 | Veteran /96 (of 192) | Elite /96 |
+|---|---|---|---|
+| the firebase, US | 91 | 61 (122) | 55 |
+| the firebase, VC | 86 | 60 (119) | 40 |
+| The Wire, US | 73 | 60 (119) | 47 |
+| First Light, US | 91 | 62 (124) | 45 |
+| The Earth Fights, VC | 94 | 63 (126) | 33 |
+| Rice Fields, US | 75 | 61 (121) | 38 |
+| Rice Fields, VC | 83 | 63 (125) | 49 |
+| LZ X-Ray, US | 75 | 61 (121) | 46 |
+| The Creek Bed, VC | 84 | 64 (127) | 37 |
+| Broken Arrow, US | 76 | 64 (128) | 57 |
+
+Every side goes Recruit > Veteran > Elite. Recruit wins 73 to 94 of 96 (76 to 98 per cent); the table of §12.41's time
+had 139 to 181 of 192 (72 to 94). Elite wins 33 to 57 of 96 (34 to 59 per cent), where that table had 71 to 119 of 192
+(37 to 62): the same spread, a little lower at its low end. The Earth Fights as the VC is the steepest (94 / 63 / 33): a
+Recruit's Americans break almost at once, an Elite's hold the paddies. The holding operations (The Wire, LZ X-Ray, Broken
+Arrow) are the flattest at Recruit, because a defence on a clock is won by surviving it, and a poor enemy still shoots.
+
+**Changed.** Nothing: no side is out of order and none sits outside the old spread by more than a seed block's noise
+(§12.41: one block of 48 can be ten wins off another). The curve is recorded here so the next rule that moves how men
+fight can be checked against it.
+
+**For the Mac.** Nothing to build. In a playtest at Elite, The Earth Fights as the VC is the one to try: a third of
+matches won is the hardest the game gets.
