@@ -52,8 +52,25 @@ namespace LanesOfVietnam.View
         private DepthOfField _dof;
         private float _shown = -1f;
         private Vector3 _hazeShown = new Vector3(-1, -1, -1);
+        /// <summary>The scene's fog as the battle view has it, read while the view is the battle's, so it is put back exactly.</summary>
+        private float _fogBattle = -1f;
+
+        /// <summary>
+        /// How much of Unity's own fog is kept over a man's shoulder. It thickens from the lens (exponential squared, 0.0035
+        /// in the scene), which from above is the air over the lanes and on the ground was the far jungle bleached to the
+        /// sky's white at 250 m: the haze that begins at a distance (_LovHaze) does the work there instead (PLAN §12.137).
+        /// </summary>
+        private const float FogKept = 0.5f;
         private float _focus = 80f;
         private static readonly int HazeId = Shader.PropertyToID("_LovHaze");
+        private static readonly int HazeColorId = Shader.PropertyToID("_LovHazeColor");
+
+        /// <summary>
+        /// What the haze over a man's shoulder is, against the horizon's colour the battle view hazes to (PLAN §12.137): the
+        /// wet air over a canopy, greyer and greener and darker than the bright sky low down, so the far jungle goes into it
+        /// as a deeper green rather than paling to the sky's white.
+        /// </summary>
+        private static readonly Color CanopyAir = new Color(0.5f, 0.62f, 0.6f);
         private static readonly int ScaleId = Shader.PropertyToID("_Scale");
         private static readonly int SharpId = Shader.PropertyToID("_LovSharp");
 
@@ -107,6 +124,11 @@ namespace LanesOfVietnam.View
             if (_sky.SkyMaterial != null) _sky.SkyMaterial.SetFloat(ScaleId, _sky.Scale * Mathf.Pow(2f, _sky.SkyStops + SkyStops * w));
             Shader.SetGlobalVector(HazeId, new Vector4(Mathf.Lerp(_sky.HazeFrom, HazeFrom, w), Mathf.Lerp(_sky.HazeDensity, HazeDensity, w),
                                                        Mathf.Lerp(_sky.HazeMost, HazeMost, w), _sky.HazeHigher));
+            var air = Color.Lerp(_sky.HorizonLinear, _sky.HorizonLinear * CanopyAir, w);
+            Shader.SetGlobalColor(HazeColorId, air);
+            if (_fogBattle < 0f || w <= 0f) _fogBattle = RenderSettings.fogDensity;
+            RenderSettings.fogDensity = Mathf.Lerp(_fogBattle, _fogBattle * FogKept, w);
+            RenderSettings.fogColor = air.gamma;
         }
 
         /// <summary>

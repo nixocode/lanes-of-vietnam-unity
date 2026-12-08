@@ -43,6 +43,9 @@ namespace LanesOfVietnam.View
         private double _roll;
         private readonly List<(double x, double z, double r)> _clearings = new List<(double, double, double)>();
         private readonly List<(double x, double z, double r)> _paddyAreas = new List<(double, double, double)>();
+        /// <summary>The hamlets' clearings and the paddy fields (sim x, z, radius m), for a test to stand a man by.</summary>
+        public IReadOnlyList<(double x, double z, double r)> Hamlets => _clearings;
+        public IReadOnlyList<(double x, double z, double r)> Paddies => _paddyAreas;
 
         public int Trees { get; private set; }
         public int Triangles { get; private set; }
@@ -64,6 +67,8 @@ namespace LanesOfVietnam.View
             _materials.Clear();
             _clearings.Clear();
             _paddyAreas.Clear();
+            Chimneys.Clear();
+            Rice = 0;
         }
 
         public void Build(Ground g, MapDef map, Theatre th, int seed)
@@ -85,12 +90,21 @@ namespace LanesOfVietnam.View
             NearGround(th.Ground);
             Hills(th.Mountains);
             if (_river) RiverOn(th.RiverWater);
+            _batch = new PlantBatch(160f);
             Jungle(th, rng.Fork("trees"));
             BuildPieces(th, map, rng.Fork("built"));
+            foreach (var r in _batch.Build(_root.transform))
+            {
+                // (Too far for a shadow worth its cost.)
+                r.shadowCastingMode = ShadowCastingMode.Off;
+                var mf = r.GetComponent<MeshFilter>();
+                if (mf != null) { _meshes.Add(mf.sharedMesh); Triangles += mf.sharedMesh.vertexCount / 2; }
+            }
+            _batch = null;
 
             _root.SetActive(Rig != null && Rig.SoldierWeight > 0.001f);
             Debug.Log($"[LOV] outer world: {Trees:N0} trees, {Triangles:N0} triangles, {_clearings.Count} hamlets, "
-                      + $"{_paddyAreas.Count} paddy fields, {(Time.realtimeSinceStartupAsDouble - t0) * 1000:F0} ms");
+                      + $"{_paddyAreas.Count} paddy fields, {Rice:N0} rice, {Chimneys.Count} fires, {(Time.realtimeSinceStartupAsDouble - t0) * 1000:F0} ms");
         }
 
         // ---- where things are --------------------------------------------------------------------------------------
@@ -308,6 +322,11 @@ namespace LanesOfVietnam.View
         // ---- the jungle ----------------------------------------------------------------------------------------------
 
         private Dictionary<string, PlantSpecies> _species;
+        private PlantBatch _batch;
+
+        /// <summary>Where the hamlets' cooking fires smoke (the top of a roof, and a seed for each): CombatView draws it.</summary>
+        public readonly List<(Vector3 at, float seed)> Chimneys = new List<(Vector3, float)>();
+        public int Rice { get; private set; }
 
         private PlantSpecies Pick(Rng rng, params string[] names)
         {
@@ -322,7 +341,7 @@ namespace LanesOfVietnam.View
             foreach (var p in th.Plants ?? Array.Empty<PlantSet>())
                 if (p.Layout != null && p.Material != null) _species[p.Name] = new PlantSpecies(p);
             if (_species.Count == 0) return;
-            var batch = new PlantBatch(160f);
+            var batch = _batch;
             Trees = 0;
             // The jungle's edge, how far out it comes this way round: near on the highlands, past the paddies on the lowlands.
             double EdgeAt(double phi) => (_lowlands ? 120 : 26) + (_lowlands ? 45 : 30) * (0.5 + 0.5 * Noise.Value2D(Math.Cos(phi) * 3.1 + 7.7, Math.Sin(phi) * 3.1 + 1.9));
@@ -353,8 +372,10 @@ namespace LanesOfVietnam.View
                     int vi = rng.Int(0, sp.Variants.Length);
                     float scale = h / Mathf.Max(0.05f, sp.Variants[vi].Height);
                     // Darker in the depths of the canopy, as the treeline's back storeys are (FoliageDark).
-                    float bright = (float)rng.Range(0.8, 1.02) * (row < rowGap * 2 ? 1f : 0.88f);
-                    float warm = (float)rng.Range(-0.05, 0.05);
+                    // The canopy layered as it goes back, each row a little darker than the one before it (a canopy's depths are
+                    // in its own shade), and each tree a little its own green: some toward yellow, some toward blue.
+                    float bright = (float)rng.Range(0.8, 1.0) * (row < rowGap * 2 ? 0.95f : 0.82f - 0.2f * (float)(row / depth));
+                    float warm = (float)rng.Range(-0.09, 0.07);
                     batch.Add(sp, vi, Coords.World(x, z, y), scale, rng.Next() < 0.5, new Color(bright * (1 + warm), bright, bright * (1 - warm * 1.4f)), (float)rng.Next());
                     Trees++;
                 }
@@ -392,13 +413,6 @@ namespace LanesOfVietnam.View
                     batch.Add(sp, vi, Coords.World(x, z, (float)HeightAt(x, z) - 0.05f), h / Mathf.Max(0.05f, sp.Variants[vi].Height), rng.Next() < 0.5, Color.white, (float)rng.Next());
                     Trees++;
                 }
-            }
-            foreach (var r in batch.Build(_root.transform))
-            {
-                // (Too far for a shadow worth its cost.)
-                r.shadowCastingMode = ShadowCastingMode.Off;
-                var mf = r.GetComponent<MeshFilter>();
-                if (mf != null) { _meshes.Add(mf.sharedMesh); Triangles += mf.sharedMesh.vertexCount / 2; }
             }
         }
 
@@ -438,10 +452,15 @@ namespace LanesOfVietnam.View
         {
             var timber = th.Timber;
             // (Woven bamboo walls and old thatch: lighter than the bunkers' timber, which their material is made from.)
-            var walls = Tinted(timber, "Outer Walls", new Color(0.62f, 0.52f, 0.38f), set: true);
-            var thatch = Tinted(timber, "Outer Thatch", new Color(0.66f, 0.56f, 0.38f), set: true);
+            var walls = Tinted(timber, "Outer Walls", new Color(0.47f, 0.39f, 0.28f), set: true);
+            var thatch = Tinted(timber, "Outer Thatch", new Color(0.5f, 0.41f, 0.27f), set: true);
             var sandbag = th.Sandbag;
+            var clay = Tinted(timber, "Outer Clay", new Color(0.5f, 0.33f, 0.22f), set: true);
             var wall = new Pieces(); var roof = new Pieces(); var bags = new Pieces(); var dikes = new Pieces(); var water = new Pieces();
+            var pots = new Pieces();
+            var life = rng.Fork("life");
+            var s = th.Structures;
+            var parked = new List<Renderer>();
 
             // Hamlets: houses round a clearing, the lowlands' on the ground, the highlands' long houses up on posts.
             foreach (var (cx, cz, cr) in _clearings)
@@ -467,7 +486,69 @@ namespace LanesOfVietnam.View
                     // Low walls under a steep roof that comes down near the ground, as a thatched house's does.
                     float wallH = (float)rng.Range(1.4, 1.8);
                     wall.Box(at + q * new Vector3(0, stilts + wallH * 0.5f, 0), new Vector3(len, wallH, wide), q);
-                    roof.Gable(at + q * new Vector3(0, stilts + wallH - 0.25f, 0), len + 1.2f, wide + 2.0f, (float)rng.Range(2.6, 3.4), q);
+                    float rise = (float)rng.Range(2.6, 3.4);
+                    roof.Gable(at + q * new Vector3(0, stilts + wallH - 0.25f, 0), len + 1.2f, wide + 2.0f, rise, q);
+                    // A cooking fire in about half of them: its smoke out through the thatch near the gable's end.
+                    if (life.Next() < 0.55)
+                        Chimneys.Add((at + q * new Vector3(len * 0.32f, stilts + wallH + rise * 0.55f, 0), (float)life.Next()));
+                    // Water jars by the door.
+                    int jars = life.Int(0, 4);
+                    for (int j = 0; j < jars; j++)
+                    {
+                        var jp = at + q * new Vector3((float)life.Range(-len * 0.4, len * 0.4), 0, -(wide * 0.5f + 1.3f + (float)life.Range(0, 0.6)));
+                        jp.y = (float)HeightAt(jp.x, Coords.SimZ(jp.z)) - 0.03f;
+                        float js = (float)life.Range(0.75, 1.15);
+                        pots.Lathe(jp, Jar, js, 9);
+                    }
+                }
+                // What a farm has round its houses: a fence along a yard or two, haystacks, a rack for drying rice, a cart.
+                for (int f = life.Int(1, 3); f > 0; f--)
+                {
+                    double a = life.Range(0, 2 * Math.PI), d = cr * life.Range(0.55, 0.9);
+                    double fx = cx + Math.Cos(a) * d, fz = cz + Math.Sin(a) * d;
+                    float yaw = (float)(-a * 180 / Math.PI) + 90f + (float)life.Range(-15, 15);
+                    var q = Quaternion.Euler(0, yaw, 0);
+                    int posts = life.Int(5, 11);
+                    for (int k = 0; k < posts; k++)
+                    {
+                        if (life.Next() < 0.12) continue;   // (a post gone)
+                        var pp = Coords.World(fx, fz, 0) + q * new Vector3((k - posts * 0.5f) * 2f, 0, 0);
+                        pp.y = (float)HeightAt(pp.x, Coords.SimZ(pp.z));
+                        wall.Box(pp + Vector3.up * 0.55f, new Vector3(0.12f, 1.1f, 0.12f), q * Quaternion.Euler((float)life.Range(-4, 4), 0, (float)life.Range(-5, 5)));
+                        if (k + 1 < posts)
+                        {
+                            var mid = pp + q * new Vector3(1f, 0, 0);
+                            wall.Box(mid + Vector3.up * 0.85f, new Vector3(2.0f, 0.06f, 0.06f), q);
+                            wall.Box(mid + Vector3.up * 0.45f, new Vector3(2.0f, 0.06f, 0.06f), q);
+                        }
+                    }
+                }
+                for (int h = life.Int(1, 4); h > 0; h--)
+                {
+                    double a = life.Range(0, 2 * Math.PI), d = cr * life.Range(0.4, 0.95);
+                    double hx = cx + Math.Cos(a) * d, hz = cz + Math.Sin(a) * d;
+                    var hp = Coords.World(hx, hz, (float)HeightAt(hx, hz) - 0.1f);
+                    float hr = (float)life.Range(1.1, 1.6);
+                    roof.Lathe(hp, Stack, hr, 12);
+                    wall.Box(hp + Vector3.up * (1.55f * hr + 0.3f), new Vector3(0.08f, 0.8f, 0.08f), Quaternion.identity);   // (its pole)
+                }
+                if (life.Next() < 0.8)
+                {
+                    double a = life.Range(0, 2 * Math.PI), d = cr * life.Range(0.3, 0.8);
+                    double rx = cx + Math.Cos(a) * d, rz = cz + Math.Sin(a) * d;
+                    var q = Quaternion.Euler(0, (float)life.Range(0, 180), 0);
+                    var rp = Coords.World(rx, rz, (float)HeightAt(rx, rz));
+                    for (int k = -1; k <= 1; k += 2)
+                        for (int m = -1; m <= 1; m += 2)
+                            wall.Box(rp + q * new Vector3(k * 1.8f, 0.8f, m * 0.25f), new Vector3(0.1f, 1.6f, 0.1f), q);
+                    for (int k = 0; k < 3; k++) wall.Box(rp + q * new Vector3(0, 0.6f + k * 0.4f, 0), new Vector3(3.8f, 0.05f, 0.05f), q);
+                    // Sheaves hung over it to dry.
+                    roof.Box(rp + q * new Vector3(0, 0.95f, 0), new Vector3(3.4f, 0.7f, 0.18f), q);
+                }
+                if (s.Ready && s.Of("ox_cart") != null && life.Next() < 0.7)
+                {
+                    double a = life.Range(0, 2 * Math.PI), d = cr * life.Range(0.4, 0.85);
+                    Park(s, parked, "ox_cart", cx + Math.Cos(a) * d, cz + Math.Sin(a) * d, (float)life.Range(0, 360), 4.6f, 1.7f, null);
                 }
             }
 
@@ -496,13 +577,32 @@ namespace LanesOfVietnam.View
                         var q = Quaternion.Euler(0, -(float)(yaw * 180 / Math.PI), 0);
                         var at = Coords.World(x, z, level);
                         water.Quad(at, (float)size, (float)size, q);
+                        // Rice in rows standing in the water, in most of them (a field left fallow is water alone).
+                        if (_species.TryGetValue("rice_grass", out var rice) && life.Next() > 0.15)
+                        {
+                            float young = (float)life.Range(0.8, 1.15);
+                            for (float lu = -half + 0.9f; lu < half - 0.6f; lu += 1.2f)
+                                for (float lv = -half + 0.9f; lv < half - 0.6f; lv += 1.0f)
+                                {
+                                    var rp = at + q * new Vector3(lu + (float)life.Range(-0.2, 0.2), 0, lv + (float)life.Range(-0.15, 0.15));
+                                    rp.y = level - 0.06f;
+                                    int vi = life.Int(0, rice.Variants.Length);
+                                    float th2 = young * (float)life.Range(0.75, 1.0);
+                                    float b = (float)life.Range(0.88, 1.05);
+                                    _batch.Add(rice, vi, rp, th2 / Mathf.Max(0.05f, rice.Variants[vi].Height), life.Next() < 0.5, new Color(b, b, b * 0.92f), (float)life.Next());
+                                    Rice++;
+                                }
+                        }
                         // The dikes on two sides (the cell beside it brings the others); a little more round the field's edge.
                         float top = level + 0.28f, bottom = lo - 0.3f, h = top - bottom;
                         var mid = new Vector3(at.x, bottom + h * 0.5f, at.z);
-                        dikes.Box(mid + q * new Vector3(half, 0, 0), new Vector3(0.9f, h, (float)size + 0.9f), q);
-                        dikes.Box(mid + q * new Vector3(0, 0, half), new Vector3((float)size + 0.9f, h, 0.9f), q);
-                        if (i == -n || (u - size) * (u - size) + v * v > cr * cr) dikes.Box(mid + q * new Vector3(-half, 0, 0), new Vector3(0.9f, h, (float)size + 0.9f), q);
-                        if (j == -n || u * u + (v - size) * (v - size) > cr * cr) dikes.Box(mid + q * new Vector3(0, 0, -half), new Vector3((float)size + 0.9f, h, 0.9f), q);
+                        // (Banks, sloped as earth stands, not walls: the ground's texture is laid from above, and on a sheer face it ran
+                        // down in stripes like boards.)
+                        var across = q * Quaternion.Euler(0, 90, 0);
+                        dikes.Bank(mid + q * new Vector3(half, 0, 0), (float)size + 1.2f, 0.6f, 0.6f + 2f * h, h, across);
+                        dikes.Bank(mid + q * new Vector3(0, 0, half), (float)size + 1.2f, 0.6f, 0.6f + 2f * h, h, q);
+                        if (i == -n || (u - size) * (u - size) + v * v > cr * cr) dikes.Bank(mid + q * new Vector3(-half, 0, 0), (float)size + 1.2f, 0.6f, 0.6f + 2f * h, h, across);
+                        if (j == -n || u * u + (v - size) * (v - size) > cr * cr) dikes.Bank(mid + q * new Vector3(0, 0, -half), (float)size + 1.2f, 0.6f, 0.6f + 2f * h, h, q);
                     }
             }
 
@@ -534,13 +634,12 @@ namespace LanesOfVietnam.View
             if (sandbag != null) Add("outer bunkers", bags.Mesh("outer bunkers"), sandbag, true, true);
             if (th.Ground != null) Add("outer dikes", dikes.Mesh("outer dikes", earth: true), th.Ground, false, true);
             if (th.PaddyWater != null) Add("outer paddy water", water.Mesh("outer paddy water", flat: true), th.PaddyWater, false, false);
+            Add("outer pots", pots.Mesh("outer pots"), clay, true, true);
 
             // A truck burned out on the road where it leaves the ground, nose in the ditch; the jeep further on, on the highlands.
-            var s = th.Structures;
             if (s.Ready)
             {
                 var burned = Tinted(s.Vehicles, "Outer Wreck", new Color(0.32f, 0.29f, 0.26f));
-                var parked = new List<Renderer>();
                 double side = rng.Next() < 0.5 ? -1 : 1;
                 double wx = side * (GroundView.XMax + rng.Range(22, 40)), wz = _g.TrackCentre(wx) + rng.Range(2.5, 4.0);
                 Park(s, parked, "m35_open", wx, wz, (float)(side > 0 ? 8 : 172) + (float)rng.Range(-14, 14), 7.0f, 2.4f, burned);
@@ -604,6 +703,19 @@ namespace LanesOfVietnam.View
             mr.receiveShadows = receive;
         }
 
+        /// <summary>A water jar's profile (m, at its size): a narrow foot, a full belly, a short neck and a lip.</summary>
+        private static readonly Vector2[] Jar =
+        {
+            new Vector2(0.15f, 0f), new Vector2(0.27f, 0.12f), new Vector2(0.32f, 0.3f), new Vector2(0.28f, 0.5f),
+            new Vector2(0.15f, 0.62f), new Vector2(0.14f, 0.68f), new Vector2(0.17f, 0.72f), new Vector2(0f, 0.72f),
+        };
+        /// <summary>A haystack's (per metre of its radius): round round a pole, its top pulled in to a point.</summary>
+        private static readonly Vector2[] Stack =
+        {
+            new Vector2(0.85f, 0f), new Vector2(1f, 0.35f), new Vector2(0.95f, 0.75f), new Vector2(0.62f, 1.15f),
+            new Vector2(0.18f, 1.45f), new Vector2(0f, 1.55f),
+        };
+
         /// <summary>Boxes, gables and level squares, gathered into one mesh, with UVs a metre to the repeat.</summary>
         private sealed class Pieces
         {
@@ -645,6 +757,33 @@ namespace LanesOfVietnam.View
                 // The ends: a triangle each (a quad with two corners at the ridge).
                 Face(c - X + Z, c - X + R, c - X + R, c - X - Z, rise, wide);
                 Face(c + X - Z, c + X + R, c + X + R, c + X + Z, rise, wide);
+            }
+
+            /// <summary>A bank of earth along its length (along q's x), centred at c: so wide on top and at its foot, so high.</summary>
+            public void Bank(Vector3 c, float len, float top, float foot, float high, Quaternion q)
+            {
+                Vector3 X = q * Vector3.right * (len * 0.5f), Zt = q * Vector3.forward * (top * 0.5f), Zf = q * Vector3.forward * (foot * 0.5f);
+                Vector3 lo = c + Vector3.down * (high * 0.5f), hi = c + Vector3.up * (high * 0.5f);
+                float slope = Mathf.Sqrt(high * high + (foot - top) * (foot - top) * 0.25f);
+                Face(lo - X - Zf, hi - X - Zt, hi + X - Zt, lo + X - Zf, slope, len);   // the near slope
+                Face(lo + X + Zf, hi + X + Zt, hi - X + Zt, lo - X + Zf, slope, len);   // the far
+                Face(hi - X - Zt, hi - X + Zt, hi + X + Zt, hi + X - Zt, top, len);     // the top
+            }
+
+            /// <summary>A round thing turned on a lathe: a profile of (radius, height) from the foot up, scaled, in so many sides.</summary>
+            public void Lathe(Vector3 foot, Vector2[] profile, float scale, int sides)
+            {
+                for (int i = 0; i + 1 < profile.Length; i++)
+                {
+                    Vector2 lo = profile[i] * scale, hi = profile[i + 1] * scale;
+                    for (int k = 0; k < sides; k++)
+                    {
+                        float t0 = 2 * Mathf.PI * k / sides, t1 = 2 * Mathf.PI * (k + 1) / sides;
+                        Vector3 R0 = new Vector3(Mathf.Cos(t0), 0, Mathf.Sin(t0)), R1 = new Vector3(Mathf.Cos(t1), 0, Mathf.Sin(t1));
+                        Face(foot + R0 * lo.x + Vector3.up * lo.y, foot + R0 * hi.x + Vector3.up * hi.y,
+                             foot + R1 * hi.x + Vector3.up * hi.y, foot + R1 * lo.x + Vector3.up * lo.y, hi.y - lo.y, (lo.x + hi.x) * 0.5f);
+                    }
+                }
             }
 
             public void Quad(Vector3 c, float a, float b, Quaternion q)

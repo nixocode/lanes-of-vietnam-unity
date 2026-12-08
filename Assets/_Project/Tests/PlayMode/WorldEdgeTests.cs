@@ -66,6 +66,24 @@ namespace LanesOfVietnam.Tests
                             report.Add(Shot(cam, $"{dir}/{id}_{spot}_sights_{h * 90:000}.png", at, h * 90f, SoldierView.SightsLens));
                     yield return null;
                 }
+                // Out in the country (PLAN §12.137): a man 40 m off the nearest hamlet and 25 m off a paddy field's edge,
+                // looking at them, at the hip and down the sights.
+                var outer = Root.Outer;
+                var places = new List<(string name, double x, double z, double r)>();
+                if (outer != null && outer.Hamlets.Count > 0) { var hm = outer.Hamlets.OrderBy(c => c.x * c.x + c.z * c.z).First(); places.Add(("hamlet", hm.x, hm.z, hm.r + 18)); }
+                if (outer != null && outer.Paddies.Count > 0) { var pd = outer.Paddies.OrderBy(c => c.x * c.x + c.z * c.z).First(); places.Add(("paddy", pd.x, pd.z, pd.r + 25)); }
+                foreach (var (spot, px, pz, off) in places)
+                {
+                    double len = System.Math.Sqrt(px * px + pz * pz);
+                    double sx = px - px / len * off, sz = pz - pz / len * off;
+                    var at = Coords.World(sx, sz, (float)outer.HeightAt(sx, sz) + 1.6f);
+                    var to = Coords.World(px, pz, 0);
+                    float heading = Mathf.Atan2(to.x - at.x, to.z - at.z) * Mathf.Rad2Deg;
+                    for (int h = -1; h <= 1; h++)
+                        report.Add(Shot(cam, $"{dir}/{id}_{spot}_{h + 1}.png", at, heading + h * 40f, (float)SoldierShot.Lens));
+                    report.Add(Shot(cam, $"{dir}/{id}_{spot}_sights.png", at, heading, SoldierView.SightsLens));
+                    yield return null;
+                }
                 eye.Leave();
                 Root.Paused = false;
                 yield return null;

@@ -326,6 +326,7 @@ namespace LanesOfVietnam.View
             }
             else _warmAge = 0f;
             SmokeScreens(st, now);
+            Chimneys();
             if (_root.River != null && _root.River.Wet) Splashes((float)now);
             if (st.Water) Smouldering(st, (float)now);
             Forests(st, (float)now);
@@ -2936,6 +2937,30 @@ namespace LanesOfVietnam.View
             if (col.a < (GameSettings.Now.Thrifty ? ThriftyFaint : FaintBelow)) { Faint++; return; }
             _puffs.Add(new Puff { Pos = pos, Wide = wide, Tall = tall, Rot = rot, Soft = soft, Sheet = sheet, Frame = frame, Flip = flip, Col = col,
                                   Dist = (pos - _camPos).sqrMagnitude });
+        }
+
+        /// <summary>
+        /// The cooking fires in the hamlets past the ground (OuterWorld, PLAN §12.137): from each, a thin column of wood smoke
+        /// rising, widening and leaning off with the air, ten puffs to a column coming round every twelve seconds. Only in the
+        /// soldier's view, where the hamlets are; on the clock of the page, not the match's, so it rises on while paused.
+        /// </summary>
+        private void Chimneys()
+        {
+            var outer = _root.Outer;
+            if (outer == null || outer.Chimneys.Count == 0 || _root.CameraRig.SoldierWeight <= 0.001f) return;
+            float t = Time.unscaledTime;
+            float shown = _root.CameraRig.SoldierWeight;
+            for (int c = 0; c < outer.Chimneys.Count; c++)
+            {
+                var (at, seed) = outer.Chimneys[c];
+                for (int k = 0; k < 10; k++)
+                {
+                    float phase = Mathf.Repeat(t / 12f + k / 10f + seed, 1f);
+                    float a = 0.3f * (1f - phase) * Mathf.SmoothStep(0f, 1f, phase / 0.12f) * shown;
+                    var pos = at + new Vector3(phase * phase * 3.5f, phase * 9f, phase * phase * 1.2f);
+                    Hang(pos, 0.8f + phase * 5f, new Color(0.7f, 0.72f, 0.75f, a), Mathf.Repeat(seed + k * 0.137f, 1f), t);
+                }
+            }
         }
 
         /// <summary>Frames a second the hanging smoke turns over at: its sixty-four come round in five seconds.</summary>
