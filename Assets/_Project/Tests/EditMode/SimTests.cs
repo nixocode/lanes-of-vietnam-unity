@@ -3659,6 +3659,8 @@ namespace LanesOfVietnam.Tests
         [TestCase("broken-arrow", 1, 2246, 4194440900u, 130019421u, 1434817279u, "us morale broke")]
         // (The Crossing, PLAN §12.113: an assault over Rice Fields' river, its line three positions wide.)
         [TestCase("the-crossing", 1, 7397, 1716137064u, 3552478054u, 2543591862u, "us took the line")]
+        // (The Dikes, PLAN §12.114: the same river the other way, as the PAVN.)
+        [TestCase("the-dikes", 1, 10800, 3495671495u, 87327781u, 2877606063u, "us held the line")]
         public void A_scenario_is_pinned_and_still_a_pure_function_of_its_seed(
             string id, int seed, int ticks, uint at100, uint at1000, uint final, string reason)
         {
@@ -5495,6 +5497,18 @@ namespace LanesOfVietnam.Tests
             Assert.IsTrue(Match.Taken(st));
             st.Cover[st.Objectives[2]].Owner = Side.Vc;
             Assert.IsFalse(Match.Taken(st), "two of three, and it was called taken");
+
+            // And the other way (The Dikes, §12.114): the Americans' line on the paddies' third step, east of the river.
+            var dikes = Scenarios.ById("the-dikes");
+            var sd = new LiveMatch(dikes.Options(1, Side.Vc, Difficulty.Veteran)).State;
+            Assert.AreEqual(Side.Vc, sd.Attacker);
+            Assert.AreEqual(3, sd.Objectives.Length);
+            for (int lane = 0; lane < 3; lane++)
+            {
+                var c = sd.Cover[sd.Objectives[lane]];
+                Assert.AreEqual(Maps.RiceFields.Lanes[lane], c.Z, 1.0, $"the dikes, lane {lane}: its position is not in it");
+                Assert.Greater(c.X, 15, $"the dikes, lane {lane}: its position is not up the steps");
+            }
         }
 
         [Test]

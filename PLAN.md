@@ -11091,3 +11091,36 @@ The Crossing goes in after Rice Fields.
 it fits at 1920 x 1080 and the owner's 2592 x 1370, and on a phone. The HUD line reads "TAKE THE LINE n/3". The three
 objective plates on Rice Fields: are they readable, and is the back lane's under the top bar? Play it once: does the
 ford get smoked, and do the bridges become the fight?
+
+### 12.114 A tenth operation: The Dikes, the same river the other way (2026-12-08, a cloud session; on `claude/project-thread-6r3nfo`)
+
+**Asked.** Polish pass 5: The Crossing (§12.113) gave Rice Fields an American assault; its pair is the PAVN's, so the map
+has an operation for each side's attack as well as its standard match.
+
+**Built.** `Scenarios.TheDikes` (`the-dikes`, Scenario.cs): an assault, as the PAVN, Bong Son, March 1966. Out of the
+forest, over the river, and up the paddies' steps to take the Americans' line on the third step: the shell holes in the
+near and back lanes and the sluice gate in the far (`LineBack = 3`), all three at once; nine minutes. Its field orders
+(`FieldOrders.Dikes`, the view): fire on their line, over the top, a foothold, all three.
+
+**Measured.** `simcs scenario the-dikes 96 level=veteran [from=97]` with `back=`, `clock=`, `open=`, `income=`, `will=`
+(2026-12-08). The PAVN player's own income moved nothing the stand-in could spend; the line's distance, the clock and the
+Americans' means did:
+
+| line; clock; openings US, PAVN; incomes; wills | won of 96 | the line taken |
+|---|---|---|
+| fourth step; 480 s; 10, 12; 0.97, 1.4; 0.45, 0.4 | 21 | 10 |
+| fourth step; 480 s; 8, 12; 0.9, 1.4; 0.6, 0.25 | 49 | 11 |
+| third step; 480 s; the same | 49 | 24 |
+| third step; 540 s; 8, 12; 0.8, 1.4; 0.5, 0.3 | 54 (with purse 2, 54) | 34 |
+| **third step; 540 s; 6, 14; 0.8, 1.4; 0.5, 0.3** (as committed) | **61 + 77 = 138 of 192** | 46, 59 |
+| the same at the Americans' income 0.75 | 62 + 70 = 132 | 41, 49 |
+
+A PAVN player higher in the band than an American, as on The Creek Bed. At Recruit 84 of 96, at Elite 48 of 96 (the
+flattest step of any operation's: against an Elite the Americans reinforce faster, but the line is still near the water).
+Pin: `scenario hash 1` the-dikes 10800 `2877606063u`, "us held the line" (the clock ran out on seed 1). The three-lane
+test now checks its line too. `tools/viewcheck/run.sh`: 0 errors. editrun: 192 passed. Every other operation's pin as in
+§12.113.
+
+**For the Mac.** The start screen now has ten operations, three rows (4, 4, 2): check it fits. In The Dikes, the three
+plates are up the steps: are they readable over the paddies, and does the HUD's "TAKE THE LINE n/3" read? Play it once
+as the PAVN: is crossing at night with nine minutes a fight that feels like it could go either way?

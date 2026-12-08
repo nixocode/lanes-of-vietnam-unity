@@ -331,7 +331,28 @@ namespace LanesOfVietnam.Sim
             Vc = new Means { Opening = 10, Income = 0.97, Will = 0.45 },
         };
 
-        public static readonly Scenario[] All = { Firebase, TheWire, FirstLight, EarthFights, RiceFields, LzXRay, CreekBed, BrokenArrow, TheCrossing };
+        /// <summary>
+        /// The Dikes (PLAN §12.114): an assault, as the North Vietnamese, on Rice Fields, the other way from The Crossing. Out of
+        /// the forest at night, over the bridges and the ford, and up the paddies' steps to take the Americans' line on them:
+        /// the shell holes on the third step in the near and the back lanes and the sluice gate in the far (`LineBack = 3`),
+        /// and hold all three at once; nine minutes. Measured at 192 seeds against a Veteran (`simcs scenario the-dikes 96
+        /// level=veteran [from=97]`, 2026-12-08), a PAVN player higher in the band than an American, as The Creek Bed's: with
+        /// the line on the fourth step (`back=2`) and eight minutes he won 21 to 49 of 96, the clock running out on him; on the
+        /// third step, nine minutes, the Americans opening with 6 men to his 14, their income 0.8 to his 1.4 and their will
+        /// 0.5 to his 0.3, 61 and 77 of 96, 138 (the line taken in 46 and 59); at their income 0.75, 62 and 70, 132.
+        /// </summary>
+        public static readonly Scenario TheDikes = new Scenario
+        {
+            Id = "the-dikes", Title = "THE DIKES", DateLine = "BONG SON PLAIN · MARCH 1966 · PLAYING: PAVN",
+            Briefing = "The Americans crossed the river last month and called the plain theirs. Tonight the regiment comes back over it. Their base is on the top step; below it they hold the paddies, dike by dike, down to the water.\n\nCross where you can, and climb. Take their line on the third step, all three lanes of it, and hold it: from there their base is under your guns.",
+            Orders = new[] { "Take their line on the steps: the shell holes in the near and back lanes, the sluice gate in the far: hold ALL THREE at once", "Or break their will", "The steps are theirs: men climbing them are slow and seen" },
+            Map = Maps.RiceFields,
+            Mode = MatchMode.Assault, ClockSeconds = 540, Attacker = Side.Vc, LineBack = 3, Plays = Side.Vc, Length = MatchLength.Standard,
+            Us = new Means { Opening = 6, Income = 0.8, Will = 0.5 },
+            Vc = new Means { Opening = 14, Income = 1.4, Will = 0.3 },
+        };
+
+        public static readonly Scenario[] All = { Firebase, TheWire, FirstLight, EarthFights, RiceFields, LzXRay, CreekBed, BrokenArrow, TheCrossing, TheDikes };
 
         /// <summary>The scenario of that name, or null.</summary>
         public static Scenario ById(string id)

@@ -43,6 +43,7 @@ namespace LanesOfVietnam.View.UI
             if (scenario == Scenarios.TheWire && side == Side.Us) return Wire;
             if (scenario == Scenarios.FirstLight && side == Side.Us) return Light;
             if (scenario == Scenarios.TheCrossing && side == Side.Us) return Crossing;
+            if (scenario == Scenarios.TheDikes && side == Side.Vc) return Dikes;
             return For(side);
         }
 
@@ -77,6 +78,16 @@ namespace LanesOfVietnam.View.UI
             new Step { Text = "SMOKE THE FORD BEFORE YOU WADE IT [W]", Mark = "call:us-smoke" },
             new Step { Text = "OVER THE TOP: GO ON THEIR PLATE [G]", Mark = "lever:go" },
             new Step { Text = "TAKE A FOOTHOLD ON THE WEST BANK", Done = st => Held(st) >= 1 },
+            new Step { Text = "TAKE ALL THREE — AND HOLD THEM", Done = st => Match.Taken(st) },
+        };
+
+        // The Dikes (PLAN §12.114): the same river the other way. Over it, up the steps, and all three of their line at once.
+        private static readonly Step[] Dikes =
+        {
+            new Step { Text = "DEPLOY A CELL INTO A LANE [Z]", Mark = "deployed" },
+            new Step { Text = "PUT FIRE ON THEIR LINE ON THE STEPS", Done = st => Any(st, m => m.Side == Side.Us && m.Pin >= Tune.PinDrop) },
+            new Step { Text = "OVER THE TOP: GO ON THEIR PLATE [G]", Mark = "lever:go" },
+            new Step { Text = "TAKE A FOOTHOLD ON THEIR LINE", Done = st => Held(st) >= 1 },
             new Step { Text = "TAKE ALL THREE — AND HOLD THEM", Done = st => Match.Taken(st) },
         };
 
