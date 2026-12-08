@@ -334,9 +334,9 @@
     padding: 30px 38px;
     display: none;
 }
-.start { left: 120px; top: 96px; width: 700px; }
+.start { left: 120px; top: 20px; width: 700px; padding-top: 22px; padding-bottom: 22px; }
 /* The chosen operation's briefing, beside the start screen. */
-.brief { left: 850px; top: 96px; width: 560px; }
+.brief { left: 850px; top: 20px; width: 560px; }
 .brief-title {
     -unity-font-definition: url("Fonts/BlackOpsOne-Regular.ttf");
     font-size: 34px; letter-spacing: 2px; color: rgb(230, 215, 187);
@@ -350,8 +350,9 @@
     font-size: 16px; color: rgb(222, 188, 106); white-space: normal;
 }
 /* An operation's button: four to the row. Lower than the other choices since there are ten (PLAN §12.119): at 58 px the
-   third row put the start panel's FULL SCREEN button half off the bottom at 2592 x 1370. */
-.choice.op { min-width: 140px; width: 140px; height: 46px; margin-bottom: 6px; font-size: 15px; padding: 2px 4px; }
+   third row put the start panel's FULL SCREEN button half off the bottom at 2592 x 1370, and at 46 px DEPLOY was
+   still off it: the panel starts at 20 px, not 96, and its padding is 22 px top and bottom, not 30. */
+.choice.op { min-width: 140px; width: 140px; height: 42px; margin-bottom: 6px; font-size: 15px; padding: 2px 4px; }
 .choice:disabled { opacity: 0.35; }
 .settings { left: 540px; right: 540px; top: 150px; }
 .end { left: 260px; right: 260px; top: 200px; align-items: center; }

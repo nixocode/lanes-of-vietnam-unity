@@ -11249,3 +11249,11 @@ The one failing test, `SoldierViewTests.The_view_writes_nothing_to_the_simulatio
 SoldierView.cs (`<see cref="Command.Aim"/>`, from §12.108); the comment says it in words now. The start screen's third row
 of operations put FULL SCREEN half off the bottom at 2592 x 1370: an operation's button is 46 px high, not 58 (38 on a
 phone), which gives back 42 px. The Mac to capture the start screen again.
+
+**Second look on the Mac (0924a80).** EditMode 211 of 211. The night reads at 0.45 / -2 (79 to 81% of the frame under L* 10,
+men, hats and rifles made out). FULL SCREEN fitted, DEPLOY did not: about 80 to 100 px more were wanted, so the start
+panel now starts at 20 px (was 96), its padding is 22 px top and bottom (was 30) and an operation's button is 42 px: 104 px
+back. No muzzle flash fell on any frozen frame (ticks 466, 771, 1500, 2400, chosen by the most rounds fired near the
+camera): a frames=2 capture on a burst, or a look in the game, is still wanted. The sky's white patch over the far bridge
+is 236 of 255 against 66 around it at night, the brightest thing on screen in every frame: the sky shader wants a clamp
+at night, or a moon put there on purpose.
