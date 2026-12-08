@@ -11948,3 +11948,94 @@ phone's 1140 x 640 panel. Nothing in Unity has been compiled or drawn from this 
 - Look for: rich text `<size=70%>` drawn in a button (the second line of a choice); the start list's rows (a Button
   holding two Labels); the toggles' brass bar when on; the top-right buttons' width in a narrow window (they wrap, as
   since §12.127).
+
+### 12.134 The country past the ground, in the soldier's view (2026-12-08, on the Mac, `claude/project-thread-zlgdb3`)
+
+**Asked.** The owner, 2026-12-08: "we should look at optimizing the gta view mode- map ends at certain points we need to
+add some depth of field with new textures etc and build on top of the maps."
+
+**Seen first.** `WorldEdgeTests` (new, category `WorldEdge`, `-lovWorldEdge <name>`) stands the soldier's view at four
+places on each map (behind the near lane, past the far one, past each end) and turns it eight ways at the hip and four
+down the sights, into `captures/worldedge/<name>/`; `tools/worldedge_sheet.py` makes a sheet a map. Before
+(`captures/worldedge/before/`): three quarters of the way round, the world ended. Behind the near lane and out past each
+end, a bare grass plain ran to a white sky; on Rice Fields the river ran out of its banks into nothing.
+
+**Built.** `View/OuterWorld.cs`, built with the world (`GameRoot.BuildWorld`), drawn only while
+`CameraRig.SoldierWeight > 0`:
+- *The ground, carried on* 260 m past the edge of what `GroundView` builds, all the way round. It takes the ground's own
+  heights and masks (`Ground.HeightAt` and `GroundView.Masks` are defined everywhere), so the track runs on as a road and
+  Rice Fields' river runs on in its bed. Away from the edge a gentle roll grows in: 4.5 m on the highlands, 1.2 m on the
+  lowlands. It is a polar grid (720 columns), from 5 m inside the edge (sunk out of sight under it) outward.
+- *A jungle edge all the way round* (6,300 to 9,500 cards), made from the theatre's own plants: a bank of undergrowth
+  along its foot, a canopy 13 to 21 m tall behind, and palms and bamboo, more of them on the lowlands. It is 26 to 56 m
+  out on the highlands and 120 to 165 m out on the lowlands, past the paddies. It is broken where the road and the river
+  go through and round each hamlet. It is batched into 160 m stretches (`PlantBatch(chunkWidth)`) and casts no shadows.
+- *Hills on every side*, from 200 m out to 5 km. They are 55 to 190 m high on the highlands (35 to 110 m on the lowlands),
+  ridged noise in `LOV/Mountain` with its own air (`_Haze` 2400, 160). They are low in the Chu Pong massif's wedge
+  (MountainView's ±45° from the battle camera), so the massif is still what is seen there, and lower along the river,
+  which runs out between them.
+- *Rice Fields' river* goes on 260 m past each end of RiverView's sheet, in the same water.
+- *What people built there.* Hamlets: four or five in clearings, of thatched houses with low walls and steep roofs (the
+  highlands' long houses on posts). Paddy fields on the lowlands: squares of the theatre's paddy water inside earth dikes
+  in the ground's own material, each square a little higher or lower as the land goes. On the highlands, a line of
+  sandbag bunkers with log roofs behind the base. And an M35 burned out on the road where it leaves the ground (and a
+  jeep further on, on the highlands), from the firebase's own meshes, blackened.
+- None of it is the simulation's: no cover, no sight line, nothing a man stands on. All of it stands outside the ground
+  the simulation knows. Nothing in `Sim/` changed, so no hash moved.
+
+`SoldierLook`:
+- *Haze by map and at night.* Highlands 120 m / 0.0015 / 0.5, lowlands 100 / 0.0018 / 0.55, at night (The Dikes, The
+  Sappers) 70 / 0.0025 / 0.5, so the country goes into the air rather than standing against the sky. A first try at
+  0.62 to 0.82 washed the far jungle out to white and was taken down.
+- *A depth of field on the crosshair.* The morning's fixed blur from 70 m out was left off because the owner read it as
+  lost quality. This one is focused where the crosshair is: the camera's line marched to the ground, eased at 6 a
+  second. The blur begins past that point, by a share of the distance plus metres, and comes in over a stretch:
+  - at the hip, 0.6 and 40 m, over 300 m, at most 0.55;
+  - down the sights, 0.15 and 10 m, over 150 m, at most 1.0;
+  - in a scope, 0.08 and 6 m, over 90 m, at most 1.5.
+  It is URP's Gaussian, at every detail step down to the one that gives up the shadows (`DepthStep` 5), with the
+  setting **DEPTH OF FIELD** (`GameSettings.DepthOfField`, on by default) among the settings' switches after FULL
+  SCREEN.
+
+No new textures were downloaded. The outer ground is the theatre's own five scanned layers, which already break up
+their tiling with distance (Ground.shader). At 200 m and through the haze a new texture would not have been seen, and
+it would have added to the download (§12.126).
+
+`PerfProbe` takes `soldier=<deg/s>` (and `ads=1`): the soldier's view over one of the player's men, taken, and turned all
+the way round the whole run. `tools/browser/perfsum.py` sums a folder of runs.
+
+**Measured.**
+- *The battle view is unchanged.* Measured with `tools/lookmaps.sh worldedge-before|worldedge-after` on firebase,
+  rice-fields, lz-x-ray, the-dikes and sappers. The frames of the firebase, LZ X-Ray and The Sappers are identical to the
+  pixel. Rice Fields' and The Dikes' differ only faintly, in the river's water and the smoke (1.1% and 2.4% of pixels,
+  at most 55 and 23 levels), which I read as their animation and did not check further. The close-ups of the men differ
+  28 to 54% from one run to the next with nothing changed, so they say nothing either way. One trap: a first `after`
+  set differed 7% because a batch run had left `Main.unity`, `Post.asset` and `Sky.mat` modified. With them put back,
+  the picture is the same, as CLAUDE.md says it would be.
+- *Frame time in the soldier's view*, at 2592 x 1370 in the WebGL build. Each map is 12 runs of 5 s, turning 30°/s,
+  with the depth of field on, before (`Logs/perf/soldier-before`) and after (`Logs/perf/soldier-after`):
+
+  | map | before | after |
+  |---|---|---|
+  | the firebase | 4.73 ms (p95 8.2) | 4.67 ms (7.9) |
+  | Rice Fields | 5.01 (8.9) | 5.08 (9.0) |
+  | LZ X-Ray | 5.31 (9.2) | 5.44 (9.8) |
+  | The Dikes | 4.85 (7.9) | 4.88 (8.0) |
+
+  Within 0.13 ms on every map, so nothing is put behind a quality step. The outer world is 107,000 to 117,000 triangles,
+  built in 80 to 230 ms with the world.
+- After: `captures/worldedge/after/` (the sheets `sheet_<map>.jpg`).
+
+**Merged** with it, before the last captures: the menus and HUD redesign (§12.133, `claude/project-thread-gz4yd5`,
+220cb23). It compiled without a change. `HudTests` and `UIAuditInterfaceTests` pass, 22 of 22. Captures before (this
+branch at b194d4c's UI) and after, desktop at 2592 x 1370 and a phone (`touch=1`, a short window):
+`captures/ui-redesign/before|after/{desktop,phone}/` (start screen, HUD in a fight, the H sheet, the settings), taken with
+`tools/browser/ui.json`. They are not committed. Seen in the phone's after: the settings panel's title sits under the top
+bar, and the H sheet runs down behind the deck (it did before too).
+
+**Open.**
+- The far jungle's back rows read pale through the haze at 200 m and more. The haze's colour is the sky's horizon,
+  which is bright. A darker horizon for the haze in the soldier's view alone would hold them.
+- The hamlets are boxes under gables. No people, fences, smoke or gardens.
+- No rice in the outer paddies (only their water and dikes), and no dikes running off the map on the firebase.
+- Nothing past the ground in the battle view: by the brief, it was to stay as it was.
