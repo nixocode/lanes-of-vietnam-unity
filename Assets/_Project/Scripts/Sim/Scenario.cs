@@ -58,7 +58,9 @@ namespace LanesOfVietnam.Sim
 
         /// <summary>
         /// The Americans have carriers here (MatchOptions.Armour, PLAN §12.102). Not where they are the 1st Cavalry, who
-        /// came by helicopter and had none in the Highlands in 1965: of the operations so far, the firebase alone.
+        /// came by helicopter and had none in the Highlands in 1965: of the operations so far, the firebase's four (since
+        /// §12.111, when rockets could reach them, MatchOptions.Hulls; until then the firebase alone), and not Rice Fields
+        /// or Ia Drang's three.
         /// </summary>
         public bool Carriers;
 
@@ -97,7 +99,7 @@ namespace LanesOfVietnam.Sim
                 Seed = seed, Map = Map, Cover = Map.Cover(), Length = len,
                 Frag = true, SquadSmoke = true, Drill = true, Fieldcraft = true, Arms = true, Senses = true,
                 Gunnery = true, Ammo = true, Tactics = true, Fortune = true, FireControl = true, Ballistics = true,
-                Vantage = true, Commander = true, Cohesion = true, Bearing = true, Inbound = true, FragCard = true, Emplace = true, Satchel = true, Destruction = true, Shootdown = true, Water = true, Heights = true, Strike = true, Soldiering = true, Flank = true, Shock = true, Airframe = true, Mind = true, Slopes = true, AirCav = true, Armour = Carriers, Formation = true, Spread = true, Possess = true, Eyes = true, Overwatch = true,
+                Vantage = true, Commander = true, Cohesion = true, Bearing = true, Inbound = true, FragCard = true, Emplace = true, Satchel = true, Destruction = true, Shootdown = true, Water = true, Heights = true, Strike = true, Soldiering = true, Flank = true, Shock = true, Airframe = true, Mind = true, Slopes = true, AirCav = true, Armour = Carriers, Formation = true, Spread = true, Possess = true, Eyes = true, Overwatch = true, Hulls = true,
                 CpRate = CpRate, StartCp = StartCp, OpeningStrength = OpeningStrength,
                 MusterCost = CostFor(level), MoraleRate = RateFor(len),
                 Player = player,
@@ -160,6 +162,7 @@ namespace LanesOfVietnam.Sim
             Briefing = "They came out of the treeline an hour before dawn, and they have not stopped coming. A main-force battalion against one company behind sandbags and a single strand of wire.\n\nThe relief column is on the track and five minutes out. You do not have to beat them. You have to be here when it arrives.",
             Orders = new[] { "Hold until the clock runs out", "If your will breaks first, the firebase falls", "They have the numbers: make every position cost them" },
             Mode = MatchMode.Siege, ClockSeconds = 300, Attacker = Side.Vc, Plays = Side.Us, Length = MatchLength.Standard,
+            Carriers = true,
             Us = new Means { Opening = 4, Will = 0.8 },
             Vc = new Means { Opening = 12, Income = 1.5, Will = 0.6 },
         };
@@ -182,6 +185,7 @@ namespace LanesOfVietnam.Sim
             Briefing = "The patrols found where the mortars are coming from: a line of fighting positions dug into the treeline, eight hundred metres up the track. Battalion wants it gone before the sun is over the ridge.\n\nThey are dug in and they know you are coming. Take their trench and the berm beside it, and hold both. A line with one end still in their hands is not taken.",
             Orders = new[] { "Take the trench in the far lane and the berm in the near lane: hold BOTH at once", "Or break their will", "When the clock runs out the attack is called off" },
             Mode = MatchMode.Assault, ClockSeconds = 420, Attacker = Side.Us, LineBack = 1, Plays = Side.Us, Length = MatchLength.Standard,
+            Carriers = true,
             Us = new Means { Opening = 8, Income = 1.4, Will = 0.4 },
             Vc = new Means { Opening = 8, Income = 0.9, Will = 0.45 },
         };
@@ -201,6 +205,7 @@ namespace LanesOfVietnam.Sim
             Briefing = "The Americans have built their firebase on ground your people have farmed, dug and fought over for twenty years. They have artillery on call and aircraft overhead, and more of everything except one thing: they do not know where you are.\n\nYou have no guns to answer theirs. You have the ground. Let them walk onto it.",
             Orders = new[] { "Break the Americans' will", "Lay traps ahead of their advance [Q] [W] [E]", "Dig a tunnel [R] to come up where they do not expect you" },
             Attacker = Side.Vc, Plays = Side.Vc, Length = MatchLength.Standard,
+            Carriers = true,
             Us = new Means { Income = 1.15 },
             Vc = new Means { Purse = 2, Will = 0.4 },
         };

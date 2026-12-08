@@ -10977,3 +10977,43 @@ PlayMode tests, the motion audit and a WebGL build were not run.
 `dig` (Emplace), `grenade_run`, `death_walk_aim`. The textures want a cloth mask baked per man first (the soldier's
 mask atlas has its blue channel free: `tools/blender/soldier_rig.py`), so that the weave's detail normal falls on his
 clothes and not his face; the ground's four want `Ground.shader`'s near layer.
+
+### 12.111 Carriers on the firebase's four operations, and rockets that reach them: Hulls (2026-12-08, a cloud session; on `claude/project-thread-6r3nfo`)
+
+**Asked.** §12.103 and STATE's "Planned" no. 3: carriers on the other maps, with a weaker gun there, measured. The owner,
+2026-12-07: keep adding and polishing.
+
+**What was measured first.** With every rule on (§12.110), a player who buys an M113 whenever he can, against one who
+does not (`simcs scenario <id> 192 side=us [carrier] armour level=veteran`): The Wire 133 against 119, First Light 140
+against 124, Rice Fields 122 against 121, the firebase 122 against 122. A weaker .50 changed nothing: its hit 0.3 -> 0.2
+gave The Wire 133 and First Light 136; 0.12, 134 and 137; with no hit at all, 130 and 137 (a trial setting, measured and
+taken out again). So the gun was no longer what made a carrier strong. A probe over the firebase's first 24 seeds with
+carriers: the nearest VC rocket man to a living carrier was 37 m off at the median (quartiles 37, 37, 44) and **never
+within his 24 m reach**; 17 rockets were fired in all those matches and none at a carrier. With Eyes and Overwatch the
+fight is at the edge of reach, and the carrier keeps to its squad's anchor behind it: nothing answered it.
+
+**Built: `MatchOptions.Hulls`** (on in the game; needs Armour and Arms; no new file). `Armour.Target`: a rocket man
+fires at a carrier within `Tune.HullReach` 1.6 times his reach at a man (38 m for the RPG), a hull being a bigger mark
+than a man in a hole; the rest as before (its gunner seen, or the carrier within earshot; not through smoke; its
+scatter at a hull half of what it is at men). Simcs words `hulls`, `nohulls`. And `Scenario.Carriers` on The Wire,
+First Light and The Earth Fights, which are the firebase's; Rice Fields (Bong Son, January 1966) and Ia Drang's three
+were the 1st Cavalry's, who had none, and stay without.
+
+**Measured after.** `simcs carriers earth-fights 1 seeds=24` (the computer's Americans with carriers against the VC
+player's stand-in): 9 carriers, 15 rockets at them, 8 stopped, 6 burnt, a mean 70 s on the field. Buying carriers all
+match against not, at 192: the firebase 122 against 122; The Wire 112 against 119; First Light 135 against 124; Rice
+Fields (with `armour`, for the measure) 114 against 121. The sides as the game plays them (`simcs scenario <id> 192
+[side=] level=veteran`): The Wire 119, First Light 124, The Earth Fights as the VC 126 (124 before), the firebase as the
+VC 119. Every one in the band 112 to 160.
+
+**Pins.** `simcs determinism`: ok. `scenario hash 1`: The Earth Fights 4970 `731153574u` (14400 `540638357u` before: the
+computer's Americans now buy carriers there, and rockets reach them); the other seven unmoved (in the firebase's and The
+Wire's seed 1 no rocket reached a carrier). In `SimTests`: First Light's seed 2, 4691 `668745441u`, and seed 15, 7309
+`2678840194u`, now broken, no longer wiped out; the M113 test's operation without carriers is Rice Fields, not The Wire;
+a new test, *With_hulls_a_rocket_reaches_a_carrier_from_further*, with the rule off the firebase's seed 1 pin. EditMode
+without Unity: **189 passed, 0 failed**. Nothing in `View/`: `tools/viewcheck/run.sh` 0 errors.
+
+**For the Mac.** The M113 card now shows in The Wire, First Light and The Earth Fights (the deck draws it from the
+scenario; nothing else changed in the view). In a playtest: does a carrier coming up a lane get rockets from 30-odd
+metres, with the launch and the hit readable; does the VC player in The Earth Fights see the American carriers and
+have an answer (the rocket card)?

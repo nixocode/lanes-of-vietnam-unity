@@ -193,6 +193,10 @@ and say so:
   124; The Earth Fights 124; Rice Fields 121 / 125; LZ X-Ray 121; The Creek Bed 127; Broken Arrow 128. `tools/viewcheck/run.sh`
   compiles Sim and View against Unity's engine DLLs, without Unity. Here the Possess pins are `PossessWalkPin`
   `1641197880u` and `PossessFirePin` `1076413057u` (the match they are walked in has every rule on).
+- Also on `claude/project-thread-6r3nfo` (PLAN §12.111: the rule `Hulls`, `MatchOptions.Hulls`, on in the game: a rocket
+  reaches a carrier from 1.6 times its reach at a man; carriers on The Wire, First Light and The Earth Fights): `scenario
+  hash 1` The Earth Fights 4970 `731153574u`, the other seven as above. Balance: The Wire 119 (buying carriers 112), First
+  Light 124 (135), The Earth Fights 126, the firebase 122 / 119.
 - **To find out why a squad does something, use `simcs follow`, not the `turn=`/`why` sample lines.**
   `tools/simcs/run.sh follow <seed> <squad> <from> <to> <every> squad think ${=BASE} mind` prints the whole squad
   tick by tick — anchor, every man's X/Z, his place and cover, and the squad's line as the thinking view shows it.
@@ -208,7 +212,7 @@ and say so:
 - **Every Part 2 rule sits behind a `MatchOptions` flag** (Frag, SquadSmoke,
   Drill, Fieldcraft, Arms, Senses, Gunnery, Ammo, Tactics, Fortune, FireControl, Ballistics,
   Vantage, Commander, Cohesion, Bearing, Inbound, FragCard, Emplace, Satchel, Destruction, Shootdown, Water, Heights, Strike, Soldiering,
-  Flank, Shock, Airframe, Mind, Slopes, AirCav, Armour, Formation, Eyes, Overwatch: all on in the game). With a
+  Flank, Shock, Airframe, Mind, Slopes, AirCav, Armour, Formation, Eyes, Overwatch, Spread, Possess, Hulls: all on in the game). With a
   flag off the match is what it was to the bit: check with `simcs hash` that
   only the layers you meant to change have moved.
 - **A scenario is data** (`Sim/Scenario.cs`, on a map from `Sim/Maps.cs`), and

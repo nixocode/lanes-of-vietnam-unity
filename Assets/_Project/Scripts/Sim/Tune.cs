@@ -984,6 +984,12 @@ namespace LanesOfVietnam.Sim
         public const double VehicleDisabledAt = 0.5, VehicleCrewKill = 0.5;
         /// <summary>The hull's half length and half width (m); a rocket's scatter at it, of what it is at men.</summary>
         public const double HullHalfLength = 2.4, HullHalfWidth = 1.35, RocketAtHull = 0.5;
+        /// <summary>
+        /// MatchOptions.Hulls (PLAN §12.111): a rocket man's reach at a carrier, against his reach at a man. Measured on the
+        /// firebase with Eyes and Overwatch, the nearest rocket man to a carrier was 37 m off at the median and never within
+        /// his 24: carriers stood behind their line with nothing to answer them.
+        /// </summary>
+        public const double HullReach = 1.6;
         /// <summary>How near the carrier a man of its squad has to be to take its gun, and how long climbing up takes him.</summary>
         public const double GunRelief = 8.0;
         public const int GunReliefTicks = TickHz * 2;

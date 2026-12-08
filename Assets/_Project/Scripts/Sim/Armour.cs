@@ -167,7 +167,8 @@ namespace LanesOfVietnam.Sim
         {
             if (!st.Armour || a.Weapon != Weapon.Rpg) return null;
             Vehicle best = null;
-            double bd = arm.Range * arm.Range, min2 = arm.MinRange * arm.MinRange;
+            double reach = st.Hulls ? arm.Range * Tune.HullReach : arm.Range;
+            double bd = reach * reach, min2 = arm.MinRange * arm.MinRange;
             foreach (var v in st.Vehicles)
             {
                 if (v.Destroyed || v.Side == a.Side) continue;

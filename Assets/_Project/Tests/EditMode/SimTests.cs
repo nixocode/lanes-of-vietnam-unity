@@ -3644,12 +3644,15 @@ namespace LanesOfVietnam.Tests
         // Bed's Americans at a will of 0.8. Before, in this order: 5172 2111541741u; 3804 2166750926u; The Wire's seed 3,
         // now broken, 6000 120534895u (seed 6 holds out); First Light's seed 1, now wiped out, 5858 3162068760u (seed 2 is
         // taken); 2915 3856269552u; 7109 1038264017u; 5230 910482292u; 1919 1899028783u; 6000 1043982542u.)
+        // (And 2026-12-08: carriers on the firebase's four, with rockets that reach them, MatchOptions.Hulls, PLAN §12.111.
+        // Before: First Light's seed 2 4759 738986717u, seed 15 4481 2242387355u (then wiped out); The Earth Fights 14400
+        // 540638357u (drawn). The firebase and The Wire unmoved: no rocket reached a carrier in them.)
         [TestCase("firebase", 1, 4443, 3788394766u, 634082062u, 4269887499u, "vc morale broke")]
         [TestCase("the-wire", 1, 2639, 2327358017u, 4171910828u, 4161512650u, "us morale broke")]
         [TestCase("the-wire", 6, 6000, 2197518264u, 1718102657u, 178723613u, "us held out")]
-        [TestCase("first-light", 2, 4759, 183677012u, 1720116363u, 738986717u, "us took the line")]
-        [TestCase("first-light", 15, 4481, 2442893875u, 211967263u, 2242387355u, "vc wiped out")]
-        [TestCase("earth-fights", 1, 14400, 3557437700u, 3324088071u, 540638357u, "time, drawn")]
+        [TestCase("first-light", 2, 4691, 183677012u, 1720116363u, 668745441u, "us took the line")]
+        [TestCase("first-light", 15, 7309, 2442893875u, 211967263u, 2678840194u, "vc morale broke")]
+        [TestCase("earth-fights", 1, 4970, 3557437700u, 3324088071u, 731153574u, "us morale broke")]
         // (Ia Drang's three, Day 6 of PLAN §12.80, with MatchOptions.AirCav: `simcs scenario hash 1`.)
         [TestCase("lz-x-ray", 1, 2581, 3447452181u, 521109598u, 4193632190u, "us wiped out")]
         [TestCase("creek-bed", 1, 7012, 2860443773u, 1293425633u, 1723099575u, "vc morale broke")]
@@ -4163,8 +4166,8 @@ namespace LanesOfVietnam.Tests
         [Test]
         public void The_m113_shelters_its_men_stops_at_half_and_burns()
         {
-            // (The Wire is the 1st Cavalry's: no carriers.)
-            var off = new LiveMatch(Scenarios.TheWire.Options(3, Side.Us, Difficulty.Veteran));
+            // (Rice Fields is the 1st Cavalry's: no carriers. The Wire was until PLAN §12.111 gave the firebase's four theirs.)
+            var off = new LiveMatch(Scenarios.RiceFields.Options(3, Side.Us, Difficulty.Veteran));
             var m113 = Deck.Find(Side.Us, Armour.Card);
             Assert.IsNotNull(m113);
             Assert.IsFalse(off.State.Armour);
@@ -4238,6 +4241,55 @@ namespace LanesOfVietnam.Tests
             Assert.AreEqual(Weapon.M2, st.Men[w.Gunner].Weapon);
             Assert.IsFalse(w.Disabled, "the carrier stopped though its gun was manned again");
             Assert.IsTrue(st.Events.Any(e => e.Kind == EventKind.GunManned && e.Id == w.Id));
+        }
+
+        /// <summary>
+        /// Hulls (MatchOptions.Hulls, PLAN §12.111): a rocket man fires at a carrier from further than at a man, a hull
+        /// being the bigger mark; without the rule, only from his reach at a man. On the firebase's four operations the
+        /// Americans have carriers, and on Rice Fields, the 1st Cavalry's, they have none. Off, a match is what it was.
+        /// </summary>
+        [Test]
+        public void With_hulls_a_rocket_reaches_a_carrier_from_further()
+        {
+            foreach (var sc in new[] { Scenarios.Firebase, Scenarios.TheWire, Scenarios.FirstLight, Scenarios.EarthFights })
+                Assert.IsTrue(sc.Carriers, $"{sc.Id} without carriers");
+            Assert.IsFalse(Scenarios.RiceFields.Carriers);
+            Assert.IsTrue(Scenarios.Firebase.Options(1, null, Difficulty.Veteran).Hulls, "the game plays without the rule");
+
+            var m113 = Deck.Find(Side.Us, Armour.Card);
+            foreach (bool hulls in new[] { true, false })
+            {
+                var o = Scenarios.Firebase.Options(3, Side.Us, Difficulty.Veteran);
+                o.Hulls = hulls;
+                var m = new LiveMatch(o);
+                var st = m.State;
+                m.Step();
+                st.Cp[(int)Side.Us] = 500;
+                Assert.IsTrue(Deck.Buy(st, Side.Us, m113, 0, new Rng(5), 0), "the M113 not bought");
+                var v = st.Vehicles[0];
+                var rpg = st.Men.First(x => x.Alive && x.Side == Side.Vc);
+                rpg.Weapon = Weapon.Rpg;
+                var arm = Arms.Of(st, rpg);
+                double way = Combat.Advance(st, Side.Vc);
+                // Inside his reach at a man, he fires at it either way (its gunner seen, as a man firing is).
+                st.Men[v.Gunner].Seen = true;
+                rpg.X = v.X - way * (arm.Range - 2); rpg.Z = v.Z;
+                Assert.AreSame(v, Armour.Target(st, rpg, arm), "a carrier in a rocket's reach not fired at");
+                // Past it and within HullReach of it, only with the rule (its gunner seen).
+                rpg.X = v.X - way * (arm.Range * Tune.HullReach - 2);
+                if (hulls) Assert.AreSame(v, Armour.Target(st, rpg, arm), "a carrier past a man's reach not fired at with the rule");
+                else Assert.IsNull(Armour.Target(st, rpg, arm), "a carrier past a man's reach fired at without the rule");
+                // And past that, never.
+                rpg.X = v.X - way * (arm.Range * Tune.HullReach + 2);
+                Assert.IsNull(Armour.Target(st, rpg, arm), "a carrier out of reach fired at");
+            }
+
+            // Off, the match the game had before it: the firebase's seed 1 has a carrier in it and no rocket reached it.
+            var off = Scenarios.Firebase.Options(1, null, Difficulty.Veteran);
+            off.Hulls = false;
+            var (h, done) = Played(off);
+            Assert.AreEqual(4443, done.State.Tick);
+            Assert.AreEqual(4269887499u, h[h.Count - 1]);
         }
 
         /// <summary>
