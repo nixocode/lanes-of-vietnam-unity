@@ -616,6 +616,8 @@ namespace LanesOfVietnam.View.UI
         public bool HasPointer()
         {
             if (_root?.panel == null) return false;
+            // (The pointer locked to a walked man's eyes: it is in the middle of the picture, not where it was left.)
+            if (Root != null && Root.CameraRig != null && Root.CameraRig.MouseLocked) return false;
             var screen = Input.mousePosition;
             var p = RuntimePanelUtils.ScreenToPanel(_root.panel, new Vector2(screen.x, Screen.height - screen.y));
             var picked = _root.panel.Pick(p);
@@ -723,8 +725,8 @@ namespace LanesOfVietnam.View.UI
             bool soldier = rig.Soldier.On, walking = rig.Soldier.Controlling;
             if (Buttons.TryGetValue("soldier", out var soldierButton) && soldierButton.ClassListContains("on") != soldier) soldierButton.EnableInClassList("on", soldier);
             if (Buttons.TryGetValue("take", out var takeButton) && takeButton.ClassListContains("on") != walking) takeButton.EnableInClassList("on", walking);
-            string camera = walking ? (Commander.OnMe ? "YOU HAVE HIM · W A S D · SHIFT RUN · C KNEE · Z FLAT · Q E TURN · RIGHT BUTTON AIM · CLICK FIRE · R RELOAD · T GRENADE · SPACE: SQUAD ON YOU (ON) · U OR ESC: LET GO"
-                                                      : "YOU HAVE HIM · W A S D · SHIFT RUN · C KNEE · Z FLAT · Q E TURN · RIGHT BUTTON AIM · CLICK FIRE · R RELOAD · T GRENADE · SPACE: SQUAD ON YOU · U OR ESC: LET GO")
+            string camera = walking ? (Commander.OnMe ? "YOU HAVE HIM · W A S D · SHIFT RUN · C KNEE · Z FLAT · MOUSE LOOK · RIGHT BUTTON AIM · CLICK FIRE · R RELOAD · T GRENADE · SPACE: SQUAD ON YOU (ON) · U LET GO · ESC: BACK"
+                                                      : "YOU HAVE HIM · W A S D · SHIFT RUN · C KNEE · Z FLAT · MOUSE LOOK · RIGHT BUTTON AIM · CLICK FIRE · R RELOAD · T GRENADE · SPACE: SQUAD ON YOU · U LET GO · ESC: BACK")
                           : soldier ? "OVER A MAN'S SHOULDER · A D: THE NEXT MAN · U: TAKE HIM · S OR ESC: BACK"
                           : Commander != null && Commander.FollowingFight ? "FOLLOWING THE FIGHT · O OR A PAN LETS GO"
                           : rig.Follow != null ? "FOLLOWING THE SQUAD · SPACE OR A PAN LETS GO"

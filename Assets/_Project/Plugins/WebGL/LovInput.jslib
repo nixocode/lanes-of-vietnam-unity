@@ -19,7 +19,8 @@ mergeInto(LibraryManager.library, {
   LovInput_Init: function () {
     if (typeof window === 'undefined' || window.LovInput) return;
     var I = window.LovInput = { zoom: 0, pan: 0, drag: 0, x: 0.5, y: 0.5, inside: 0, down: false, moved: 0, dragging: false, steerX: 0, steerY: 0, steering: false,
-                                touch: false, fingers: {}, count: 0, spread: 0, midX: 0 };
+                                touch: false, fingers: {}, count: 0, spread: 0, midX: 0,
+                                wantLock: false, lookX: 0, lookY: 0, lockLost: false, lockedAt: 0 };
     var canvas = Module.canvas;
     var isTouch = function (e) { return e.pointerType === 'touch' || e.pointerType === 'pen'; };
     // The fingers' spread and the point between them, in CSS pixels (two fingers, the first two down).
@@ -56,6 +57,8 @@ mergeInto(LibraryManager.library, {
         return;
       }
       I.touch = false;
+      if (I.wantLock && document.pointerLockElement !== canvas) { try { var q = canvas.requestPointerLock(); if (q && q.catch) q.catch(function () {}); } catch (x) {} }
+      if (document.pointerLockElement === canvas) return;     // (locked, a click is the trigger: Unity reads the button)
       at(e); I.inside = 1;
       if (e.button === 0) { I.down = true; I.moved = 0; I.dragging = false; try { canvas.setPointerCapture(e.pointerId); } catch (x) {} }
     });
@@ -81,6 +84,8 @@ mergeInto(LibraryManager.library, {
         }
         return;
       }
+      // Walking a man with the pointer locked (LovInput_Lock): the mouse turns the camera, and is nothing else.
+      if (document.pointerLockElement === canvas) { I.lookX += e.movementX; I.lookY += e.movementY; return; }
       at(e); I.inside = 1;
       I.steering = e.altKey || e.metaKey;
       if (I.steering && !I.down) { I.steerX += e.movementX; I.steerY += e.movementY; return; }
@@ -102,6 +107,13 @@ mergeInto(LibraryManager.library, {
     canvas.addEventListener('pointerup', up);
     canvas.addEventListener('pointercancel', up);
     canvas.addEventListener('pointerleave', function () { if (!I.down) I.inside = 0; });
+    // The lock let go while it was wanted: Escape (which the browser keeps for itself), or the window left.
+    document.addEventListener('pointerlockchange', function () {
+      // (A lock let go the moment it was given is the browser's refusal, not the player: it is asked again on a click.)
+      if (document.pointerLockElement === canvas) { I.lockedAt = performance.now(); return; }
+      if (I.wantLock && I.lockedAt && performance.now() - I.lockedAt > 300) { I.wantLock = false; I.lockLost = true; }
+      I.lockedAt = 0;
+    });
     // (A long press would open the page's menu or a magnifier over the game.)
     canvas.addEventListener('contextmenu', function (e) { if (I.touch) e.preventDefault(); });
     // Safari's own pinch gesture would zoom the page.
@@ -122,6 +134,23 @@ mergeInto(LibraryManager.library, {
   LovInput_SteerX: function () { var I = window.LovInput; if (!I) return 0; var v = I.steerX; I.steerX = 0; return v; },
   LovInput_SteerY: function () { var I = window.LovInput; if (!I) return 0; var v = I.steerY; I.steerY = 0; return v; },
   LovInput_Steering: function () { var I = window.LovInput; return I && I.steering ? 1 : 0; },
+  // The pointer locked to the game while the player walks a man (on), and let go (off). Asked from the frame after a
+  // key or a click, inside the moment a page may; refused (or a finger), the drag turns the camera as before.
+  LovInput_Lock: function (on) {
+    var I = window.LovInput; if (!I) return;
+    var canvas = Module.canvas;
+    I.wantLock = !!on && !I.touch; I.lockLost = false; I.lookX = I.lookY = 0;
+    try {
+      if (I.wantLock && document.pointerLockElement !== canvas) { var q = canvas.requestPointerLock(); if (q && q.catch) q.catch(function () {}); }
+      else if (!on && document.pointerLockElement === canvas) document.exitPointerLock();
+    } catch (x) {}
+  },
+  LovInput_Locked: function () { return document.pointerLockElement === Module.canvas ? 1 : 0; },
+  // Mouse travel while locked (CSS pixels, right and down) since the last call.
+  LovInput_LookX: function () { var I = window.LovInput; if (!I) return 0; var v = I.lookX; I.lookX = 0; return v; },
+  LovInput_LookY: function () { var I = window.LovInput; if (!I) return 0; var v = I.lookY; I.lookY = 0; return v; },
+  // Whether the lock was let go by the browser (Escape) since the last call.
+  LovInput_LockLost: function () { var I = window.LovInput; if (!I) return 0; var v = I.lockLost ? 1 : 0; I.lockLost = false; return v; },
   LovInput_CanvasWidth: function () { return Module.canvas.getBoundingClientRect().width; },
   LovInput_CanvasHeight: function () { return Module.canvas.getBoundingClientRect().height; },
   // Whether the last pointer was a finger (or a pen); and whether the page found a phone or a tablet (index.html).

@@ -133,6 +133,11 @@ namespace LanesOfVietnam.View
         [DllImport("__Internal")] private static extern float LovInput_SteerY();
         [DllImport("__Internal")] private static extern int LovInput_Steering();
         [DllImport("__Internal")] private static extern int LovInput_Touch();
+        [DllImport("__Internal")] private static extern void LovInput_Lock(int on);
+        [DllImport("__Internal")] private static extern int LovInput_Locked();
+        [DllImport("__Internal")] private static extern float LovInput_LookX();
+        [DllImport("__Internal")] private static extern float LovInput_LookY();
+        [DllImport("__Internal")] private static extern int LovInput_LockLost();
         private bool _browser;
 #endif
         private float _trauma;
@@ -151,6 +156,32 @@ namespace LanesOfVietnam.View
         /// <summary>Set by the HUD: is the pointer on a part of it that takes clicks? (No edge pan there, and no drag begun there.)</summary>
         public System.Func<bool> HudHasPointer = () => false;
         private bool _pressOnHud;
+
+        /// <summary>
+        /// Walking a man, the mouse is his eyes (the owner, 2026-12-08: "w,a,s,d to move him and mouse to move, then escape
+        /// ... to go back to normal camera"): the pointer is locked to the game and its travel turns the camera, and the
+        /// crosshair stays in the middle. Commander asks for it on taking a man and lets it go on giving him back.
+        /// </summary>
+        public bool MouseLocked { get; private set; }
+        /// <summary>The mouse's turn, locked, against a drag's (a drag holds the world; the locked mouse is the eyes, a little slower).</summary>
+        public const float MouseLookScale = 0.6f;
+        /// <summary>The browser let the lock go while it was wanted (Escape, which a page with the pointer locked never sees); read once.</summary>
+        public bool TakeLockLost() { bool v = _lockLost; _lockLost = false; return v; }
+        private bool _lockLost, _wantLock;
+        private float _lookX, _lookY;
+
+        /// <summary>Lock the pointer to the game (on), or let it go.</summary>
+        public void SetMouseLock(bool on)
+        {
+            _wantLock = on; _lockLost = false; _lookX = _lookY = 0;
+#if UNITY_WEBGL && !UNITY_EDITOR
+            if (!_browser) { LovInput_Init(); _browser = true; }
+            LovInput_Lock(on ? 1 : 0);
+#else
+            Cursor.lockState = on ? CursorLockMode.Locked : CursorLockMode.None;
+            Cursor.visible = !on;
+#endif
+        }
 
         /// <summary>
         /// Field glasses (PLAN §12.7): up, the lens narrows to about 7 degrees (half the lens at most, however far in
@@ -348,7 +379,12 @@ namespace LanesOfVietnam.View
             Finger = LovInput_Touch() != 0;
             cssToScreen = Screen.width / Mathf.Max(1f, LovInput_CanvasWidth());
             steerX = LovInput_SteerX(); steerY = LovInput_SteerY(); steering = LovInput_Steering() != 0;
+            MouseLocked = LovInput_Locked() != 0;
+            _lookX = LovInput_LookX() * cssToScreen; _lookY = LovInput_LookY() * cssToScreen;
+            if (LovInput_LockLost() != 0) _lockLost = true;
 #else
+            MouseLocked = _wantLock && Cursor.lockState == CursorLockMode.Locked;
+            _lookX = MouseLocked ? Input.GetAxisRaw("Mouse X") * 20f : 0f; _lookY = MouseLocked ? -Input.GetAxisRaw("Mouse Y") * 20f : 0f;
             Finger = Page.Touch;
             var wheel = Input.mouseScrollDelta;
             zoom = wheel.y * 0.12f;
@@ -410,6 +446,13 @@ namespace LanesOfVietnam.View
                 if (Input.GetKey(KeyCode.Q) || Input.GetKey(KeyCode.LeftArrow)) turn -= 1f;
                 if (Input.GetKey(KeyCode.E) || Input.GetKey(KeyCode.RightArrow)) turn += 1f;
                 if (turn != 0f) Soldier.Look(turn * SoldierView.TurnKeys * dt, 0f);
+                // The mouse, locked: right turns him right, up looks up.
+                if (_lookX != 0f || _lookY != 0f)
+                {
+                    float look = (float)SoldierShot.DegreesPerPixel * MouseLookScale * 1080f / Mathf.Max(1, Screen.height);
+                    Soldier.Look(_lookX * look, _lookY * look);
+                }
+                _lookX = _lookY = 0f;
             }
             else
             {
