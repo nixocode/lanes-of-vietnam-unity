@@ -11299,6 +11299,10 @@ man on `HeightAt`, the river bed under a bridge; it is `FootAt` now, the deck wh
 everywhere else, so nothing else moves). With it, no puff in frames 15 to 36. Before and after: `captures/river/before-after-t760.23.png`,
 `captures/river/fix2/smoke-seq.png`. EditMode 211 of 211.
 
+**The campaign with The Dikes at night (cloud, 2026-12-08).** `simcs campaign 48`: 22 of 48 runs finished (21 by day);
+the first nine battles as in §12.116 to the run; The Dikes won at the first try 17 of 23 (14 of 23 by day). The
+computer's Americans by then have nine perks and the PAVN player's veterans, and the night is the attacker's.
+
 ### 12.121 The rest of the clips and the six textures (2026-12-08, on the Mac, `claude/project-thread-6r3nfo`)
 
 **Asked.** The coordinator's brief from the owner's "carry on all tasks": wire the clips of §12.110 left on disk where they
