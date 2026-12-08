@@ -624,7 +624,8 @@ namespace LanesOfVietnam.View
                         }
                     }
                     _fall[e.Id] = !shot ? SoldierFigure.Fall.Blast
-                                : _moving[e.Id] && _speed[e.Id] > RunAbove ? SoldierFigure.Fall.Running : SoldierFigure.Fall.Shot;
+                                : _moving[e.Id] && _speed[e.Id] > RunAbove ? SoldierFigure.Fall.Running
+                                : _moving[e.Id] && _speed[e.Id] > 0.5f ? SoldierFigure.Fall.Walking : SoldierFigure.Fall.Shot;
                     // Strike: burned in the napalm (its Burned event is written just before his Kill).
                     if (prev.Kind == EventKind.Burned && prev.Id == e.Id && prev.Tick == e.Tick) { _burned[e.Id] = true; _fall[e.Id] = SoldierFigure.Fall.Running; continue; }
                     // A burst: where it went off (the shell or the grenade whose event comes before its kills, this tick).
@@ -1237,7 +1238,7 @@ namespace LanesOfVietnam.View
                 bool talking = m.Alive && i < _talkUntil.Length && st.Tick < _talkUntil[i];
                 f.Talk(talking);
                 if (talking) Talking = i; else if (Talking == i) Talking = -1;
-                if (_threw[i]) { if (!jump) f.Throw(Ordnance.Get(_bag[i] ? Ordnance.Kind.Satchel : m.Side == Side.Us ? Ordnance.Kind.Lemon : Ordnance.Kind.Stick)); _threw[i] = false; _bag[i] = false; }
+                if (_threw[i]) { if (!jump) f.Throw(Ordnance.Get(_bag[i] ? Ordnance.Kind.Satchel : m.Side == Side.Us ? Ordnance.Kind.Lemon : Ordnance.Kind.Stick), _moving[i] && _speed[i] > RunAbove); _threw[i] = false; _bag[i] = false; }
                 if (_struck[i]) { if (!jump) f.Strike((int)(Hash(m.Id + st.Tick, 6) * 2)); _struck[i] = false; }
                 // Burned: what is left of him is black.
                 if (_burned[i] && !m.Alive) { f.Char(); _burned[i] = false; }
