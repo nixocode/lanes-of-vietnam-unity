@@ -310,6 +310,8 @@ namespace LanesOfVietnam.View.UI
             // Every key on the H sheet, written from Controls, where a key is changed by clicking it (PLAN §12.132).
             Btn(right, "keys", "KEYS", () => { Resume(); Hud.ShowKeys(true); }, "side-button");
             Btn(right, "menu", "QUIT TO MENU", ToMenu, "side-button");
+            // The credits behind a button of their own (PLAN §12.135): under the panel they made it run into the bars.
+            Btn(right, "credits", "CREDITS", () => SettingsPanel.ToggleInClassList("show-credits"), "side-button");
             Text(right,
                 $"{Controls.Short(Controls.Act.Sheet)}   EVERY KEY, AND CHANGE ONE\n" +
                 $"{Controls.Short(Controls.Act.Take)}   WALK A MAN, AND GIVE HIM BACK\n" +

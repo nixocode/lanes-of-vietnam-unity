@@ -12053,5 +12053,12 @@ and the COMMAND badge over the second row of the top bar's buttons, which a phon
   (walking a man, twenty rows) ends above the deck.
 - The badge at 120 under the buttons' second row; the marks under it at 146.
 
-**Measured.** Nothing in the simulation changed. Not yet drawn in Unity: the Mac is to take the phone's settings, keys
-sheet and HUD again and run `HudTests`.
+And on a computer, from the desktop captures: the settings began at 70 and ran under the top bar (its strip and buttons
+drawn over the title and the version). They begin at 192 now, between the bars, and the credits are behind a CREDITS
+button at the right (`Screens.BuildSettings`, the class `show-credits` on the panel): shown, they take the left column's
+place at 14 px Courier (11 before) and the panel keeps its size, so it never reaches the deck. The labels stay in the
+panel, so the audit still finds them. The end screen begins at 192 too (150), and on a phone at 96 (16).
+
+**Measured.** Nothing in the simulation changed. Not yet drawn in Unity: the Mac is to take the settings (both, with and
+without the credits), the phone's keys sheet and HUD, and the end screen again, and run `HudTests` and
+`UIAuditInterfaceTests`.

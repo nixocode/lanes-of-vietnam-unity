@@ -444,7 +444,8 @@
 .choice-row .deploy { min-width: 240px; margin: 0 8px 8px 0; height: 56px; font-size: 28px; }
 
 /* The settings: the sound and the picture at the left, what to do next at the right, the credits under both. */
-.settings { left: 260px; right: 260px; top: 70px; padding-bottom: 20px; }
+/* Between the bars (176 and 152 high), which are drawn over a paused match. */
+.settings { left: 260px; right: 260px; top: 192px; padding-bottom: 20px; }
 .settings-head { flex-direction: row; justify-content: space-between; align-items: flex-end; margin-bottom: 4px; }
 .settings-version { font-size: 15px; letter-spacing: 3px; color: rgb(130, 122, 98); margin: 0 0 8px 0; padding: 0; }
 .settings-cols { flex-direction: row; }
@@ -477,14 +478,19 @@
 .keys {
     font-size: 17px; letter-spacing: 2px; color: rgb(168, 158, 128); margin: 14px 0 0 0; padding: 0; white-space: normal;
 }
-.credits { margin-top: 18px; padding-top: 10px; border-top-width: 1px; border-top-color: rgba(216, 180, 98, 0.2); }
+.credits { display: none; margin-top: 18px; padding-top: 10px; border-top-width: 1px; border-top-color: rgba(216, 180, 98, 0.2); }
+/* The credits, while shown, take the left column's place, so the panel stays between the bars. */
+.settings.show-credits .credits { display: flex; position: absolute; left: 36px; right: 372px; top: 110px; margin-top: 0; border-top-width: 0; }
+.settings.show-credits .settings-main { display: none; }
+.settings.show-credits .settings-cols { justify-content: flex-end; }
+.settings.show-credits #btn-credits { background-color: rgb(196, 160, 84); border-color: rgb(232, 198, 112); color: rgb(24, 21, 12); }
 .credit {
     -unity-font-definition: url("Fonts/CourierPrime-Regular.ttf");
-    font-size: 11px; color: rgb(138, 130, 108); margin: 0 0 4px 0; padding: 0; white-space: normal;
+    font-size: 14px; color: rgb(138, 130, 108); margin: 0 0 4px 0; padding: 0; white-space: normal;
 }
 
 /* The ending. */
-.end { left: 260px; right: 260px; top: 150px; align-items: center; }
+.end { left: 260px; right: 260px; top: 192px; align-items: center; }
 .end-title {
     -unity-font-definition: url("Fonts/BlackOpsOne-Regular.ttf");
     font-size: 64px; letter-spacing: 4px; color: rgb(238, 226, 192); -unity-text-align: middle-center;
@@ -894,8 +900,9 @@
 .phone .toggle { width: 24%; height: 36px; margin-bottom: 6px; font-size: 15px; letter-spacing: 1px; }
 .phone .side-button { height: 44px; font-size: 18px; }
 .phone .keys { display: none; }
-.phone .credits { display: none; }
-.phone .end { left: 60px; right: 60px; top: 16px; }
+.phone .settings.show-credits .credits { left: 18px; right: 262px; top: 46px; }
+.phone .credit { font-size: 10px; margin-bottom: 3px; }
+.phone .end { left: 60px; right: 60px; top: 96px; padding-top: 8px; padding-bottom: 8px; }
 .phone .end-title { font-size: 40px; }
 .phone .verdict { font-size: 22px; }
 .phone .end-figure { width: 150px; }
