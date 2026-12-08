@@ -399,6 +399,7 @@ namespace LanesOfVietnam.View
         private bool _triggerSent, _firing;
         private double _aimX, _aimZ;
         private float _aimAt = -1f;
+        private int _roundsSeen = int.MaxValue;
         private UI.SightsOverlay _sights;
 
         /// <summary>Where the crosshair is on the ground (sim x and z), as last sent; and whether the round is meant for a man.</summary>
@@ -414,6 +415,9 @@ namespace LanesOfVietnam.View
             var eye = Root.CameraRig.Soldier;
             if (_held < 0 || !eye.Controlling || Root.Driver == null || _held >= State.Men.Count) { AimedAt = -1; return; }
             var me = State.Men[_held];
+            // A round gone from his magazine since the last frame: the rifle climbs (SoldierView.Kick).
+            if (State.Ammo && me.Rounds < _roundsSeen && me.Reloading <= 0) eye.Kick();
+            _roundsSeen = me.Rounds;
             bool onHud = HudHasPointer();
             bool scoped = Possess.Scoped(State, me);
             bool up = Input.GetMouseButton(1) && !onHud;

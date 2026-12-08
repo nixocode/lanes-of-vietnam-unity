@@ -112,8 +112,11 @@ namespace LanesOfVietnam.View
                 {
                     var m = st.Men[i];
                     bool close = false;
-                    // (Never the man the camera is over: wheeled in to him, he is the picture.)
-                    if (m.Alive && m.Id != Rig.Soldier.Man)
+                    // (Never the man the camera is over: wheeled in to him, he is the picture. Unless the camera is at his own
+                    // eye, down his sights: then his head and arms are inside the lens.)
+                    bool eyeMan = m.Id == Rig.Soldier.Man;
+                    if (eyeMan && m.Alive && Rig.Soldier.Controlling && Rig.Soldier.AdsWeight > 0.5f) close = true;
+                    else if (m.Alive && !eyeMan)
                     {
                         var (x, z) = _root.ArmyView.Where(_root.Driver, m.Id);
                         var at = Coords.World(x, z, (float)_root.Ground.HeightAt(x, z) + (float)m.High + 1.0f);

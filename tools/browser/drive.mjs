@@ -2,6 +2,7 @@
 //   node tools/browser/drive.mjs <url> <steps.json> <outDir>
 // steps: [{"waitFor": "regex", "timeout": 120}, {"wait": 2}, {"key": "Enter"}, {"keyDown": "f"}, {"keyUp": "f"},
 //         {"move": [x, y]}, {"click": [x, y]}, {"drag": [x1, y1, x2, y2]}, {"wheel": [x, y, dy, times]},
+//         {"press": "right"}, {"release": "right"},
 //         {"shot": "name"}, {"grep": "regex", "cut": 600}, {"eval": "js"}]   (x, y in CSS pixels of the window)
 // Each run has a profile of its own under <outDir>, so a load is a cold one. The page is opened only once the
 // throttles below are set, and a waitFor line says how long after the page was asked for it came.
@@ -102,6 +103,10 @@ async function main() {
       await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: s.click[0], y: s.click[1], button: 'left', clickCount: 1 });
       await sleep(0.05);
       await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: s.click[0], y: s.click[1], button: 'left', clickCount: 1 });
+    } else if (s.press || s.release) {
+      // A button held or let go where the pointer is: {"press": "right"} ... {"release": "right"} (aiming down the sights).
+      const b = s.press || s.release;
+      await send('Input.dispatchMouseEvent', { type: s.press ? 'mousePressed' : 'mouseReleased', x: pointer[0], y: pointer[1], button: b, clickCount: 1, buttons: s.press ? (b === 'right' ? 2 : 1) : 0 });
     } else if (s.drag) {
       const [x1, y1, x2, y2] = s.drag;
       await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: x1, y: y1 });

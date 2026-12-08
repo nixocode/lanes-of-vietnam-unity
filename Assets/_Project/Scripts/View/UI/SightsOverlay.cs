@@ -14,7 +14,7 @@ namespace LanesOfVietnam.View.UI
     /// </summary>
     public sealed class SightsOverlay : MonoBehaviour
     {
-        private Texture2D _ring;
+        private Texture2D _ring, _aperture;
         private GUIStyle _label;
         private Commander _commander;
 
@@ -50,6 +50,29 @@ namespace LanesOfVietnam.View.UI
                 GUI.DrawTexture(new Rect(cx - 3f * u, cy + 6f * u, 6f * u, r), Texture2D.whiteTexture);
                 if (onMan) { GUI.color = ink; GUI.DrawTexture(new Rect(cx - 2f * u, cy - 2f * u, 4f * u, 4f * u), Texture2D.whiteTexture); }
                 Label(cx + r * 0.55f, cy + r * 0.8f, eye.Aim == Sight.ScopeHigh ? "x12" : "x6", u);
+            }
+            else if (eye.Aim == Sight.Sights && eye.AdsWeight > 0.6f)
+            {
+                // Down the iron sights (the owner, 2026-12-08: "add feature to Aim down sights (ADS) ... make this look
+                // realistic"): the rear sight's aperture right at his eye, a soft dark ring round a clear circle, and the
+                // front sight's post rising to the middle of the picture between its two guards, the round going to its tip.
+                float a = Mathf.InverseLerp(0.6f, 1f, eye.AdsWeight);
+                float r = Screen.height * 0.36f;
+                if (_aperture == null) _aperture = Ring(256, 0.5f, 0.32f);
+                GUI.color = new Color(0.02f, 0.02f, 0.015f, 0.93f * a);
+                GUI.DrawTexture(new Rect(cx - r * 1.6f, cy - r * 1.6f, r * 3.2f, r * 3.2f), _aperture);
+                GUI.DrawTexture(new Rect(0, 0, cx - r * 1.6f + 1, Screen.height), Texture2D.whiteTexture);
+                GUI.DrawTexture(new Rect(cx + r * 1.6f - 1, 0, Screen.width - (cx + r * 1.6f) + 1, Screen.height), Texture2D.whiteTexture);
+                GUI.DrawTexture(new Rect(cx - r * 1.6f, 0, r * 3.2f, cy - r * 1.6f + 1), Texture2D.whiteTexture);
+                GUI.DrawTexture(new Rect(cx - r * 1.6f, cy + r * 1.6f - 1, r * 3.2f, Screen.height - (cy + r * 1.6f) + 1), Texture2D.whiteTexture);
+                // The front sight: the post, its two guards, and the block they stand on, black against the day.
+                GUI.color = new Color(0.03f, 0.03f, 0.025f, a);
+                float post = 5f * u, guard = 7f * u, apart = 34f * u, block = r * 0.55f;
+                GUI.DrawTexture(new Rect(cx - post * 0.5f, cy, post, block), Texture2D.whiteTexture);
+                GUI.DrawTexture(new Rect(cx - apart - guard, cy - 4f * u, guard, block + 4f * u), Texture2D.whiteTexture);
+                GUI.DrawTexture(new Rect(cx + apart, cy - 4f * u, guard, block + 4f * u), Texture2D.whiteTexture);
+                GUI.DrawTexture(new Rect(cx - apart - guard, cy + block, (apart + guard) * 2f, Screen.height - cy - block), Texture2D.whiteTexture);
+                if (onMan) { GUI.color = new Color(ink.r, ink.g, ink.b, 0.9f * a); GUI.DrawTexture(new Rect(cx - post * 0.5f, cy - 2f * u, post, 3f * u), Texture2D.whiteTexture); }
             }
             else
             {
@@ -93,7 +116,10 @@ namespace LanesOfVietnam.View.UI
         }
 
         /// <summary>A square texture clear inside a circle and opaque outside it, with a soft edge: the scope's mask.</summary>
-        private static Texture2D Ring(int n)
+        private static Texture2D Ring(int n) => Ring(n, 0.97f, 0.03f);
+
+        /// <summary>Clear inside <paramref name="from"/> of the radius, opaque past it over <paramref name="soft"/>: the scope's mask, or a rear sight's blur.</summary>
+        private static Texture2D Ring(int n, float from, float soft)
         {
             var t = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
             var px = new Color32[n * n];
@@ -102,7 +128,7 @@ namespace LanesOfVietnam.View.UI
                 for (int x = 0; x < n; x++)
                 {
                     float d = Mathf.Sqrt((x - c) * (x - c) + (y - c) * (y - c)) / c;
-                    byte a = (byte)(Mathf.Clamp01((d - 0.97f) / 0.03f) * 255);
+                    byte a = (byte)(Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((d - from) / soft)) * 255);
                     px[y * n + x] = new Color32(255, 255, 255, a);
                 }
             t.SetPixels32(px);
@@ -113,6 +139,7 @@ namespace LanesOfVietnam.View.UI
         private void OnDestroy()
         {
             if (_ring != null) Destroy(_ring);
+            if (_aperture != null) Destroy(_aperture);
         }
     }
 }
