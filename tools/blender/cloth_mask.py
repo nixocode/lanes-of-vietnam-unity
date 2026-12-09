@@ -33,6 +33,7 @@ for side in sides:
         for i in reversed(range(len(o.data.materials))):
             if i not in used:
                 o.data.materials.pop(index=i)
+    R.push_vest(side, body)
     R.atlas_uv([body, rifle])
     sc = bpy.context.scene
     sc.render.engine = "CYCLES"

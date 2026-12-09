@@ -10816,3 +10816,12 @@ the canteen, and the faceting of the chest (9,000 triangles a man).
 
 **Not measured.** Frame times (a detail normal is one more sample in the men's shader) and the download (eight more
 512 textures). PlayMode tests not run.
+
+**The vest through the shirt (2026-12-09, the owner on `weave_before_after.jpg`: "clipping issues").** The flak vest of
+`us_a` and `us_c` had been fitted so close over the shirt that, decimated and skinned, the shirt came through it in
+patches across the chest. `soldier_rig.py` `push_vest` now moves every vest vertex 1.5 cm out along its normal before
+the atlas (`VEST_OUT`), and `cloth_mask.py` does the same so its layout is the atlas's (mean difference 0.0008). The two
+men rebuilt (`soldier_rig.py -- us_a`, `-- us_c`) and their cloth masks baked again; the chest seen clean in
+`RenderWeave` (`captures/soldiers/vest_before_after.jpg`, not committed). Still to fix, seen there: the rifle's receiver
+into the left hip pouch at rest, and the vest's own moulded chest, which reads as a bare torso in green now that it
+shows whole.

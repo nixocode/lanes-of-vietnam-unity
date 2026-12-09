@@ -76,6 +76,7 @@ SIDES = {
 }
 ATLAS = 2048
 BODY_TRIS = 9000
+VEST_OUT = 0.015
 GUN_MATERIALS = ("gun_steel", "gun_furniture")
 FPS = 30
 
@@ -699,6 +700,19 @@ def make_clips(arm, poser):
 
 # --- the build -----------------------------------------------------------------------------
 
+def push_vest(side, body):
+    """The flak vest out off the shirt (2026-12-09, the owner on a close-up: "clipping issues"): it was fitted over
+    the shirt so close that, decimated and skinned, the shirt came through it in patches across the chest. Every vest
+    vertex out along its normal by VEST_OUT. (cloth_mask.py does the same, so its layout is the atlas's.)"""
+    vest = {i for i, m in enumerate(body.data.materials) if m and m.name == "flakvest"}
+    if vest and not body.data.shape_keys:
+        moved = {v for p in body.data.polygons if p.material_index in vest for v in p.vertices}
+        for i in moved:
+            v = body.data.vertices[i]
+            v.co += v.normal * VEST_OUT
+        log(f"{side}: flak vest out {VEST_OUT * 100:.1f} cm off the shirt ({len(moved)} vertices)")
+
+
 def build(side, spec, clips):
     arm, body = load(spec["src"])
     src_tris = tris(body)
@@ -728,6 +742,7 @@ def build(side, spec, clips):
             if i not in used:
                 o.data.materials.pop(index=i)
     log(f"{side}: body {tris(body)} triangles, rifle {tris(rifle)} ({src_tris} together)")
+    push_vest(side, body)
 
     atlas_uv([body, rifle])
     bake_atlas(side, body, rifle, spec.get("fatigue_to"), spec.get("skin"), spec.get("tan"), spec.get("lift"), spec.get("shade"))
