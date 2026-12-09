@@ -60,8 +60,11 @@ namespace LanesOfVietnam.Sim
         public Sight Sights;
         public bool Trigger;
 
-        public static Command Aim(Side side, double x, double z, Sight sights, bool trigger)
-            => new Command { Kind = CommandKind.Aim, Side = side, Dx = x, Dz = z, Sights = sights, Trigger = trigger };
+        /// <summary>Aim: the enemy under the crosshair (Man, -1 for nobody) and how far off his chest it is (m).</summary>
+        public double Off;
+
+        public static Command Aim(Side side, double x, double z, Sight sights, bool trigger, int at = -1, double off = 0)
+            => new Command { Kind = CommandKind.Aim, Side = side, Dx = x, Dz = z, Sights = sights, Trigger = trigger, Man = at, Off = off };
         public static Command Reload(Side side) => new Command { Kind = CommandKind.Reload, Side = side };
         public static Command Throw(Side side, double x, double z) => new Command { Kind = CommandKind.Throw, Side = side, Dx = x, Dz = z };
     }
@@ -132,7 +135,7 @@ namespace LanesOfVietnam.Sim
                 case CommandKind.Release: return Possess.Release(State, c.Side);
                 case CommandKind.Steer: return Possess.Steer(State, c.Side, c.Dx, c.Dz, c.Run, c.Stance);
                 case CommandKind.Rally: return Possess.SetRally(State, c.Side, c.On);
-                case CommandKind.Aim: return Possess.Aim(State, c.Side, c.Dx, c.Dz, c.Sights, c.Trigger);
+                case CommandKind.Aim: return Possess.Aim(State, c.Side, c.Dx, c.Dz, c.Sights, c.Trigger, c.Man, c.Off);
                 case CommandKind.Reload: return Possess.Reload(State, c.Side);
                 case CommandKind.Throw: return Possess.Throw(State, c.Side, c.Dx, c.Dz);
 
