@@ -109,6 +109,9 @@ namespace LanesOfVietnam.View
                     case "armour": foreach (var t in FindObjectsByType<ArmourView>()) t.Off = true; break;
                     // The men's feet where their clips put them, not on the ground (SoldierFigure.PlaceFeet, PLAN §12.87).
                     case "feet": ArmyView.NoFeet = true; break;
+                    // The country past the ground not drawn (PLAN §12.137), or its rice alone.
+                    case "outer": OuterWorld.Off = true; break;
+                    case "rice": OuterWorld.NoRice = true; break;
                     case "combat":
                         // (The component and what it draws, not its object: that is the game's own.)
                         foreach (var c in FindObjectsByType<CombatView>())

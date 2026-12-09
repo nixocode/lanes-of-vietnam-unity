@@ -53,8 +53,13 @@ namespace LanesOfVietnam.View
         private void LateUpdate()
         {
             if (_root == null) return;
-            bool on = Rig != null && Rig.SoldierWeight > 0.001f;
+            bool on = !Off && (Warming || Rig != null && Rig.SoldierWeight > 0.001f);
             if (_root.activeSelf != on) _root.SetActive(on);
+            if (NoRice != _riceOff && _root != null)
+            {
+                _riceOff = NoRice;
+                foreach (var r in _root.GetComponentsInChildren<Renderer>(true)) if (r.name.Contains("rice_grass")) r.enabled = !NoRice;
+            }
         }
 
         public void Teardown()
@@ -103,6 +108,7 @@ namespace LanesOfVietnam.View
             _batch = null;
 
             _root.SetActive(Rig != null && Rig.SoldierWeight > 0.001f);
+            Builds++;
             Debug.Log($"[LOV] outer world: {Trees:N0} trees, {Triangles:N0} triangles, {_clearings.Count} hamlets, "
                       + $"{_paddyAreas.Count} paddy fields, {Rice:N0} rice, {Chimneys.Count} fires, {(Time.realtimeSinceStartupAsDouble - t0) * 1000:F0} ms");
         }
@@ -323,6 +329,16 @@ namespace LanesOfVietnam.View
 
         private Dictionary<string, PlantSpecies> _species;
         private PlantBatch _batch;
+        /// <summary>For the frame-time probe (PerfProbe off=outer, off=rice): the whole of it not drawn, or its rice alone.</summary>
+        public static bool Off, NoRice;
+
+        /// <summary>Built this many times: SoldierLook draws each new build once, unseen, before it is first looked at.</summary>
+        public int Builds { get; private set; }
+
+        /// <summary>Drawn whatever the view, for SoldierLook's warm-up (it sets the root on itself while it renders).</summary>
+        public bool Warming;
+        public GameObject Root => _root;
+        private bool _riceOff;
 
         /// <summary>Where the hamlets' cooking fires smoke (the top of a roof, and a seed for each): CombatView draws it.</summary>
         public readonly List<(Vector3 at, float seed)> Chimneys = new List<(Vector3, float)>();
@@ -435,7 +451,25 @@ namespace LanesOfVietnam.View
                 if (!apart) continue;
                 _clearings.Add((x, z, radius));
             }
-            if (!_lowlands) return;
+            if (!_lowlands)
+            {
+                // The highlands' paddies (PLAN §12.137): a field beside each hamlet, terraced down its slope as a valley's are.
+                foreach (var (hx, hz, hr) in _clearings.ToArray())
+                {
+                    double ox = hx - CX, oz = hz - CZ, ol = Math.Sqrt(ox * ox + oz * oz);
+                    for (int k = 0; k < 6; k++)
+                    {
+                        double turn = (k % 2 == 0 ? 1 : -1) * (0.5 + 0.25 * (k / 2)), radius = rng.Range(20, 30);
+                        double c = Math.Cos(turn), sn = Math.Sin(turn);
+                        double ux = (ox * c - oz * sn) / ol, uz = (ox * sn + oz * c) / ol;
+                        double x = hx + ux * (hr + radius + 4), z = hz + uz * (hr + radius + 4);
+                        if (Outside(x, z) < radius * 0.6 || OnRoad(x, z, 6) || RiverNear(x, z, radius + 6) > 0) continue;
+                        _paddyAreas.Add((x, z, radius));
+                        break;
+                    }
+                }
+                return;
+            }
             // Paddies all round the lowlands' ground, out to the jungle: fields of them, each its own square of dikes.
             for (int tries = 0; tries < 600 && _paddyAreas.Count < 14; tries++)
             {
@@ -578,7 +612,7 @@ namespace LanesOfVietnam.View
                         var at = Coords.World(x, z, level);
                         water.Quad(at, (float)size, (float)size, q);
                         // Rice in rows standing in the water, in most of them (a field left fallow is water alone).
-                        if (_species.TryGetValue("rice_grass", out var rice) && life.Next() > 0.15)
+                        if ((_species.TryGetValue("rice_grass", out var rice) || _species.TryGetValue("grass_tuft", out rice)) && life.Next() > 0.15)
                         {
                             float young = (float)life.Range(0.8, 1.15);
                             for (float lu = -half + 0.9f; lu < half - 0.6f; lu += 1.2f)
@@ -633,7 +667,11 @@ namespace LanesOfVietnam.View
             Add("outer roofs", roof.Mesh("outer roofs"), thatch, true, true);
             if (sandbag != null) Add("outer bunkers", bags.Mesh("outer bunkers"), sandbag, true, true);
             if (th.Ground != null) Add("outer dikes", dikes.Mesh("outer dikes", earth: true), th.Ground, false, true);
-            if (th.PaddyWater != null) Add("outer paddy water", water.Mesh("outer paddy water", flat: true), th.PaddyWater, false, false);
+            // (The highlands' theatre has no paddy water of its own: the lowlands' is borrowed.)
+            var paddyWater = th.PaddyWater;
+            if (paddyWater == null && GameRoot.Instance != null)
+                foreach (var t in GameRoot.Instance.Theatres) if (t != null && t.PaddyWater != null) { paddyWater = t.PaddyWater; break; }
+            if (paddyWater != null) Add("outer paddy water", water.Mesh("outer paddy water", flat: true), paddyWater, false, false);
             Add("outer pots", pots.Mesh("outer pots"), clay, true, true);
 
             // A truck burned out on the road where it leaves the ground, nose in the ditch; the jeep further on, on the highlands.

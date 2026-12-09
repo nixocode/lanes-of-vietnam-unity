@@ -51,6 +51,8 @@ namespace LanesOfVietnam.View
         private Volume _volume;
         private DepthOfField _dof;
         private float _shown = -1f;
+        /// <summary>?trace=1: every frame of a change of view logged (the flicker going in, PLAN §12.138).</summary>
+        private static readonly bool Trace = PerfProbe.Param("trace") == "1";
         private Vector3 _hazeShown = new Vector3(-1, -1, -1);
         /// <summary>The scene's fog as the battle view has it, read while the view is the battle's, so it is put back exactly.</summary>
         private float _fogBattle = -1f;
@@ -73,6 +75,51 @@ namespace LanesOfVietnam.View
         private static readonly Color CanopyAir = new Color(0.5f, 0.62f, 0.6f);
         private static readonly int ScaleId = Shader.PropertyToID("_Scale");
         private static readonly int SharpId = Shader.PropertyToID("_LovSharp");
+
+        private int _warmed, _progPrev;
+
+        /// <summary>
+        /// The soldier's view drawn once, unseen, as soon as a world is built (PLAN §12.138). The first time the view was
+        /// taken, the country past the ground (some three hundred meshes and their materials) and the depth of field were
+        /// drawn for the first time in the crane's first frames, and the browser stopped to upload them and build their
+        /// shaders: frames of 52 and 30 ms where there are 8, a jolt at the start of every first crane. Drawn here into a
+        /// small texture from the middle of the ground four ways round, with the look as it is over a man's shoulder; then
+        /// everything is put back as it was, and the screen never sees it.
+        /// </summary>
+        private void Warm(OuterWorld outer)
+        {
+            _warmed = outer.Builds;
+            int programs = Page.Programs();
+            var cam = Rig != null ? Rig.Camera : null;
+            if (cam == null || _root.Ground == null) return;
+            var t = cam.transform;
+            var was = (t.position, t.rotation, cam.fieldOfView, cam.targetTexture);
+            bool volOn = _volume != null && _volume.enabled; float volW = _volume != null ? _volume.weight : 0f;
+            bool dofOn = _dof != null && _dof.active;
+            outer.Warming = true;
+            if (outer.Root != null) outer.Root.SetActive(true);
+            if (_volume != null) { _volume.enabled = true; _volume.weight = 1f; }
+            if (_dof != null) _dof.active = true;
+            var rt = RenderTexture.GetTemporary(320, 180, 24);
+            cam.targetTexture = rt;
+            double z = (GroundView.NearZ + GroundView.FarZ) * 0.5;
+            var at = Coords.World(0, z, (float)_root.Ground.HeightAt(0, z) + 1.7f);
+            for (int h = 0; h < 4; h++)
+            {
+                t.SetPositionAndRotation(at, Quaternion.Euler(3f, h * 90f, 0f));
+                cam.fieldOfView = 50f;
+                cam.Render();
+            }
+            cam.targetTexture = was.targetTexture;
+            RenderTexture.ReleaseTemporary(rt);
+            t.SetPositionAndRotation(was.position, was.rotation);
+            cam.fieldOfView = was.fieldOfView;
+            if (_volume != null) { _volume.weight = volW; _volume.enabled = volOn; }
+            if (_dof != null) _dof.active = dofOn;
+            outer.Warming = false;
+            if (outer.Root != null) outer.Root.SetActive(false);
+            if (Trace) Debug.Log($"[LOV] trace: the soldier's view warmed for build {_warmed}, {Page.Programs() - programs} shader programs built");
+        }
 
         private void Start()
         {
@@ -107,7 +154,18 @@ namespace LanesOfVietnam.View
             if (_dof != null && _dof.active != deep) _dof.active = deep;
             if (deep && w > 0.001f) Focus();
             HideNearMen(w > 0.5f);
+            if (w <= 0.001f && _root != null && _root.Outer != null && _root.Outer.Builds != _warmed && _sky != null) Warm(_root.Outer);
             var haze = HazeHere();
+            int progNow = Trace ? Page.Programs() : 0;
+            if (Trace && (w > 0f && w < 1f || !Mathf.Approximately(w, _shown)))
+            {
+                if (progNow != _progPrev) Debug.Log($"[LOV] trace: {progNow - _progPrev} shader programs built since the frame before");
+                var c = Rig != null ? Rig.Camera : null;
+                Debug.Log($"[LOV] trace f{Time.frameCount} p{Page.Programs()} t{Time.unscaledTime:F3} dt{Time.unscaledDeltaTime * 1000:F1} w{w:F3} level{AutoQuality.Level} "
+                          + $"dof{(_dof != null && _dof.active ? 1 : 0)} vol{(_volume != null ? _volume.weight : -1):F2} fog{RenderSettings.fogDensity:F5} "
+                          + (c != null ? $"cam({c.transform.position.x:F1},{c.transform.position.y:F1},{c.transform.position.z:F1}) fov{c.fieldOfView:F1} near{c.nearClipPlane:F2} far{c.farClipPlane:F0}" : ""));
+            }
+            _progPrev = progNow;
             if (Mathf.Approximately(w, _shown) && haze == _hazeShown) return;
             _shown = w;
             _hazeShown = haze;

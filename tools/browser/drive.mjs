@@ -1,10 +1,12 @@
 // Drive the WebGL build in headless Chrome, muted: keys, pointer, wheel, screenshots, console lines (PLAN §12.80).
 //   node tools/browser/drive.mjs <url> <steps.json> <outDir>
 // steps: [{"waitFor": "regex", "timeout": 120}, {"wait": 2}, {"key": "Enter"}, {"keyDown": "f"}, {"keyUp": "f"},
-//         {"move": [x, y]}, {"click": [x, y]}, {"drag": [x1, y1, x2, y2]}, {"wheel": [x, y, dy, times]},
+//         {"move": [x, y]}, {"click": [x, y]}, {"dblclick": [x, y]}, {"drag": [x1, y1, x2, y2]}, {"wheel": [x, y, dy, times]},
 //         {"down": [x, y, "right"]}, {"up": [x, y, "right"]},
 //         {"press": "right"}, {"release": "right"},
-//         {"shot": "name"}, {"grep": "regex", "cut": 600}, {"eval": "js"}]   (x, y in CSS pixels of the window)
+//         {"shot": "name"}, {"grep": "regex", "cut": 600}, {"eval": "js"},
+//         {"cast": "name"} ... {"castStop": true}: every frame the page shows, into <outDir>/<name>/ (PLAN §12.138)]
+//                                                                          (x, y in CSS pixels of the window)
 // Each run has a profile of its own under <outDir>, so a load is a cold one. The page is opened only once the
 // throttles below are set, and a waitFor line says how long after the page was asked for it came.
 //   WIN=1728,1000  the window in CSS pixels, the browser's own 87 at the top among them: at a device scale of 1.5 the page is
@@ -30,7 +32,7 @@ const chrome = spawn(chromeBin, [
   '--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--force-device-scale-factor=1.5', `--window-size=${process.env.WIN ?? '1728,1000'}`,
   `--remote-debugging-port=${port}`, 'about:blank'], { stdio: ['ignore', 'ignore', 'ignore'] });
 const sleep = (s) => new Promise((r) => setTimeout(r, s * 1000));
-let ws, id = 0;
+let ws, id = 0, cast = null, castN = 0;
 const pending = new Map();
 const lines = [];
 async function connect() {
@@ -47,6 +49,13 @@ async function connect() {
   ws.addEventListener('message', (m) => {
     const msg = JSON.parse(m.data);
     if (msg.id && pending.has(msg.id)) { pending.get(msg.id)(msg); pending.delete(msg.id); }
+    if (msg.method === 'Page.screencastFrame') {
+      ws.send(JSON.stringify({ id: ++id, method: 'Page.screencastFrameAck', params: { sessionId: msg.params.sessionId } }));
+      if (cast) {
+        const t = msg.params.metadata.timestamp.toFixed(3);
+        fs.writeFileSync(`${outDir}/${cast}/${String(castN++).padStart(4, '0')}_${t}.jpg`, Buffer.from(msg.params.data, 'base64'));
+      }
+    }
     if (msg.method === 'Runtime.consoleAPICalled') {
       const text = msg.params.args.map((a) => a.value ?? a.description ?? '').join(' ');
       lines.push(text);
@@ -106,6 +115,15 @@ async function main() {
       await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: s.click[0], y: s.click[1], button: 'left', clickCount: 1 });
       await sleep(0.05);
       await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: s.click[0], y: s.click[1], button: 'left', clickCount: 1 });
+    } else if (s.dblclick) {
+      const [x, y] = s.dblclick;
+      await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y });
+      for (const n of [1, 2]) {
+        await send('Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button: 'left', clickCount: n, buttons: 1 });
+        await sleep(0.03);
+        await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button: 'left', clickCount: n });
+        await sleep(0.06);
+      }
     } else if (s.down || s.up) {
       // A button held down and let go again later: {"down": [x, y, "right"]} ... {"up": [x, y, "right"]} (the sights, a burst).
       const [x, y, button] = s.down ?? s.up;
@@ -137,6 +155,12 @@ async function main() {
       const r = await send('Page.captureScreenshot', { format: 'jpeg', quality: 82 });
       fs.writeFileSync(`${outDir}/${s.shot}.jpg`, Buffer.from(r.result.data, 'base64'));
       console.log(`${stamp()} shot ${s.shot}`);
+    } else if (s.cast) {
+      cast = s.cast; castN = 0; fs.mkdirSync(`${outDir}/${cast}`, { recursive: true });
+      await send('Page.startScreencast', { format: 'jpeg', quality: 70, everyNthFrame: 1, maxWidth: 1296, maxHeight: 685 });
+      console.log(`${stamp()} cast ${cast}`);
+    } else if (s.castStop) {
+      await send('Page.stopScreencast'); console.log(`${stamp()} cast stopped, ${castN} frames`); cast = null;
     } else if (s.grep) {
       const re = new RegExp(s.grep);
       for (const l of lines.filter((l) => re.test(l))) console.log(l.slice(0, s.cut ?? 600));

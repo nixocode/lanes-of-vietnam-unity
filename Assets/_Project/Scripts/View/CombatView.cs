@@ -258,6 +258,7 @@ namespace LanesOfVietnam.View
             var st = d.State;
             var cam = _root.CameraRig.Camera.transform;
             _right = cam.right; _up = cam.up; _camPos = cam.position;
+            _soldierWeight = _root.CameraRig.SoldierWeight;
             var lens = _root.CameraRig.Camera;
             // Metres a pixel covers, for each metre from the lens.
             _perPixel = 2f * Mathf.Tan(lens.fieldOfView * 0.5f * Mathf.Deg2Rad) / Mathf.Max(1, lens.pixelHeight);
@@ -2932,8 +2933,19 @@ namespace LanesOfVietnam.View
         /// faint to see is not drawn: a shell's smoke in its last seconds was eleven quads each
         /// half the screen wide, blended in at a fiftieth of nothing.
         /// </summary>
+        private float _soldierWeight;
+
         private void AddPuff(Sheet sheet, float frame, Vector3 pos, float wide, float tall, Color col, float rot, bool flip, float soft)
         {
+            // Over a man's shoulder, smoke and dust thinned out as it nears the lens (PLAN §12.138): the man's own firing
+            // threw a cloud a metre or two in front of the camera, half the screen, there for a frame or three and gone with
+            // each burst, which read as the picture flickering. In the battle view the weight is 0 and nothing changes.
+            float sw = _soldierWeight;
+            if (sw > 0f)
+            {
+                float near = (pos - _camPos).magnitude - 0.5f * Mathf.Max(wide, tall);
+                col.a *= Mathf.Lerp(1f, Mathf.SmoothStep(0f, 1f, (near - 1f) / 5f), sw);
+            }
             if (col.a < (GameSettings.Now.Thrifty ? ThriftyFaint : FaintBelow)) { Faint++; return; }
             _puffs.Add(new Puff { Pos = pos, Wide = wide, Tall = tall, Rot = rot, Soft = soft, Sheet = sheet, Frame = frame, Flip = flip, Col = col,
                                   Dist = (pos - _camPos).sqrMagnitude });
