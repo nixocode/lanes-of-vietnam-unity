@@ -10825,3 +10825,10 @@ men rebuilt (`soldier_rig.py -- us_a`, `-- us_c`) and their cloth masks baked ag
 `RenderWeave` (`captures/soldiers/vest_before_after.jpg`, not committed). Still to fix, seen there: the rifle's receiver
 into the left hip pouch at rest, and the vest's own moulded chest, which reads as a bare torso in green now that it
 shows whole.
+
+**See-through pouches, in all six (2026-12-09, the owner: "clipping issues ... in all models").** On every man the belt's
+pouches, the canteen and the VC's chest rig showed white seams and could be seen into: decimated, those parts have
+faces turned inside out and open edges, and the men's material culled back faces. `SoldierBuilder.Material` now draws
+both sides (`_Cull` 0, URP Lit lights a back face as its front); seen solid on all six in `RenderWeave`
+(`captures/soldiers/clipping_fixed_all6.jpg`, not committed). The guns tried the same and went silver (their inside-out
+faces came up pale), so `Guns.mat` stays one-sided. Not measured: the frame time of drawing the men's back faces.

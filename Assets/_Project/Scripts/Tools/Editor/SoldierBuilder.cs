@@ -968,6 +968,12 @@ namespace LanesOfVietnam.Tools
                 m.SetTexture("_DetailNormalMap", null);
                 m.DisableKeyword("_DETAIL_MULX2");
             }
+            // Both sides drawn (2026-12-09, the owner on a close-up: "clipping issues", in all of them): decimated, the
+            // pouches, the canteen and the vest have faces turned inside out or open edges, and with the back faces
+            // culled you saw through them, into the box, as white seams and holes. URP Lit lights a back face as its
+            // front.
+            m.SetFloat("_Cull", 0f);
+            m.doubleSidedGI = true;
             m.enableInstancing = false;
             EditorUtility.SetDirty(m);
             return m;
@@ -1051,6 +1057,9 @@ namespace LanesOfVietnam.Tools
                 gm.SetColor("_BaseColor", Color.white);
                 gm.SetFloat("_Metallic", 0.35f);
                 gm.SetFloat("_Smoothness", 0.42f);
+                // (One side only: drawn both sides, their inside-out faces came up pale and the black furniture went silver.)
+                gm.SetFloat("_Cull", 2f);
+                gm.doubleSidedGI = false;
                 EditorUtility.SetDirty(gm);
                 foreach (var mf in guns.GetComponentsInChildren<MeshFilter>(true))
                 {
