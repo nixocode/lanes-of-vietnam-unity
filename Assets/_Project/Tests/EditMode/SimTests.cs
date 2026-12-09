@@ -5286,7 +5286,7 @@ namespace LanesOfVietnam.Tests
 
         /// <summary>A_walk_replays_to_the_bit_and_is_pinned's final hash (PLAN §12.107; recorded again in §12.108, when the man the player walks
         /// stopped firing of himself and fires only when the player does).</summary>
-        private const uint PossessWalkPin = 1764642532u;
+        private const uint PossessWalkPin = 131626776u;
 
         // --- MatchOptions.Possess, stage 2: the player's rifle (PLAN §12.108) ------------------------------------------
 
@@ -5383,6 +5383,25 @@ namespace LanesOfVietnam.Tests
         }
 
         [Test]
+        public void The_man_under_his_crosshair_is_the_man_he_shoots_at()
+        {
+            var (m, man, enemy) = Shooter();
+            var st = m.State;
+            // The point on the ground well to one side of him (as a man drawn a little off his place would give), but the
+            // crosshair on his chest: the round is for him.
+            double fwd = Combat.Advance(st, Side.Us);
+            Possess.Aim(st, Side.Us, enemy.X, enemy.Z + 3, Sight.Sights, false, enemy.Id, 0.1);
+            Assert.AreSame(enemy, Possess.Aimed(st, man, out double off));
+            Assert.AreEqual(0.1, off, 1e-9);
+            // The crosshair off his chest by more than the sights allow: a miss.
+            Possess.Aim(st, Side.Us, enemy.X, enemy.Z, Sight.Sights, false, enemy.Id, Tune.AimWidth[(int)Sight.Sights] + 0.1);
+            Assert.IsNull(Possess.Aimed(st, man, out _));
+            // A man of his own side is nobody to aim at.
+            Possess.Aim(st, Side.Us, man.X + fwd * 5, man.Z, Sight.Sights, false, man.Id, 0);
+            Assert.AreEqual(-1, man.AimAt);
+        }
+
+        [Test]
         public void He_changes_his_magazine_and_throws_a_grenade_when_told()
         {
             var (m, man, enemy) = Shooter(back: 15);
@@ -5433,6 +5452,6 @@ namespace LanesOfVietnam.Tests
         }
 
         /// <summary>A_fight_with_his_rifle_replays_to_the_bit_and_is_pinned's final hash (PLAN §12.108).</summary>
-        private const uint PossessFirePin = 720873407u;
+        private const uint PossessFirePin = 2963731907u;
     }
 }

@@ -1349,7 +1349,7 @@ namespace LanesOfVietnam.SimCs
             if (target != null)
             {
                 m.Issue(Command.Steer(side, 0, 0, false, Posture.Crouched));
-                m.Issue(Command.Aim(side, target.X, target.Z, aim, true));
+                m.Issue(Command.Aim(side, target.X, target.Z, aim, true, target.Id, 0));
                 return;
             }
             m.Issue(Command.Aim(side, me.X + Combat.Advance(st, side) * 10, me.Z, aim, false));

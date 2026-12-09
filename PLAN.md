@@ -10249,3 +10249,16 @@ what a person will do, but a person who aims well will now carry a match. That i
 the band); nothing is tuned against it yet. `scenario hash 1` all eight unmoved; `determinism` ok; 177 of 177.
 `PossessWalkPin` `1764642532u`, `PossessFirePin` `720873407u` (re-recorded: the walk hashes `AimFrom`, the fight's rounds
 land differently). For the Mac: try every gun at a man standing 20, 50 and 100 m away, and the M60 held on.
+
+**The same day, "the hits dont hit (check enemy hitboxes)".** The view picked the enemy whose chest was nearest the
+crosshair, but sent the simulation only a point on the ground (where that man is drawn), and the simulation found its own
+man on the line to that point, within `AimWidth` of it. Where he is drawn and where he is are not quite one place (his
+figure follows by a moment; in a trench he is drawn on its line; a carrier's hull pushes him aside), so a round with the
+crosshair on a man could be for nobody. Now the aim carries the man under the crosshair and how far the crosshair passes
+from his chest in metres, measured in the view as he is drawn (`Command.Aim`'s `Man` and `Off`; `Man.AimAt`, `AimOff`,
+hashed). The round is for him while that is within `AimWidth` (1.4 m from the hip, 0.8 down the sights, 0.55 and 0.4 in the
+scope), he is within reach, and nothing hides him; further off, a miss. With nobody under the crosshair, the line to the
+ground as before. A test, `The_man_under_his_crosshair_is_the_man_he_shoots_at`; 178 of 178. `PossessWalkPin`
+`131626776u`, `PossessFirePin` `2963731907u` (the new fields hashed); `scenario hash 1` all eight unmoved; `determinism`
+ok. View: `Commander.AimHeld` (the offset, and the aim sent again when the man under the crosshair changes); unverified
+until the Mac compiles it.

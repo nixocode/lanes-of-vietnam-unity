@@ -362,6 +362,8 @@ namespace LanesOfVietnam.View
         public const float AimMove = 0.3f;
         private Sight _aimSent;
         private bool _triggerSent, _firing;
+        private int _onSent = -1;
+        private double _offSent;
         private double _aimX, _aimZ;
         private float _aimAt = -1f;
         private UI.SightsOverlay _sights;
@@ -400,8 +402,15 @@ namespace LanesOfVietnam.View
                 if (d < best) { best = d; on = m.Id; }
             }
             AimedAt = on;
-            double x, z;
-            if (on >= 0) { var (ox, oz) = Root.ArmyView.Where(Root.Driver, on); x = ox; z = oz; }
+            double x, z, off = 0;
+            if (on >= 0)
+            {
+                var (ox, oz) = Root.ArmyView.Where(Root.Driver, on); x = ox; z = oz;
+                // His hitbox: how far the line through the crosshair passes from his chest, in metres, as he is drawn. The
+                // simulation takes the round as meant for him while that is inside the width the rifle's hold allows.
+                var chest = ChestOf(on);
+                off = Vector3.Cross(ray.direction, chest - ray.origin).magnitude;
+            }
             else
             {
                 double reach = Arms.Of(State, me).Range * (eye.Aim >= Sight.Scope ? Tune.AimReachScope : Tune.AimReach);
@@ -418,13 +427,13 @@ namespace LanesOfVietnam.View
                 }
             }
 
-            bool changed = eye.Aim != _aimSent || _firing != _triggerSent;
+            bool changed = eye.Aim != _aimSent || _firing != _triggerSent || on != _onSent || (on >= 0 && Math.Abs(off - _offSent) > 0.1);
             if (!changed && Time.unscaledTime - _aimAt >= SteerEvery)
                 changed = (x - _aimX) * (x - _aimX) + (z - _aimZ) * (z - _aimZ) > AimMove * AimMove;
             if (changed)
             {
-                Root.Driver.Match.Issue(Command.Aim(Root.PlayerSide, x, z, eye.Aim, _firing));
-                _aimSent = eye.Aim; _triggerSent = _firing; _aimX = x; _aimZ = z; _aimAt = Time.unscaledTime;
+                Root.Driver.Match.Issue(Command.Aim(Root.PlayerSide, x, z, eye.Aim, _firing, on, off));
+                _aimSent = eye.Aim; _triggerSent = _firing; _onSent = on; _offSent = off; _aimX = x; _aimZ = z; _aimAt = Time.unscaledTime;
             }
             if (Input.GetKeyDown(KeyCode.R)) { Root.Driver.Match.Issue(Command.Reload(Root.PlayerSide)); Log.Add("reload"); }
             if (Input.GetKeyDown(KeyCode.T)) { Root.Driver.Match.Issue(Command.Throw(Root.PlayerSide, x, z)); Log.Add("grenade"); }

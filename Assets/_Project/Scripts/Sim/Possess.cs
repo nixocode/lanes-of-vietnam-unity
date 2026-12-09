@@ -61,7 +61,7 @@ namespace LanesOfVietnam.Sim
             m.SteerX = m.SteerZ = 0;
             m.SteerRun = false;
             m.Stance = m.Posture;
-            m.Trigger = false; m.Shot = false; m.Sights = Sight.Hip; m.AimX = m.X; m.AimZ = m.Z;
+            m.Trigger = false; m.Shot = false; m.Sights = Sight.Hip; m.AimX = m.X; m.AimZ = m.Z; m.AimAt = -1; m.AimOff = 0;
             return true;
         }
 
@@ -74,7 +74,7 @@ namespace LanesOfVietnam.Sim
             m.Held = false;
             m.SteerX = m.SteerZ = 0;
             m.SteerRun = false;
-            m.Trigger = false; m.Shot = false; m.Sights = Sight.Hip;
+            m.Trigger = false; m.Shot = false; m.Sights = Sight.Hip; m.AimAt = -1; m.AimOff = 0;
             if (m.Squad >= 0 && m.Squad < st.Squads.Count) st.Squads[m.Squad].OnMe = false;
             // (His squad's mind takes him up where he is: he sets off again in his turn, as any man at rest does.)
             m.Still = false; m.Wait = 0;
@@ -201,7 +201,7 @@ namespace LanesOfVietnam.Sim
         /// Where the player aims his man and how (a point on the ground, sim x and z; hip, sights or scope; the scope only for
         /// a sniper's rifle), and whether he is firing. False if the side holds nobody, or he is dead.
         /// </summary>
-        public static bool Aim(SimState st, Side side, double x, double z, Sight sights, bool trigger)
+        public static bool Aim(SimState st, Side side, double x, double z, Sight sights, bool trigger, int at = -1, double off = 0)
         {
             int id = HeldBy(st, side);
             if (id < 0 || !st.Men[id].Alive) return false;
@@ -213,6 +213,8 @@ namespace LanesOfVietnam.Sim
             m.AimX = x; m.AimZ = z;
             m.Sights = sights;
             m.Trigger = trigger;
+            m.AimAt = at >= 0 && at < st.Men.Count && st.Men[at].Side != m.Side ? at : -1;
+            m.AimOff = double.IsNaN(off) || double.IsInfinity(off) ? 0 : Math.Max(0, off);
             // (A click is a round: the trigger pulled and let go between two ticks still fires once.)
             if (trigger) m.Shot = true;
             return true;
@@ -267,12 +269,23 @@ namespace LanesOfVietnam.Sim
         public static Man Aimed(SimState st, Man a, out double off)
         {
             off = 0;
-            double ux = a.AimX - a.X, uz = a.AimZ - a.Z, ud = JsMath.Hypot(ux, uz);
-            if (ud < 1e-6) return null;
-            ux /= ud; uz /= ud;
             var arm = Arms.Of(st, a);
             double reach = arm.Range * (a.Sights >= Sight.Scope ? Tune.AimReachScope : Tune.AimReach);
             double width = Tune.AimWidth[(int)a.Sights];
+            // The man the player sees under his crosshair, if the crosshair is on him (within the width the way he holds the
+            // rifle allows of his chest), within reach, and nothing hides him: the round is for him. Further off, a miss.
+            if (a.AimAt >= 0 && a.AimAt < st.Men.Count)
+            {
+                var b = st.Men[a.AimAt];
+                if (!b.Alive || b.Side == a.Side || a.AimOff > width || Combat.Dist(a, b) > reach) return null;
+                if (st.Gunnery && !Gunnery.Sightline(st, a, b)) return null;
+                if (Combat.SmokeBlocks(st, a.X, a.Z, b.X, b.Z)) return null;
+                off = a.AimOff;
+                return b;
+            }
+            double ux = a.AimX - a.X, uz = a.AimZ - a.Z, ud = JsMath.Hypot(ux, uz);
+            if (ud < 1e-6) return null;
+            ux /= ud; uz /= ud;
             Man best = null;
             double first = double.MaxValue;
             for (int i = 0; i < st.Men.Count; i++)

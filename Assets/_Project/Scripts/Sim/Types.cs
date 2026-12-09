@@ -228,6 +228,13 @@ namespace LanesOfVietnam.Sim
         public bool Shot;
         /// <summary>Held: the tick his aim last came onto somewhere new (more than Tune.AimJump from where it was, or the sights raised).</summary>
         public int AimFrom = -100000;
+        /// <summary>
+        /// Held: the enemy the crosshair is on, as the player sees him (-1 for nobody), and how far the crosshair is from his
+        /// chest (m): what the player saw under his crosshair is what his round is meant for, not whoever the simulation finds
+        /// on the line to the ground (the owner's playtest, 2026-12-09: "check enemy hitboxes").
+        /// </summary>
+        public int AimAt = -1;
+        public double AimOff;
 
         /// <summary>
         /// Why he did not take a step this tick (<see cref="Idle"/>): for the measures (`simcs smooth`), which
