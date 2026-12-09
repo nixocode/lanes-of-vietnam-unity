@@ -5950,7 +5950,7 @@ namespace LanesOfVietnam.Tests
 
         /// <summary>A_walk_replays_to_the_bit_and_is_pinned's final hash (PLAN §12.107; recorded again in §12.108, when the man the player walks
         /// stopped firing of himself and fires only when the player does).</summary>
-        private const uint PossessWalkPin = 2799094737u; // (796759969u before the rounds went where he aims and the M60 at ten a second, PLAN §12.108 on mucfl4 a527276. 1641197880u before the firebase's third lane, PLAN §12.124. 371394452u before Spread met Eyes and Overwatch, PLAN §12.110: the match he walks in is another.)
+        private const uint PossessWalkPin = 2769385997u; // (2799094737u before the round went to the enemy under the crosshair, mucfl4 03f855e. 796759969u before the rounds went where he aims and the M60 at ten a second, PLAN §12.108 on mucfl4 a527276. 1641197880u before the firebase's third lane, PLAN §12.124. 371394452u before Spread met Eyes and Overwatch, PLAN §12.110: the match he walks in is another.)
 
         // --- MatchOptions.Possess, stage 2: the player's rifle (PLAN §12.108) ------------------------------------------
 
@@ -6067,6 +6067,25 @@ namespace LanesOfVietnam.Tests
         }
 
         [Test]
+        public void The_man_under_his_crosshair_is_the_man_he_shoots_at()
+        {
+            var (m, man, enemy) = Shooter();
+            var st = m.State;
+            // The point on the ground well to one side of him (as a man drawn a little off his place would give), but the
+            // crosshair on his chest: the round is for him.
+            double fwd = Combat.Advance(st, Side.Us);
+            Possess.Aim(st, Side.Us, enemy.X, enemy.Z + 3, Sight.Sights, false, enemy.Id, 0.1);
+            Assert.AreSame(enemy, Possess.Aimed(st, man, out double off));
+            Assert.AreEqual(0.1, off, 1e-9);
+            // The crosshair off his chest by more than the sights allow: a miss.
+            Possess.Aim(st, Side.Us, enemy.X, enemy.Z, Sight.Sights, false, enemy.Id, Tune.AimWidth[(int)Sight.Sights] + 0.1);
+            Assert.IsNull(Possess.Aimed(st, man, out _));
+            // A man of his own side is nobody to aim at.
+            Possess.Aim(st, Side.Us, man.X + fwd * 5, man.Z, Sight.Sights, false, man.Id, 0);
+            Assert.AreEqual(-1, man.AimAt);
+        }
+
+        [Test]
         public void He_changes_his_magazine_and_throws_a_grenade_when_told()
         {
             var (m, man, enemy) = Shooter(back: 15);
@@ -6117,6 +6136,6 @@ namespace LanesOfVietnam.Tests
         }
 
         /// <summary>A_fight_with_his_rifle_replays_to_the_bit_and_is_pinned's final hash (PLAN §12.108).</summary>
-        private const uint PossessFirePin = 3579983314u; // (3028814823u before the rounds went where he aims, mucfl4 a527276. 1076413057u before the firebase's third lane, PLAN §12.124. 3411077258u on its own branch, PLAN §12.108, where the match is §12.109's without Spread; 231980846u before the rifle's own pace.)
+        private const uint PossessFirePin = 1594408262u; // (3579983314u before the round went to the enemy under the crosshair, mucfl4 03f855e. 3028814823u before the rounds went where he aims, mucfl4 a527276. 1076413057u before the firebase's third lane, PLAN §12.124. 3411077258u on its own branch, PLAN §12.108, where the match is §12.109's without Spread; 231980846u before the rifle's own pace.)
     }
 }
