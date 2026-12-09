@@ -12087,3 +12087,34 @@ errors. Not run: it is a PlayMode test.
 leader: one click takes nobody, two take him and his match's `Held` is set, Tab gives him back, two slow clicks take
 nobody) and the rest of `ControlsTests` and `UIAuditTests` (`SelectAt` is the same as it was, through `ManAt`). In the
 browser: double click a man in the battle view, and double tap one on a phone; see the camera crane to *him*.
+
+**The owner's playtest, 2026-12-09: "i cant hit anything with any gun", the M60 "super slow", the sniper hits nothing.**
+Two causes, both in the simulation. His reach was the weapon's drill distance times 1.5 (an M16 30 m, which is where the
+drill's men open fire, not where a man can hit), and a round past it went to nobody; and his chance was the AI's own
+per-round odds (`Combat.HitChance`, one or two in a hundred, tuned for men firing all day), scaled by how near the
+centre he aimed. So most rounds went nowhere and the rest almost never landed. Now:
+
+- **A round goes where he aims, give or take** (`Possess.Chance`). Its scatter at the man is metres for every metre to
+  him: `Tune.AimScatter` 0.045 from the hip, 0.016 down the sights, 0.006 and 0.004 in the scope; more walking
+  (`AimScatterWalking`), on his feet (`AimScatterStanding`), pinned (`AimScatterPinned`), for a burst held on
+  (`AimScatterHeld`), and for the first 0.75 s after his aim jumps more than 2 m or the sights come up (`AimSettling`,
+  `AimSettle`, `Man.AimFrom`, hashed). The chance is that of a round so scattered landing on a man `AimManWidth` 0.35 m
+  wide (less, crouched or flat, by his exposure): w²/(w²+scatter²); then his cover takes its share as it does for
+  everyone, and aiming off the man still costs. At most `AimMost` 0.95. From the formula, a man standing in the open,
+  the shooter still and crouched: M16 down the sights 54% at 20 m, 16% at 50 m; from the hip 13% at 20 m; the scope at
+  its higher power 43% at 100 m, 16% at 200 m; the M60 from the hip 5% a round at 30 m, ten rounds a second.
+- **Reach** `AimReach` 3 and `AimReachScope` 4 times the drill distance.
+- **The M60, the RPD, the .50 and the sub-machine guns** fire a round every `HeldAutoGap` 2 ticks, ten a second, each
+  round its own (it was the rifle's gap, and a burst's chance), with the full chance (no `Settled` penalty, the held-burst
+  scatter instead) and pinning `PinScale` of a drill burst per round. `HeldQuickHit` 0.6 (was 0.35) for the rifle.
+- **The man you play is a mark**: the enemy's senses and fire control treat a held man who has fired in the last
+  `SniperMarked` ticks as they treat a sniper (`Senses.cs`, `FireControl.cs`), so firing gives him away.
+
+**Measured** (`simcs scenario <id> 192 side=... level=veteran gunner=...`, the scripted player aiming perfectly at the
+nearest man he sees and firing whenever he can): the firebase as the US 191 of 192 down the sights (6.2% of his rounds at
+a man kill, his side's riflemen 1.9%; 7.6 kills a match), 172 from the hip (1.5%); as the VC 192; The Wire 191 (33 kills a match). Before, 143, 141, 142, 146.
+Out of the band (112 to 160): the scripted player is a perfect aimer who never misjudges, so these are the ceiling, not
+what a person will do, but a person who aims well will now carry a match. That is the owner's to weigh (fun hits against
+the band); nothing is tuned against it yet. `scenario hash 1` all eight unmoved; `determinism` ok; 177 of 177.
+`PossessWalkPin` `1764642532u`, `PossessFirePin` `720873407u` (re-recorded: the walk hashes `AimFrom`, the fight's rounds
+land differently). For the Mac: try every gun at a man standing 20, 50 and 100 m away, and the M60 held on.

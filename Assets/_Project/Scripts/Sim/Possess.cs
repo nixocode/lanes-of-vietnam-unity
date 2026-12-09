@@ -207,8 +207,10 @@ namespace LanesOfVietnam.Sim
             if (id < 0 || !st.Men[id].Alive) return false;
             var m = st.Men[id];
             if (double.IsNaN(x) || double.IsNaN(z) || double.IsInfinity(x) || double.IsInfinity(z)) { x = m.X; z = m.Z; }
-            m.AimX = x; m.AimZ = z;
             if (sights >= Sight.Scope && !Scoped(st, m)) sights = Sight.Sights;
+            // (Onto somewhere new, or the sights just up: the rifle takes a moment to settle there.)
+            if (JsMath.Hypot(x - m.AimX, z - m.AimZ) > Tune.AimJump || (sights != Sight.Hip && m.Sights == Sight.Hip)) m.AimFrom = st.Tick;
+            m.AimX = x; m.AimZ = z;
             m.Sights = sights;
             // (A click is a round: the trigger pulled and let go between two ticks still fires once. Only the pull: the view
             // sends the aim again while the button is held, and each send re-armed it, so a round was left to come when the
@@ -299,13 +301,35 @@ namespace LanesOfVietnam.Sim
         public static double Chance(SimState st, Man a, Man target, double off)
         {
             int sights = (int)a.Sights;
-            double p = Combat.HitChance(st, a, target);
-            // The rules' third on his feet is a man who has not chosen to stand; this one has, and aims as he holds it.
-            if (st.Gunnery && a.Posture == Posture.Standing) p = p / Tune.StandingHit * Tune.AimStanding[sights];
-            p *= Tune.AimBetter[sights];
-            if (a.Rest == 0) p *= Tune.AimWalking[sights];
+            double d = Combat.Dist(a, target);
+            double spread = Tune.AimScatter[sights];
+            if (a.Rest == 0) spread += Tune.AimScatterWalking[sights];
+            if (a.Posture == Posture.Standing) spread += Tune.AimScatterStanding[sights];
+            // (Fear shakes the aim too: the rules' suppression, steadied as it is for anyone by his veterancy.)
+            spread += Tune.AimScatterPinned * Math.Min(1, a.Pin * (1 - Tune.VetPinResist * a.Veterancy));
+            // (Brought onto him only now, it has not settled.)
+            int settling = st.Tick - a.AimFrom;
+            if (settling < Tune.AimSettle) spread += Tune.AimSettling[sights] * (1 - settling / (double)Tune.AimSettle);
+            // (A gun held on climbs off its man: every round of a burst after the first.)
+            if (Gap(a) == Tune.HeldAutoGap && st.Tick - a.FiredAt < Tune.HeldSettle) spread += Tune.AimScatterHeld;
+            double scatter = spread * d;
+            double w = Tune.AimManWidth * Math.Sqrt(st.Vantage && Vantage.Up(a) ? Math.Max(Tune.Exposure(target.Posture), Tune.Exposure(Posture.Crouched)) : Tune.Exposure(target.Posture));
+            double p = w * w / (w * w + scatter * scatter);
+            // What his cover leaves of him (a parapet, a wall, a hole; less from the flank; a hull; a post's bags).
+            var arm = Arms.Of(st, a);
+            var c = Combat.CoverOf(st, target);
+            if (c != null && !(st.Fieldcraft && d < Tune.ChargeRange * 0.5))
+            {
+                double worth = Combat.CoverValue(st, c);
+                if (st.Doctrine != null) worth = Math.Min(0.95, worth * Doctrine.M(st, target.Side, Effect.CoverWorth));
+                if (st.Flank) { worth *= Flank.Facing(st, a, target, c); if (Flank.Exposed(st, target)) worth *= Tune.OutflankCover; }
+                p *= 1 - worth * (1 - arm.Pierce);
+            }
+            if (st.Armour) p *= Sim.Armour.Shelter(st, a, target, arm.Pierce);
+            if (st.Vantage && Vantage.Up(target)) p *= 1 - Tune.PostCover * (1 - arm.Pierce);
+            if (st.Water && Water.In(st, target)) p *= Tune.SwimExposed;
             p *= 1 - 0.5 * Math.Min(1, off / Tune.AimWidth[sights]);
-            return Math.Max(0, Math.Min(0.9, p));
+            return Math.Max(0, Math.Min(Tune.AimMost, p));
         }
 
         /// <summary>
@@ -315,7 +339,13 @@ namespace LanesOfVietnam.Sim
         /// </summary>
         public static double PinScale(SimState st, Man a, Arm arm, bool automatic)
         {
-            if (automatic) return 1;
+            if (automatic && st.Ammo)
+            {
+                // (A burst of the drill's is Burst rounds every Gap ticks; Loose already counts each of his single rounds as
+                // that much of a burst. Held on, he fires Gap/HeldAutoGap times as many.)
+                var load = Ammo.Of(st, a);
+                return Math.Min(1.0, Gap(a) * (double)load.Burst / Math.Max(1, load.Gap));
+            }
             double drill = st.Ammo ? arm.Cooldown * 3 / 2 : arm.Cooldown;
             return Math.Min(1.0, Gap(a) / Math.Max(1.0, drill));
         }
@@ -332,7 +362,8 @@ namespace LanesOfVietnam.Sim
         }
 
         /// <summary>The ticks between two rounds of his rifle when the player works it (not an automatic weapon's bursts).</summary>
-        public static int Gap(Man a) => a.Weapon == Weapon.Sniper ? Tune.HeldBoltGap : Tune.HeldRifleGap;
+        public static int Gap(Man a) => a.Weapon == Weapon.Sniper ? Tune.HeldBoltGap
+            : a.Weapon == Weapon.M60 || a.Weapon == Weapon.Rpd || a.Weapon == Weapon.M2 || a.Weapon == Weapon.Smg ? Tune.HeldAutoGap : Tune.HeldRifleGap;
 
         /// <summary>
         /// The walked man's fire for this tick (Combat.Fire hands him here): nothing unless the player's finger is on the
@@ -359,10 +390,11 @@ namespace LanesOfVietnam.Sim
             var target = Aimed(st, a, out double off);
             if (target != null)
             {
-                int rounds = st.Ammo ? Ammo.Spend(st, a, target, arm.Cooldown) : 0;
-                // (A rifle as fast as he works it: Tune.HeldRifleGap, a sniper's bolt HeldBoltGap.)
-                if (!automatic) a.Cooldown = Gap(a);
-                double p = Chance(st, a, target, off) * Settled(st, a);
+                // One round at a time, as fast as he works it (Gap): an automatic weapon held on is a round every tenth of a second.
+                int rounds = 0;
+                if (st.Ammo) { rounds = 1; a.Rounds -= 1; }
+                a.Cooldown = Gap(a);
+                double p = Chance(st, a, target, off) * (Gap(a) == Tune.HeldAutoGap ? 1 : Settled(st, a));
                 return Combat.Loose(st, a, target, p, rounds, automatic, false, false, arm, rng, PinScale(st, a, arm, automatic));
             }
 
@@ -371,9 +403,9 @@ namespace LanesOfVietnam.Sim
             if (st.Ammo)
             {
                 var load = Ammo.Of(st, a);
-                spent = Math.Min(a.Rounds, automatic ? load.Burst : 1);
+                spent = Math.Min(a.Rounds, 1);
                 a.Rounds -= spent;
-                a.Cooldown = automatic ? load.Gap : Gap(a);
+                a.Cooldown = Gap(a);
             }
             else a.Cooldown = Gap(a);
             double ux = a.AimX - a.X, uz = a.AimZ - a.Z, ud = JsMath.Hypot(ux, uz);
