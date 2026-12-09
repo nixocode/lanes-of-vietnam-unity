@@ -202,7 +202,7 @@ namespace LanesOfVietnam.View.UI
                 string why = Sim.Campaign.Blocked(c, me, p);
                 bool bought = why == "bought";
                 string status = bought ? "BOUGHT" : why ?? $"COST {p.Cost}";
-                // (Its name, then smaller what it does and what it costs: PLAN §12.138.)
+                // (Its name, then smaller what it does and what it costs: PLAN §12.139.)
                 string text = $"{p.Name}  ·  TIER {p.Tier}\n<size=72%>{p.Text.ToUpperInvariant()}\n{status.ToUpperInvariant()}</size>";
                 if (b.text != text) b.text = text;
                 b.EnableInClassList("on", bought);
