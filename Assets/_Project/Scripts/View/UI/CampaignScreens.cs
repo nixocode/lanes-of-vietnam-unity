@@ -61,7 +61,7 @@ namespace LanesOfVietnam.View.UI
             CampaignPanel.AddToClassList("screen");
             CampaignPanel.AddToClassList("start");
             Text(CampaignPanel, "CAMPAIGN", "title");
-            Text(CampaignPanel, "1965 · 1966 · EIGHT OPERATIONS IN THE ORDER THEY WERE FOUGHT", "kicker");
+            Text(CampaignPanel, $"1965 · 1966 · {Sim.Campaign.Run.Length} OPERATIONS IN THE ORDER THEY WERE FOUGHT", "kicker");
             CampaignList = new VisualElement(); CampaignList.AddToClassList("camp-list"); CampaignPanel.Add(CampaignList);
             for (int b = 0; b < Sim.Campaign.Run.Length; b++)
             {
@@ -202,7 +202,8 @@ namespace LanesOfVietnam.View.UI
                 string why = Sim.Campaign.Blocked(c, me, p);
                 bool bought = why == "bought";
                 string status = bought ? "BOUGHT" : why ?? $"COST {p.Cost}";
-                string text = $"{p.Name} · {p.Tier}\n{p.Text}\n{status.ToUpperInvariant()}";
+                // (Its name, then smaller what it does and what it costs: PLAN §12.138.)
+                string text = $"{p.Name}  ·  TIER {p.Tier}\n<size=72%>{p.Text.ToUpperInvariant()}\n{status.ToUpperInvariant()}</size>";
                 if (b.text != text) b.text = text;
                 b.EnableInClassList("on", bought);
                 b.SetEnabled(bought || why == null);

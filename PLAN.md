@@ -12087,3 +12087,15 @@ errors. Not run: it is a PlayMode test.
 leader: one click takes nobody, two take him and his match's `Held` is set, Tab gives him back, two slow clicks take
 nobody) and the rest of `ControlsTests` and `UIAuditTests` (`SelectAt` is the same as it was, through `ManAt`). In the
 browser: double click a man in the battle view, and double tap one on a phone; see the camera crane to *him*.
+
+### 12.138 The campaign's screens in the redesign's look (2026-12-09, in the cloud, `claude/project-thread-gz4yd5`)
+
+**Built.** The campaign and requisition screens had come into §12.133's look without being looked at. Checked through the
+same stand-in (the stylesheet as CSS in Chromium, 1920 x 1080):
+- The campaign's line said EIGHT OPERATIONS; it now counts `Campaign.Run` (ten).
+- A perk's button: its name and tier, then at 72% what it does and what it costs or why not (`<size=72%>`, as the start
+  screen's choices); 20 px, so the small lines are 14. A perk out of reach at 0.55 (0.3), so it can still be read.
+- The branch's heading across the row; REQUISITION level with FIGHT (a margin from before §12.133 took away).
+
+**Left for the Mac.** Compile; `UIAuditInterfaceTests` (the campaign's); captures of `campaign` and `requisition`
+(`ShowForCapture`). The simulation is untouched.

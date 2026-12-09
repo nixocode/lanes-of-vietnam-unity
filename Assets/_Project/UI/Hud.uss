@@ -800,9 +800,12 @@
 .camp-side { width: 60px; }
 .camp-name.won, .camp-side.won, .camp-state.won { color: rgb(166, 182, 118); }
 .camp-name.next, .camp-side.next, .camp-state.next { color: rgb(255, 236, 184); }
-.choice.camp-req { margin-top: 18px; }
 .requisition { left: 120px; right: 120px; top: 50px; padding: 22px 30px; }
-.choice.perk { width: 300px; min-width: 300px; height: 74px; font-size: 17px; letter-spacing: 1px; padding: 3px 8px; }
+.choice.perk { width: 300px; min-width: 300px; height: 74px; font-size: 20px; letter-spacing: 1px; padding: 3px 8px; }
+/* A perk not yet within reach is still read: dimmed, not faded out. */
+.choice.perk:disabled { opacity: 0.55; }
+.requisition .choice-row .field { flex-grow: 1; margin-top: 10px; }
+.requisition .brief-text { margin: 10px 0 0 0; font-size: 15px; }
 .card-vet {
     position: absolute; right: 3px; top: 2px;
     font-size: 12px; letter-spacing: 1px; padding: 0 3px;
