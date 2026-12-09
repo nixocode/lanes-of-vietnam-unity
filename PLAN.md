@@ -12143,3 +12143,15 @@ same stand-in (the stylesheet as CSS in Chromium, 1920 x 1080):
 
 **Left for the Mac.** Compile; `UIAuditInterfaceTests` (the campaign's); captures of `campaign` and `requisition`
 (`ShowForCapture`). The simulation is untouched.
+
+### 12.140 The keys sheet's descriptions, and a narrow window's radio (2026-12-09, in the cloud, `claude/project-thread-gz4yd5`)
+
+**Asked.** The Mac's second captures (`captures/ui-redesign/after2/`) were right but for: the keys sheet cut even short
+descriptions to three letters ("AHE…" for AHEAD) in a small window; and in a small touch window (1055 x 488) the radio's
+older two calls ran down behind the squads' column, and the COMMAND badge sat on the buttons' second row.
+
+**Built.** `Hud.uss` alone. A key's description takes the room left in its row (`flex-grow: 1; flex-basis: 0; min-width:
+0`), not its own measured width, so it is cut only where the row ends. In `.narrow` the radio's two older lines fold to
+nothing (the radio sets each line's display itself, so their height goes to 0) and the badge moves to 164.
+
+**Left for the Mac.** The keys sheet and the HUD again in the small touch window; `HudTests`.

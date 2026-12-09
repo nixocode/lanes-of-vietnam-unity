@@ -770,7 +770,7 @@
     font-size: 17px; letter-spacing: 1px; color: rgb(255, 214, 140);
 }
 .keys-what {
-    flex-shrink: 1; margin: 0; padding: 0;
+    flex-grow: 1; flex-shrink: 1; flex-basis: 0; min-width: 0; margin: 0; padding: 0;
     font-size: 17px; letter-spacing: 1px; color: rgb(226, 218, 194);
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
@@ -788,6 +788,11 @@
 .narrow .hud-button { margin-bottom: 6px; }
 .narrow .orders { font-size: 16px; letter-spacing: 1px; }
 .narrow .clock { font-size: 21px; letter-spacing: 2px; }
+/* A narrow window draws the top bar's two columns taller (the buttons in two rows): the radio keeps its two newest calls,
+   so it ends above the squads' column, and the badge goes under the buttons' second row (PLAN §12.140). (The radio sets
+   each line's display itself, so the older two are folded to nothing rather than hidden.) */
+.narrow .radio-line.age-2, .narrow .radio-line.age-3 { height: 0; margin: 0; opacity: 0; }
+.narrow .mode-badge { top: 164px; }
 
 /* ---- the campaign (PLAN §12.76) ------------------------------------------ */
 
