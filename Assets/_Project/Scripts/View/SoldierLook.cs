@@ -52,7 +52,9 @@ namespace LanesOfVietnam.View
         private DepthOfField _dof;
         private float _shown = -1f;
         /// <summary>?trace=1: every frame of a change of view logged (the flicker going in, PLAN §12.138).</summary>
-        public static readonly bool Trace = PerfProbe.Param("trace") == "1";
+        /// (Read the first time it is asked for, never in a type's initializer: the page's address may not be read there.)
+        public static bool Trace => _trace ??= PerfProbe.Param("trace") == "1";
+        private static bool? _trace;
         private Vector3 _hazeShown = new Vector3(-1, -1, -1);
         /// <summary>The scene's fog as the battle view has it, read while the view is the battle's, so it is put back exactly.</summary>
         private float _fogBattle = -1f;
