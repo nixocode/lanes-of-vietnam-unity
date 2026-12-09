@@ -258,6 +258,7 @@ namespace LanesOfVietnam.View
             var st = d.State;
             var cam = _root.CameraRig.Camera.transform;
             _right = cam.right; _up = cam.up; _camPos = cam.position;
+            _soldierWeight = _root.CameraRig.SoldierWeight;
             var lens = _root.CameraRig.Camera;
             // Metres a pixel covers, for each metre from the lens.
             _perPixel = 2f * Mathf.Tan(lens.fieldOfView * 0.5f * Mathf.Deg2Rad) / Mathf.Max(1, lens.pixelHeight);
@@ -326,6 +327,7 @@ namespace LanesOfVietnam.View
             }
             else _warmAge = 0f;
             SmokeScreens(st, now);
+            Chimneys();
             if (_root.River != null && _root.River.Wet) Splashes((float)now);
             if (st.Water) Smouldering(st, (float)now);
             Forests(st, (float)now);
@@ -378,8 +380,9 @@ namespace LanesOfVietnam.View
         {
             var (x, z) = At(m.Id);
             float h = m.Posture == Posture.Prone ? 0.3f : m.Posture == Posture.Crouched ? 0.95f : 1.35f;
-            // (Up a post, he is that much higher: MatchOptions.Vantage.)
-            return Coords.World(x, z, (float)_root.Ground.HeightAt(x, z) + h + (float)m.High);
+            // (Up a post, he is that much higher: MatchOptions.Vantage. On a bridge he stands on its deck, not on the
+            // river bed under it: from the ground there, a prone man's dust and his cases came up out of the river.)
+            return Coords.World(x, z, (float)_root.Ground.FootAt(x, z) + h + (float)m.High);
         }
 
         private void Shot(IReadOnlyList<SimEvent> ev, int i, float age)
@@ -2930,11 +2933,46 @@ namespace LanesOfVietnam.View
         /// faint to see is not drawn: a shell's smoke in its last seconds was eleven quads each
         /// half the screen wide, blended in at a fiftieth of nothing.
         /// </summary>
+        private float _soldierWeight;
+
         private void AddPuff(Sheet sheet, float frame, Vector3 pos, float wide, float tall, Color col, float rot, bool flip, float soft)
         {
+            // Over a man's shoulder, smoke and dust thinned out as it nears the lens (PLAN §12.138): the man's own firing
+            // threw a cloud a metre or two in front of the camera, half the screen, there for a frame or three and gone with
+            // each burst, which read as the picture flickering. In the battle view the weight is 0 and nothing changes.
+            float sw = _soldierWeight;
+            if (sw > 0f)
+            {
+                float near = (pos - _camPos).magnitude - 0.5f * Mathf.Max(wide, tall);
+                col.a *= Mathf.Lerp(1f, Mathf.SmoothStep(0f, 1f, (near - 1f) / 5f), sw);
+            }
             if (col.a < (GameSettings.Now.Thrifty ? ThriftyFaint : FaintBelow)) { Faint++; return; }
             _puffs.Add(new Puff { Pos = pos, Wide = wide, Tall = tall, Rot = rot, Soft = soft, Sheet = sheet, Frame = frame, Flip = flip, Col = col,
                                   Dist = (pos - _camPos).sqrMagnitude });
+        }
+
+        /// <summary>
+        /// The cooking fires in the hamlets past the ground (OuterWorld, PLAN §12.137): from each, a thin column of wood smoke
+        /// rising, widening and leaning off with the air, ten puffs to a column coming round every twelve seconds. Only in the
+        /// soldier's view, where the hamlets are; on the clock of the page, not the match's, so it rises on while paused.
+        /// </summary>
+        private void Chimneys()
+        {
+            var outer = _root.Outer;
+            if (outer == null || outer.Chimneys.Count == 0 || _root.CameraRig.SoldierWeight <= 0.001f) return;
+            float t = Time.unscaledTime;
+            float shown = _root.CameraRig.SoldierWeight;
+            for (int c = 0; c < outer.Chimneys.Count; c++)
+            {
+                var (at, seed) = outer.Chimneys[c];
+                for (int k = 0; k < 10; k++)
+                {
+                    float phase = Mathf.Repeat(t / 12f + k / 10f + seed, 1f);
+                    float a = 0.3f * (1f - phase) * Mathf.SmoothStep(0f, 1f, phase / 0.12f) * shown;
+                    var pos = at + new Vector3(phase * phase * 3.5f, phase * 9f, phase * phase * 1.2f);
+                    Hang(pos, 0.8f + phase * 5f, new Color(0.7f, 0.72f, 0.75f, a), Mathf.Repeat(seed + k * 0.137f, 1f), t);
+                }
+            }
         }
 
         /// <summary>Frames a second the hanging smoke turns over at: its sixty-four come round in five seconds.</summary>

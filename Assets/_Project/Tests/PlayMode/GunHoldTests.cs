@@ -1,0 +1,245 @@
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using LanesOfVietnam.Sim;
+using LanesOfVietnam.View;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.TestTools;
+
+namespace LanesOfVietnam.Tests
+{
+    /// <summary>
+    /// How a walked man holds his gun (the owner, 2026-12-08: "fix the gun holding issue for us side when in gta perspective
+    /// mode"; PLAN §12.130). A man of each kind taken as U takes him, the soldier's view over him, on his feet, on a knee and
+    /// flat, from the hip and down the sights; each drawn close from his front-left and from his right, and the soldier's
+    /// view itself, into captures/gunhold/&lt;name&gt;/. And measured: both his hands on the gun, wherever he holds it.
+    ///
+    /// <code>tools/unity.sh -runTests -testPlatform PlayMode -testFilter GunHold -testResults "$PWD/Logs/gunhold.xml" -lovGunHold before</code>
+    /// </summary>
+    public class GunHoldTests
+    {
+        private static GameRoot Root => GameRoot.Instance;
+
+        /// <summary>How far a hand may be off the gun's grip it belongs on, metres (a palm's width).</summary>
+        public const float HandOff = 0.07f;
+        /// <summary>How far the gun may point off where he aims, degrees across (twice it up and down, the ground's rise).</summary>
+        public const float AimOff = 8f;
+
+        [UnityTest, Category("GunHold")]
+        public IEnumerator A_walked_man_has_both_hands_on_his_gun_us() => Sheet(Side.Us, new[] { "us-rifle", "us-mg", "us-sniper" });
+
+        [UnityTest, Category("GunHold")]
+        public IEnumerator A_walked_man_has_both_hands_on_his_gun_vc() => Sheet(Side.Vc, new[] { "vc-squad" });
+
+        /// <summary>As the player takes him: U through the Commander, the crosshair the Commander's own, nothing sent by the test.</summary>
+        [UnityTest, Category("GunHold")]
+        public IEnumerator A_man_taken_with_U_holds_his_gun_on_the_crosshair()
+        {
+            yield return UIAuditInterfaceTests.LoadAndDeploy(Side.Us, seed: 4);
+            var st = Root.Driver.State;
+            st.Cp[(int)Side.Us] = 1000;
+            Root.Driver.Match.Issue(Command.Buy(Side.Us, "us-rifle", 0, 0));
+            Root.Driver.FastForward(240);
+            yield return null;
+            var cmd = Object.FindAnyObjectByType<Commander>();
+            var squad = st.Squads.First(q => q.Side == Side.Us && q.Card == "us-rifle" && st.Men.Exists(m => m.Alive && m.Squad == q.Id));
+            cmd.SelectSquad(squad.Id);
+            Assert.IsTrue(cmd.ToggleControl(), "U took nobody");
+            var eye = Root.CameraRig.Soldier;
+            for (float t = 0; t < 2f; t += Time.deltaTime) yield return null;
+            var mm = st.Men[eye.Man];
+            var f = Root.ArmyView.FigureOf(eye.Man);
+            var aimAt = Coords.World(mm.AimX, mm.AimZ, (float)Root.Ground.HeightAt(mm.AimX, mm.AimZ) + 1f);
+            var bore = f.Bore; var to = aimAt - f.Rifle.transform.position;
+            float yawOff = Vector3.SignedAngle(Vector3.ProjectOnPlane(to, Vector3.up), Vector3.ProjectOnPlane(bore, Vector3.up), Vector3.up);
+            float pitch = Mathf.Asin(Mathf.Clamp(bore.normalized.y, -1f, 1f)) * Mathf.Rad2Deg;
+            var camFlat = Vector3.ProjectOnPlane(Root.CameraRig.Camera.transform.forward, Vector3.up);
+            float camOff = Vector3.SignedAngle(camFlat, Vector3.ProjectOnPlane(bore, Vector3.up), Vector3.up);
+            string line = $"man {mm.Id} held {mm.Held} posture {mm.Posture} sights {mm.Sights} aim at {mm.AimX:F1},{mm.AimZ:F1} (he is at {mm.X:F1},{mm.Z:F1}): the gun {yawOff:F0} deg off the aim, {camOff:F0} off the camera, {pitch:F0} up";
+            Debug.Log("[LOV] gunhold U " + line);
+            Directory.CreateDirectory($"captures/gunhold/{Name()}");
+            Shoot(Root.CameraRig.Camera, $"captures/gunhold/{Name()}/u_view.png");
+            Assert.Less(Mathf.Abs(camOff), 12f, line);
+            Assert.Less(Mathf.Abs(pitch), 16f, line);
+        }
+
+        /// <summary>
+        /// The right button raises the sights (PLAN §12.131): a rifleman's to his eye, a sniper's scope; held, they are up while
+        /// it is down; with the settings' AIM: TOGGLE, a press raises them and the next lowers them. The lens narrows with them,
+        /// and the man himself goes onto his sights in the match.
+        /// </summary>
+        [UnityTest, Category("GunHold")]
+        public IEnumerator The_right_button_raises_the_sights_held_and_toggled()
+        {
+            yield return UIAuditInterfaceTests.LoadAndDeploy(Side.Us, seed: 4);
+            var st = Root.Driver.State;
+            st.Cp[(int)Side.Us] = 1000;
+            Root.Driver.Match.Issue(Command.Buy(Side.Us, "us-rifle", 0, 0));
+            Root.Driver.Match.Issue(Command.Buy(Side.Us, "us-sniper", 0, 0));
+            Root.Driver.FastForward(240);
+            yield return null;
+            var cmd = Object.FindAnyObjectByType<Commander>();
+            var eye = Root.CameraRig.Soldier;
+            bool toggleWas = Root.Settings.AimToggle;
+            var failed = new List<string>();
+            try
+            {
+                foreach (var card in new[] { "us-rifle", "us-sniper" })
+                {
+                    var squad = st.Squads.First(q => q.Side == Side.Us && q.Card == card && st.Men.Exists(m => m.Alive && m.Squad == q.Id));
+                    if (eye.On && eye.Controlling) cmd.ToggleControl();
+                    for (float t = 0; t < 0.3f; t += Time.deltaTime) yield return null;
+                    cmd.SelectSquad(squad.Id);
+                    Assert.IsTrue(cmd.ToggleControl(), $"{card}: U took nobody");
+                    var want = Possess.Scoped(st, st.Men[eye.Man]) ? Sight.Scope : Sight.Sights;
+                    foreach (bool toggle in new[] { false, true })
+                    {
+                        Root.Settings.AimToggle = toggle;
+                        Commander.RightButtonForTest = false;
+                        for (float t = 0; t < 0.5f; t += Time.deltaTime) yield return null;
+                        float hipLens = Root.CameraRig.Camera.fieldOfView;
+                        string how = $"{card} {(toggle ? "toggled" : "held")}";
+                        if (eye.Aim != Sight.Hip) failed.Add($"{how}: up before the button ({eye.Aim})");
+                        // Pressed and held a moment.
+                        Commander.RightButtonForTest = true;
+                        for (float t = 0; t < 0.6f; t += Time.deltaTime) yield return null;
+                        var man = st.Men[eye.Man];
+                        float upLens = Root.CameraRig.Camera.fieldOfView;
+                        Debug.Log($"[LOV] gunhold sights {how}: eye {eye.Aim}, man {man.Sights}, lens {hipLens:F1} to {upLens:F1}");
+                        if (eye.Aim < want) failed.Add($"{how}: the button down, the eye at {eye.Aim}, not {want}");
+                        if (man.Sights == Sight.Hip) failed.Add($"{how}: the button down, the man still at the hip in the match");
+                        if (upLens > hipLens * 0.9f) failed.Add($"{how}: the lens {hipLens:F1} to {upLens:F1}, not narrowed");
+                        // Let go: held, down again; toggled, still up until the next press.
+                        Commander.RightButtonForTest = false;
+                        for (float t = 0; t < 0.4f; t += Time.deltaTime) yield return null;
+                        if (!toggle && eye.Aim != Sight.Hip) failed.Add($"{how}: let go, still {eye.Aim}");
+                        if (toggle && eye.Aim < want) failed.Add($"{how}: let go, down already ({eye.Aim})");
+                        if (toggle)
+                        {
+                            Commander.RightButtonForTest = true;
+                            for (float t = 0; t < 0.2f; t += Time.deltaTime) yield return null;
+                            Commander.RightButtonForTest = false;
+                            for (float t = 0; t < 0.4f; t += Time.deltaTime) yield return null;
+                            if (eye.Aim != Sight.Hip) failed.Add($"{how}: pressed again, still {eye.Aim}");
+                        }
+                    }
+                }
+            }
+            finally
+            {
+                Commander.RightButtonForTest = null;
+                Root.Settings.AimToggle = toggleWas;
+            }
+            Assert.IsEmpty(failed, string.Join("\n", failed));
+        }
+
+        private static string Name()
+        {
+            var args = System.Environment.GetCommandLineArgs();
+            int k = System.Array.IndexOf(args, "-lovGunHold");
+            return k >= 0 && k + 1 < args.Length ? args[k + 1] : "now";
+        }
+
+        private IEnumerator Sheet(Side side, string[] cards)
+        {
+            yield return UIAuditInterfaceTests.LoadAndDeploy(side, seed: 4);
+            var st = Root.Driver.State;
+            st.Cp[(int)side] = 1000;
+            foreach (var id in cards) Root.Driver.Match.Issue(Command.Buy(side, id, 0, 0));
+            Root.Paused = true;
+            Root.Driver.FastForward(240);
+            yield return null;
+            string dir = $"captures/gunhold/{Name()}";
+            Directory.CreateDirectory(dir);
+            var eye = Root.CameraRig.Soldier;
+            var army = Root.ArmyView;
+            var failed = new List<string>();
+            var report = new List<string>();
+            foreach (var card in cards)
+            {
+                var squad = st.Squads.FirstOrDefault(q => q.Side == side && q.Card == card && st.Men.Exists(m => m.Alive && m.Squad == q.Id));
+                if (squad == null) { failed.Add($"{card}: no squad on the field"); continue; }
+                // The man with the squad's own gun (the gunner, the sniper), else its first.
+                var men = st.Men.Where(m => m.Alive && m.Squad == squad.Id).ToList();
+                var man = men.FirstOrDefault(m => m.Weapon == Weapon.M60 || m.Weapon == Weapon.Sniper) ?? men[0];
+                if (eye.On && eye.Controlling) { Root.Driver.Match.Issue(Command.Release(side)); eye.SetControlling(false); }
+                Assert.IsTrue(eye.Enter(st, side, squad.Id, (float)man.X), "the soldier's view would not go over the squad");
+                for (int k = 0; k < men.Count && eye.Man != man.Id; k++) eye.Step(1);
+                Root.Driver.Match.Issue(Command.Take(side, man.Id));
+                eye.SetControlling(true);
+                Root.Driver.FastForward(2);
+                Assert.IsTrue(st.Men[man.Id].Held, $"{card}: man {man.Id} was not taken");
+                foreach (var stance in new[] { Posture.Standing, Posture.Crouched, Posture.Prone })
+                    foreach (var sights in new[] { Sight.Hip, Sight.Sights })
+                    {
+                        // Aimed ahead, up the lane toward the enemy, a little to the side.
+                        double ahead = side == Side.Us == !Root.WorldMap.UsEast ? 30 : -30;
+                        Root.Driver.Match.Issue(Command.Steer(side, 0, 0, false, stance));
+                        Root.Driver.Match.Issue(Command.Aim(side, st.Men[man.Id].X + ahead, st.Men[man.Id].Z + 3, sights, false));
+                        Root.Driver.FastForward(3);
+                        // Into the pose on the match's own time: a second and a half of frames, the clock running.
+                        Root.Paused = false;
+                        for (float t = 0; t < 1.5f; t += Time.deltaTime) yield return null;
+                        Root.Paused = true;
+                        yield return null;
+                        var f = army.FigureOf(man.Id);
+                        string what = $"{card}_{stance.ToString().ToLowerInvariant()}_{(sights == Sight.Hip ? "hip" : "sights")}";
+                        Shoot(Root.CameraRig.Camera, $"{dir}/{what}_view.png");
+                        var body = f.transform.position + Vector3.up * (stance == Posture.Prone ? 0.3f : stance == Posture.Crouched ? 0.8f : 1.2f) * (f.transform.lossyScale.y / 1f);
+                        var fwd = f.transform.forward; var right = f.transform.right;
+                        Close($"{dir}/{what}_front.png", body + (fwd - right).normalized * 1.8f + Vector3.up * 0.2f, body);
+                        Close($"{dir}/{what}_right.png", body + right * 1.6f + Vector3.up * 0.1f, body);
+                        // Both hands on the gun: the firing hand at its grip, the other at its fore-end.
+                        if (f.Rifle != null && f.Rifle.enabled)
+                        {
+                            var (offR, offL) = f.HandsOffGun();
+                            var mm = st.Men[man.Id];
+                            var aimAt = Coords.World(mm.AimX, mm.AimZ, (float)Root.Ground.HeightAt(mm.AimX, mm.AimZ) + 1f);
+                            var bore = f.Bore; var to = aimAt - f.Rifle.transform.position;
+                            float yawOff = Vector3.SignedAngle(Vector3.ProjectOnPlane(to, Vector3.up), Vector3.ProjectOnPlane(bore, Vector3.up), Vector3.up);
+                            float bodyOff = Vector3.SignedAngle(Vector3.ProjectOnPlane(to, Vector3.up), Vector3.ProjectOnPlane(f.transform.forward, Vector3.up), Vector3.up);
+                            float pitch = Mathf.Asin(Mathf.Clamp(bore.normalized.y, -1f, 1f)) * Mathf.Rad2Deg;
+                            report.Add($"{what}: man {man.Id} ({st.Men[man.Id].Weapon}), sim posture {st.Men[man.Id].Posture}, sights {st.Men[man.Id].Sights}: right hand {offR * 100:F1} cm off the grip, left {offL * 100:F1} cm off the fore-end; the gun {yawOff:F0} deg off the aim across, {pitch:F0} up; the figure {bodyOff:F0} deg off it; eye on man {eye.Man}");
+                            // And the gun where he aims, from the hip as down the sights: the crosshair is always up.
+                            if (Mathf.Abs(yawOff) > AimOff || Mathf.Abs(pitch) > 2f * AimOff) failed.Add($"{what}: the gun {yawOff:F0} deg off the aim across and {pitch:F0} up");
+                            if (offR > HandOff || offL > HandOff) failed.Add($"{what}: right hand {offR * 100:F1} cm, left {offL * 100:F1} cm off the gun");
+                        }
+                    }
+            }
+            File.WriteAllLines($"{dir}/hands_{side.ToString().ToLowerInvariant()}.txt", report);
+            foreach (var l in report) Debug.Log("[LOV] gunhold " + l);
+            Root.Paused = false;
+            Assert.IsEmpty(failed, string.Join("\n", failed));
+        }
+
+        private static void Close(string path, Vector3 from, Vector3 at)
+        {
+            var go = new GameObject("gunhold camera");
+            var cam = go.AddComponent<Camera>();
+            cam.fieldOfView = 40f; cam.nearClipPlane = 0.05f;
+            go.transform.SetPositionAndRotation(from, Quaternion.LookRotation(at - from, Vector3.up));
+            Shoot(cam, path);
+            Object.Destroy(go);
+        }
+
+        private static void Shoot(Camera cam, string path)
+        {
+            var rt = new RenderTexture(960, 720, 24);
+            var was = cam.targetTexture;
+            cam.targetTexture = rt;
+            cam.Render();
+            cam.targetTexture = was;
+            var prev = RenderTexture.active;
+            RenderTexture.active = rt;
+            var tex = new Texture2D(rt.width, rt.height, TextureFormat.RGB24, false);
+            tex.ReadPixels(new Rect(0, 0, rt.width, rt.height), 0, 0);
+            tex.Apply();
+            RenderTexture.active = prev;
+            File.WriteAllBytes(path, tex.EncodeToPNG());
+            Object.Destroy(tex);
+            rt.Release();
+        }
+    }
+}

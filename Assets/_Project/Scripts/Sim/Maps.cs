@@ -288,18 +288,25 @@ namespace LanesOfVietnam.Sim
     public static class Maps
     {
         /// <summary>
+        /// The firebase as it was until PLAN §12.124, with two lanes: the ground every pinned `hash ... map` line was
+        /// recorded on (Map.Cover() and the rest read it), and the map a match without one falls back to. Nobody plays it.
         /// The firebase in the Central Highlands, 1965. Authored, not rolled per seed: the brief asks for "one
         /// map, built as well as a map can be built", and a map can only be built (lit, planted, dressed) if it
         /// holds still. The two lanes are meant to play differently, and the list says why: the near lane is the
         /// firebase's own ground, dug in and built up; the far lane is the track verge and the treeline edge,
         /// where the only cover is what the fighting left. West is the firebase (US, advancing +x); east, the jungle.
         /// </summary>
-        public static readonly MapDef Firebase = new MapDef
+        public static readonly MapDef FirebaseTwoLanes = new MapDef
         {
-            Id = "firebase", Name = "THE FIREBASE",
+            Id = "firebase-two", Name = "THE FIREBASE",
             // The near lane's ground was at the cards' top edge, and under it at the lane's ends (PLAN §12.84: 11% of the
             // screen up at its lowest, the cards' bar 14 to 14.5%): looking 1.4 degrees further down puts it 3.8% clear.
-            CameraDrop = 1.4,
+            CameraDrop = 3.5,
+            // The fight framed nearer and from higher (audit item 1, PLAN §12.105): 8 m in, 4 m up, and 3.5 degrees down in
+            // place of 1.4. A standing man at x 0 on the near lane 116 px tall at 1843 x 1000 and on the far lane 86 became
+            // 140 and 98; the jungle a band over the lanes, not four fifths of the picture. The near lane's end at x 51 is
+            // then 3.9% of the screen over the cards at 2592 x 1370 (HudTests' rule: 3%).
+            CameraBack = -8, CameraLift = 4,
             Pieces = new[]
             {
             // --- near lane: the firebase and the ground in front of it --------
@@ -332,6 +339,45 @@ namespace LanesOfVietnam.Sim
         };
 
         /// <summary>
+        /// The firebase, with its third lane (PLAN §12.68, §12.124; the owner, 2026-10-22: "add a third lane to the first
+        /// map"): the two lanes it always had, and a back lane 13 m behind the far one, as on Rice Fields, with a bank
+        /// between them. The back lane runs past the base's rear, outside its wall, and along the scrub under the treeline
+        /// to the VC's end: the base's mortar pit and its rear trench at the Americans' end, a spoil bank, then what the
+        /// shelling and the jungle left (shell holes, fallen trees), and the VC's spider holes dug in at the treeline.
+        /// </summary>
+        public static readonly MapDef Firebase = new MapDef
+        {
+            Id = "firebase", Name = "THE FIREBASE",
+            CameraDrop = FirebaseTwoLanes.CameraDrop, CameraBack = FirebaseTwoLanes.CameraBack, CameraLift = FirebaseTwoLanes.CameraLift,
+            Lanes = new[] { 7.0, -6.0, -19.0 },
+            Pieces = Join(FirebaseTwoLanes.Pieces, new[]
+            {
+                // --- back lane: behind the base, and along the treeline (§12.124) ---
+                new MapPiece(CoverKind.Sandbag, Map.Back, -37.5, 0.6, 6.0),    // the base's mortar pit, sandbagged
+                new MapPiece(CoverKind.Trench, Map.Back, -27.0, 0.4, 9.0),     // the rear trench
+                new MapPiece(CoverKind.Berm, Map.Back, -16.0, 0.7, 9.0),       // the spoil bank, from digging it
+                new MapPiece(CoverKind.Crater, Map.Back, -5.5, -0.5, 6.0),     // shell holes
+                new MapPiece(CoverKind.Berm, Map.Back, 5.0, -0.6, 10.0),       // fallen trees in the scrub
+                new MapPiece(CoverKind.Crater, Map.Back, 15.5, 0.4, 5.0),
+                new MapPiece(CoverKind.Berm, Map.Back, 24.5, -0.4, 9.0),       // logs and brush at the treeline's edge
+                new MapPiece(CoverKind.Trench, Map.Back, 34.0, -0.5, 8.0),     // VC spider holes, dug in under the trees
+            }),
+            // (The bank behind the far lane, as the first is behind the near one, and as on Rice Fields; the old shell holes
+            // that lay along the back lane's line moved back into the jungle's edge.)
+            GroundShape = new GroundParams { MoreBermZ = new[] { -9.6 } },
+            OldCraterBandsZ = new[] { 12.5, -12.5, -27.0 },
+            Posts = FirebaseTwoLanes.Posts,
+        };
+
+        private static MapPiece[] Join(MapPiece[] a, MapPiece[] b)
+        {
+            var outv = new MapPiece[a.Length + b.Length];
+            a.CopyTo(outv, 0);
+            b.CopyTo(outv, a.Length);
+            return outv;
+        }
+
+        /// <summary>
         /// Rice Fields, the lowlands, 1966 (the owner, 2026-10-15; PLAN, Rice Fields): the VC come out of the forest in the
         /// west; in the middle a river crosses both lanes, the near lane over a timber bridge and the far lane through the
         /// water; east of it the paddies step up, dike by dike, to an American base on the top step. The near lane is the
@@ -348,7 +394,11 @@ namespace LanesOfVietnam.Sim
             // (3.6 until PLAN §12.84, which took the lanes' rule at 16:9 with the camera every 2 m: on the terraces, the
             // camera risen with them, the lower paddies at the view's left edge were 4.0% of the screen under the cards at
             // 2592 x 1370, and 1.5% at 1920 x 1080. At 5.1 they are 3.9% and 6.3% over them.)
-            CameraDrop = 5.1,
+            CameraDrop = 5.45,
+            // Nearer (audit item 1, PLAN §12.105): 5 m in and 5.45 degrees down. A standing man at x 0 on the three lanes
+            // 113, 85 and 68 px tall at 1843 x 1000 became 130, 94 and 73. What holds it: the back lane on the top step at
+            // x 34 is 3.4% of the screen under the top bar at 2592 x 1370, the near lane at x 13 3.6% over the cards.
+            CameraBack = -5, CameraLift = 0,
             // Three lanes (W2, the owner 2026-10-17: "a third lane for this map ... behind, second bridge"): the near lane over
             // the first bridge, the far lane through the water, and the back lane, 13 m behind it, over a second bridge.
             Lanes = new[] { 7.0, -6.0, -19.0 },
@@ -437,6 +487,9 @@ namespace LanesOfVietnam.Sim
         /// the mountain's slope, one of them was under the cards or the top bar however the camera rode, HudTests' rule of
         /// the lanes. 5 m is what the picture holds with the lanes clear of both.)
         /// <summary>LZ X-Ray's battle view, raised so the far lane is seen over the knoll, and back so both lanes fit (MapDef.CameraLift, CameraBack).</summary>
+        /// (PLAN §12.105 tried it nearer, for bigger men: 4 m in, the back lane over the knoll, seen from x -16, was 0.9% of
+        /// the screen under the top bar at 2592 x 1370, and looking less far down to clear it puts the near lane on the
+        /// cards. It holds no nearer than this.)
         private const double LzXRayLift = 12.0, LzXRayBack = 10.0;
 
         private static readonly Hill[] XRayHills =
@@ -497,7 +550,7 @@ namespace LanesOfVietnam.Sim
             Forests = new[] { new Forest { X0 = 16, X1 = 45, Z0 = -26, Z1 = 12 } },
         };
 
-        public static readonly MapDef[] All = { Firebase, RiceFields, LzXRay };
+        public static readonly MapDef[] All = { Firebase, RiceFields, LzXRay, FirebaseTwoLanes };
 
         /// <summary>
         /// A map turned end for end: its cover and its posts at the other ends, and the Americans starting where the VC

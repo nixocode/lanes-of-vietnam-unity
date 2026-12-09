@@ -529,5 +529,155 @@ namespace LanesOfVietnam.Tests
             }
             Assert.IsEmpty(lanesFailed, string.Join("\n", lanesFailed));
         }
+
+        /// <summary>
+        /// A phone held sideways (PLAN §12.105): the HUD laid out for it (Hud.SetPhone, Hud.uss .phone) at three phones'
+        /// screens as the page draws them (CSS pixels at 1.25 to the pixel, index.html): an iPhone 14 (844 x 390), an iPhone
+        /// SE (667 x 375) and a 20:9 Android (960 x 432). The start screen and its briefing on the screen; the bars, the
+        /// deck in its bar, the buttons and the column as on a computer; a card and a button big enough for a finger; and
+        /// RiverTests' rule, the lanes clear of the bars wherever the camera is.
+        /// </summary>
+        [UnityTest, Category("Hud")]
+        public IEnumerator On_a_phone_the_hud_fits_and_takes_a_finger()
+        {
+            const float Dpr = 1.25f;
+            var sizes = new[] { (1055, 488), (834, 469), (1200, 540) };
+            Page.TouchOverride = true;
+            Hud.ForcePhone = true;
+            var failed = new List<string>();
+            try
+            {
+                foreach (var scenario in new[] { Scenarios.Firebase, Scenarios.RiceFields, Scenarios.LzXRay })
+                {
+                    yield return Load();
+                    var hud = HudOf;
+                    var screens = Object.FindAnyObjectByType<Screens>();
+                    var doc = hud.GetComponent<UIDocument>();
+                    var original = doc.panelSettings;
+                    var cam = Root.CameraRig.Camera;
+                    Assert.IsTrue(hud.Buttons.ContainsKey("fight") && hud.Buttons.ContainsKey("glass"), "no touch buttons on a phone");
+
+                    // The start screen first, at each size.
+                    foreach (var (w, h) in sizes)
+                    {
+                        var uiRt = new RenderTexture(w, h, 0) { name = "phone start ui" };
+                        var ps = Object.Instantiate(original); ps.targetTexture = uiRt; doc.panelSettings = ps;
+                        yield return null; yield return null; yield return null;
+                        Assert.IsTrue(hud.Phone, "the HUD is not laid out for a phone");
+                        var ui = doc.rootVisualElement; var panelRect = ui.worldBound;
+                        Assert.AreEqual(Hud.PhonePanelHeight, panelRect.height, 2f, $"{w} x {h}: the panel is not {Hud.PhonePanelHeight} high");
+                        foreach (var cls in new[] { "start", "brief" })
+                        {
+                            var e = ui.Q(className: cls);
+                            if (e == null || e.resolvedStyle.display != Flex) continue;
+                            var b = e.worldBound;
+                            if (b.xMin < panelRect.xMin - 1 || b.xMax > panelRect.xMax + 1 || b.yMin < panelRect.yMin - 1 || b.yMax > panelRect.yMax + 1)
+                                failed.Add($"{scenario.Id} at {w} x {h}: the {cls} screen {b} runs off the screen {panelRect}");
+                        }
+                        doc.panelSettings = original; Object.Destroy(ps); uiRt.Release();
+                        yield return null;
+                    }
+
+                    screens.ChooseScenario(scenario);
+                    screens.ChooseSide(Side.Us);
+                    screens.Deploy();
+                    screens.Skip();
+                    yield return null;
+                    var st = Root.Driver.State;
+                    st.Cp[(int)Side.Us] = 1000;
+                    if (st.AirCav) st.Shootdown = false;
+                    foreach (var id in new[] { "us-rifle", "us-weapons", "us-mg", "us-sniper", "us-mortar", "us-engineer" })
+                        Root.Driver.Match.Issue(Command.Buy(Side.Us, id, 0, 0));
+                    Root.Driver.FastForward(st.AirCav ? Tune.LiftWait + Tune.LiftHoldMax + 2 : 2);
+                    Root.Paused = true;
+                    var cmd = Object.FindAnyObjectByType<Commander>();
+                    var mine = st.Squads.Where(q => q.Side == Side.Us && st.Men.Exists(m => m.Alive && m.Squad == q.Id)).ToList();
+                    cmd.SelectSquad(mine[mine.Count - 1].Id);
+                    foreach (var (w, h) in sizes)
+                    {
+                        string where = $"{scenario.Id} at {w} x {h}";
+                        var rt = new RenderTexture(w, h, 24) { name = "phone test" };
+                        var uiRt = new RenderTexture(w, h, 0) { name = "phone test ui" };
+                        cam.targetTexture = rt; cam.aspect = (float)w / h;
+                        var ps = Object.Instantiate(original); ps.targetTexture = uiRt; doc.panelSettings = ps;
+                        yield return null; yield return null; yield return null;
+                        var ui = doc.rootVisualElement; var panelRect = ui.worldBound;
+                        // CSS pixels to a panel pixel: what a finger is measured in.
+                        float css = (h / Dpr) / panelRect.height;
+                        var top = ui.Q("topbar"); var bottom = ui.Q("bottombar"); var stripE = ui.Q("strip"); var clock = ui.Q("clock");
+                        var lines = ui.Q("lines");
+                        var buttons = hud.Buttons["pause"].parent;
+                        bool Inside(Rect b, Rect r, float slack = 1f) => b.xMin >= r.xMin - slack && b.xMax <= r.xMax + slack && b.yMin >= r.yMin - slack && b.yMax <= r.yMax + slack;
+                        bool Overlap(Rect a, Rect b) => a.xMin < b.xMax - 0.5f && b.xMin < a.xMax - 0.5f && a.yMin < b.yMax - 0.5f && b.yMin < a.yMax - 0.5f;
+                        if (!Inside(top.worldBound, panelRect)) failed.Add($"{where}: the top bar {top.worldBound} is off the screen");
+                        if (!Inside(bottom.worldBound, panelRect)) failed.Add($"{where}: the deck's bar {bottom.worldBound} is off the screen");
+                        if (!Inside(buttons.worldBound, panelRect)) failed.Add($"{where}: the buttons {buttons.worldBound} are off the screen");
+                        if (!Inside(stripE.worldBound, top.worldBound)) failed.Add($"{where}: the strip {stripE.worldBound} is not in the top bar {top.worldBound}");
+                        foreach (var e in new[] { stripE, clock })
+                            if (Overlap(e.worldBound, buttons.worldBound)) failed.Add($"{where}: the buttons and {e.name} overlap");
+                        var bar = bottom.worldBound;
+                        var deckBar = new Rect(bar.xMin, bar.yMin - Hud.PhoneDeckOverhang, bar.width, bar.height + Hud.PhoneDeckOverhang);
+                        foreach (var c in hud.Cards)
+                        {
+                            if (c.style.display.value != Flex || c.resolvedStyle.display != Flex) continue;
+                            if (!Inside(c.worldBound, deckBar)) failed.Add($"{where}: the card {c.Card.Id} {c.worldBound} is not in its bar {bar}");
+                            if (c.worldBound.width * css < 40f) failed.Add($"{where}: the card {c.Card.Id} is {c.worldBound.width * css:F0} CSS px wide, under a finger's 40");
+                        }
+                        foreach (var b in hud.Buttons.Values)
+                            if (b.resolvedStyle.display == Flex && b.worldBound.width * css < 24f)
+                                failed.Add($"{where}: the button {b.name} is {b.worldBound.width * css:F0} CSS px wide, under 24");
+                        var shown = hud.Roster.Rows.Take(hud.Roster.Count).Cast<VisualElement>().ToList();
+                        shown.Add(hud.Roster.OrderBar);
+                        foreach (var e in shown)
+                        {
+                            if (e.worldBound.yMin < top.worldBound.yMax - 1f) failed.Add($"{where}: {e.name} is under the top bar");
+                            if (e.worldBound.yMax > bottom.worldBound.yMin + 1f) failed.Add($"{where}: {e.name} runs into the deck");
+                            if (e.worldBound.xMax > lines.worldBound.xMin + 1f) failed.Add($"{where}: {e.name} is under the tutor's line");
+                        }
+                        Debug.Log($"[LOV] phone {where}: panel {panelRect.width:F0} x {panelRect.height:F0}, {css:F2} CSS px a panel px, deck scale {hud.DeckScale:F2}, "
+                                  + $"top bar {top.worldBound.height / panelRect.height:P1}, deck's bar {bottom.worldBound.height / panelRect.height:P1}");
+
+                        // RiverTests' rule, as on a computer.
+                        float Up(VisualElement e, bool topEdge) => 1f - (topEdge ? e.worldBound.yMin : e.worldBound.yMax) / panelRect.height;
+                        float floor = Up(bottom, true), ceiling = Up(top, false), stripFloor = Up(stripE, false);
+                        float stripL = stripE.worldBound.xMin / panelRect.width, stripR = stripE.worldBound.xMax / panelRect.width;
+                        double nearZ = st.Lanes[0], backZ = st.Lanes[st.Lanes.Length - 1];
+                        float lowest = 1f, highest = 0f;
+                        for (float x = -44; x <= 44; x += 4)
+                        {
+                            Root.CameraRig.Focus(x, instant: true);
+                            yield return null;
+                            for (double dx = -14; dx <= 14; dx += 1)
+                            {
+                                var feet = Dug(st, x + dx, nearZ) ? new Vector3(0.5f, 1f, 1f)
+                                         : cam.WorldToViewportPoint(Coords.World(x + dx, nearZ, (float)Root.Ground.SurfaceAt(x + dx, nearZ)));
+                                var head = cam.WorldToViewportPoint(Coords.World(x + dx, backZ, (float)Root.Ground.SurfaceAt(x + dx, backZ) + 1.5f));
+                                if (feet.z > 0 && feet.x > 0.03f && feet.x < 0.97f) lowest = Mathf.Min(lowest, feet.y - floor);
+                                if (head.z > 0 && head.x > 0.03f && head.x < 0.97f)
+                                {
+                                    float roof = head.x >= stripL && head.x <= stripR ? Mathf.Min(ceiling, stripFloor) : ceiling;
+                                    highest = Mathf.Max(highest, 1f - (roof - head.y));
+                                }
+                            }
+                        }
+                        Debug.Log($"[LOV] phone {where}: the near lane {lowest:P1} over the deck, the back lane {1f - highest:P1} under the top bar");
+                        if (lowest <= 0.03f) failed.Add($"{where}: the near lane is {lowest:P1} over the deck, within 3%");
+                        if (1f - highest <= 0.03f) failed.Add($"{where}: the back lane is {1f - highest:P1} under the top bar or the strip, within 3%");
+
+                        doc.panelSettings = original; cam.targetTexture = null; cam.ResetAspect();
+                        Object.Destroy(ps); rt.Release(); uiRt.Release();
+                        yield return null;
+                    }
+                    Root.Paused = false;
+                }
+            }
+            finally
+            {
+                Page.TouchOverride = null;
+                Hud.ForcePhone = null;
+                if (Root != null && Root.CameraRig != null && Root.CameraRig.Camera != null) { Root.CameraRig.Camera.targetTexture = null; Root.CameraRig.Camera.ResetAspect(); }
+            }
+            Assert.IsEmpty(failed, string.Join("\n", failed));
+        }
     }
 }

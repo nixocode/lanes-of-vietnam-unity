@@ -42,6 +42,9 @@ namespace LanesOfVietnam.View.UI
         {
             if (scenario == Scenarios.TheWire && side == Side.Us) return Wire;
             if (scenario == Scenarios.FirstLight && side == Side.Us) return Light;
+            if (scenario == Scenarios.TheCrossing && side == Side.Us) return Crossing;
+            if (scenario == Scenarios.TheDikes && side == Side.Vc) return Dikes;
+            if (scenario == Scenarios.TheSappers && side == Side.Us) return Sappers;
             return For(side);
         }
 
@@ -56,15 +59,49 @@ namespace LanesOfVietnam.View.UI
             new Step { Text = "HOLD", Done = st => st.Over },
         };
 
-        // First Light: an assault. Fire on the line, then go in, and have both ends of it at once.
+        // The Sappers (PLAN §12.125): a siege at night. Man the positions, keep the sappers out of them, hold till dawn.
+        private static readonly Step[] Sappers =
+        {
+            new Step { Text = "DEPLOY A RIFLE SQUAD INTO A LANE [Z]", Mark = "deployed" },
+            new Step { Text = "HOLD A STRONGPOINT: HOLD ON ITS PLATE [J]", Mark = "lever:hold" },
+            new Step { Text = "WATCH FOR MUZZLE FLASHES: FIRE ON THEM", Done = st => Any(st, m => m.Side == Side.Vc && m.Pin >= Tune.PinDrop) },
+            new Step { Text = "CALL A FIRE MISSION ON THE WIRE [Q]", Mark = "call:us-arty" },
+            new Step { Text = "ONE MINUTE TO FIRST LIGHT", Done = st => st.ClockTicks > 0 && Match.ClockLeft(st) <= 60 },
+            new Step { Text = "HOLD", Done = st => st.Over },
+        };
+
+        // First Light: an assault. Fire on the line, then go in, and have all three of its positions at once (the firebase's
+        // third lane, PLAN §12.124).
         private static readonly Step[] Light =
         {
             new Step { Text = "DEPLOY A RIFLE SQUAD INTO A LANE [Z]", Mark = "deployed" },
             new Step { Text = "PUT FIRE ON THEIR LINE", Done = st => Any(st, m => m.Side == Side.Vc && m.Pin >= Tune.PinDrop) },
             new Step { Text = "SMOKE THE GROUND IN FRONT OF IT [W]", Mark = "call:us-smoke" },
             new Step { Text = "OVER THE TOP: GO ON THEIR PLATE [G]", Mark = "lever:go" },
-            new Step { Text = "TAKE ONE END OF THE LINE", Done = st => Held(st) >= 1 },
-            new Step { Text = "TAKE BOTH — AND HOLD BOTH", Done = st => Match.Taken(st) },
+            new Step { Text = "TAKE A FOOTHOLD IN THEIR LINE", Done = st => Held(st) >= 1 },
+            new Step { Text = "TAKE ALL THREE — AND HOLD THEM", Done = st => Match.Taken(st) },
+        };
+
+        // The Crossing (PLAN §12.113): an assault over the river. Fire on the west bank, smoke the ford, and have all
+        // three of its positions at once.
+        private static readonly Step[] Crossing =
+        {
+            new Step { Text = "DEPLOY A RIFLE SQUAD INTO A LANE [Z]", Mark = "deployed" },
+            new Step { Text = "PUT FIRE ON THE WEST BANK", Done = st => Any(st, m => m.Side == Side.Vc && m.Pin >= Tune.PinDrop) },
+            new Step { Text = "SMOKE THE FORD BEFORE YOU WADE IT [W]", Mark = "call:us-smoke" },
+            new Step { Text = "OVER THE TOP: GO ON THEIR PLATE [G]", Mark = "lever:go" },
+            new Step { Text = "TAKE A FOOTHOLD ON THE WEST BANK", Done = st => Held(st) >= 1 },
+            new Step { Text = "TAKE ALL THREE — AND HOLD THEM", Done = st => Match.Taken(st) },
+        };
+
+        // The Dikes (PLAN §12.114): the same river the other way. Over it, up the steps, and all three of their line at once.
+        private static readonly Step[] Dikes =
+        {
+            new Step { Text = "DEPLOY A CELL INTO A LANE [Z]", Mark = "deployed" },
+            new Step { Text = "PUT FIRE ON THEIR LINE ON THE STEPS", Done = st => Any(st, m => m.Side == Side.Us && m.Pin >= Tune.PinDrop) },
+            new Step { Text = "OVER THE TOP: GO ON THEIR PLATE [G]", Mark = "lever:go" },
+            new Step { Text = "TAKE A FOOTHOLD ON THEIR LINE", Done = st => Held(st) >= 1 },
+            new Step { Text = "TAKE ALL THREE — AND HOLD THEM", Done = st => Match.Taken(st) },
         };
 
         /// <summary>How many of an assault's positions the attacker has now.</summary>

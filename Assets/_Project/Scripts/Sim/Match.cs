@@ -179,6 +179,8 @@ namespace LanesOfVietnam.Sim
         public bool AirCav;
         /// <summary>Part 2 rule: the M113, a carrier with a .50 cal that men shelter behind (<see cref="Sim.Armour"/>). Off is the baseline.</summary>
         public bool Armour;
+        /// <summary>Part 2: a man with no place in a trench goes on its lip, not to its end (<see cref="Sim.Spread"/>; with Fieldcraft). Off is the baseline.</summary>
+        public bool Spread;
         /// <summary>Part 2: a hill is climbed slower, its top sees further, and its crest hides what is behind it (<see cref="Sim.Slopes"/>). Nothing on a map without hills.</summary>
         public bool Slopes;
         /// <summary>Each side's doctrine: the ids of its perks (<see cref="Sim.Doctrine"/>), bought in a campaign. None is the match as it was.</summary>
@@ -192,6 +194,25 @@ namespace LanesOfVietnam.Sim
         /// </summary>
         public bool Mind;
         /// <summary>
+        /// Part 2: a squad in contact fights on line, its two fire teams side by side, its file opens on the march, and
+        /// nobody fires through his own man (<see cref="Sim.Formation"/>; with the mind). Off is the baseline.
+        /// </summary>
+        public bool Formation;
+        /// <summary>Part 2: men see each other from further off, and a squad keeps an enemy in sight longer (<see cref="Sim.Senses"/>; with Senses). Off is the baseline.</summary>
+        public bool Eyes;
+        /// <summary>Part 2: with the enemy in sight and in reach a squad never moves all at once, and goes in by rushes, one half firing (<see cref="Sim.Mind"/>; with the mind). Off is the baseline.</summary>
+        public bool Overwatch;
+        /// <summary>
+        /// Part 2: a rocket is fired at a carrier from further than at a man, a hull being a bigger mark than a man in a hole
+        /// (<see cref="Sim.Armour.Target"/>, PLAN §12.111; with Armour). Off is the baseline.
+        /// </summary>
+        public bool Hulls;
+        /// <summary>
+        /// Part 2: the match is fought at night (a scenario's TimeOfDay, PLAN §12.117): a man is seen from NightSight of the
+        /// way he would be by day, but a man who has just fired is seen from as far as ever, his muzzle flash giving him
+        /// away (<see cref="Sim.Senses.Sight"/>; with Senses). Off is the baseline, and every match by day.
+        /// </summary>
+        public bool Night;
         /// Part 2: the player may take one of his own men and walk him himself, and have his squad keep with him (<see
         /// cref="Sim.Possess"/>, PLAN §12.107). With nobody taken, nothing in a match moves: it is on in the game.
         /// </summary>
@@ -387,10 +408,16 @@ namespace LanesOfVietnam.Sim
                     : new[] { new List<Veteran>(opts.UsVeterans ?? new List<Veteran>()), new List<Veteran>(opts.VcVeterans ?? new List<Veteran>()) },
                 Airframe = opts.Airframe && opts.Shootdown && opts.Inbound,
                 Slopes = opts.Slopes,
-                AirCav = opts.AirCav && opts.Inbound && !double.IsNaN((opts.Map ?? Maps.Firebase).Lz),
+                AirCav = opts.AirCav && opts.Inbound && !double.IsNaN((opts.Map ?? Maps.FirebaseTwoLanes).Lz),
                 Armour = opts.Armour && opts.Arms,
-                LzX = (opts.Map ?? Maps.Firebase).Lz,
+                Spread = opts.Spread && opts.Fieldcraft,
+                LzX = (opts.Map ?? Maps.FirebaseTwoLanes).Lz,
                 Mind = opts.Mind && opts.Senses && opts.Fieldcraft,
+                Formation = opts.Formation && opts.Mind && opts.Senses && opts.Fieldcraft,
+                Eyes = opts.Eyes && opts.Senses,
+                Overwatch = opts.Overwatch && opts.Mind && opts.Senses && opts.Fieldcraft,
+                Hulls = opts.Hulls && opts.Armour && opts.Arms,
+                Night = opts.Night && opts.Senses,
                 Possess = opts.Possess,
                 ComputerPosts = opts.Vantage && opts.ComputerPosts,
                 CpRate = opts.CpRate, MusterCost = opts.MusterCost, Player = opts.Player,
@@ -411,12 +438,12 @@ namespace LanesOfVietnam.Sim
                 // GRENADES is in every deck when its rule is on, and in none when it is off.
                 st.Barred[(int)side][Deck.Grenades(side).Index] = !opts.FragCard;
                 // NAPALM (on the forest) is the Americans', with MatchOptions.Strike, on a map with a forest.
-                if (side == Side.Us) st.Barred[(int)side][Deck.Find(side, "us-napalm").Index] = !(opts.Strike && opts.Inbound && (opts.Map ?? Maps.Firebase).Forests.Length > 0);
+                if (side == Side.Us) st.Barred[(int)side][Deck.Find(side, "us-napalm").Index] = !(opts.Strike && opts.Inbound && (opts.Map ?? Maps.FirebaseTwoLanes).Forests.Length > 0);
                 // M113 (MatchOptions.Armour): the Americans', where they do not come by helicopter, and in a deck that names it.
                 if (side == Side.Us)
                 {
                     var m113 = Deck.Find(side, Armour.Card);
-                    bool flies = opts.AirCav && opts.Inbound && !double.IsNaN((opts.Map ?? Maps.Firebase).Lz);
+                    bool flies = opts.AirCav && opts.Inbound && !double.IsNaN((opts.Map ?? Maps.FirebaseTwoLanes).Lz);
                     st.Barred[(int)side][m113.Index] = !(opts.Armour && opts.Arms && !flies) || (deck != null && Array.IndexOf(deck, Armour.Card) < 0);
                 }
             }
@@ -427,7 +454,7 @@ namespace LanesOfVietnam.Sim
             if (opts.Commander) st.CommandRng = rng.Fork("commander");
             if (opts.Shootdown && opts.Inbound) st.ShootRng = rng.Fork("shootdown");
             if (st.AirCav) st.LiftRng = rng.Fork("aircav");
-            var map = opts.Map ?? Maps.Firebase;
+            var map = opts.Map ?? Maps.FirebaseTwoLanes;
             (st.BankZ, st.BankHeight, st.BankPhase) = map.Bank();
             // Its lanes, and the banks between them beyond the first (a map of three lanes has two).
             st.Lanes = map.Lanes;
@@ -439,7 +466,7 @@ namespace LanesOfVietnam.Sim
             if (opts.Heights || opts.Slopes) foreach (var h in map.Hills) st.Hills.Add(h.Clone());
             if (st.Strike) foreach (var f in map.Forests) st.Forests.Add(new Forest { X0 = f.X0, X1 = f.X1, Z0 = f.Z0, Z1 = f.Z1 });
             // Where each side's front starts: at its own end (MapDef.UsEast: a map may have the Americans in the east).
-            st.UsSign = (opts.Map ?? Maps.Firebase).UsEast ? -1 : 1;
+            st.UsSign = (opts.Map ?? Maps.FirebaseTwoLanes).UsEast ? -1 : 1;
             st.Front[(int)Side.Us] = -st.UsSign * Tune.HalfLength * 0.6;
             st.Front[(int)Side.Vc] = st.UsSign * Tune.HalfLength * 0.6;
 
@@ -621,7 +648,7 @@ namespace LanesOfVietnam.Sim
             // Tactics: in contact a squad moves by halves. It is the other half's turn: he stays where he is, down, and fires.
             if (st.Tactics && !st.Mind && quarry == null && !swim && !flee && Tactics.Waits(st, sq, m, tx, tz, slot.InCover)) { tx = m.X; tz = m.Z; m.Idle = Idle.OtherHalf; }
             // Mind: his half stays, down, and fires (its slot is where he is).
-            if (st.Mind && quarry == null && Mind.Stays(sq, m)) m.Idle = Idle.OtherHalf;
+            if (st.Mind && quarry == null && Mind.Stays(st, sq, m)) m.Idle = Idle.OtherHalf;
             // Water: in the river, his place is out of it: he does not stop in it.
             if (swim && quarry == null) tx = Water.Out(st, sq, tx, dir);
             // (Soldiering: and a place a few centimetres up the bank is a pace up it: he stood at the water's edge, in it.)
@@ -687,6 +714,8 @@ namespace LanesOfVietnam.Sim
             if (st.Gunnery) want = Gunnery.Carry(st, m, sq, want, quarry != null, stalking || (st.Mind && quarry == null && Mind.Crawls(st, m, sq, JsMath.Hypot(tx - m.X, tz - m.Z))), JsMath.Hypot(tx - m.X, tz - m.Z));
             // Bearing: and a man who is flat is not got onto a knee and put flat again.
             if (st.Bearing) want = Bearing.Keep(st, m, sq, want, quarry == null && sq.Order != Order.Fallback && !stalking);
+            // Spread: a man between two places in a trench is on a knee there.
+            if (st.Spread) want = Spread.Kneel(st, m, want);
             // Water: a man in the river is upright in it, and at once.
             if (swim || flee) want = Posture.Standing;
             if (want != m.Posture && (m.Dwell >= Tune.PostureDwell || swim || flee))

@@ -8,13 +8,28 @@
 //   one finger, button down   drag the line
 //   pointer at an edge        C# pans (LovInput_Pointer says where it is)
 //   Option (or Cmd) held      moving the pointer steers where the zoom points
+// And by touch (PLAN §12.105), read from the pointers' own positions (a touch's movementX is not given everywhere):
+//   one finger, moved         drag the line (a finger that does not move is a tap, Unity's click)
+//   two fingers apart         zoom, toward the point between them
+//   two fingers along         pan
+//   a finger lifted           nowhere: a finger at the edge does not pan the line
 // C# takes what has accumulated once a frame; nothing here knows the game.
 mergeInto(LibraryManager.library, {
 
   LovInput_Init: function () {
     if (typeof window === 'undefined' || window.LovInput) return;
-    var I = window.LovInput = { zoom: 0, pan: 0, drag: 0, x: 0.5, y: 0.5, inside: 0, down: false, moved: 0, dragging: false, steerX: 0, steerY: 0, steering: false };
+    var I = window.LovInput = { zoom: 0, pan: 0, drag: 0, x: 0.5, y: 0.5, inside: 0, down: false, moved: 0, dragging: false, steerX: 0, steerY: 0, steering: false,
+                                touch: false, fingers: {}, count: 0, spread: 0, midX: 0,
+                                wantLock: false, lookX: 0, lookY: 0, lockLost: false, lockedAt: 0 };
     var canvas = Module.canvas;
+    var isTouch = function (e) { return e.pointerType === 'touch' || e.pointerType === 'pen'; };
+    // The fingers' spread and the point between them, in CSS pixels (two fingers, the first two down).
+    var pair = function () {
+      var ids = Object.keys(I.fingers);
+      if (ids.length < 2) return null;
+      var a = I.fingers[ids[0]], b = I.fingers[ids[1]];
+      return { spread: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+    };
     canvas.addEventListener('wheel', function (e) {
       e.preventDefault();
       var k = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1;      // lines and pages, as pixels
@@ -28,10 +43,49 @@ mergeInto(LibraryManager.library, {
       I.x = (e.clientX - r.left) / r.width; I.y = 1 - (e.clientY - r.top) / r.height;
     };
     canvas.addEventListener('pointerdown', function (e) {
+      if (isTouch(e)) {
+        I.touch = true;
+        I.fingers[e.pointerId] = { x: e.clientX, y: e.clientY };
+        I.count = Object.keys(I.fingers).length;
+        try { canvas.setPointerCapture(e.pointerId); } catch (x) {}
+        if (I.count === 1) { at(e); I.inside = 1; I.down = true; I.moved = 0; I.dragging = false; }
+        else {
+          // A second finger: never a tap now. The zoom goes toward the point between them.
+          I.dragging = true;
+          var p = pair(); if (p) { I.spread = p.spread; I.midX = p.x; at({ clientX: p.x, clientY: p.y }); }
+        }
+        return;
+      }
+      I.touch = false;
+      if (I.wantLock && document.pointerLockElement !== canvas) { try { var q = canvas.requestPointerLock(); if (q && q.catch) q.catch(function () {}); } catch (x) {} }
+      if (document.pointerLockElement === canvas) return;     // (locked, a click is the trigger: Unity reads the button)
       at(e); I.inside = 1;
       if (e.button === 0) { I.down = true; I.moved = 0; I.dragging = false; try { canvas.setPointerCapture(e.pointerId); } catch (x) {} }
     });
     canvas.addEventListener('pointermove', function (e) {
+      if (isTouch(e)) {
+        var f = I.fingers[e.pointerId];
+        if (!f) return;
+        var dx = e.clientX - f.x, dy = e.clientY - f.y;
+        f.x = e.clientX; f.y = e.clientY;
+        if (I.count === 1) {
+          at(e);
+          I.moved += Math.abs(dx) + Math.abs(dy);
+          if (I.moved > 10) I.dragging = true;
+          if (I.dragging) I.drag += dx;
+        } else {
+          var p = pair();
+          if (!p) return;
+          // Spread twice as wide, the whole of the dolly's range (as 420 px of a trackpad's swipe is).
+          I.zoom += Math.log(p.spread / I.spread) / Math.LN2;
+          I.drag += p.x - I.midX;
+          I.spread = p.spread; I.midX = p.x;
+          at({ clientX: p.x, clientY: p.y });
+        }
+        return;
+      }
+      // Walking a man with the pointer locked (LovInput_Lock): the mouse turns the camera, and is nothing else.
+      if (document.pointerLockElement === canvas) { I.lookX += e.movementX; I.lookY += e.movementY; return; }
       at(e); I.inside = 1;
       I.steering = e.altKey || e.metaKey;
       if (I.steering && !I.down) { I.steerX += e.movementX; I.steerY += e.movementY; return; }
@@ -40,10 +94,43 @@ mergeInto(LibraryManager.library, {
       if (I.moved > 8) I.dragging = true;
       if (I.dragging) I.drag += e.movementX;
     });
-    var up = function (e) { I.down = false; I.dragging = false; };
+    var up = function (e) {
+      if (isTouch(e)) {
+        delete I.fingers[e.pointerId];
+        I.count = Object.keys(I.fingers).length;
+        var p = pair(); if (p) { I.spread = p.spread; I.midX = p.x; }
+        if (I.count > 0) return;                     // (a finger still down: the gesture goes on, and is still no tap)
+        I.inside = 0;                                // a lifted finger is nowhere: no edge pan where it was
+      }
+      I.down = false; I.dragging = false;
+    };
     canvas.addEventListener('pointerup', up);
     canvas.addEventListener('pointercancel', up);
     canvas.addEventListener('pointerleave', function () { if (!I.down) I.inside = 0; });
+    // The lock let go while it was wanted: Escape (which the browser keeps for itself), or the window left.
+    document.addEventListener('pointerlockchange', function () {
+      // (A lock let go the moment it was given is the browser's refusal, not the player: it is asked again on a click.)
+      if (document.pointerLockElement === canvas) { I.lockedAt = performance.now(); return; }
+      if (I.wantLock && I.lockedAt && performance.now() - I.lockedAt > 300) { I.wantLock = false; I.lockLost = true; }
+      I.lockedAt = 0;
+    });
+    // (A long press would open the page's menu or a magnifier over the game.)
+    canvas.addEventListener('contextmenu', function (e) { if (I.touch) e.preventDefault(); });
+    // F11 is the game's (Controls, PLAN §12.132): the page full screen through FullScreen.cs, not the browser's own window
+    // full screen, which leaves the page unable to ask for the keyboard. And full screen, Escape is asked for (the Keyboard
+    // Lock API, Chrome's): a press reaches the game, which opens its menu and keeps the man walked; held, the browser leaves
+    // full screen as ever. Elsewhere Escape is the browser's, and lets the pointer go (the game pauses: a click carries on).
+    document.addEventListener('keydown', function (e) { if (e.code === 'F11' || e.key === 'F11') e.preventDefault(); }, true);
+    var keys = function () {
+      try {
+        var kb = navigator.keyboard;
+        if (!kb || !kb.lock) return;
+        if (document.fullscreenElement || document.webkitFullscreenElement) { var p = kb.lock(['Escape']); if (p && p.catch) p.catch(function () {}); }
+        else if (kb.unlock) kb.unlock();
+      } catch (x) {}
+    };
+    document.addEventListener('fullscreenchange', keys);
+    document.addEventListener('webkitfullscreenchange', keys);
     // Safari's own pinch gesture would zoom the page.
     ['gesturestart', 'gesturechange', 'gestureend'].forEach(function (n) {
       document.addEventListener(n, function (e) { e.preventDefault(); }, { passive: false });
@@ -62,7 +149,30 @@ mergeInto(LibraryManager.library, {
   LovInput_SteerX: function () { var I = window.LovInput; if (!I) return 0; var v = I.steerX; I.steerX = 0; return v; },
   LovInput_SteerY: function () { var I = window.LovInput; if (!I) return 0; var v = I.steerY; I.steerY = 0; return v; },
   LovInput_Steering: function () { var I = window.LovInput; return I && I.steering ? 1 : 0; },
+  // The pointer locked to the game while the player walks a man (on), and let go (off). Asked from the frame after a
+  // key or a click, inside the moment a page may; refused (or a finger), the drag turns the camera as before.
+  LovInput_Lock: function (on) {
+    var I = window.LovInput; if (!I) return;
+    var canvas = Module.canvas;
+    I.wantLock = !!on && !I.touch; I.lockLost = false; I.lookX = I.lookY = 0;
+    try {
+      if (I.wantLock && document.pointerLockElement !== canvas) { var q = canvas.requestPointerLock(); if (q && q.catch) q.catch(function () {}); }
+      else if (!on && document.pointerLockElement === canvas) document.exitPointerLock();
+    } catch (x) {}
+  },
+  LovInput_Locked: function () { return document.pointerLockElement === Module.canvas ? 1 : 0; },
+  // Mouse travel while locked (CSS pixels, right and down) since the last call.
+  LovInput_LookX: function () { var I = window.LovInput; if (!I) return 0; var v = I.lookX; I.lookX = 0; return v; },
+  LovInput_LookY: function () { var I = window.LovInput; if (!I) return 0; var v = I.lookY; I.lookY = 0; return v; },
+  // Whether the lock was let go by the browser (Escape) since the last call.
+  LovInput_LockLost: function () { var I = window.LovInput; if (!I) return 0; var v = I.lockLost ? 1 : 0; I.lockLost = false; return v; },
   LovInput_CanvasWidth: function () { return Module.canvas.getBoundingClientRect().width; },
+  LovInput_CanvasHeight: function () { return Module.canvas.getBoundingClientRect().height; },
+  // Whether the last pointer was a finger (or a pen); and whether the page found a phone or a tablet (index.html).
+  LovInput_Touch: function () { var I = window.LovInput; return I && I.touch ? 1 : 0; },
+  LovInput_Mobile: function () { return window.lovMobile ? 1 : 0; },
+  // Whether the page fetched the data packed for a phone's graphics (ASTC, index.html): the theatres' art the same.
+  LovInput_Astc: function () { return window.lovAstc ? 1 : 0; },
 
   // The whole page full screen, or back (FullScreen.cs). Called from the game's own frame, which is inside
   // the moment after a click or a key in which a page may ask; refused, nothing happens.
@@ -73,7 +183,9 @@ mergeInto(LibraryManager.library, {
       if (on && !now) {
         var ask = e.requestFullscreen || e.webkitRequestFullscreen;
         var p = ask ? ask.call(e, { navigationUI: 'hide' }) : null;
-        if (p && p.catch) p.catch(function () {});
+        // A phone, full screen, keeps the line across it (Android's Chrome; an iPhone has neither).
+        var turn = function () { try { var o = screen.orientation; if (o && o.lock) o.lock('landscape').catch(function () {}); } catch (x) {} };
+        if (p && p.then) p.then(turn, function () {}); else turn();
       } else if (!on && now) {
         var leave = d.exitFullscreen || d.webkitExitFullscreen;
         var q = leave ? leave.call(d) : null;
@@ -81,6 +193,8 @@ mergeInto(LibraryManager.library, {
       }
     } catch (x) {}
   },
+  // Whether Escape reaches the game in full screen (the keyboard locked to it), for the tests and the sheet.
+  LovInput_KeyboardLocked: function () { return (navigator.keyboard && navigator.keyboard.lock && (document.fullscreenElement || document.webkitFullscreenElement)) ? 1 : 0; },
   LovInput_IsFullscreen: function () { return (document.fullscreenElement || document.webkitFullscreenElement) ? 1 : 0; },
 
   // The page (Page.cs, PLAN §12.81). The game has drawn once what a match will draw, behind the page's cover: the

@@ -141,7 +141,7 @@ namespace LanesOfVietnam.View
             _climbTicks = new int[0]; _climbStart = new int[0]; _climbWay = new int[0]; _climbFrom = new Vector2[0];
             _drawn = new Vector2[0]; _pace = new Vector2[0]; _going = new bool[0]; _pivot = new bool[0];
             _height = new float[0]; _high = new float[0]; _settle = new Quaternion[0]; _lift = new float[0];
-            _lying = new bool[0]; _wallOff = new float[0]; _hullOff = new Vector2[0]; _sep = new Vector2[0]; _sepWant = new Vector2[0];
+            _lying = new bool[0]; _wallOff = new float[0]; _hullOff = new Vector2[0]; _sep = new Vector2[0]; _onLine = new bool[0]; _sepWant = new Vector2[0];
             _slide = new Vector3[0]; _slideTo = new Vector3[0]; _turnOff = new Vector3[0]; _layAt = new float[0];
             _layTo = new Quaternion[0]; _stepFrom = new Vector2[0]; _stepLeft = new float[0]; _wasOnLadder = new bool[0];
             _tumbleFrom = new Vector3[0]; _tumbleAt = new float[0]; _firedAt = new int[0];
@@ -288,6 +288,8 @@ namespace LanesOfVietnam.View
         /// </summary>
         private float[] _wallOff = new float[0];
         private Vector2[] _hullOff = new Vector2[0];
+        /// <summary>Drawn on a trench's line as he was last drawn: across the lane he is where the trench is, whatever he was put aside by.</summary>
+        private bool[] _onLine = new bool[0];
         public const double WallRoom = 0.3;
         /// <summary>
         /// Drawn clear of each other: where two men's bodies would be drawn into one another (on their feet or a knee a disc
@@ -296,6 +298,13 @@ namespace LanesOfVietnam.View
         /// </summary>
         private Vector2[] _sep = new Vector2[0];
         public const float SeparateMost = 0.5f;
+        /// <summary>
+        /// How fast a man on a knee is put aside, from the others or out of a wall, metres a second. He has no step for it, so
+        /// it is a glide: at 0.15 it was half of all the gliding on LZ X-Ray's knoll (19 of 37 man-seconds, the simulation
+        /// holding him still and the view sliding him); at this it is a settling under the pace a man is seen to travel at.
+        /// PLAN §12.129.
+        /// </summary>
+        public const float KneelAside = 0.07f;
 
         /// <summary>And slid along his length (a pace at most) to lie on one level, not across a step's edge with his middle in the air.</summary>
         private Vector3[] _slide = new Vector3[0];
@@ -518,6 +527,7 @@ namespace LanesOfVietnam.View
                 System.Array.Resize(ref _layAt, n);
                 System.Array.Resize(ref _wallOff, n);
                 System.Array.Resize(ref _hullOff, n);
+                System.Array.Resize(ref _onLine, n);
                 System.Array.Resize(ref _sep, n);
                 for (int k = had; k < n; k++) _settle[k] = _layTo[k] = Quaternion.identity;
                 System.Array.Resize(ref _stepFrom, n);
@@ -624,7 +634,8 @@ namespace LanesOfVietnam.View
                         }
                     }
                     _fall[e.Id] = !shot ? SoldierFigure.Fall.Blast
-                                : _moving[e.Id] && _speed[e.Id] > RunAbove ? SoldierFigure.Fall.Running : SoldierFigure.Fall.Shot;
+                                : _moving[e.Id] && _speed[e.Id] > RunAbove ? SoldierFigure.Fall.Running
+                                : _moving[e.Id] && _speed[e.Id] > 0.5f ? SoldierFigure.Fall.Walking : SoldierFigure.Fall.Shot;
                     // Strike: burned in the napalm (its Burned event is written just before his Kill).
                     if (prev.Kind == EventKind.Burned && prev.Id == e.Id && prev.Tick == e.Tick) { _burned[e.Id] = true; _fall[e.Id] = SoldierFigure.Fall.Running; continue; }
                     // A burst: where it went off (the shell or the grenade whose event comes before its kills, this tick).
@@ -815,7 +826,7 @@ namespace LanesOfVietnam.View
                     float want = (float)OutOfWalls(x, z + _wallOff[i], g) + _wallOff[i];
                     bool flat = m.Alive && m.Posture == Posture.Prone;
                     if (jump || _figures[i] == null) _wallOff[i] = want;
-                    else if (!flat) _wallOff[i] = Mathf.MoveTowards(_wallOff[i], want, (m.Posture == Posture.Crouched ? 0.15f : 2.5f) * dt);
+                    else if (!flat) _wallOff[i] = Mathf.MoveTowards(_wallOff[i], want, (m.Posture == Posture.Crouched ? KneelAside : 2.5f) * dt);
                     z += _wallOff[i];
                 }
                 // Armour: out of a carrier's hull, to its nearer side. The simulation lets a man stand where one is, and
@@ -848,7 +859,23 @@ namespace LanesOfVietnam.View
                     // A trench is one man wide: in it he is drawn on its line, and while he
                     // climbs he is carried over its lip (the simulation holds him at the lip
                     // for the climb, then walks him in).
-                    if (m.Cover >= 0 && m.Cover < st.Cover.Count && Fieldcraft.Dug(st.Cover[m.Cover])) z = st.Cover[m.Cover].Z;
+                    _onLine[i] = m.Cover >= 0 && m.Cover < st.Cover.Count && Fieldcraft.Dug(st.Cover[m.Cover]);
+                    if (_onLine[i]) z = st.Cover[m.Cover].Z;
+                    // A bridge is a deck wide (PLAN §12.119): the simulation carries a man over the river by where he is along
+                    // his lane alone, so on a line abreast he can stand a little off the deck's edge (The Dikes: 1.9 m off a
+                    // 3.4 m deck, prone and firing), and he was drawn in the river beside it, a rifle firing out of the water.
+                    // He is drawn on the deck.
+                    if (st.Water && g != null && m.Squad >= 0 && m.Squad < st.Squads.Count && m.High <= 0)
+                    {
+                        int lane = st.Squads[m.Squad].Lane;
+                        if (lane >= 0 && lane < st.Lanes.Length && Water.Carried(st, lane, m.X))
+                            foreach (var deck in g.Decks)
+                                if (System.Math.Abs(deck.Z - st.Lanes[lane]) < 0.5 && x >= deck.X0 && x <= deck.X1)
+                                {
+                                    double half = System.Math.Max(0.2, deck.Width * 0.5 - 0.35);
+                                    z = System.Math.Max(deck.Z - half, System.Math.Min(deck.Z + half, z));
+                                }
+                    }
                     float left = _climbUntil[i] - (st.Tick + (float)d.Alpha);
                     bool carried = false;
                     // (Only from somewhere a climb could start: after a jump in time the place he was
@@ -927,7 +954,13 @@ namespace LanesOfVietnam.View
                 // (Possess, PLAN §12.108: the man the player walks has his rifle up while the player's sights are, on the move
                 // too, and points it where the player aims. The clips are the ones every man aims with: the Aim layer.)
                 bool held = st.Possess && m.Held && m.Alive && !mounted;
-                if (held) aiming = m.Sights != Sight.Hip || fired;
+                // (And from the hip too, PLAN §12.130: in the soldier's view the crosshair is always up, and his gun hung at his
+                // side 30 to 60 degrees off it and 27 down, in the clip's carry, until the right button was pressed (the owner,
+                // 2026-12-08, "the gun holding issue ... in gta perspective mode"). It is on the crosshair now, at his
+                // shoulder, unless he runs, crawls, climbs or changes his magazine.)
+                if (held) aiming = m.Sights != Sight.Hip || fired
+                                   || (!(away && (m.SteerRun || m.Posture == Posture.Prone)) && m.Climb == 0 && m.Vault == 0
+                                       && (!st.Ammo || m.Reloading == 0));
                 // Where he looks and points his rifle, in the world's yaw (0 = +z, 90 = +x; the sim's z runs the other way).
                 float yaw = _yaw[i];
                 int posture = m.Posture == Posture.Prone ? 2 : m.Posture == Posture.Crouched ? 1 : 0;
@@ -1168,7 +1201,15 @@ namespace LanesOfVietnam.View
                     _shot[i] = false;
                 }
                 // Pinned while still: he flinches (a moving man keeps moving; the clip would slide him).
-                if (_pinnedAt[i]) { if (!away && !jump) f.React(); _pinnedAt[i] = false; }
+                // On his feet and on the move, the round makes him jerk and stumble on at his pace (2026-12-07: hit at a run,
+                // hit walking with his rifle up, their travel left in the root so he runs on where he is).
+                if (_pinnedAt[i])
+                {
+                    if (!away && !jump) f.React();
+                    else if (away && !jump && posture == 0 && m.Alive && m.Vault == 0 && f.Doing == null)
+                        f.Act(pace > 2.2f ? SoldierFigure.HitRun : SoldierFigure.HitWalk, 0.1f);
+                    _pinnedAt[i] = false;
+                }
                 // His reload. With the ammunition rule it is the simulation's: his magazine is empty, or low in a
                 // lull, and he does not fire until it is done. Without it, a lull after shooting, for the look of it.
                 if (st.Ammo) { if (_reload[i]) { if (m.Alive && !jump) f.Reload(); _reload[i] = false; } }
@@ -1182,7 +1223,11 @@ namespace LanesOfVietnam.View
                 {
                     // A burst that did not kill him: over he goes, or he has the dirt out of his eyes (not flat
                     // already, not in the middle of a climb, and nobody rubs his eyes on the move).
-                    if (_shook[i] == 1 && posture != 2 && m.Vault == 0) f.Act(SoldierFigure.BlastFall);
+                    // (Half the time knocked flat on his face and getting up again, 2026-12-07; the other half thrown over.)
+                    if (_shook[i] == 1 && posture != 2 && m.Vault == 0)
+                    {
+                        if (!(Hash(m.Id + st.Tick, 44) < 0.5f && f.Act(SoldierFigure.KnockDown))) f.Act(SoldierFigure.BlastFall);
+                    }
                     else if (_shook[i] == 2 && posture != 2 && !away && m.Vault == 0 && Hash(m.Id + st.Tick, 41) < 0.6f)
                         f.Act(SoldierFigure.RubEyes, 0.15f, posture == 1 ? 0.45f : 0f);
                     // Going to ground at a run: a dive, not a man lowering himself.
@@ -1190,7 +1235,13 @@ namespace LanesOfVietnam.View
                     // His squad's signal, if he is the man to give it: on a knee, at rest, his head up.
                     string sign = m.Squad < _signal.Length ? _signal[m.Squad] : null;
                     if (sign != null && posture == 1 && !away && !aiming && m.Pin < Tune.PinDrop && m.Rank == (sign == SoldierFigure.SignalFollow ? 1 : 0))
-                        f.Act(sign, 0.2f);
+                    {
+                        // The lead man holding them where they are points out what he has seen half the time (2026-12-07).
+                        if (!(sign == SoldierFigure.SignalStay && Hash(m.Id + st.Tick, 45) < 0.5f && f.Act(SoldierFigure.KneelPoint, 0.2f))) f.Act(sign, 0.2f);
+                    }
+                    // Going in, the leader on his feet sends them on with his arm (2026-12-07).
+                    else if (sign == SoldierFigure.SignalFollow && posture == 0 && !away && !aiming && m.Rank == 0 && m.Pin < Tune.PinDrop)
+                        f.Act(SoldierFigure.Charge, 0.2f);
                     // Standing about, out of the fight: now and then he looks behind him, or at his rifle.
                     if (posture == 0 && !away && !aiming && m.Pin < 0.05 && f.Doing == null && (!st.Senses || st.Squads[m.Squad].Task == SquadTask.March))
                     {
@@ -1204,7 +1255,7 @@ namespace LanesOfVietnam.View
                 bool talking = m.Alive && i < _talkUntil.Length && st.Tick < _talkUntil[i];
                 f.Talk(talking);
                 if (talking) Talking = i; else if (Talking == i) Talking = -1;
-                if (_threw[i]) { if (!jump) f.Throw(Ordnance.Get(_bag[i] ? Ordnance.Kind.Satchel : m.Side == Side.Us ? Ordnance.Kind.Lemon : Ordnance.Kind.Stick)); _threw[i] = false; _bag[i] = false; }
+                if (_threw[i]) { if (!jump) f.Throw(Ordnance.Get(_bag[i] ? Ordnance.Kind.Satchel : m.Side == Side.Us ? Ordnance.Kind.Lemon : Ordnance.Kind.Stick), _moving[i] && _speed[i] > RunAbove); _threw[i] = false; _bag[i] = false; }
                 if (_struck[i]) { if (!jump) f.Strike((int)(Hash(m.Id + st.Tick, 6) * 2)); _struck[i] = false; }
                 // Burned: what is left of him is black.
                 if (_burned[i] && !m.Alive) { f.Char(); _burned[i] = false; }
@@ -1351,7 +1402,7 @@ namespace LanesOfVietnam.View
                 var m = st.Men[i];
                 bool crawling = m.Posture == Posture.Prone && i < _moving.Length && _moving[i];
                 if (!m.Alive || (m.Posture == Posture.Prone && !crawling)) continue;
-                float rate = crawling ? 0.25f : m.Posture == Posture.Crouched ? 0.15f : 1.2f;
+                float rate = crawling ? 0.25f : m.Posture == Posture.Crouched ? KneelAside : 1.2f;
                 var want = _sep[i] + _sepWant[i];
                 if (want.magnitude > SeparateMost) want = want.normalized * SeparateMost;
                 // (Back to where the simulation has him when there is room.)
@@ -1493,7 +1544,12 @@ namespace LanesOfVietnam.View
         public Vector2 PutAside(int i, bool alive)
         {
             if (i < 0 || i >= _lift.Length) return Vector2.zero;
-            return (alive ? _sep[i] : Vector2.zero) + new Vector2(0f, _wallOff[i]) + (i < _hullOff.Length ? _hullOff[i] : Vector2.zero);
+            var aside = (alive ? _sep[i] : Vector2.zero) + new Vector2(0f, _wallOff[i]) + (i < _hullOff.Length ? _hullOff[i] : Vector2.zero);
+            // (On a trench's line he is drawn where it is across the lane: put aside along it, never across. Reported across
+            // as well, a man in a trench by a wall was looked for on its lip, 0.75 m off and 1.3 m higher, in one match in
+            // three. PLAN §12.129.)
+            if (alive && i < _onLine.Length && _onLine[i]) aside.y = 0f;
+            return aside;
         }
 
         /// <summary>How far a man at (x, z) has to be moved to be out of every carrier's hull, and a hand's breadth clear (sim x, z).</summary>

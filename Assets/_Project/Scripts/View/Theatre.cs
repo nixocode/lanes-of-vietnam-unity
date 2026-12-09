@@ -101,7 +101,8 @@ namespace LanesOfVietnam.View
             FetchNow();
 #else
             var watch = System.Diagnostics.Stopwatch.StartNew();
-            string url = $"{Application.streamingAssetsPath}/{TheatreArt.Folder}/{Bundle}";
+            // (A phone that fetched the ASTC data fetches the art packed the same way, PLAN §12.105.)
+            string url = $"{Application.streamingAssetsPath}/{(Page.Astc() ? TheatreArt.AstcFolder : TheatreArt.Folder)}/{Bundle}";
             using (var req = UnityWebRequestAssetBundle.GetAssetBundle(url))
             {
                 yield return req.SendWebRequest();

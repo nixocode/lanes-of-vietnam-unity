@@ -29,6 +29,8 @@ namespace LanesOfVietnam.View
         public ArmyView ArmyView;
         public WorldDressing Dressing;
         public MountainView Mountains;
+        /// <summary>The country round the ground, the soldier's view's alone (built with the world).</summary>
+        public OuterWorld Outer { get; private set; }
         /// <summary>The theatres a map can name (SceneBuilder: the Central Highlands, the firebase's).</summary>
         public Theatre[] Theatres = new Theatre[0];
         /// <summary>The map the world is built for now, and the theatre it is built in.</summary>
@@ -271,6 +273,14 @@ namespace LanesOfVietnam.View
             River.Build(Ground, map, WorldTheatre != null && WorldTheatre.BridgeTimber != null ? WorldTheatre.BridgeTimber : Dressing != null ? Dressing.Timber : null,
                         Dressing != null ? Dressing.Vehicle : null,
                         WorldTheatre != null ? WorldTheatre.RiverWater : null, WorldTheatre != null ? WorldTheatre.PaddyWater : null);
+            // The country past the ground, all the way round: drawn in the soldier's view alone (OuterWorld, PLAN §12.133).
+            if (Outer == null)
+            {
+                Outer = new GameObject("outer world").AddComponent<OuterWorld>();
+                Outer.transform.SetParent(transform, false);
+                Outer.Rig = CameraRig;
+            }
+            Outer.Build(Ground, map, WorldTheatre, MapSeed);
             // A map whose ground climbs has the camera ride with it, and look down a little more (MapDef.CameraRides); and on
             // every map the ground view's eye stands on the ground where it is. Each a height along the line, built once
             // here and smoothed (CameraRig.Profile).
@@ -349,6 +359,7 @@ namespace LanesOfVietnam.View
                 if (view == null) continue;
                 foreach (Transform c in view.transform) Destroy(c.gameObject);
             }
+            if (Outer != null) Outer.Teardown();
             foreach (var m in _madeMeshes) if (m != null) Destroy(m);
             _madeMeshes.Clear();
             if (CoverView != null) CoverView.Built.Clear();
@@ -372,6 +383,10 @@ namespace LanesOfVietnam.View
             Scenario = scenario ?? Scenarios.Firebase;
             // An operation on another map is fought in another world.
             if (WorldMap != Scenario.Map) BuildWorld(Scenario.Map);
+            // An operation fought at night is drawn at night (PLAN §12.119); the next by day again.
+            var sky = FindAnyObjectByType<SkyLighting>();
+            bool night = Scenario.TimeOfDay == "night";
+            if (sky != null && sky.Night != night) { sky.Night = night; sky.Apply(); }
             // A scenario that is one side's to play is played from that side.
             if (!Scenario.Offers(player)) player = Scenario.Plays.Value;
             PlayerSide = player;

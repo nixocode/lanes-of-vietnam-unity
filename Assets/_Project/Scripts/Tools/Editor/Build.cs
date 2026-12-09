@@ -87,7 +87,59 @@ namespace LanesOfVietnam.Tools
             // playtest 7's, and a build from it measured 5 MB lighter and half a millisecond faster than the game.)
             if (scene == MainScene) SceneBuilder.BuildMain();
             Run(scene, outDir, dev);
+            // A phone's data, its textures packed as ASTC, beside the desktop's (PLAN §12.105). -lovNoPhone leaves it out.
+            if (!Environment.GetCommandLineArgs().Contains("-lovNoPhone")) Phone(scene, outDir, dev);
         }
+
+        /// <summary>
+        /// The phone's data (PLAN §12.105). A phone's graphics read ASTC and not the desktop's DXT, and given DXT the engine
+        /// unpacks every texture to raw pixels: four to eight times the memory, which is what a phone's browser closes a tab
+        /// for. So the game is built a second time with ASTC, into the Library, and only its data file is kept, beside the
+        /// desktop's as <c>web-astc.data.br</c>; the page fetches it on a phone that reads ASTC (index.html). The code is the
+        /// same build's, so the loader, the framework and the WebAssembly are shared (Unity's manual, "Texture compression"
+        /// in the Web section, builds desktop and mobile this way). The theatres' bundles too, as <c>Theatres-astc</c>.
+        /// </summary>
+        private static void Phone(string scene, string outDir, bool development)
+        {
+            const string tmp = "Builds/phone-tmp";
+            // (Named as the desktop build is, so its files are web.*: its loader is not used, but the names are its own.)
+            string phoneOut = Path.Combine(tmp, Path.GetFileName(Path.GetFullPath(outDir)));
+            var saved = EditorUserBuildSettings.webGLBuildSubtarget;
+            double seconds = 0;
+            try
+            {
+                EditorUserBuildSettings.webGLBuildSubtarget = WebGLTextureSubtarget.ASTC;
+                if (Directory.Exists(tmp)) Directory.Delete(tmp, true);
+                Directory.CreateDirectory(tmp);
+                var opts = new BuildPlayerOptions
+                {
+                    scenes = new[] { scene },
+                    locationPathName = phoneOut,
+                    target = BuildTarget.WebGL,
+                    subtarget = (int)WebGLTextureSubtarget.ASTC,
+                    options = development ? BuildOptions.Development : BuildOptions.None,
+                };
+                var report = BuildPipeline.BuildPlayer(opts);
+                if (report.summary.result != BuildResult.Succeeded) Fail($"the phone's build {report.summary.result}: {report.summary.totalErrors} errors");
+                seconds = report.summary.totalTime.TotalSeconds;
+                var data = Directory.GetFiles(Path.Combine(phoneOut, "Build"), "*.data*").SingleOrDefault();
+                if (data == null) Fail("the phone's build made no data file");
+                string name = Path.GetFileName(data);                        // web.data.br
+                int dot = name.IndexOf(".data", StringComparison.Ordinal);
+                string dest = Path.Combine(outDir, "Build", name.Substring(0, dot) + "-astc" + name.Substring(dot));
+                File.Copy(data, dest, true);
+                Debug.Log($"[LOV] build   phone data {new FileInfo(dest).Length / 1048576.0:F2} MB (ASTC) -> {dest}");
+                Bundles(outDir, TheatreArtFolderAstc);
+            }
+            finally
+            {
+                EditorUserBuildSettings.webGLBuildSubtarget = saved;
+            }
+            // (The size report again, with the phone's files in it.)
+            Report(outDir, scene, seconds);
+        }
+
+        private const string TheatreArtFolderAstc = LanesOfVietnam.View.TheatreArt.AstcFolder;
 
         private static void Run(string scene, string outDir, bool development)
         {
@@ -112,7 +164,7 @@ namespace LanesOfVietnam.Tools
                 Fail($"build {s.result}: {s.totalErrors} errors — see the log");
             }
             Bundles(outDir);
-            Report(outDir, scene, s);
+            Report(outDir, scene, s.totalTime.TotalSeconds);
         }
 
         /// <summary>
@@ -120,7 +172,7 @@ namespace LanesOfVietnam.Tools
         /// maps is chosen (PLAN §12.82; SceneBuilder makes the TheatreArt, View/Theatre.cs fetches it). LZMA, the smallest
         /// to fetch: it is unpacked once as it loads.
         /// </summary>
-        private static void Bundles(string outDir)
+        private static void Bundles(string outDir, string folder = LanesOfVietnam.View.TheatreArt.Folder)
         {
             var arts = AssetDatabase.FindAssets("t:TheatreArt", new[] { "Assets/_Project/Art/Theatres" }).Select(AssetDatabase.GUIDToAssetPath).ToArray();
             if (arts.Length == 0) return;
@@ -130,11 +182,12 @@ namespace LanesOfVietnam.Tools
                 assetNames = new[] { p },
                 addressableNames = new[] { LanesOfVietnam.View.TheatreArt.AssetName },
             }).ToArray();
-            const string tmp = "Library/LovBundles";
+            // (Each packing its own folder of the Library: a bundle built for one is not taken as up to date for the other.)
+            string tmp = folder == LanesOfVietnam.View.TheatreArt.Folder ? "Library/LovBundles" : "Library/LovBundles-" + folder;
             Directory.CreateDirectory(tmp);
             var manifest = BuildPipeline.BuildAssetBundles(tmp, builds, BuildAssetBundleOptions.None, BuildTarget.WebGL);
             if (manifest == null) Fail("the theatres' bundles did not build");
-            string dest = Path.Combine(outDir, "StreamingAssets", LanesOfVietnam.View.TheatreArt.Folder);
+            string dest = Path.Combine(outDir, "StreamingAssets", folder);
             Directory.CreateDirectory(dest);
             foreach (var b in builds)
             {
@@ -144,7 +197,7 @@ namespace LanesOfVietnam.Tools
         }
 
         /// <summary>Print and save every file's size. Compressed, because that is the download.</summary>
-        private static void Report(string outDir, string scene, BuildSummary s)
+        private static void Report(string outDir, string scene, double seconds)
         {
             var files = Directory.GetFiles(outDir, "*", SearchOption.AllDirectories)
                                  .Select(f => new FileInfo(f))
@@ -154,16 +207,21 @@ namespace LanesOfVietnam.Tools
             // What a browser must fetch before the first frame: the loader and
             // the three compressed payloads. Everything else (template art,
             // streamed content) is outside that.
-            long initial = files.Where(f => f.DirectoryName.EndsWith("Build"))
+            // (A phone fetches its own data in place of the desktop's, PLAN §12.105: counted on its own line.)
+            long initial = files.Where(f => f.DirectoryName.EndsWith("Build") && !f.Name.Contains("-astc."))
                                 .Sum(f => f.Length);
+            var phoneData = files.FirstOrDefault(f => f.DirectoryName.EndsWith("Build") && f.Name.Contains("-astc.data"));
+            var deskData = files.FirstOrDefault(f => f.DirectoryName.EndsWith("Build") && f.Name.Contains(".data") && !f.Name.Contains("-astc."));
+            long phoneInitial = phoneData != null && deskData != null ? initial - deskData.Length + phoneData.Length : 0;
 
             var sb = new StringBuilder();
             sb.Append("{\n");
             sb.Append($"  \"scene\": \"{scene}\",\n");
             sb.Append($"  \"built\": \"{DateTime.UtcNow:O}\",\n");
             sb.Append($"  \"unity\": \"{Application.unityVersion}\",\n");
-            sb.Append($"  \"buildSeconds\": {s.totalTime.TotalSeconds:F1},\n");
+            sb.Append($"  \"buildSeconds\": {seconds:F1},\n");
             sb.Append($"  \"initialBytes\": {initial},\n");
+            if (phoneInitial > 0) sb.Append($"  \"initialPhoneBytes\": {phoneInitial},\n");
             sb.Append($"  \"totalBytes\": {total},\n");
             sb.Append("  \"files\": {\n");
             for (int i = 0; i < files.Length; i++)
@@ -175,7 +233,8 @@ namespace LanesOfVietnam.Tools
             sb.Append("  }\n}\n");
             File.WriteAllText(Path.Combine(outDir, "size.json"), sb.ToString());
             Debug.Log($"[LOV] build   initial {initial / 1048576.0:F2} MB, total {total / 1048576.0:F2} MB, "
-                      + $"{s.totalTime.TotalSeconds:F0} s — {outDir}/size.json");
+                      + (phoneInitial > 0 ? $"a phone's initial {phoneInitial / 1048576.0:F2} MB, " : "")
+                      + $"{seconds:F0} s — {outDir}/size.json");
         }
 
         /// <summary>A camera and a light, nothing else. The floor.</summary>

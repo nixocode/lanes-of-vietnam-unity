@@ -735,6 +735,8 @@ namespace LanesOfVietnam.Sim
         public List<Lift> Lifts = new List<Lift>();
         /// <summary>AirCav's own random stream: the men of a squad off a helicopter (a fork: no other stream moves).</summary>
         public Rng LiftRng;
+        /// <summary>Part 2: a man with no place in a trench goes on its lip, not to its end (MatchOptions.Spread).</summary>
+        public bool Spread;
         /// <summary>Part 2: the M113 (MatchOptions.Armour), and the carriers on the map.</summary>
         public bool Armour;
         public List<Vehicle> Vehicles = new List<Vehicle>();
@@ -746,6 +748,16 @@ namespace LanesOfVietnam.Sim
         public readonly int[] NetDown = { 0, 0 };
         /// <summary>Part 2: one mind decides, for a squad and its men, where to be and how to get there (MatchOptions.Mind).</summary>
         public bool Mind;
+        /// <summary>Part 2: on line in contact, the file opened on the march, no fire through a friend (MatchOptions.Formation).</summary>
+        public bool Formation;
+        /// <summary>Part 2: sight further, kept longer (MatchOptions.Eyes).</summary>
+        public bool Eyes;
+        /// <summary>Part 2: never all up at once in reach; going in by rushes (MatchOptions.Overwatch).</summary>
+        public bool Overwatch;
+        /// <summary>Part 2: rockets at a carrier from further (MatchOptions.Hulls).</summary>
+        public bool Hulls;
+        /// <summary>Part 2: fought at night, seen less far but for a muzzle flash (MatchOptions.Night).</summary>
+        public bool Night;
         /// <summary>Part 2: the player may take one of his men and walk him himself (MatchOptions.Possess).</summary>
         public bool Possess;
         /// <summary>MatchOptions.Strike: the map's forests, and what of them has burned (the napalm on the forest).</summary>

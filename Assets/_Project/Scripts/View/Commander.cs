@@ -161,54 +161,58 @@ namespace LanesOfVietnam.View
             }
             if (_pressed && Input.GetMouseButtonUp(0))
             {
-                if (!_panning) SelectAt(_press);
+                if (!_panning) ClickAt(_press);
                 else Root.CameraRig.EndDrag();
                 _pressed = _panning = false;
             }
-            if (Input.GetKeyDown(KeyCode.Tab)) Cycle(Input.GetKey(KeyCode.LeftShift) ? -1 : 1);
+            // ] and [: the next squad along the line, and the one before (Tab until PLAN §12.132: Tab takes a man now).
+            if (Controls.Down(Controls.Act.NextSquad)) Cycle(1);
+            if (Controls.Down(Controls.Act.PrevSquad)) Cycle(-1);
             var rig = Root.CameraRig;
+            // The pointer let go while he is walked (the browser's Escape, which a page with the pointer locked never sees, or
+            // the window left): the match stops, and a click on the field carries on, the man still his (PLAN §12.132).
+            if (rig.TakeLockLost() && rig.Soldier.Controlling && !Root.Paused) { Root.Paused = true; AwaitingClick = true; Log.Add("pointer let go: paused"); }
+            if (AwaitingClick)
+            {
+                if (!rig.Soldier.Controlling || !Root.Paused) AwaitingClick = false;
+                else if (Input.GetMouseButtonDown(0) && !HudHasPointer()) { AwaitingClick = false; Root.Paused = false; rig.SetMouseLock(true); _resumedFrame = Time.frameCount; Log.Add("carry on"); }
+            }
             // Escape puts an armed card away first, then glasses kept up; only then does a press clear the selection.
-            if (Input.GetKeyDown(KeyCode.Escape) && !cardInHand && UI.Hud.EscapeTakenFrame != Time.frameCount)
+            if (Controls.Down(Controls.Act.Menu) && !cardInHand && UI.Hud.EscapeTakenFrame != Time.frameCount)
             {
                 if (_glassesByKey && rig.FieldGlasses) { LowerGlasses(); GlassesDownFrame = Time.frameCount; }
-                else if (rig.Soldier.Controlling) { HandBack(); SoldierOutFrame = Time.frameCount; }
+                // (Walking a man, Escape is the menu, and he is still his when the menu is put away: PLAN §12.132. Tab gives him
+                // back. Until then Escape gave him back and left the soldier's view, the owner's word of 2026-12-08.)
+                else if (rig.Soldier.Controlling) { AwaitingClick = false; OpenMenu?.Invoke(); SoldierOutFrame = Time.frameCount; }
                 else if (rig.Soldier.On) { ToggleSoldierView(); SoldierOutFrame = Time.frameCount; }
                 else Clear();
             }
-            // Space: the camera follows the selected squad along the line, until Space again or a pan by hand.
-            if (Input.GetKeyDown(KeyCode.Space) && rig.Soldier.Controlling) ToggleOnMe();
-            else if (Input.GetKeyDown(KeyCode.Space))
+            // Space: walking a man, his squad on him; else the camera follows the selected squad, until Space again or a pan.
+            if (Controls.Down(Controls.Act.OnMe)) ToggleOnMe();
+            else if (Controls.Down(Controls.Act.Follow))
             {
                 if (rig.Follow != null && !FollowingFight) { rig.StopFollow(); Log.Add("follow off"); }
                 else if (!FollowSelected() && FollowingFight) { rig.StopFollow(); Log.Add("follow off"); }
             }
-            // S: the soldier's view, over a man's shoulder, and out of it.
-            // (Walking a man, S is a step back: the way out is Escape, or U to give him back.)
-            // (Nor for a moment after the man he walked was killed: S was his walk back a moment ago, and it took the camera
-            // out of the soldier's view. Found trying the build, 2026-12-07.)
-            if (Input.GetKeyDown(KeyCode.S) && !rig.Soldier.Controlling && !_retake && Time.unscaledTime - _heldLostAt > HeldLostKeys) ToggleSoldierView();
-            // U: take the man the camera is on (or the selected squad's leader) and walk him; U again gives him back.
-            if (Input.GetKeyDown(KeyCode.U)) ToggleControl();
+            // Tab: take the selected squad's leader (into the soldier's view over him) and walk him; Tab again gives him back
+            // and the battle view with him (the owner, 2026-12-08, on a card: "Tab, same key both ways"; S and U before).
+            if (Controls.Down(Controls.Act.Take)) TakeOrGive();
             DriveHeld();
             AimHeld();
             // O: the camera follows the fighting, or stops (and stays stopped until O again).
-            if (Input.GetKeyDown(KeyCode.O))
-            {
-                if (FollowingFight) { FightCamera = false; rig.StopFollow(); Log.Add("fight camera off"); }
-                else { FightCamera = true; FollowFight(); }
-            }
-            if (Input.GetKeyDown(KeyCode.Alpha1)) Give(Order.Advance);
-            if (Input.GetKeyDown(KeyCode.Alpha2)) Give(Order.Hold);
+            if (Controls.Down(Controls.Act.FightCamera)) ToggleFightCamera();
+            if (Controls.Down(Controls.Act.Advance)) Give(Order.Advance);
+            if (Controls.Down(Controls.Act.Hold)) Give(Order.Hold);
             // Three orders. (Bound was the third until playtest 9: since Senses it did nothing a march did not, and
             // with Tactics a squad in contact moves by bounds by itself. 4 was fall back then, and still is.)
-            if (Input.GetKeyDown(KeyCode.Alpha3) || Input.GetKeyDown(KeyCode.Alpha4)) Give(Order.Fallback);
-            if (Input.GetKeyDown(KeyCode.Alpha0)) Give(null);
+            if (Controls.Down(Controls.Act.Fallback)) Give(Order.Fallback);
+            if (Controls.Down(Controls.Act.Auto)) Give(null);
             // Field glasses (F). Held, they are up until it is let go; tapped, until F again or Escape. The owner,
             // 2026-11-20: "the F feature doesnt quite work": a tap raised them and dropped them in the same moment.
             // While the key has them up they look where the pointer is, as a head turns with the eyes. Press and
             // release, not "is the key down": assigning the key's state every frame overwrote any other source of the
             // glasses (UIAudit caught it; a HUD button would have been dead the same way).
-            if (Input.GetKeyDown(KeyCode.F))
+            if (Controls.Down(Controls.Act.Glasses))
             {
                 if (_glassesByKey && _glassesKept && rig.FieldGlasses) LowerGlasses();
                 else
@@ -220,14 +224,42 @@ namespace LanesOfVietnam.View
                     _glassesFrom = Time.unscaledTime;
                 }
             }
-            if (Input.GetKeyUp(KeyCode.F) && _glassesByKey && !_glassesKept)
+            if (Controls.Up(Controls.Act.Glasses) && _glassesByKey && !_glassesKept)
             {
                 if (Time.unscaledTime - _glassesFrom < GlassesTap) _glassesKept = true;
                 else LowerGlasses();
             }
             if (_glassesByKey && !rig.FieldGlasses) _glassesByKey = _glassesKept = false;    // lowered by someone else
             if (_glassesByKey) rig.AimGlasses(Cam.ScreenToViewportPoint(Input.mousePosition));
+            // Raised by the HUD's button (a phone has no F): they look where a finger is held, and stay where it left them.
+            if (_glassesByButton && !rig.FieldGlasses) _glassesByButton = false;
+            if (_glassesByButton && rig.Finger && Input.GetMouseButton(0) && !HudHasPointer())
+                rig.AimGlasses(Cam.ScreenToViewportPoint(Input.mousePosition));
             if (Selected >= 0 && !Squads.AnyAlive(State, Selected)) Clear();
+        }
+
+        /// <summary>The fight camera on, or off and kept off (O, and the HUD's FIGHT button on a phone).</summary>
+        public void ToggleFightCamera()
+        {
+            var rig = Root.CameraRig;
+            if (FollowingFight) { FightCamera = false; rig.StopFollow(); Log.Add("fight camera off"); }
+            else { FightCamera = true; FollowFight(); }
+        }
+
+        private bool _glassesByButton;
+
+        /// <summary>
+        /// The field glasses up, toward the middle of the picture, or down (the HUD's button on a phone, PLAN §12.105: F
+        /// is a key it does not have). Up, a finger held on the field turns them toward it.
+        /// </summary>
+        public void ToggleGlasses()
+        {
+            var rig = Root.CameraRig;
+            if (rig.FieldGlasses) { LowerGlasses(); _glassesByButton = false; Log.Add("glasses down"); return; }
+            rig.AimGlasses(new Vector2(0.5f, 0.5f));
+            rig.FieldGlasses = true;
+            _glassesByButton = true;
+            Log.Add("glasses up");
         }
 
         /// <summary>
@@ -241,6 +273,9 @@ namespace LanesOfVietnam.View
             if (eye.On) { eye.Leave(); Log.Add("soldier's view off"); return false; }
             if (Root.Driver == null || !eye.Enter(State, Root.PlayerSide, Selected, Root.CameraRig.X)) return false;
             Log.Add($"soldier's view: man {eye.Man}");
+            // Going in is taking him (the owner, 2026-12-08: "i still cant control the charecter"): W A S D walk him and the
+            // mouse looks, at once. U gives him back and leaves the camera watching, as before.
+            if (Root.Options != null && Root.Options.Possess && Possess.CanTake(State, Root.PlayerSide, eye.Man)) ToggleControl();
             return true;
         }
 
@@ -262,14 +297,42 @@ namespace LanesOfVietnam.View
             if (!Possess.CanTake(State, Root.PlayerSide, id)) { Log.Add($"cannot take man {id}"); return false; }
             Root.Driver.Match.Issue(Command.Take(Root.PlayerSide, id));
             eye.SetControlling(true);
-            _held = id; _sentMoving = false; _sentRun = false; _sentDx = _sentDz = 0; _stance = State.Men[id].Posture; _sentStance = _stance;
+            _held = id; _sentMoving = false; _sentRun = false; _sentDx = _sentDz = 0; _sentStance = State.Men[id].Posture;
+            // He is taken to be walked: on his feet, whatever his squad had him doing (a man kneeling in cover went at a
+            // crouch's pace when W was pressed, and seemed not to move; the owner, 2026-12-08). C and Z put him down again.
+            _stance = Posture.Standing;
             _sentAt = -1f;
-            _aimSent = Sight.Hip; _triggerSent = false; _aimAt = -1f; _firing = false;
+            _aimSent = Sight.Hip; _triggerSent = false; _aimAt = -1f; _firing = false; _aimToggled = false;
             if (_sights == null) _sights = gameObject.AddComponent<UI.SightsOverlay>();
+            Root.CameraRig.SetMouseLock(true);
             SetSelected(State.Men[id].Squad, $"take man {id}");
             Log.Add($"take man {id}");
             return true;
         }
+
+        /// <summary>
+        /// Tab, and the HUD's SOLDIER (PLAN §12.132): commanding, take the selected squad's leader (or the man nearest the
+        /// middle of the picture) and walk him, over his shoulder; walking one, give him back and go back to the battle view.
+        /// Returns whether a man is walked now.
+        /// </summary>
+        public bool TakeOrGive()
+        {
+            var eye = Root.CameraRig.Soldier;
+            if (eye.Controlling) { HandBack(); if (eye.On) eye.Leave(); Log.Add("soldier's view off"); _retake = false; return false; }
+            // (Over a man's shoulder already, watching: take that man.)
+            if (eye.On) return ToggleControl();
+            return ToggleSoldierView() && eye.Controlling;
+        }
+
+        /// <summary>Set by the screens: Escape while walking a man opens the menu (and the man is still his after it).</summary>
+        public System.Action OpenMenu;
+        /// <summary>The match stopped because the browser let the pointer go; a click on the field carries on.</summary>
+        public bool AwaitingClick { get; private set; }
+        private int _resumedFrame = -1;
+
+        // The menu opened over a walked man lets the pointer go, so its buttons can be clicked; put away, he has it again.
+        private void OnDisable() { if (Root != null && Root.CameraRig != null && Root.CameraRig.Soldier.Controlling) Root.CameraRig.SetMouseLock(false); }
+        private void OnEnable() { if (Root != null && Root.CameraRig != null && Root.CameraRig.Soldier.Controlling) { Root.CameraRig.SetMouseLock(true); _resumedFrame = Time.frameCount; } }
 
         /// <summary>Give the man back to his squad's mind; the camera stays over his shoulder, watching.</summary>
         public void HandBack()
@@ -277,6 +340,7 @@ namespace LanesOfVietnam.View
             var eye = Root.CameraRig.Soldier;
             if (_held >= 0 && Root.Driver != null) Root.Driver.Match.Issue(Command.Release(Root.PlayerSide));
             eye.SetControlling(false);
+            Root.CameraRig.SetMouseLock(false);
             if (_held >= 0) Log.Add($"give back man {_held}");
             _held = -1;
         }
@@ -330,11 +394,11 @@ namespace LanesOfVietnam.View
             }
             if (HudHasPointer() && Input.GetMouseButton(0)) return;
             // The keys: ahead and back, to each side, relative to where the camera looks along the ground.
-            float ahead = (Input.GetKey(KeyCode.W) || Input.GetKey(KeyCode.UpArrow) ? 1f : 0f) - (Input.GetKey(KeyCode.S) || Input.GetKey(KeyCode.DownArrow) ? 1f : 0f);
-            float aside = (Input.GetKey(KeyCode.D) ? 1f : 0f) - (Input.GetKey(KeyCode.A) ? 1f : 0f);
-            if (Input.GetKeyDown(KeyCode.C)) _stance = _stance == Posture.Crouched ? Posture.Standing : Posture.Crouched;
-            if (Input.GetKeyDown(KeyCode.Z)) _stance = _stance == Posture.Prone ? Posture.Standing : Posture.Prone;
-            bool run = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
+            float ahead = (Controls.Held(Controls.Act.Forward) ? 1f : 0f) - (Controls.Held(Controls.Act.Back) ? 1f : 0f);
+            float aside = (Controls.Held(Controls.Act.Right) ? 1f : 0f) - (Controls.Held(Controls.Act.Left) ? 1f : 0f);
+            if (Controls.Down(Controls.Act.Crouch)) _stance = _stance == Posture.Crouched ? Posture.Standing : Posture.Crouched;
+            if (Controls.Down(Controls.Act.Prone)) _stance = _stance == Posture.Prone ? Posture.Standing : Posture.Prone;
+            bool run = Controls.Held(Controls.Act.Sprint);
             // (Running gets him up: the way a man runs.)
             if (run && (ahead != 0 || aside != 0)) _stance = Posture.Standing;
             // From the camera's heading (world: 0 along +z) to the simulation's x and z (z the world's turned round).
@@ -361,11 +425,14 @@ namespace LanesOfVietnam.View
         /// <summary>Metres the aim must move before a new aim is sent for it (and no oftener than <see cref="SteerEvery"/>).</summary>
         public const float AimMove = 0.3f;
         private Sight _aimSent;
-        private bool _triggerSent, _firing;
+        private bool _triggerSent, _firing, _aimToggled, _rightWas;
+        /// <summary>The right button as a test holds it (null: the mouse's own).</summary>
+        public static bool? RightButtonForTest;
         private int _onSent = -1;
         private double _offSent;
         private double _aimX, _aimZ;
         private float _aimAt = -1f;
+        private int _roundsSeen = int.MaxValue;
         private UI.SightsOverlay _sights;
 
         /// <summary>Where the crosshair is on the ground (sim x and z), as last sent; and whether the round is meant for a man.</summary>
@@ -381,11 +448,23 @@ namespace LanesOfVietnam.View
             var eye = Root.CameraRig.Soldier;
             if (_held < 0 || !eye.Controlling || Root.Driver == null || _held >= State.Men.Count) { AimedAt = -1; return; }
             var me = State.Men[_held];
+            // A round gone from his magazine since the last frame: the rifle climbs (SoldierView.Kick).
+            if (State.Ammo && me.Rounds < _roundsSeen && me.Reloading <= 0) eye.Kick();
+            _roundsSeen = me.Rounds;
+            // (The HUD is asked about the left button only: where the browser refused the mouse lock and the pointer was over
+            // the squad list, the right button raised nothing (the Mac's browser run of 2026-12-08, PLAN §12.123). Nothing on the
+            // HUD answers the right button, so it is the sights' alone. A left click over the HUD is the HUD's, as it should be.)
             bool onHud = HudHasPointer();
             bool scoped = Possess.Scoped(State, me);
-            bool up = Input.GetMouseButton(1) && !onHud;
+            // Held (the default) the sights are up while the button is down; toggled (the settings' AIM: TOGGLE, PLAN §12.131)
+            // a press raises them and the next lowers them: a trackpad's two-finger click is hard to hold and move with.
+            bool right = RightButtonForTest ?? Input.GetMouseButton(1);
+            if (right && !_rightWas) _aimToggled = !_aimToggled;
+            _rightWas = right;
+            bool up = Root.Settings != null && Root.Settings.AimToggle ? _aimToggled : right;
+            if (!up) _aimToggled = false;
             eye.SetAim(up ? (scoped ? Sight.Scope : Sight.Sights) : Sight.Hip);
-            if (Input.GetMouseButtonDown(0) && !onHud) _firing = true;
+            if (Input.GetMouseButtonDown(0) && !onHud && !AwaitingClick && Time.frameCount != _resumedFrame) _firing = true;
             if (!Input.GetMouseButton(0)) _firing = false;
 
             // The man under the crosshair, or the ground. With a mouse, free aim (the owner, 2026-12-09: "no aim assist"):
@@ -427,7 +506,8 @@ namespace LanesOfVietnam.View
                 if (struck >= 0) on = struck;
                 else if (grazed >= 0) { on = grazed; off = bestOff; }
             }
-            AimedAt = on;
+            // (The sight's red dot: only on his body, not a near miss its scatter might still find him with.)
+            AimedAt = Application.isMobilePlatform || off <= Tune.AimHitRadius ? on : -1;
             double x, z;
             if (on >= 0 && Application.isMobilePlatform) { var (ox, oz) = Root.ArmyView.Where(Root.Driver, on); x = ox; z = oz; }
             else
@@ -454,8 +534,8 @@ namespace LanesOfVietnam.View
                 Root.Driver.Match.Issue(Command.Aim(Root.PlayerSide, x, z, eye.Aim, _firing, on, off));
                 _aimSent = eye.Aim; _triggerSent = _firing; _onSent = on; _offSent = off; _aimX = x; _aimZ = z; _aimAt = Time.unscaledTime;
             }
-            if (Input.GetKeyDown(KeyCode.R)) { Root.Driver.Match.Issue(Command.Reload(Root.PlayerSide)); Log.Add("reload"); }
-            if (Input.GetKeyDown(KeyCode.T)) { Root.Driver.Match.Issue(Command.Throw(Root.PlayerSide, x, z)); Log.Add("grenade"); }
+            if (Controls.Down(Controls.Act.Reload)) { Root.Driver.Match.Issue(Command.Reload(Root.PlayerSide)); Log.Add("reload"); }
+            if (Controls.Down(Controls.Act.Grenade)) { Root.Driver.Match.Issue(Command.Throw(Root.PlayerSide, x, z)); Log.Add("grenade"); }
         }
 
         /// <summary>The frame Escape took the camera out of the soldier's view, so the same press does not open the settings too (Screens).</summary>
@@ -510,19 +590,64 @@ namespace LanesOfVietnam.View
         /// </summary>
         public bool SelectAt(Vector2 screen)
         {
+            int man = ManAt(screen);
+            if (man < 0) return false;
+            int squad = State.Men[man].Squad;
+            SetSelected(squad, $"select squad {squad} by click");
+            return true;
+        }
+
+        /// <summary>Our man nearest a screen point, near enough to be the one clicked, or -1.</summary>
+        public int ManAt(Vector2 screen)
+        {
             float best = PickRadius * Screen.height / 1080f;
-            int bestSquad = -1;
+            int bestMan = -1;
             foreach (var m in State.Men)
             {
                 if (!m.Alive || m.Side != Root.PlayerSide) continue;
                 var p = Cam.WorldToScreenPoint(ChestOf(m.Id));
                 if (p.z <= 0) continue;
                 float d = Vector2.Distance(screen, new Vector2(p.x, p.y));
-                if (d < best) { best = d; bestSquad = m.Squad; }
+                if (d < best) { best = d; bestMan = m.Id; }
             }
-            if (bestSquad < 0) return false;
-            SetSelected(bestSquad, $"select squad {bestSquad} by click");
-            return true;
+            return bestMan;
+        }
+
+        /// <summary>Seconds, and pixels, within which a second click on the same man is a double click.</summary>
+        public const float DoubleClickSecs = 0.4f, DoubleClickPixels = 24f;
+        private float _clickAt = -100f;
+        private int _clickMan = -1;
+        private Vector2 _clickPos;
+
+        /// <summary>
+        /// A click on the field (the owner, 2026-12-08: "we should be able to just click on a soldier and that would go for
+        /// him"): once selects his squad, as ever, so it can be ordered; twice on the same man takes that man and walks him,
+        /// whoever he is in his squad. A double tap on a phone the same.
+        /// </summary>
+        public void ClickAt(Vector2 screen)
+        {
+            int man = ManAt(screen);
+            bool twice = man >= 0 && man == _clickMan && Time.unscaledTime - _clickAt <= DoubleClickSecs
+                         && (screen - _clickPos).magnitude <= DoubleClickPixels * Screen.height / 1080f;
+            if (twice) { _clickMan = -1; _clickAt = -100f; TakeMan(man); return; }
+            _clickMan = man; _clickAt = Time.unscaledTime; _clickPos = screen;
+            SelectAt(screen);
+        }
+
+        /// <summary>
+        /// Take this man, by number, and walk him over his shoulder (a double click on him): a man walked already is given
+        /// back first. Only the player's own men, and only with Possess. Returns whether he is walked now.
+        /// </summary>
+        public bool TakeMan(int id)
+        {
+            if (Root.Driver == null || Root.Options == null || !Root.Options.Possess) return false;
+            if (!Possess.CanTake(State, Root.PlayerSide, id)) { Log.Add($"cannot take man {id}"); return false; }
+            var eye = Root.CameraRig.Soldier;
+            if (eye.Controlling) HandBack();
+            if (!eye.EnterMan(State, Root.PlayerSide, id)) return false;
+            Log.Add($"soldier's view: man {id} by double click");
+            _retake = false;
+            return ToggleControl() && _held == id;
         }
 
         /// <summary>Own squads with men alive, nearest the camera first.</summary>

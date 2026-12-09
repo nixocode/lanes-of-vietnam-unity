@@ -32,6 +32,12 @@ namespace LanesOfVietnam.View
         public Material LandingZone;
         /// <summary>What the M113 wears (tools/blender/armour_mesh.py, MatchOptions.Armour, PLAN §12.102): m113_*. Drawn by ArmourView.</summary>
         public Material Armour;
+        /// <summary>
+        /// What the field's and the bases' sourced things wear (tools/blender/dressing_import.py, the Sketchfab models the
+        /// owner approved on 2026-12-06): dress_termite, dress_boulder, dress_log, dress_ammocrate, dress_stores,
+        /// dress_jerrycans, dress_tent.
+        /// </summary>
+        public Material Dressing;
         public string TowerPrefix;
         public float TowerDeck;
 
@@ -70,7 +76,8 @@ namespace LanesOfVietnam.View
             go.transform.localScale = scale ?? Vector3.one;
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
             var r = go.AddComponent<MeshRenderer>();
-            r.sharedMaterial = Armour != null && name.StartsWith("m113") ? Armour
+            r.sharedMaterial = Dressing != null && name.StartsWith("dress_") ? Dressing
+                             : Armour != null && name.StartsWith("m113") ? Armour
                              : LandingZone != null && (name.StartsWith("termite_") || name.StartsWith("spoil_")) ? LandingZone
                              : Clutter != null && (name.StartsWith("clutter_") || name.StartsWith("wire_")) ? Clutter
                              : name.StartsWith("m35") || name.StartsWith("jeep") ? Vehicles

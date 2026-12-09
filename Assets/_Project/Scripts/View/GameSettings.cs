@@ -58,6 +58,11 @@ namespace LanesOfVietnam.View
         /// <summary>Blood in quantity, and limbs taken off by a burst. Off: a little blood, and whole bodies.</summary>
         public bool Gore = true;
         public bool HideHud;
+        /// <summary>The right button raises a walked man's sights while it is held (false), or a press raises them and the next lowers them (true).</summary>
+        public bool AimToggle;
+        /// <summary>In the soldier's view, the distance past what the crosshair is on drawn soft, more down the sights and in a
+        /// scope (SoldierLook, PLAN §12.133). The battle view has none either way.</summary>
+        public bool DepthOfField = true;
 
         private const string Key = "lov_settings";
 
@@ -101,10 +106,11 @@ namespace LanesOfVietnam.View
             }
             switch (Quality)
             {
-                // Auto starts at the top and AutoQuality takes it down from there, a step at a time.
+                // Auto starts at the top (on a phone lower, PLAN §12.105) and AutoQuality takes it down from there, a step
+                // at a time.
                 case QualityTier.Auto:
-                    AutoQuality.Reset();
-                    SetLevel(AutoQuality.Top);
+                    AutoQuality.ResetAt(AutoQuality.First);
+                    SetLevel(AutoQuality.First);
                     break;
                 case QualityTier.Low: Apply(Detail.Low); break;
                 case QualityTier.Medium: Apply(Detail.Medium); break;

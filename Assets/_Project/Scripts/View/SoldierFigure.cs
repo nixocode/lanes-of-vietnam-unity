@@ -59,6 +59,14 @@ namespace LanesOfVietnam.View
         public Vector3 Centre { get; private set; }
         /// <summary>In the rifle's own space, from the bind pose: where each wrist holds it, and which way is up.</summary>
         public Vector3 RifleGripR, RifleGripL, RifleUp = Vector3.up;
+        /// <summary>For the tests: how far each hand (its wrist, where the gun is laid from) is off the gun's grip it goes on,
+        /// metres: the right off GripR, the left off GripL. PLAN §12.130.</summary>
+        public (float right, float left) HandsOffGun()
+        {
+            if (Rifle == null || HandR == null || HandL == null) return (0f, 0f);
+            var r = Rifle.transform;
+            return ((HandR.position - r.TransformPoint(RifleGripR)).magnitude, (HandL.position - r.TransformPoint(RifleGripL)).magnitude);
+        }
         /// <summary>
         /// How his left hand is turned on the line from his right wrist to his left when he aims (learned by
         /// SoldierBuilder from the aiming clip, in the frame of that line and the world's up): at rest it is held so
@@ -277,6 +285,8 @@ namespace LanesOfVietnam.View
         public bool RunDeath, BlastDeath, CrouchDeath, ProneDeath;
         /// <summary>A second death for three of those: hit from behind at a run, thrown forward by a burst behind him, another from a knee.</summary>
         public bool RunFlatDeath, BlastForwardDeath, CrouchDeath2;
+        /// <summary>Whether the controller has the death walking on with his rifle up (PLAN §12.121).</summary>
+        public bool WalkDeath;
         /// <summary>Where each standing death leaves his hips along his facing, metres (SoldierBuilder.LearnFalls): which way it throws him.</summary>
         public float[] Falls = new float[0];
         /// <summary>How many clips the Animator has for a blow hand to hand (states "Melee n" from BlowFirst), and whether it has the climb into and out of a trench.</summary>
@@ -292,10 +302,22 @@ namespace LanesOfVietnam.View
         /// </summary>
         public const string BlastFall = "Blast fall", RubEyes = "Rub eyes", Dodge = "Dodge", KneelFlinch = "Flinch 1b", Dive = "Dive",
                             SignalFollow = "Signal follow", SignalStay = "Signal stay", LookAbout = "Look about", Inspect = "Inspect";
+        /// <summary>
+        /// The batch of 2026-12-07: a third flinch on his feet, hit at a run and walking with his rifle up (played on the
+        /// move), a leader's arm sending his men on and pointing from a knee, and knocked flat by a blast, which goes on
+        /// into getting up again (<see cref="GetUp"/>, a state the Animator goes to by itself).
+        /// </summary>
+        public const string HitStand = "Hit stand", HitRun = "Hit run", HitWalk = "Hit walk", Charge = "Charge", KneelPoint = "Kneel point",
+                            KnockDown = "Knocked down", GetUp = "Get up";
+        /// <summary>A grenade thrown on the run, without stopping (PLAN §12.121): <see cref="Throw"/> plays it for a man on the move.</summary>
+        public const string ThrowRun = "Throw run";
+        /// <summary>The acts played out on the move: everything else he stops when he has to go.</summary>
+        private static bool OnTheMove(string act) => act == Dive || act == BlastFall || act == KnockDown || act == HitRun || act == HitWalk || act == ThrowRun;
         public string[] Acts = new string[0];
-        /// <summary>How a man died, as the view can tell: shot, shot while running, or by a blast.</summary>
-        public enum Fall { Shot, Running, Blast }
-        public const int RunCode = 100, BlastCode = 101, CrouchCode = 102, ProneCode = 103, RunFlatCode = 104, BlastForwardCode = 105, Crouch2Code = 106;
+        /// <summary>How a man died, as the view can tell: shot, shot while running, by a blast, or shot walking on with his rifle up.</summary>
+        public enum Fall { Shot, Running, Blast, Walking }
+        public const int RunCode = 100, BlastCode = 101, CrouchCode = 102, ProneCode = 103, RunFlatCode = 104, BlastForwardCode = 105, Crouch2Code = 106,
+                         WalkCode = 107;
         /// <summary>Added to one of those codes: the same death, left for right (SoldierBuilder makes the states).</summary>
         public const int MirroredCode = 10;
         public bool MirroredDeaths;
@@ -573,7 +595,7 @@ namespace LanesOfVietnam.View
             if (_act != null)
             {
                 _actFor += dt;
-                if (speed > 0.3f && _act != Dive && _act != BlastFall) Calm();
+                if (speed > 0.3f && !OnTheMove(_act)) Calm();
                 else if (_actFor > 0.3f && _reactLayer >= 0 && !Animator.IsInTransition(_reactLayer) && Animator.GetCurrentAnimatorStateInfo(_reactLayer).IsName("Calm")) _act = null;
             }
             // Eased over a tenth of a second, so he goes from standing to walking and from a walk to a run, not snaps.
@@ -682,6 +704,8 @@ namespace LanesOfVietnam.View
             // side he stumbles on and falls.)
             if (how == Fall.Blast && BlastDeath) return (BlastForwardDeath && push > 0.2f ? BlastForwardCode : BlastCode) + other;
             if (posture == 1 && CrouchDeath) return (CrouchDeath2 && seed / 2 % 2 == 1 ? Crouch2Code : CrouchCode) + other;
+            // (Walking on with his rifle up, he goes down still aiming, on his feet a moment.)
+            if (how == Fall.Walking && posture == 0 && WalkDeath && seed / 2 % 3 != 2) return WalkCode + other;
             if (how == Fall.Running && RunDeath) return (RunFlatDeath && (push > 0.35f || (push > -0.35f && seed / 2 % 2 == 1)) ? RunFlatCode : RunCode) + other;
             int n = Mathf.Max(1, Deaths);
             if (Mathf.Abs(push) > 0.35f && Falls != null && Falls.Length >= n)
@@ -727,10 +751,14 @@ namespace LanesOfVietnam.View
         /// A grenade: the toss (the React layer), with the grenade in his hand until it leaves it
         /// (<see cref="Ordnance.ThrowRelease"/>); CombatView has it from there.
         /// </summary>
-        public void Throw(Mesh grenade = null)
+        public void Throw(Mesh grenade = null, bool running = false)
         {
             if (_deadFor >= 0 || _baked) return;
-            Animator.SetTrigger(ThrowId);
+            // On the move and on his feet, he throws without stopping (its release is Mixamo's 1.7 s in, the standing toss's
+            // 1.8 s: started from its beginning, the two leave the hand together).
+            // (Thrown with his left hand: the clip is imported left for right, so the rifle stays in his right.)
+            bool onTheRun = running && _posture == 0 && Act(ThrowRun, 0.1f);
+            if (!onTheRun) Animator.SetTrigger(ThrowId);
             if (grenade == null || HandR == null || ArmsMaterial == null) return;
             if (_inHand == null)
             {
@@ -745,7 +773,7 @@ namespace LanesOfVietnam.View
             _inHand.GetComponent<MeshFilter>().sharedMesh = grenade;
             _inHand.SetActive(true);
             _holding = Ordnance.ThrowRelease;
-            _holdLeft = KneelThrowLeft && _posture == 1 && HandL != null;
+            _holdLeft = (onTheRun || KneelThrowLeft && _posture == 1) && HandL != null;
             Hold();
         }
 
@@ -1050,6 +1078,7 @@ namespace LanesOfVietnam.View
             // Not the same flinch every time: on his feet he dodges every other time, on a knee he has two.
             _flinches++;
             if (_flinches % 2 == 0 && ((_posture == 0 && Act(Dodge)) || (_posture == 1 && Act(KneelFlinch)))) return;
+            if (_flinches % 3 == 1 && _posture == 0 && Act(HitStand)) return;
             Animator.SetTrigger(HitId);
         }
         private int _flinches;
@@ -1065,7 +1094,7 @@ namespace LanesOfVietnam.View
             var now = Animator.GetCurrentAnimatorStateInfo(_reactLayer);
             if (now.shortNameHash == ClimbInState || now.shortNameHash == ClimbOutState || now.IsName("Melee 0") || now.IsName("Melee 1")) return false;
             // Nor across a reload, but for a burst throwing him down or a dive to the ground.
-            if (act != BlastFall && act != Dive && Reloading) return false;
+            if (!OnTheMove(act) && Reloading) return false;
             Animator.CrossFadeInFixedTime(act, blend, _reactLayer, from);
             _act = act; _actFor = 0f;
             return true;

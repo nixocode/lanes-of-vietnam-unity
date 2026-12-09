@@ -1,0 +1,286 @@
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+
+namespace LanesOfVietnam.View
+{
+    /// <summary>
+    /// The picture over a man's shoulder (PLAN §12.109). Everything the game's look was set for, it was set for a camera
+    /// 44 m off the near lane and well up, looking down on the lanes: the haze begins past the far lane, the sky is lifted
+    /// to read behind the treeline at the top of the picture, the grade is a map's. At a man's shoulder the sky is a third
+    /// of the picture and the far end of the track is 200 m off, so the same settings wash it out: a white sky over a
+    /// grey distance. While the soldier's view is on (by <see cref="CameraRig.SoldierWeight"/>, which eases in and out
+    /// with the crane between views) this:
+    /// - brings the sky down half a stop, so its clouds have their shape against it;
+    /// - starts the haze further off and thinner, so the track and the treeline along it hold their colour;
+    /// - grades the picture a photographer's way for a figure in the foreground: a little more contrast and colour, a
+    ///   darker edge (a depth of field that softened the far distance was tried and left off: the owner read it as lost
+    ///   quality, 2026-12-08);
+    /// - draws the far foliage sharp, not blurred as a canopy seen from above is (Foliage.shader's _LovSharp);
+    /// - and does not draw a man whose body is right against the lens (one of his squad passing the camera), which was a
+    ///   dark shape over a fifth of the picture, cut open by the near plane.
+    /// Nothing here touches the battle view: with the weight at 0 every value is the one the scene set.
+    /// </summary>
+    public sealed class SoldierLook : MonoBehaviour
+    {
+        public CameraRig Rig;
+
+        /// <summary>The sky, in stops, against the battle view's.</summary>
+        public float SkyStops = -0.5f;
+        /// <summary>The haze: where it begins (m from the camera), how fast it thickens, the most it reaches.</summary>
+        public float HazeFrom = 120f, HazeDensity = 0.0022f, HazeMost = 0.42f;
+        /// <summary>Where the far distance begins to soften, and where it is as soft as it gets (m).</summary>
+        public float FocusFar = 70f, FocusFarEnd = 260f;
+        /// <summary>The highest detail step (AutoQuality.Level) that keeps the depth of field. A blur that began at a fixed
+        /// 70 m was left off: the owner read the softened distance as lost quality (2026-12-08, morning). The same evening he
+        /// asked for one ("we need to add some depth of field"), and it is now focused where the crosshair is (PLAN §12.134):
+        /// what a man looks at is sharp, the distance past it softens, a little at the hip, more down the sights, most in a
+        /// scope; the setting DEPTH OF FIELD turns it off. Kept down to the step that gives up the shadows (6).</summary>
+        public int DepthStep = 5;
+        /// <summary>The blur past the focus: where it begins (as a share of the focus distance past it, and metres past it),
+        /// how many metres it takes to come in, and the most it reaches, at the hip, down the sights and in a scope.</summary>
+        public Vector4 HipBlur = new Vector4(0.6f, 40f, 300f, 0.55f), SightsBlur = new Vector4(0.15f, 10f, 150f, 1.0f), ScopeBlur = new Vector4(0.08f, 6f, 90f, 1.5f);
+
+        /// <summary>A man other than the one it is over, nearer the lens than this (m, from his chest), is not drawn while the view is on.</summary>
+        public float NearestMan = 2.0f;
+
+        private GameRoot _root;
+        private readonly System.Collections.Generic.Dictionary<int, Renderer[]> _hidden = new System.Collections.Generic.Dictionary<int, Renderer[]>();
+        private readonly System.Collections.Generic.List<int> _gone = new System.Collections.Generic.List<int>();
+        private SkyLighting _sky;
+        private Volume _volume;
+        private DepthOfField _dof;
+        private float _shown = -1f;
+        /// <summary>?trace=1: every frame of a change of view logged (the flicker going in, PLAN §12.138).</summary>
+        /// (Read the first time it is asked for, never in a type's initializer: the page's address may not be read there.)
+        public static bool Trace => _trace ??= PerfProbe.Param("trace") == "1";
+        private static bool? _trace;
+        private Vector3 _hazeShown = new Vector3(-1, -1, -1);
+        /// <summary>The scene's fog as the battle view has it, read while the view is the battle's, so it is put back exactly.</summary>
+        private float _fogBattle = -1f;
+
+        /// <summary>
+        /// How much of Unity's own fog is kept over a man's shoulder. It thickens from the lens (exponential squared, 0.0035
+        /// in the scene), which from above is the air over the lanes and on the ground was the far jungle bleached to the
+        /// sky's white at 250 m: the haze that begins at a distance (_LovHaze) does the work there instead (PLAN §12.137).
+        /// </summary>
+        private const float FogKept = 0.5f;
+        private float _focus = 80f;
+        private static readonly int HazeId = Shader.PropertyToID("_LovHaze");
+        private static readonly int HazeColorId = Shader.PropertyToID("_LovHazeColor");
+
+        /// <summary>
+        /// What the haze over a man's shoulder is, against the horizon's colour the battle view hazes to (PLAN §12.137): the
+        /// wet air over a canopy, greyer and greener and darker than the bright sky low down, so the far jungle goes into it
+        /// as a deeper green rather than paling to the sky's white.
+        /// </summary>
+        private static readonly Color CanopyAir = new Color(0.5f, 0.62f, 0.6f);
+        private static readonly int ScaleId = Shader.PropertyToID("_Scale");
+        private static readonly int SharpId = Shader.PropertyToID("_LovSharp");
+
+        private int _warmed, _progPrev;
+
+        /// <summary>
+        /// The soldier's view drawn once, unseen, as soon as a world is built (PLAN §12.138). The first time the view was
+        /// taken, the country past the ground (some three hundred meshes and their materials) and the depth of field were
+        /// drawn for the first time in the crane's first frames, and the browser stopped to upload them and build their
+        /// shaders: frames of 52 and 30 ms where there are 8, a jolt at the start of every first crane. Drawn here into a
+        /// small texture from the middle of the ground four ways round, with the look as it is over a man's shoulder; then
+        /// everything is put back as it was, and the screen never sees it.
+        /// </summary>
+        private void Warm(OuterWorld outer)
+        {
+            _warmed = outer.Builds;
+            int programs = Page.Programs();
+            var cam = Rig != null ? Rig.Camera : null;
+            if (cam == null || _root.Ground == null) return;
+            var t = cam.transform;
+            var was = (t.position, t.rotation, cam.fieldOfView, cam.targetTexture);
+            bool volOn = _volume != null && _volume.enabled; float volW = _volume != null ? _volume.weight : 0f;
+            bool dofOn = _dof != null && _dof.active;
+            outer.Warming = true;
+            if (outer.Root != null) outer.Root.SetActive(true);
+            if (_volume != null) { _volume.enabled = true; _volume.weight = 1f; }
+            if (_dof != null) _dof.active = true;
+            // Into the screen itself, as the crane will draw: the depth of field's buffers made at the screen's size and the
+            // final pass's own shaders built. The frame's own drawing comes after and covers all of it, and the browser
+            // shows the page only when the frame is done, so nobody sees these four.
+            double z = (GroundView.NearZ + GroundView.FarZ) * 0.5;
+            var at = Coords.World(0, z, (float)_root.Ground.HeightAt(0, z) + 1.7f);
+            for (int h = 0; h < 4; h++)
+            {
+                t.SetPositionAndRotation(at, Quaternion.Euler(3f, h * 90f, 0f));
+                cam.fieldOfView = 50f;
+                cam.Render();
+            }
+            cam.targetTexture = was.targetTexture;
+            t.SetPositionAndRotation(was.position, was.rotation);
+            cam.fieldOfView = was.fieldOfView;
+            if (_volume != null) { _volume.weight = volW; _volume.enabled = volOn; }
+            if (_dof != null) _dof.active = dofOn;
+            outer.Warming = false;
+            if (outer.Root != null) outer.Root.SetActive(false);
+            // And then for a few real frames, while the page still covers the game: what the crane draws that the four
+            // pictures above did not (the cooking smoke, the plant cards turned, the frame's last pass) is drawn then.
+            if (!Warmup.Done && Rig != null) Rig.WarmLookFrames = 4;
+            if (Trace) Debug.Log($"[LOV] trace: the soldier's view warmed for build {_warmed}, {Page.Programs() - programs} shader programs built");
+        }
+
+        private void Start()
+        {
+            _sky = FindAnyObjectByType<SkyLighting>();
+            _root = FindAnyObjectByType<GameRoot>();
+            var profile = ScriptableObject.CreateInstance<VolumeProfile>();
+            var grade = profile.Add<ColorAdjustments>(true);
+            grade.contrast.Override(16f);
+            grade.saturation.Override(-2f);
+            var edge = profile.Add<Vignette>(true);
+            edge.intensity.Override(0.3f);
+            edge.smoothness.Override(0.5f);
+            _dof = profile.Add<DepthOfField>(true);
+            _dof.mode.Override(DepthOfFieldMode.Gaussian);
+            _dof.gaussianStart.Override(FocusFar);
+            _dof.gaussianEnd.Override(FocusFarEnd);
+            _dof.gaussianMaxRadius.Override(1.0f);
+            _dof.highQualitySampling.Override(false);
+            var go = new GameObject("soldier look");
+            go.transform.SetParent(transform, false);
+            _volume = go.AddComponent<Volume>();
+            _volume.isGlobal = true;
+            _volume.priority = 10f;
+            _volume.sharedProfile = profile;
+            _volume.weight = 0f;
+        }
+
+        private void LateUpdate()
+        {
+            float w = Rig != null ? Rig.SoldierWeight : 0f;
+            bool deep = AutoQuality.Level <= DepthStep && (_root == null || _root.Settings == null || _root.Settings.DepthOfField);
+            if (_dof != null && _dof.active != deep) _dof.active = deep;
+            if (deep && w > 0.001f) Focus();
+            HideNearMen(w > 0.5f);
+            if (w <= 0.001f && _root != null && _root.Outer != null && _root.Outer.Builds != _warmed && _sky != null) Warm(_root.Outer);
+            var haze = HazeHere();
+            int progNow = Trace ? Page.Programs() : 0;
+            if (Trace && (w > 0f && w < 1f || !Mathf.Approximately(w, _shown)))
+            {
+                if (progNow != _progPrev) Debug.Log($"[LOV] trace: {progNow - _progPrev} shader programs built since the frame before");
+                var c = Rig != null ? Rig.Camera : null;
+                Debug.Log($"[LOV] trace f{Time.frameCount} p{Page.Programs()} t{Time.unscaledTime:F3} dt{Time.unscaledDeltaTime * 1000:F1} w{w:F3} level{AutoQuality.Level} "
+                          + $"dof{(_dof != null && _dof.active ? 1 : 0)} vol{(_volume != null ? _volume.weight : -1):F2} fog{RenderSettings.fogDensity:F5} "
+                          + (c != null ? $"cam({c.transform.position.x:F1},{c.transform.position.y:F1},{c.transform.position.z:F1}) fov{c.fieldOfView:F1} near{c.nearClipPlane:F2} far{c.farClipPlane:F0}" : ""));
+            }
+            _progPrev = progNow;
+            if (Mathf.Approximately(w, _shown) && haze == _hazeShown) return;
+            _shown = w;
+            _hazeShown = haze;
+            HazeFrom = haze.x; HazeDensity = haze.y; HazeMost = haze.z;
+            if (_volume != null)
+            {
+                _volume.weight = w;
+                _volume.enabled = w > 0.001f;
+            }
+            // The far foliage's blur (Foliage.shader's MipBias), made for a canopy seen from above, given up.
+            Shader.SetGlobalFloat(SharpId, w);
+            if (_sky == null) return;
+            // From the battle view's values, which SkyLighting set and keeps: at weight 0 they are put back exactly.
+            if (_sky.SkyMaterial != null) _sky.SkyMaterial.SetFloat(ScaleId, _sky.Scale * Mathf.Pow(2f, _sky.SkyStops + SkyStops * w));
+            Shader.SetGlobalVector(HazeId, new Vector4(Mathf.Lerp(_sky.HazeFrom, HazeFrom, w), Mathf.Lerp(_sky.HazeDensity, HazeDensity, w),
+                                                       Mathf.Lerp(_sky.HazeMost, HazeMost, w), _sky.HazeHigher));
+            var air = Color.Lerp(_sky.HorizonLinear, _sky.HorizonLinear * CanopyAir, w);
+            Shader.SetGlobalColor(HazeColorId, air);
+            if (_fogBattle < 0f || w <= 0f) _fogBattle = RenderSettings.fogDensity;
+            RenderSettings.fogDensity = Mathf.Lerp(_fogBattle, _fogBattle * FogKept, w);
+            RenderSettings.fogColor = air.gamma;
+        }
+
+        /// <summary>
+        /// The haze over a man's shoulder on this map (PLAN §12.134): the highlands' air clear, the lowlands' wetter, and at
+        /// night (The Dikes, The Sappers) the dark closing in sooner, so the country past the ground (OuterWorld) goes into
+        /// it rather than standing against the sky. (x where it begins, m; y how fast it thickens; z the most it reaches.)
+        /// </summary>
+        private Vector3 HazeHere()
+        {
+            var map = _root != null ? _root.WorldMap : null;
+            bool night = _root != null && _root.Scenario != null && _root.Scenario.TimeOfDay == "night";
+            if (night) return new Vector3(70f, 0.0025f, 0.5f);
+            if (map != null && map.Theatre == "lowlands") return new Vector3(100f, 0.0018f, 0.55f);
+            return new Vector3(120f, 0.0015f, 0.5f);
+        }
+
+        /// <summary>
+        /// Where the crosshair is: along the camera's line to the ground (the ground's own heights, and past its edge the
+        /// outer world's), or 600 m when it is on the sky; eased, so the focus pulls rather than jumps. Then the blur set
+        /// past it, by how far the view is down the sights or in a scope.
+        /// </summary>
+        private void Focus()
+        {
+            var cam = Rig != null ? Rig.Camera : null;
+            if (cam == null || _root == null || _root.Ground == null || _dof == null) return;
+            Vector3 o = cam.transform.position, f = cam.transform.forward;
+            float hit = 600f;
+            float prev = 0f;
+            for (float d = 1f; d < 600f; d += d < 60f ? 1f : d < 200f ? 3f : 8f)
+            {
+                var p = o + f * d;
+                double sx = p.x, sz = Coords.SimZ(p.z);
+                double gy = OuterWorld.Outside(sx, sz) > 0 && _root.Outer != null ? _root.Outer.HeightAt(sx, sz) : _root.Ground.HeightAt(sx, sz);
+                if (p.y <= gy) { hit = Mathf.Lerp(prev, d, 0.5f); break; }
+                prev = d;
+            }
+            _focus = Mathf.Lerp(_focus, hit, 1f - Mathf.Exp(-Time.unscaledDeltaTime * 6f));
+            var eye = Rig.Soldier;
+            bool scope = eye.Aim == LanesOfVietnam.Sim.Sight.Scope || eye.Aim == LanesOfVietnam.Sim.Sight.ScopeHigh;
+            float ads = eye.On ? eye.AdsWeight : 0f;
+            var b = Vector4.Lerp(HipBlur, scope ? ScopeBlur : SightsBlur, ads);
+            float start = _focus * (1f + b.x) + b.y;
+            _dof.gaussianStart.Override(start);
+            _dof.gaussianEnd.Override(start + b.z);
+            _dof.gaussianMaxRadius.Override(b.w);
+        }
+
+        // (Renderer.forceRenderingOff, which nothing else in the game sets: the figures' own switching of what they hold
+        // and how far off they are drawn is left as it is, and a man let go of is drawn again exactly as he was.)
+        private void HideNearMen(bool on)
+        {
+            _gone.Clear();
+            var st = on && _root != null && _root.Driver != null ? _root.Driver.State : null;
+            var cam = Rig != null ? Rig.Camera : null;
+            if (st != null && cam != null)
+            {
+                var eye = cam.transform.position;
+                float near2 = NearestMan * NearestMan;
+                for (int i = 0; i < st.Men.Count; i++)
+                {
+                    var m = st.Men[i];
+                    bool close = false;
+                    // (Never the man the camera is over: wheeled in to him, he is the picture. Unless the camera is at his own
+                    // eye, down his sights: then his head and arms are inside the lens.)
+                    bool eyeMan = m.Id == Rig.Soldier.Man;
+                    if (eyeMan && m.Alive && Rig.Soldier.Controlling && Rig.Soldier.AdsWeight > 0.5f) close = true;
+                    else if (m.Alive && !eyeMan)
+                    {
+                        var (x, z) = _root.ArmyView.Where(_root.Driver, m.Id);
+                        var at = Coords.World(x, z, (float)_root.Ground.HeightAt(x, z) + (float)m.High + 1.0f);
+                        close = (at - eye).sqrMagnitude < near2;
+                    }
+                    if (close && !_hidden.ContainsKey(m.Id))
+                    {
+                        var fig = _root.ArmyView.FigureOf(m.Id);
+                        if (fig == null) continue;
+                        var rs = fig.GetComponentsInChildren<Renderer>(true);
+                        foreach (var r in rs) r.forceRenderingOff = true;
+                        _hidden[m.Id] = rs;
+                    }
+                    else if (!close && _hidden.ContainsKey(m.Id)) _gone.Add(m.Id);
+                }
+            }
+            else foreach (var id in _hidden.Keys) _gone.Add(id);
+            foreach (var id in _gone)
+            {
+                foreach (var r in _hidden[id]) if (r != null) r.forceRenderingOff = false;
+                _hidden.Remove(id);
+            }
+        }
+    }
+}

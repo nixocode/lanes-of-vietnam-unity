@@ -212,11 +212,13 @@ namespace LanesOfVietnam.Sim
             if (JsMath.Hypot(x - m.AimX, z - m.AimZ) > Tune.AimJump || (sights != Sight.Hip && m.Sights == Sight.Hip)) m.AimFrom = st.Tick;
             m.AimX = x; m.AimZ = z;
             m.Sights = sights;
+            // (A click is a round: the trigger pulled and let go between two ticks still fires once. Only the pull: the view
+            // sends the aim again while the button is held, and each send re-armed it, so a round was left to come when the
+            // rifle was ready again after it was let go; PLAN §12.128.)
+            if (trigger && !m.Trigger) m.Shot = true;
             m.Trigger = trigger;
             m.AimAt = at >= 0 && at < st.Men.Count && st.Men[at].Side != m.Side ? at : -1;
             m.AimOff = double.IsNaN(off) || double.IsInfinity(off) ? 0 : Math.Max(0, off);
-            // (A click is a round: the trigger pulled and let go between two ticks still fires once.)
-            if (trigger) m.Shot = true;
             return true;
         }
 

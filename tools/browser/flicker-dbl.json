@@ -1,0 +1,103 @@
+[
+ {
+  "waitFor": "\\[LOV\\] (ready|start screen)",
+  "timeout": 300
+ },
+ {
+  "wait": 2
+ },
+ {
+  "key": "Enter"
+ },
+ {
+  "wait": 2
+ },
+ {
+  "key": " "
+ },
+ {
+  "wait": 14
+ },
+ {
+  "key": "z"
+ },
+ {
+  "wait": 0.5
+ },
+ {
+  "click": [
+   864,
+   520
+  ]
+ },
+ {
+  "wait": 0.5
+ },
+ {
+  "key": "z"
+ },
+ {
+  "wait": 0.5
+ },
+ {
+  "click": [
+   864,
+   420
+  ]
+ },
+ {
+  "wait": 12
+ },
+ {
+  "key": " "
+ },
+ {
+  "wait": 3
+ },
+ {
+  "click": [
+   1309,
+   97
+  ]
+ },
+ {
+  "wait": 1
+ },
+ {
+  "shot": "0-paused"
+ },
+ {
+  "cast": "dbl"
+ },
+ {
+  "wait": 0.3
+ },
+ {
+  "dblclick": [
+   1469,
+   396
+  ]
+ },
+ {
+  "wait": 0.5
+ },
+ {
+  "click": [
+   1309,
+   97
+  ]
+ },
+ {
+  "wait": 4
+ },
+ {
+  "castStop": true
+ },
+ {
+  "shot": "1-taken"
+ },
+ {
+  "grep": "Exception|take|walk|soldier",
+  "cut": 300
+ }
+]

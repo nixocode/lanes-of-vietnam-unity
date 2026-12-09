@@ -132,6 +132,12 @@ namespace LanesOfVietnam.View
         [DllImport("__Internal")] private static extern float LovInput_SteerX();
         [DllImport("__Internal")] private static extern float LovInput_SteerY();
         [DllImport("__Internal")] private static extern int LovInput_Steering();
+        [DllImport("__Internal")] private static extern int LovInput_Touch();
+        [DllImport("__Internal")] private static extern void LovInput_Lock(int on);
+        [DllImport("__Internal")] private static extern int LovInput_Locked();
+        [DllImport("__Internal")] private static extern float LovInput_LookX();
+        [DllImport("__Internal")] private static extern float LovInput_LookY();
+        [DllImport("__Internal")] private static extern int LovInput_LockLost();
         private bool _browser;
 #endif
         private float _trauma;
@@ -142,9 +148,40 @@ namespace LanesOfVietnam.View
 
         /// <summary>In a browser: the pointer is dragging the camera (so the release is not a click).</summary>
         public bool BrowserDragging { get; private set; }
+        /// <summary>
+        /// The last pointer was a finger (PLAN §12.105; LovInput.jslib reads the gestures): a card is put down when the
+        /// finger is lifted, not when it lands, and nothing pans at the edge. Outside a browser, <see cref="Page.Touch"/>.
+        /// </summary>
+        public bool Finger { get; private set; }
         /// <summary>Set by the HUD: is the pointer on a part of it that takes clicks? (No edge pan there, and no drag begun there.)</summary>
         public System.Func<bool> HudHasPointer = () => false;
         private bool _pressOnHud;
+
+        /// <summary>
+        /// Walking a man, the mouse is his eyes (the owner, 2026-12-08: "w,a,s,d to move him and mouse to move, then escape
+        /// ... to go back to normal camera"): the pointer is locked to the game and its travel turns the camera, and the
+        /// crosshair stays in the middle. Commander asks for it on taking a man and lets it go on giving him back.
+        /// </summary>
+        public bool MouseLocked { get; private set; }
+        /// <summary>The mouse's turn, locked, against a drag's (a drag holds the world; the locked mouse is the eyes, a little slower).</summary>
+        public const float MouseLookScale = 0.6f;
+        /// <summary>The browser let the lock go while it was wanted (Escape, which a page with the pointer locked never sees); read once.</summary>
+        public bool TakeLockLost() { bool v = _lockLost; _lockLost = false; return v; }
+        private bool _lockLost, _wantLock;
+        private float _lookX, _lookY;
+
+        /// <summary>Lock the pointer to the game (on), or let it go.</summary>
+        public void SetMouseLock(bool on)
+        {
+            _wantLock = on; _lockLost = false; _lookX = _lookY = 0;
+#if UNITY_WEBGL && !UNITY_EDITOR
+            if (!_browser) { LovInput_Init(); _browser = true; }
+            LovInput_Lock(on ? 1 : 0);
+#else
+            Cursor.lockState = on ? CursorLockMode.Locked : CursorLockMode.None;
+            Cursor.visible = !on;
+#endif
+        }
 
         /// <summary>
         /// Field glasses (PLAN §12.7): up, the lens narrows to about 7 degrees (half the lens at most, however far in
@@ -179,6 +216,14 @@ namespace LanesOfVietnam.View
         public float Lift;
         /// <summary>Metres the map has the battle view's eye further back than the authored one (MapDef.CameraBack).</summary>
         public float Back;
+        /// <summary>
+        /// A phone held sideways (Hud.Phone, set by the HUD): its bars take more of a short screen, and the near lane stood
+        /// on the deck (the firebase 2.9% over it, Rice Fields 0.7% under it). The battle view there is a little wider, the
+        /// lanes kept about where the authored view has them (ZoomPitch), and looks a little further down: PhoneLens times
+        /// the lens and PhoneDrop degrees. Nothing on a computer. PLAN §12.129.
+        /// </summary>
+        public bool Phone;
+        public const float PhoneLens = 1.08f, PhoneDrop = 0.5f;
 
         /// <summary>The height the camera rides at over its authored one, as it is now.</summary>
         public float Ride => LanesRide(X);
@@ -209,6 +254,11 @@ namespace LanesOfVietnam.View
         private Pose _pose;
 
         public Camera Camera => _cam != null ? _cam : (_cam = GetComponent<Camera>());
+        /// <summary>How far the picture is over a man's shoulder, 0..1, easing with the crane in and out (SoldierLook).</summary>
+        public float SoldierWeight { get; private set; }
+
+        /// <summary>Frames left of the soldier's look put on unseen, before the game is shown (SoldierLook.Warm).</summary>
+        public int WarmLookFrames;
 
         private void Awake()
         {
@@ -221,6 +271,7 @@ namespace LanesOfVietnam.View
             _targetX = X;
             _targetZoom = _zoom;
             Apply();
+            if (GetComponent<SoldierLook>() == null) gameObject.AddComponent<SoldierLook>().Rig = this;
         }
 
         /// <summary>Jump there now (capture, selection), or glide there.</summary>
@@ -319,11 +370,12 @@ namespace LanesOfVietnam.View
         private void HandleInput(float dt)
         {
             // L: the next view; Shift and L, the one before.
-            if (Input.GetKeyDown(KeyCode.L)) NextLook(Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift) ? -1 : 1);
+            if (Controls.Down(Controls.Act.NextView)) NextLook(Controls.Shift ? -1 : 1);
 
+            // (Commanding only: walking a man, A and D are his feet. Controls says which.)
             float axis = 0;
-            if (Input.GetKey(KeyCode.A) || Input.GetKey(KeyCode.LeftArrow)) axis -= 1;
-            if (Input.GetKey(KeyCode.D) || Input.GetKey(KeyCode.RightArrow)) axis += 1;
+            if (Controls.Held(Controls.Act.PanLeft)) axis -= 1;
+            if (Controls.Held(Controls.Act.PanRight)) axis += 1;
             float pace = PanSpeed * PanScale();
             if (axis != 0) { StopFollow(); _targetX = Mathf.Clamp(_targetX + axis * pace * dt, -PanLimit, PanLimit); }
 
@@ -336,9 +388,16 @@ namespace LanesOfVietnam.View
             zoom = LovInput_Zoom(); sideways = LovInput_Pan(); drag = LovInput_Drag();
             px = LovInput_PointerX(); py = LovInput_PointerY();
             BrowserDragging = LovInput_Dragging() != 0;
+            Finger = LovInput_Touch() != 0;
             cssToScreen = Screen.width / Mathf.Max(1f, LovInput_CanvasWidth());
             steerX = LovInput_SteerX(); steerY = LovInput_SteerY(); steering = LovInput_Steering() != 0;
+            MouseLocked = LovInput_Locked() != 0;
+            _lookX = LovInput_LookX() * cssToScreen; _lookY = LovInput_LookY() * cssToScreen;
+            if (LovInput_LockLost() != 0) _lockLost = true;
 #else
+            MouseLocked = _wantLock && Cursor.lockState == CursorLockMode.Locked;
+            _lookX = MouseLocked ? Input.GetAxisRaw("Mouse X") * 20f : 0f; _lookY = MouseLocked ? -Input.GetAxisRaw("Mouse Y") * 20f : 0f;
+            Finger = Page.Touch;
             var wheel = Input.mouseScrollDelta;
             zoom = wheel.y * 0.12f;
             sideways = -wheel.x * 30f;
@@ -370,7 +429,7 @@ namespace LanesOfVietnam.View
             }
             // (Not while the glasses are up: they look where the pointer is, and a look to the side is not a pan. Nor with the
             // pointer on the HUD: the squads' column is at the left edge, Day 4.)
-            if (EdgePan && !steering && Zoom <= 0f && !FieldGlasses && px >= 0 && py > EdgeBottom && py < EdgeTop
+            if (EdgePan && !Finger && !steering && Zoom <= 0f && !FieldGlasses && px >= 0 && py > EdgeBottom && py < EdgeTop
                 && !_dragging && !BrowserDragging && !Input.GetMouseButton(0))
             {
                 float push = px < EdgeZone ? -(1f - px / EdgeZone) : px > 1f - EdgeZone ? (px - (1f - EdgeZone)) / EdgeZone : 0f;
@@ -396,14 +455,21 @@ namespace LanesOfVietnam.View
             {
                 // Walking him (Commander has W A S D): Q and E, or the arrows, turn the camera, and the way he walks with it.
                 float turn = 0f;
-                if (Input.GetKey(KeyCode.Q) || Input.GetKey(KeyCode.LeftArrow)) turn -= 1f;
-                if (Input.GetKey(KeyCode.E) || Input.GetKey(KeyCode.RightArrow)) turn += 1f;
+                if (Controls.Held(Controls.Act.TurnLeft)) turn -= 1f;
+                if (Controls.Held(Controls.Act.TurnRight)) turn += 1f;
                 if (turn != 0f) Soldier.Look(turn * SoldierView.TurnKeys * dt, 0f);
+                // The mouse, locked: right turns him right, up looks up.
+                if (_lookX != 0f || _lookY != 0f)
+                {
+                    float look = (float)SoldierShot.DegreesPerPixel * MouseLookScale * 1080f / Mathf.Max(1, Screen.height);
+                    Soldier.Look(_lookX * look, _lookY * look);
+                }
+                _lookX = _lookY = 0f;
             }
             else
             {
-                if (Input.GetKeyDown(KeyCode.A) || Input.GetKeyDown(KeyCode.LeftArrow)) Soldier.Step(-1);
-                if (Input.GetKeyDown(KeyCode.D) || Input.GetKeyDown(KeyCode.RightArrow)) Soldier.Step(1);
+                if (Controls.Down(Controls.Act.PanLeft)) Soldier.Step(-1);
+                if (Controls.Down(Controls.Act.PanRight)) Soldier.Step(1);
             }
             if (zoom != 0 && FieldGlasses)
                 _glassesFov = Mathf.Clamp(_glassesFov * Mathf.Pow(2f, -Mathf.Clamp(zoom, -0.6f, 0.6f) * 2f), GlassesMin, GlassesMax);
@@ -415,7 +481,9 @@ namespace LanesOfVietnam.View
             if (drag != 0 && !_pressOnHud) Soldier.Look(-drag * cssToScreen * deg, 0f);
             if (sideways != 0) Soldier.Look(sideways * cssToScreen * deg * 0.5f, 0f);
             if (steering) Soldier.Look(steerX * cssToScreen * deg, steerY * cssToScreen * deg);
-            if ((Input.GetMouseButtonDown(1) || Input.GetMouseButtonDown(2)) && !_pressOnHud) BeginDrag(Input.mousePosition);
+            // (The pointer locked, the mouse already turns him, and the right button is the sights' alone: a drag begun with it
+            // turned the camera a second time by wherever the browser left the pointer, PLAN §12.131.)
+            if ((Input.GetMouseButtonDown(1) || Input.GetMouseButtonDown(2)) && !_pressOnHud && !(Soldier.Controlling && MouseLocked)) BeginDrag(Input.mousePosition);
             if (_dragging && !(Input.GetMouseButton(0) || Input.GetMouseButton(1) || Input.GetMouseButton(2))) _dragging = false;
             if (_dragging) DragTo(Input.mousePosition);
         }
@@ -591,7 +659,8 @@ namespace LanesOfVietnam.View
                 // where they are in the frame (ZoomPitch); the map's drop; the aim.
                 float simZ = Coords.Camera.SimZ + Back - dolly * DollyRange;
                 float lens = Mathf.Lerp(Mathf.Lerp(Coords.Camera.Fov, ZoomFov, dolly), DeepFov, deep);
-                float pitch = ZoomPitch(simZ, lens) - aimUp + FrameDrop * lens / Coords.Camera.Fov + LiftPitch(simZ);
+                if (Phone) lens *= PhoneLens;
+                float pitch = ZoomPitch(simZ, lens) - aimUp + (FrameDrop + (Phone ? PhoneDrop : 0f)) * lens / Coords.Camera.Fov + LiftPitch(simZ);
                 p.Pos = Coords.World(x, simZ, Coords.Camera.Height + Lift + lanes);
                 p.Rot = Coords.Camera.Rotation * Quaternion.Euler(pitch, 0, 0);
                 p.Fov = lens;
@@ -668,6 +737,15 @@ namespace LanesOfVietnam.View
             // The plant cards face this camera while it is over a man's shoulder, and turn back as it cranes out; in every
             // other view they stay as they were built, facing the lens, and the shader is given 0, which is that exactly.
             float weight = soldier ? 1f : _blendFromSoldier && _blend < 1f ? 1f - Mathf.SmoothStep(0f, 1f, _blend) : 0f;
+            // (Into the view the look eases in as the crane comes down; SoldierLook reads it.)
+            SoldierWeight = soldier && _blend < 1f && !_blendFromSoldier ? Mathf.SmoothStep(0f, 1f, _blend) : weight;
+            // The look over a man's shoulder put on for a few frames while the page still covers the game (SoldierLook.Warm,
+            // PLAN §12.138), so whatever it draws for the first time is drawn then and not in the first crane.
+            if (WarmLookFrames > 0)
+            {
+                WarmLookFrames--;
+                if (!Warmup.Done) { SoldierWeight = Mathf.Max(SoldierWeight, 0.5f); weight = Mathf.Max(weight, 0.5f); }
+            }
             float turn = SoldierView.CardTurn(rot, weight);
             if (turn != _cardTurn) { _cardTurn = turn; Shader.SetGlobalFloat(CardTurnId, turn); }
         }

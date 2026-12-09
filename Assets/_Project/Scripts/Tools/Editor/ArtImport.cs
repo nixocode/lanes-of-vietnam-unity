@@ -58,6 +58,12 @@ namespace LanesOfVietnam.Tools
                 ti.alphaSource = TextureImporterAlphaSource.FromInput;
                 ti.alphaIsTransparency = false;          // the bake already dilated the colour under the cut-outs
                 ti.maxTextureSize = 4096;
+                // The map dressing (PLAN §12.106-108) put 4.4 MB on the download and took it past §12.80's 12 s (13.3 s
+                // at 25 Mbit/s, PLAN §12.111). Every lighting atlas at 1024: what it holds (the bake frame, occlusion,
+                // sun) changes slowly across a leaf, and half its size is not seen at the game's distance. And the
+                // two species seen only far off, the palms and the big trees, at 1024 in all.
+                string species = System.IO.Path.GetFileNameWithoutExtension(p).Replace("_albedo", "").Replace("_normal", "");
+                if (!albedo || species == "palm" || species == "jungle_tree") ti.maxTextureSize = 1024;
                 ti.mipmapEnabled = true;
                 // Alpha-tested leaves thin out with distance as mips average
                 // their coverage down; this keeps each mip's coverage at the cutoff.
@@ -109,7 +115,8 @@ namespace LanesOfVietnam.Tools
                 ti.sRGBTexture = p.EndsWith("_albedo.png");
                 ti.alphaSource = p.EndsWith("_mask.png") ? TextureImporterAlphaSource.FromInput : TextureImporterAlphaSource.None;
                 ti.alphaIsTransparency = false;
-                ti.maxTextureSize = p.EndsWith("_albedo.png") ? 2048 : 1024;
+                // (The map dressing's props at 1024 as well: a crate or a drum is never near enough for more, PLAN §12.111.)
+                ti.maxTextureSize = p.EndsWith("_albedo.png") && !p.Contains("/dressing_") ? 2048 : 1024;
                 ti.mipmapEnabled = true;
                 ti.wrapMode = weave ? TextureWrapMode.Repeat : TextureWrapMode.Clamp;
                 ti.filterMode = FilterMode.Trilinear;
@@ -179,10 +186,15 @@ namespace LanesOfVietnam.Tools
                 bool normal = p.EndsWith("_normal.png");
                 ti.textureShape = TextureImporterShape.Texture2D;
                 ti.textureType = normal ? TextureImporterType.NormalMap : TextureImporterType.Default;
-                ti.sRGBTexture = !normal;
+                // The near detail (PLAN §12.127) is four channels of brightness over the average, not a colour: linear.
+                bool nearDetail = p.Contains("/ground_near_");
+                ti.sRGBTexture = !normal && !nearDetail;
                 ti.alphaSource = normal ? TextureImporterAlphaSource.None : TextureImporterAlphaSource.FromInput;
                 ti.alphaIsTransparency = false;
-                ti.maxTextureSize = 2048;
+                // The dry grass (PLAN §12.108) at 1024: it lies in patches over the floor, and the download is over
+                // budget without it (PLAN §12.111).
+                // And the near detail at 1024: at 2048 it was 1.8 MB crunched, the largest texture in the build (PLAN §12.127).
+                ti.maxTextureSize = p.Contains("_dry_grass_") || nearDetail ? 1024 : 2048;
                 ti.mipmapEnabled = true;
                 ti.wrapMode = TextureWrapMode.Repeat;
                 ti.filterMode = FilterMode.Trilinear;
@@ -273,6 +285,26 @@ namespace LanesOfVietnam.Tools
         /// download, stored as floats). Medium keeps a position to well under a millimetre across the firebase's set.
         /// </summary>
         public const ModelImporterMeshCompression Compression = ModelImporterMeshCompression.Medium;
+
+        /// <summary>
+        /// Import again the plant atlases, the ground's layers and the structures' atlases, after their rules have changed (PLAN §12.111).
+        /// <code>tools/unity.sh -nographics -executeMethod LanesOfVietnam.Tools.ArtImport.ReimportTextures</code>
+        /// </summary>
+        public static void ReimportTextures()
+        {
+            int n = 0;
+            AssetDatabase.StartAssetEditing();
+            try
+            {
+                foreach (var guid in AssetDatabase.FindAssets("t:Texture2D", new[] { "Assets/_Project/Art/Plants", "Assets/_Project/Art/Terrain", "Assets/_Project/Art/Structures" }))
+                {
+                    AssetDatabase.ImportAsset(AssetDatabase.GUIDToAssetPath(guid), ImportAssetOptions.ForceUpdate);
+                    n++;
+                }
+            }
+            finally { AssetDatabase.StopAssetEditing(); }
+            UnityEngine.Debug.Log($"[LOV] reimported {n} textures");
+        }
 
         /// <summary>
         /// Import again every model these rules cover, after a rule has changed (a rule alone touches only what is

@@ -58,7 +58,7 @@ namespace LanesOfVietnam.Tests
                 {
                     up++;
                     Assert.Greater(head, hips + 0.35f * ArmyView.FigureSize, $"man {i} ({m.Posture}, {(army.FigureOf(i) != null ? army.FigureOf(i).State : "-")}, moving {Root.Driver.LastStep(i)}): head {head:F2} m, hips {hips:F2} m — not upright");
-                    Assert.That(hips, Is.InRange(0.3f * ArmyView.FigureSize, 1.2f * ArmyView.FigureSize), $"man {i} ({m.Posture}): hips {hips:F2} m above the ground");
+                    Assert.That(hips, Is.InRange(0.3f * ArmyView.FigureSize, 1.2f * ArmyView.FigureSize), $"man {i} ({m.Posture}): hips {hips:F2} m above the ground at {px:F1}, {pz:F1}, lane {st.Squads[m.Squad].Lane}, cover {(m.Cover >= 0 ? st.Cover[m.Cover].Kind.ToString() + " at " + st.Cover[m.Cover].X.ToString("F1") + ", " + st.Cover[m.Cover].Z.ToString("F1") : "none")}, figure at {f.transform.position.y:F2}, ground {at.y:F2}");
                 }
             }
             Debug.Log($"[LOV] soldiers: {st.Men.Count} figures ({up} up, {lying} prone, {dead} dead)");

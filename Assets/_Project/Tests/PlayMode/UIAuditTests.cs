@@ -207,7 +207,9 @@ namespace LanesOfVietnam.Tests
             yield return null;
             Assert.Less(cam.transform.position.y, y0 + 3f, "the change of view cut instead of craning");
             yield return new WaitForSecondsRealtime(CameraRig.BlendSeconds + 0.3f);
-            Assert.Greater(cam.transform.position.y, y0 + 8f, "the high view is not high");
+            // (5 m over the battle view's eye, not 8: the firebase's battle view has stood 4 m higher since §12.84, CameraLift,
+            // and the high view is where it was, 15 m over the lanes.)
+            Assert.Greater(cam.transform.position.y, y0 + 5f, "the high view is not high");
             rig.SetLook(CameraRig.Look.Battle, instant: true);
         }
 

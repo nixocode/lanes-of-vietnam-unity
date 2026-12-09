@@ -110,6 +110,8 @@ namespace LanesOfVietnam.Sim
                 double dx = a.X - b.X, dz = a.Z - b.Z, d2 = dx * dx + dz * dz;
                 // (Vantage: a sniper's rifle reaches a man up on a post from anywhere.)
                 if (d2 > (st.Vantage ? Vantage.Reach2(a, b, reach2) : reach2) || Combat.SmokeBlocks(st, a.X, a.Z, b.X, b.Z)) continue;
+                // Formation: not through one of his own.
+                if (st.Formation && Formation.Blocked(st, a, b)) continue;
                 // Tactics: a sniper who has just fired has told everyone where he is. (Possess: so has the man the player walks.)
                 if (st.Tactics && (b.Weapon == Weapon.Sniper || st.Possess && b.Held) && st.Tick - b.FiredAt <= Tune.SniperMarked && d2 <= sniperD2) { sniperD2 = d2; sniper = b; }
                 double w = Worth(st, a, b, sq, marks);

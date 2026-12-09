@@ -39,7 +39,7 @@ namespace LanesOfVietnam.Sim
     }
 
     /// <summary>
-    /// The campaign (PLAN §12.57, built with Warfare 1944's in §12.76): the eight operations in the order they were fought,
+    /// The campaign (PLAN §12.57, built with Warfare 1944's in §12.76): the ten operations in the order they were fought,
     /// each as the side it is written for. The owner's answers (2026-11-18): one campaign, the sides alternating as the
     /// operations do; a battle lost is fought again, keeping what has been bought; upgrades only here, and the computer
     /// earns its own; the squads that come through carry over.
@@ -71,6 +71,8 @@ namespace LanesOfVietnam.Sim
             // Ia Drang, 14 to 15 November 1965 (Day 6 of PLAN §12.80).
             ("lz-x-ray", Side.Us), ("creek-bed", Side.Vc), ("broken-arrow", Side.Us),
             ("earth-fights", Side.Vc), ("rice-fields", Side.Vc),
+            // The Bong Son plain, February and March 1966 (PLAN §12.116): the river crossed each way.
+            ("the-crossing", Side.Us), ("the-dikes", Side.Vc),
         };
 
         /// <summary>The cards a side opens a campaign with.</summary>

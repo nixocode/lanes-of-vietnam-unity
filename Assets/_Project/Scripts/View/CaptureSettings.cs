@@ -46,6 +46,14 @@ namespace LanesOfVietnam.View
         public bool NoPost;
         /// <summary>Hide the interface.</summary>
         public bool NoUi = true;
+        /// <summary>The soldier's view over the shoulder of the player's man nearest the camera's x, looking this many degrees
+        /// further down (soldier=0, soldier=20; the ground's near layer, PLAN §12.126). NaN: the view asked for, not his.</summary>
+        public float Soldier = float.NaN;
+        /// <summary>And turned this many degrees round him (180: his front); and the man taken (walked), as U takes him. PLAN §12.130.</summary>
+        public float SoldierYaw;
+        public bool Take;
+        /// <summary>near=0: the ground's near detail off (PLAN §12.127), for a before and after from one build.</summary>
+        public bool NoNear;
         /// <summary>
         /// Antialiasing for the capture: smaa (the game's), taa, fxaa, none.
         /// "none" is the flicker instrument's zero: two renders of a frozen
@@ -66,6 +74,17 @@ namespace LanesOfVietnam.View
         public bool Gunner;
         /// <summary>Raise the field glasses on the radio man who answers the last call (radioman=1).</summary>
         public bool RadioMan;
+        /// <summary>
+        /// Raise the field glasses on the thickest knot of living men at the tick (men=1): a close-up of the men on any map,
+        /// for the look checklist (tools/lookmaps.sh), without knowing where they are.
+        /// </summary>
+        public bool Men;
+
+        /// <summary>
+        /// Run the match on until a man spread along a trench (MatchOptions.Spread, Man.GoKind: 8 on its lip, 9 in its hole
+        /// between two places) has kept still there for a second, then raise the field glasses on him (spread=8).
+        /// </summary>
+        public int SpreadKind = -1;
         /// <summary>
         /// Run the match on until a man on his feet has gone up ground at least this steep for a second (slope=0.35), or
         /// down it for a slope below naught (slope=-0.25), then raise the field glasses on him: his feet on the slope, PLAN
@@ -351,6 +370,8 @@ namespace LanesOfVietnam.View
                         break;
                     case "gunner": c.Gunner = v == "1" || v == "true"; break;
                     case "radioman": c.RadioMan = v == "1" || v == "true"; break;
+                    case "men": c.Men = v == "1" || v == "true"; break;
+                    case "spread": c.SpreadKind = int.Parse(v, inv); break;
                     case "slope": c.Slope = float.Parse(v, inv); break;
                     case "hide": c.Hide = v.Split('+'); break;
                     case "feet": c.NoFeet = v == "0" || v == "false"; break;
@@ -372,6 +393,12 @@ namespace LanesOfVietnam.View
                         c.Glasses = new[] { float.Parse(xy[0], inv), float.Parse(xy[1], inv) };
                         break;
                     }
+                    case "soldier": c.Soldier = float.Parse(v, inv); break;
+                    case "soldieryaw": c.SoldierYaw = float.Parse(v, inv); break;
+                    case "take": c.Take = v == "1" || v == "true"; break;
+                    case "near": c.NoNear = v == "0" || v == "false"; break;
+                    // (A phone held sideways, PLAN §12.129: its HUD and its camera, at the size w and h say.)
+                    case "phone": { bool on = v == "1" || v == "true"; UI.Hud.ForcePhone = on; Page.TouchOverride = on; break; }
                     case "screen":
                         if (v != "start" && v != "settings" && v != "end" && v != "campaign" && v != "requisition")
                             throw new ArgumentException($"capture: screen must be start, settings, end, campaign or requisition, not \"{v}\"");

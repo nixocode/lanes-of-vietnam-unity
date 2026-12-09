@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using LanesOfVietnam.Sim;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -44,6 +45,8 @@ namespace LanesOfVietnam.View.UI
         public Label TutorLine { get; private set; }
         /// <summary>The camera's line under the tutor's: the view it has just changed to, or the squad it is following.</summary>
         public Label CameraLine { get; private set; }
+        public Label ModeBadge { get; private set; }
+        public Label CarryOn { get; private set; }
         public Label ArmedHint { get; private set; }
         /// <summary>The tags over the squads: what each is, how many are left, what it is doing.</summary>
         public SquadTags Tags { get; private set; }
@@ -126,6 +129,7 @@ namespace LanesOfVietnam.View.UI
         private void OnEnable()
         {
             var doc = GetComponent<UIDocument>();
+            _asset ??= doc.panelSettings;
             _root = doc.rootVisualElement;
             if (Style != null && !_root.styleSheets.Contains(Style)) _root.styleSheets.Add(Style);
             _container = new VisualElement { name = "hud", pickingMode = PickingMode.Ignore };
@@ -166,7 +170,7 @@ namespace LanesOfVietnam.View.UI
             _stripTick = -1; _cpShown = int.MinValue;
             _speedShown = -1f;
             _hintFor = default; _aimFor = default; _tipFor = default;
-            _widthFitted = -1f; _fitDirty = true; _narrow = false;
+            _widthFitted = -1f; _heightFitted = -1f; _fitDirty = true; _narrow = false;
             HoveredCard = null;
             Build(_container);
             foreach (var part in OffParts) TakeOut(part);
@@ -282,14 +286,22 @@ namespace LanesOfVietnam.View.UI
             AddButton(buttons, "speed", "1×", CycleSpeed);
             AddButton(buttons, "snd", "SND", () => Sound = !Sound);
             AddButton(buttons, "mus", "MUS", () => Music = !Music);
-            // The picture to the whole screen, and back (the owner, 2026-10-11; Alt and Enter do it too).
-            AddButton(buttons, "full", "FULL", FullScreen.Toggle);
-            // Over a man's shoulder (SoldierView; the owner, 2026-12-07: "a soldiers view ... like a gta perspective"). S too.
-            AddButton(buttons, "soldier", "SOLDIER", () => Commander.ToggleSoldierView());
-            // And walk him yourself (MatchOptions.Possess, PLAN §12.107). U too.
-            AddButton(buttons, "take", "TAKE", () => Commander.ToggleControl());
+            // Over a man's shoulder and walk him yourself (SoldierView, MatchOptions.Possess; the owner, 2026-12-07: "a soldiers
+            // view ... like a gta perspective"), and back. Tab too. (SOLDIER and TAKE were two buttons until PLAN §12.132.)
+            AddButton(buttons, "soldier", "SOLDIER", () => Commander.TakeOrGive());
             // The camera's views (CameraRig.Look; the owner, 2026-11-20: "add different perspectives and camera modes"). L too.
             AddButton(buttons, "view", "VIEW", () => Root.CameraRig.NextLook());
+            // A phone or a tablet (PLAN §12.105): the two the keys do that nothing else on the HUD did, the fight camera (O)
+            // and the field glasses (F), with the camera's. (KEYS and the sound buttons are not shown on a phone: the
+            // settings have the sound.)
+            if (Page.Touch)
+            {
+                AddButton(buttons, "fight", "FIGHT", () => Commander.ToggleFightCamera());
+                AddButton(buttons, "glass", "GLASS", () => { Commander.ToggleGlasses(); Tutor.Teach("glasses"); });
+            }
+            // The screen's three, last (PLAN §12.133: the bar in groups, the clock's, the camera's, the screen's). The picture
+            // to the whole screen, and back (the owner, 2026-10-11; Alt and Enter do it too).
+            AddButton(buttons, "full", "FULL", FullScreen.Toggle);
             // The sheet of the keys (H too).
             AddButton(buttons, "keys", "KEYS", ToggleKeys);
             AddButton(buttons, "settings", "", () => SettingsRequested?.Invoke());
@@ -314,6 +326,15 @@ namespace LanesOfVietnam.View.UI
             // (Each on a dark plate, so hidden while it has nothing to say.)
             Show(TutorLine, false);
             Show(CameraLine, false);
+            // Which keys the game is answering: commanding, or walking a man (PLAN §12.132). And the match stopped because the
+            // browser let the pointer go, until a click.
+            ModeBadge = new Label("COMMAND") { name = "mode-badge", pickingMode = PickingMode.Ignore };
+            ModeBadge.AddToClassList("mode-badge");
+            ui.Add(ModeBadge);
+            CarryOn = new Label("PAUSED · CLICK TO CARRY ON") { name = "carry-on", pickingMode = PickingMode.Ignore };
+            CarryOn.AddToClassList("carry-on");
+            ui.Add(CarryOn);
+            Show(CarryOn, false);
 
             // --- the deck -------------------------------------------------------
             ArmedHint = new Label("") { name = "armed-hint", pickingMode = PickingMode.Ignore };
@@ -393,7 +414,7 @@ namespace LanesOfVietnam.View.UI
                 foreach (var c in deck)
                 {
                     if (c.Group != group) continue;
-                    AddCard(g, c, Deployer.UnitKeys[unitKey++].ToString());
+                    AddCard(g, c, Controls.Short(Deployer.UnitKeys[unitKey++]));
                 }
             }
             // The reference puts no header over the call-ins: they are the dark
@@ -402,7 +423,7 @@ namespace LanesOfVietnam.View.UI
             foreach (var c in deck)
             {
                 if (c.Group != CardGroup.Call) continue;
-                AddCard(calls, c, Deployer.CallKeys[callKey++].ToString());
+                AddCard(calls, c, Controls.Short(Deployer.CallKeys[callKey++]));
             }
 
             // The card under the pointer, at length, over it.
@@ -430,9 +451,13 @@ namespace LanesOfVietnam.View.UI
             return l;
         }
 
+        /// <summary>The deck's groups (LINE, SUPPORT, SPECIAL and the call-ins), hidden when none of their cards is in the match.</summary>
+        private readonly System.Collections.Generic.List<VisualElement> _groups = new System.Collections.Generic.List<VisualElement>();
+
         private VisualElement Group(VisualElement parent, string side)
         {
             var g = new VisualElement(); g.AddToClassList("group");
+            _groups.Add(g);
             var head = new VisualElement(); head.AddToClassList("group-head");
             var title = new Label(side); title.AddToClassList("group-title");
             var rule = new VisualElement(); rule.AddToClassList("group-rule");
@@ -460,43 +485,14 @@ namespace LanesOfVietnam.View.UI
         // --- H: the keys ------------------------------------------------------------
 
         /// <summary>
-        /// Every key, on one sheet, in the groups the player meets them in. What the settings' keys line used to say in
-        /// three lines of small print; and some it never said (I, M, J and G, the strip).
+        /// Every key, on one sheet, in the groups the player meets them in, written from <see cref="Controls"/> (PLAN §12.132):
+        /// what the sheet says a key does is what the game does with it. A key on it is a button: clicked, the next key pressed
+        /// is that action's (Escape: not changed). The cards' keys are one row each, and are changed in the table only.
         /// </summary>
-        public static readonly (string head, (string keys, string what)[] rows)[] KeyGroups =
-        {
-            ("THE CAMERA", new[]
-            {
-                ("A  D", "PAN ALONG THE LINE (OR LEFT AND RIGHT)"), ("DRAG", "PAN (OR RIGHT DRAG)"), ("WHEEL", "ZOOM TO THE POINTER"),
-                ("THE STRIP", "CLICK OR DRAG: LOOK THERE"), ("L", "THE NEXT VIEW (SHIFT: THE ONE BEFORE)"),
-                ("F", "FIELD GLASSES (TAP TO KEEP THEM UP)"), ("ALT + MOVE", "STEER THE ZOOM"),
-                ("O", "FOLLOW THE FIGHTING (ON AT THE START; A PAN LETS GO A WHILE)"),
-                ("S", "OVER A MAN'S SHOULDER, AND BACK (IN IT: A D THE NEXT MAN, DRAG TO LOOK ROUND)"),
-                ("U", "TAKE HIM AND WALK HIM: W A S D, SHIFT RUN, C KNEE, Z FLAT, Q E TURN, SPACE HIS SQUAD ON YOU"),
-                ("RIGHT BUTTON", "WALKING HIM: UP TO THE SIGHTS (A SNIPER: THE SCOPE, THE WHEEL ITS POWER); CLICK FIRES, R RELOADS, T THROWS A GRENADE"),
-            }),
-            ("YOUR SQUADS", new[]
-            {
-                ("CLICK", "SELECT ONE (OR ITS ROW AT THE LEFT)"), ("CLICK TWICE", "ITS ROW: THE CAMERA FOLLOWS IT"),
-                ("TAB", "THE NEXT ALONG THE LINE (SHIFT: BACK)"), ("SPACE", "FOLLOW THE SELECTED SQUAD"),
-                ("1", "ADVANCE"), ("2", "HOLD"), ("3", "FALL BACK"), ("0", "AUTO: THEIR OWN JUDGEMENT"),
-            }),
-            ("CARDS", new[]
-            {
-                ("Z X C V B N", "YOUR UNITS"), ("Q W E R T Y", "CALL-INS"), ("UP  DOWN", "ANOTHER LANE, OR THE TOWER"),
-                ("CLICK", "PLACE IT"), ("RIGHT CLICK  ·  ESC", "PUT IT AWAY"),
-            }),
-            ("POSITIONS", new[]
-            {
-                ("POINT AT ONE", "ITS PLATE OPENS: HOLD · GO · AUTO"), ("J", "HOLD THE ONE UNDER THE POINTER"),
-                ("G", "GO: OVER THE TOP"), ("RIGHT CLICK", "ON ITS PLATE: AUTO"),
-            }),
-            ("THE MATCH", new[]
-            {
-                ("P", "PAUSE"), ("I", "WHAT THEY ARE THINKING"), ("M", "MARK THE MOMENT (SHIFT: FORGET)"),
-                ("ESC", "PUT AWAY · DESELECT · THE MENU"), ("ALT + ENTER", "FULL SCREEN"), ("H", "THIS SHEET"),
-            }),
-        };
+        private readonly Dictionary<Controls.Act, Button> _keyButtons = new Dictionary<Controls.Act, Button>();
+        private Label _keysNote;
+        private static readonly Controls.Act[] UnitActs = { Controls.Act.Unit1, Controls.Act.Unit2, Controls.Act.Unit3, Controls.Act.Unit4, Controls.Act.Unit5, Controls.Act.Unit6, Controls.Act.Unit7 };
+        private static readonly Controls.Act[] CallActs = { Controls.Act.Call1, Controls.Act.Call2, Controls.Act.Call3, Controls.Act.Call4, Controls.Act.Call5, Controls.Act.Call6 };
 
         private void BuildKeys(VisualElement ui)
         {
@@ -504,30 +500,68 @@ namespace LanesOfVietnam.View.UI
             KeysSheet.AddToClassList("keys-sheet");
             var head = new VisualElement(); head.AddToClassList("keys-head");
             var title = new Label("KEYS"); title.AddToClassList("keys-title");
+            _keysNote = new Label("CLICK A KEY TO CHANGE IT"); _keysNote.AddToClassList("keys-note");
+            var reset = new Button(() => { Controls.Reset(); RefreshKeys(); }) { name = "keys-reset", text = "RESET KEYS", focusable = false };
+            reset.AddToClassList("keys-close");
             var close = new Button(() => ShowKeys(false)) { name = "keys-close", text = "H OR ESC TO CLOSE", focusable = false };
             close.AddToClassList("keys-close");
-            head.Add(title); head.Add(close);
+            head.Add(title); head.Add(_keysNote); head.Add(reset); head.Add(close);
             KeysSheet.Add(head);
             var cols = new VisualElement(); cols.AddToClassList("keys-cols");
             KeysSheet.Add(cols);
             VisualElement col = null;
-            for (int g = 0; g < KeyGroups.Length; g++)
+            for (int g = 0; g < Controls.Groups.Length; g++)
             {
-                // Two columns: the camera and the squads, then the rest.
-                if (g == 0 || g == 2) { col = new VisualElement(); col.AddToClassList("keys-col"); cols.Add(col); }
-                var (h, rows) = KeyGroups[g];
+                // Three columns: walking a man; the camera and the squads; the rest.
+                if (g == 0 || g == 1 || g == 3) { col = new VisualElement(); col.AddToClassList("keys-col"); cols.Add(col); }
+                string h = Controls.Groups[g];
                 var gh = new Label(h); gh.AddToClassList("keys-group"); col.Add(gh);
-                foreach (var (k, what) in rows)
+                bool unitsDone = false, callsDone = false;
+                foreach (var b in Controls.Table)
                 {
-                    var row = new VisualElement(); row.AddToClassList("keys-row");
-                    var kl = new Label(k); kl.AddToClassList("keys-key");
-                    var wl = new Label(what); wl.AddToClassList("keys-what");
-                    row.Add(kl); row.Add(wl);
-                    col.Add(row);
+                    if (b.Group != h) continue;
+                    if (System.Array.IndexOf(UnitActs, b.Act) >= 0) { if (!unitsDone) { unitsDone = true; Row(col, string.Join(" ", UnitActs.Select(Controls.Short)), "YOUR UNITS", null); } continue; }
+                    if (System.Array.IndexOf(CallActs, b.Act) >= 0) { if (!callsDone) { callsDone = true; Row(col, string.Join(" ", CallActs.Select(Controls.Short)), "CALL-INS", null); } continue; }
+                    Row(col, Controls.Name(b.Act), b.What, b.Rebindable && b.Act != Controls.Act.Menu && b.Act != Controls.Act.FullScreen ? b.Act : (Controls.Act?)null);
                 }
+                if (h == Controls.GroupCards) { Row(col, "CLICK", "PLACE IT", null); Row(col, "RIGHT CLICK  ·  ESC", "PUT IT AWAY", null); }
+                if (h == Controls.GroupPositions) { Row(col, "POINT AT ONE", "ITS PLATE OPENS: HOLD · GO · AUTO", null); Row(col, "RIGHT CLICK", "ON ITS PLATE: AUTO", null); }
             }
             KeysSheet.style.display = DisplayStyle.None;
             ui.Add(KeysSheet);
+        }
+
+        private void Row(VisualElement col, string keys, string what, Controls.Act? act)
+        {
+            var row = new VisualElement(); row.AddToClassList("keys-row");
+            if (act.HasValue)
+            {
+                var a = act.Value;
+                var kb = new Button(() => { Controls.BeginRebind(a); RefreshKeys(); }) { name = $"key-{a}", text = keys, focusable = false };
+                kb.AddToClassList("keys-key"); kb.AddToClassList("keys-change");
+                _keyButtons[a] = kb;
+                row.Add(kb);
+            }
+            else { var kl = new Label(keys); kl.AddToClassList("keys-key"); row.Add(kl); }
+            var wl = new Label(what); wl.AddToClassList("keys-what");
+            row.Add(wl);
+            col.Add(row);
+        }
+
+        /// <summary>The sheet's keys written again (a key changed, or the keys reset), and what it says at the top.</summary>
+        public void RefreshKeys()
+        {
+            foreach (var kv in _keyButtons)
+            {
+                string t = Controls.Rebinding == kv.Key ? "PRESS A KEY..." : Controls.Name(kv.Key);
+                if (kv.Value.text != t) kv.Value.text = t;
+                kv.Value.EnableInClassList("on", Controls.Rebinding == kv.Key);
+            }
+            if (_keysNote != null)
+            {
+                string n = Controls.RebindNote.Length > 0 ? Controls.RebindNote : Controls.Rebinding.HasValue ? "PRESS A KEY · ESC: LEAVE IT" : "CLICK A KEY TO CHANGE IT";
+                if (_keysNote.text != n) _keysNote.text = n;
+            }
         }
 
         public void ToggleKeys() => ShowKeys(!KeysOpen);
@@ -535,6 +569,8 @@ namespace LanesOfVietnam.View.UI
         public void ShowKeys(bool on)
         {
             if (KeysSheet == null) return;
+            if (!on) Controls.CancelRebind();
+            RefreshKeys();
             KeysSheet.style.display = on ? DisplayStyle.Flex : DisplayStyle.None;
             if (Buttons.TryGetValue("keys", out var b)) b.EnableInClassList("on", on);
         }
@@ -604,6 +640,8 @@ namespace LanesOfVietnam.View.UI
         public bool HasPointer()
         {
             if (_root?.panel == null) return false;
+            // (The pointer locked to a walked man's eyes: it is in the middle of the picture, not where it was left.)
+            if (Root != null && Root.CameraRig != null && Root.CameraRig.MouseLocked) return false;
             var screen = Input.mousePosition;
             var p = RuntimePanelUtils.ScreenToPanel(_root.panel, new Vector2(screen.x, Screen.height - screen.y));
             var picked = _root.panel.Pick(p);
@@ -617,6 +655,13 @@ namespace LanesOfVietnam.View.UI
         private void Update()
         {
             _clock.Restart();
+            // (Asked every frame, the HUD shown or not: the start screen is laid out for a phone too, and a phone turned
+            // changes its height.)
+            if (Screen.width != _screenW || Screen.height != _screenH || ForcePhone != _forcedPhone || CurrentPanel() != _configured)
+            {
+                _screenW = Screen.width; _screenH = Screen.height; _forcedPhone = ForcePhone;
+                SetPhone(ForcePhone ?? (Page.Touch && Page.CssHeight() < PhoneBelow));
+            }
             Refresh();
             LastMs = (float)_clock.Elapsed.TotalMilliseconds;
         }
@@ -671,24 +716,32 @@ namespace LanesOfVietnam.View.UI
             if (cap == null)
             {
                 // I: the thinking view (what each squad is doing and why). M: mark this moment; Shift and M: forget the marks.
-                if (Input.GetKeyDown(KeyCode.I)) Tags.Thinking = !Tags.Thinking;
-                if (Input.GetKeyDown(KeyCode.M))
+                // A key being changed on the sheet takes the next key pressed, and nothing else has it (Escape: left as it was).
+                if (Controls.Rebinding.HasValue)
                 {
-                    if (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift)) Marks.Clear();
+                    bool esc = Input.GetKeyDown(KeyCode.Escape);
+                    Controls.PollRebind();
+                    if (esc) EscapeTakenFrame = Time.frameCount;
+                    RefreshKeys();
+                }
+                if (Controls.Down(Controls.Act.Thinking)) Tags.Thinking = !Tags.Thinking;
+                if (Controls.Down(Controls.Act.Mark))
+                {
+                    if (Controls.Shift) Marks.Clear();
                     else Marks.Take();
                 }
                 // H: the sheet of the keys; Escape puts it away (and does nothing else that frame).
-                if (Input.GetKeyDown(KeyCode.H)) ToggleKeys();
-                else if (KeysOpen && Input.GetKeyDown(KeyCode.Escape)) { ShowKeys(false); EscapeTakenFrame = Time.frameCount; }
+                if (Controls.Down(Controls.Act.Sheet)) ToggleKeys();
+                else if (KeysOpen && EscapeTakenFrame != Time.frameCount && Input.GetKeyDown(KeyCode.Escape)) { ShowKeys(false); EscapeTakenFrame = Time.frameCount; }
                 // J holds and G sends: the position under the pointer, else the selected squad's. (H held until Day 4:
-                // H is the keys now.)
-                if (!replay && (Input.GetKeyDown(KeyCode.J) || Input.GetKeyDown(KeyCode.G)))
+                // H is the keys now.) Commanding only: walking a man, G is his grenade.
+                if (!replay && (Controls.Down(Controls.Act.HoldHere) || Controls.Down(Controls.Act.GoHere)))
                 {
                     var mouse = Input.mousePosition;
                     var plate = Positions.Near(RuntimePanelUtils.ScreenToPanel(_root.panel, new Vector2(mouse.x, Screen.height - mouse.y)));
                     if (plate == null && Commander.Selected >= 0 && Commander.Selected < st.Squads.Count)
                         plate = Positions.Of(st.Squads[Commander.Selected].Target);
-                    if (plate != null) Positions.Pull(plate.Cover, Input.GetKeyDown(KeyCode.J) ? Lever.Hold : Lever.Go);
+                    if (plate != null) Positions.Pull(plate.Cover, Controls.Down(Controls.Act.HoldHere) ? Lever.Hold : Lever.Go);
                 }
             }
 
@@ -702,11 +755,17 @@ namespace LanesOfVietnam.View.UI
             bool away = rig.Mode != CameraRig.Look.Battle;
             if (Buttons.TryGetValue("view", out var viewButton) && viewButton.ClassListContains("on") != away) viewButton.EnableInClassList("on", away);
             bool soldier = rig.Soldier.On, walking = rig.Soldier.Controlling;
+            // In a sniper's scope the picture is the scope's (PLAN §12.123; the Mac, 2026-12-08: the top strip, the hints and the
+            // cards showed inside its black ring). The HUD comes back as the scope comes down.
+            var seen = walking && rig.Soldier.Aim >= Sight.Scope ? Visibility.Hidden : Visibility.Visible;
+            if (_root.style.visibility.value != seen) _root.style.visibility = seen;
             if (Buttons.TryGetValue("soldier", out var soldierButton) && soldierButton.ClassListContains("on") != soldier) soldierButton.EnableInClassList("on", soldier);
-            if (Buttons.TryGetValue("take", out var takeButton) && takeButton.ClassListContains("on") != walking) takeButton.EnableInClassList("on", walking);
-            string camera = walking ? (Commander.OnMe ? "YOU HAVE HIM · W A S D · SHIFT RUN · C KNEE · Z FLAT · Q E TURN · RIGHT BUTTON AIM · CLICK FIRE · R RELOAD · T GRENADE · SPACE: SQUAD ON YOU (ON) · U OR ESC: LET GO"
-                                                      : "YOU HAVE HIM · W A S D · SHIFT RUN · C KNEE · Z FLAT · Q E TURN · RIGHT BUTTON AIM · CLICK FIRE · R RELOAD · T GRENADE · SPACE: SQUAD ON YOU · U OR ESC: LET GO")
-                          : soldier ? "OVER A MAN'S SHOULDER · A D: THE NEXT MAN · U: TAKE HIM · S OR ESC: BACK"
+            string mode = walking ? "SOLDIER" : "COMMAND";
+            if (ModeBadge.text != mode) { ModeBadge.text = mode; ModeBadge.EnableInClassList("soldier", walking); }
+            bool carryOn = Commander != null && Commander.AwaitingClick;
+            if (CarryOn.style.display.value == DisplayStyle.None == carryOn) Show(CarryOn, carryOn);
+            string camera = walking ? Controls.HintLine(Controls.Mode.Soldier, Commander.OnMe)
+                          : soldier ? $"OVER A MAN'S SHOULDER · {Controls.Short(Controls.Act.PanLeft)} {Controls.Short(Controls.Act.PanRight)}: THE NEXT MAN · {Controls.Short(Controls.Act.Take)}: TAKE HIM · ESC: BACK"
                           : Commander != null && Commander.FollowingFight ? "FOLLOWING THE FIGHT · O OR A PAN LETS GO"
                           : rig.Follow != null ? "FOLLOWING THE SQUAD · SPACE OR A PAN LETS GO"
                           : Time.unscaledTime < _lookUntil ? $"VIEW · {CameraRig.LookNames[(int)rig.Mode]} · L FOR THE NEXT" : "";
@@ -727,6 +786,7 @@ namespace LanesOfVietnam.View.UI
             double cpNow = st.Cp[(int)Root.PlayerSide];
             int cpInt = Mathf.FloorToInt((float)cpNow);
             if (cpInt != _cpShown) { _cpShown = cpInt; CpValue.text = cpInt.ToString(); }
+            bool groupsDirty = false;
             foreach (var v in Cards)
             {
                 int cd = Deck.CooldownLeft(st, Root.PlayerSide, v.Card);
@@ -736,9 +796,19 @@ namespace LanesOfVietnam.View.UI
                 v.ShowVeteran(VeteranWaiting(st, v.Card));
                 // (A card this match has not got is not shown: the napalm, on a map with no forest.)
                 var show = Deck.Has(st, Root.PlayerSide, v.Card) ? DisplayStyle.Flex : DisplayStyle.None;
-                if (v.style.display != show) v.style.display = show;
+                if (v.style.display != show) { v.style.display = show; groupsDirty = true; }
                 v.Set(cpNow < cost, wait > 0 ? (float)cd / wait : 0f, Deployer.Armed == v.Card, Mathf.CeilToInt((float)(cd * Tune.Dt)));
             }
+            // A group with none of its cards in this match is not shown, header and all (audit item 5: Broken Arrow's deck
+            // has no special cards, and its SPECIAL was left hanging under the row).
+            if (groupsDirty)
+                foreach (var g in _groups)
+                {
+                    bool any = false;
+                    foreach (var c in g.Q(className: "group-cards").Children()) any |= c.style.display != DisplayStyle.None;
+                    var gs = any ? DisplayStyle.Flex : DisplayStyle.None;
+                    if (g.style.display != gs) g.style.display = gs;
+                }
             RefreshTip(st, replay);
 
             PlaceCallTags(st);
@@ -750,6 +820,8 @@ namespace LanesOfVietnam.View.UI
             Buttons["snd"].EnableInClassList("on", Sound);
             Buttons["mus"].EnableInClassList("on", Music);
             Buttons["full"].EnableInClassList("on", FullScreen.On);
+            if (Buttons.TryGetValue("fight", out var fight)) fight.EnableInClassList("on", Commander.FollowingFight);
+            if (Buttons.TryGetValue("glass", out var glass)) glass.EnableInClassList("on", Root.CameraRig.FieldGlasses);
 
             // In hand, the hint says where the card goes. (What a card buys is said over it now, CardTip; with a card
             // under the pointer the hint gives way to it.)
@@ -759,6 +831,10 @@ namespace LanesOfVietnam.View.UI
                 _hintFor = hint;
                 int lanes = st.Lanes.Length;
                 ArmedHint.text = Deployer.Armed == null || HoveredCard != null ? ""
+                    : Page.Touch
+                        ? (Deployer.HasTarget && Deployer.TargetPost >= 0 ? $"{Deployer.Armed.Name} — {PostName(Deployer.TargetPost)} · TAP TO SEND THEM UP"
+                           : Deployer.HasTarget ? $"{Deployer.Armed.Name} — {LaneName(Deployer.TargetLane % lanes, lanes)} · TAP WHERE IT GOES, OR A LANE'S TAG · ITS CARD AGAIN TO CANCEL"
+                           : $"{Deployer.Armed.Name} — TAP THE GROUND · DRAG TO LOOK ALONG THE LINE")
                     : Deployer.HasTarget && Deployer.TargetPost >= 0
                         ? $"{Deployer.Armed.Name} — {PostName(Deployer.TargetPost)} · CLICK TO SEND THEM UP · DOWN KEY: A LANE · RIGHT CLICK TO CANCEL"
                     : Deployer.HasTarget
@@ -791,9 +867,10 @@ namespace LanesOfVietnam.View.UI
         {
             float w = _ui.resolvedStyle.width;
             if (float.IsNaN(w) || w <= 0) return;
-            if (Mathf.Abs(w - _widthFitted) > 0.5f)
+            float h = _ui.resolvedStyle.height;
+            if (Mathf.Abs(w - _widthFitted) > 0.5f || Mathf.Abs(h - _heightFitted) > 0.5f)
             {
-                _widthFitted = w;
+                _widthFitted = w; _heightFitted = h;
                 bool narrow = w < NarrowBelow;
                 if (narrow != _narrow) { _narrow = narrow; _ui.EnableInClassList("narrow", narrow); }
                 _fitDirty = true;
@@ -803,7 +880,71 @@ namespace LanesOfVietnam.View.UI
             float room = _bottom.contentRect.width, need = _deck.layout.width;
             if (float.IsNaN(room) || float.IsNaN(need) || room <= 0 || need <= 0) { _fitDirty = true; return; }
             float s = need > room ? room / need : 1f;
+            // On a phone the bar is lower than the cards are tall: scaled to its height too (the groups' titles over it).
+            if (Phone)
+            {
+                float roomH = _bottom.contentRect.height + PhoneDeckOverhang, needH = _deck.layout.height;
+                if (!float.IsNaN(roomH) && !float.IsNaN(needH) && needH > roomH && roomH > 0) s = Mathf.Min(s, roomH / needH);
+            }
             _deck.style.scale = new Scale(new Vector3(s, s, 1f));
+        }
+
+        // --- a phone (PLAN §12.105) ---------------------------------------------------------
+
+        /// <summary>
+        /// Below this height in CSS pixels a touch screen is a phone held sideways (320 to 430 of them) and the HUD is laid
+        /// out for it: a panel <see cref="PhonePanelHeight"/> high whatever the screen's pixels, so a card is a finger's
+        /// width, and the <c>phone</c> class in Hud.uss, which makes the bars lower and leaves out what a finger cannot use
+        /// (the radio, the keys). A tablet is taller: it has the computer's HUD, with the touch buttons.
+        /// </summary>
+        public const float PhoneBelow = 560f;
+        /// <summary>The panel's height on a phone, panel pixels: 640 on a phone 390 CSS pixels high makes a card 44 of them wide.</summary>
+        public const int PhonePanelHeight = 640;
+        /// <summary>How far the deck's group titles may stand over its bar on a phone, panel pixels.</summary>
+        public const float PhoneDeckOverhang = 8f;
+        /// <summary>A test's (or the editor's) say: the phone's HUD, or not, whatever the screen; null, the screen decides.</summary>
+        public static bool? ForcePhone;
+        /// <summary>The HUD is laid out for a phone now.</summary>
+        public bool Phone { get; private set; }
+        private float _heightFitted = -1f;
+        private PanelSettings _asset, _phonePanel, _configured;
+        private int _screenW = -1, _screenH = -1;
+        private bool? _forcedPhone;
+        private PanelSettings CurrentPanel() => _doc != null ? _doc.panelSettings : null;
+        private UIDocument _doc;
+
+        private void SetPhone(bool on)
+        {
+            var doc = _doc ??= GetComponent<UIDocument>();
+            if (_root == null) return;
+            _root.EnableInClassList("touch", Page.Touch || on);
+            Phone = on;
+            if (GameRoot.Instance != null && GameRoot.Instance.CameraRig != null) GameRoot.Instance.CameraRig.Phone = on;
+            _root.EnableInClassList("phone", on);
+            var ps = doc.panelSettings;
+            if (ps == null || _asset == null) return;
+            if (on)
+            {
+                // (A copy, so the asset is never changed: in the editor a change to it would be saved. A test's own copy
+                // is changed where it is.)
+                if (ps == _asset)
+                {
+                    if (_phonePanel == null) { _phonePanel = Instantiate(_asset); _phonePanel.name = "HUD panel (phone)"; }
+                    doc.panelSettings = ps = _phonePanel;
+                }
+                ps.scaleMode = PanelScaleMode.ScaleWithScreenSize;
+                ps.screenMatchMode = PanelScreenMatchMode.MatchWidthOrHeight;
+                ps.match = 1f;
+                ps.referenceResolution = new Vector2Int(PhonePanelHeight * 16 / 9, PhonePanelHeight);
+            }
+            else if (ps == _phonePanel) doc.panelSettings = _asset;
+            else if (ps != _asset)
+            {
+                ps.scaleMode = _asset.scaleMode; ps.screenMatchMode = _asset.screenMatchMode;
+                ps.match = _asset.match; ps.referenceResolution = _asset.referenceResolution;
+            }
+            _configured = doc.panelSettings;
+            _fitDirty = true;
         }
 
         /// <summary>How much the deck is scaled down to fit (1: not at all).</summary>
@@ -862,7 +1003,7 @@ namespace LanesOfVietnam.View.UI
             foreach (var c in Deck.For(Root.PlayerSide))
             {
                 bool isCall = c.Group == CardGroup.Call;
-                if (c == card) return (isCall ? Deployer.CallKeys[call] : Deployer.UnitKeys[unit]).ToString();
+                if (c == card) return Controls.Short(isCall ? Deployer.CallKeys[call] : Deployer.UnitKeys[unit]);
                 if (isCall) call++; else unit++;
             }
             return "";
@@ -871,6 +1012,7 @@ namespace LanesOfVietnam.View.UI
         /// <summary>Why a card cannot be played now, in the player's words (Deck.Blocked's reasons); or how to play it.</summary>
         public static string WhyNot(string blocked, Card card, int cost, int cp, int coolSeconds, string key) => blocked switch
         {
+            null when Page.Touch => card.Group == CardGroup.Call ? "READY · TAP IT, THEN WHERE IT IS TO LAND" : "READY · TAP IT, THEN A LANE",
             null => card.Group == CardGroup.Call ? $"READY · CLICK IT (OR {key}), THEN WHERE IT IS TO LAND" : $"READY · CLICK IT (OR {key}), THEN A LANE",
             "not enough CP" => $"NOT ENOUGH CP: {cost} NEEDED, {cp} IN HAND",
             "cooling down" => $"COOLING DOWN: READY IN {Mathf.Max(1, coolSeconds)} S",
@@ -920,7 +1062,9 @@ namespace LanesOfVietnam.View.UI
                 double x = probe.x, z = Coords.Lanes[lane];
                 var vp = cam.WorldToViewportPoint(Coords.World(x, z, (float)Root.Ground.HeightAt(x, z)));
                 float panelH = _root.resolvedStyle.height;
-                float top = Mathf.Round(Mathf.Clamp((1f - vp.y) * panelH - LaneTagHeight * 0.5f, 190f + LaneTagHeight + 6f, panelH - 190f - lane * (LaneTagHeight + 6f)));
+                // (Between the bars: 190 panel pixels from each edge on a computer, the bars' own on a phone, PLAN §12.105.)
+                float margin = Phone ? 110f : 190f;
+                float top = Mathf.Round(Mathf.Clamp((1f - vp.y) * panelH - LaneTagHeight * 0.5f, margin + LaneTagHeight + 6f, panelH - margin - lane * (LaneTagHeight + 6f)));
                 tag.style.translate = new Translate(0, top);
                 tag.EnableInClassList("lit", Deployer.TargetLane == lane && Deployer.TargetPost < 0);
                 highest = Mathf.Min(highest, top);

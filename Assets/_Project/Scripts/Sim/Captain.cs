@@ -179,9 +179,11 @@ namespace LanesOfVietnam.Sim
         public static string Raise(SimState st, Side side, int lane)
         {
             string id = Wants(st, side, lane);
-            // A squad the scenario has not given it: riflemen, which every deck has.
+            // A squad the scenario has not given it: riflemen. (The VC's: an NVA squad, or local-force cells in a deck without
+            // them, The Sappers', PLAN §12.125; every deck before it had NVA squads, so nothing else moves.)
             var card = Deck.Find(side, id);
-            if (card != null && !Deck.Has(st, side, card)) return side == Side.Us ? "us-rifle" : "vc-squad";
+            if (card != null && !Deck.Has(st, side, card))
+                return side == Side.Us ? "us-rifle" : Deck.Has(st, side, Deck.Find(side, "vc-squad")) ? "vc-squad" : "vc-cell";
             return id;
         }
 

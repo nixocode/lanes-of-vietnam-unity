@@ -109,6 +109,9 @@ namespace LanesOfVietnam.View
                     case "armour": foreach (var t in FindObjectsByType<ArmourView>()) t.Off = true; break;
                     // The men's feet where their clips put them, not on the ground (SoldierFigure.PlaceFeet, PLAN §12.87).
                     case "feet": ArmyView.NoFeet = true; break;
+                    // The country past the ground not drawn (PLAN §12.137), or its rice alone.
+                    case "outer": OuterWorld.Off = true; break;
+                    case "rice": OuterWorld.NoRice = true; break;
                     case "combat":
                         // (The component and what it draws, not its object: that is the game's own.)
                         foreach (var c in FindObjectsByType<CombatView>())
@@ -925,6 +928,22 @@ namespace LanesOfVietnam.View
             string off = SwitchOff(root, Param("off"));
             // look=high (ground, along): the frame time in another of the camera's views; zoom=1.5, as far in as that.
             if (CameraRig.LookNamed(Param("look")) is CameraRig.Look look) { root.CameraRig.SetLook(look, instant: true); off += $" view {look};"; }
+            // soldier=30: the soldier's view over one of the player's men, taken and walked, turned all the way round at that
+            // many degrees a second, the whole run: what the world round a man costs (PLAN §12.133). ads=1: down his sights.
+            float turn = Number("soldier", 0f);
+            if (turn > 0)
+            {
+                var eye = root.CameraRig.Soldier;
+                if (eye.Enter(root.Driver.State, root.PlayerSide, -1, root.CameraRig.X))
+                {
+                    var taker = FindAnyObjectByType<Commander>();
+                    if (taker != null && taker.ToggleControl()) { root.Driver.FastForward(2); yield return null; }
+                    eye.TakeCut();
+                    if (Param("ads") == "1") Commander.RightButtonForTest = true;
+                    off += $" soldier's view over man {eye.Man}, turning {turn:F0} deg/s{(Param("ads") == "1" ? ", down the sights" : "")};";
+                }
+                else { off += " no man for the soldier's view;"; turn = 0; }
+            }
             float zoomIn = Number("zoom", -1f);
             if (zoomIn >= 0) { root.CameraRig.SetZoom(zoomIn, instant: true); off += $" zoom {zoomIn:F2};"; }
             // pan=12: the camera swept along the line and back at that many metres a second, the whole run: what panning
@@ -955,6 +974,7 @@ namespace LanesOfVietnam.View
             {
                 // A card in hand, the pointer moving along the lane: what choosing where to put it costs.
                 if (held != null && deployer != null) deployer.Hold(held, 0, root.CameraRig.X + Mathf.Sin(Time.realtimeSinceStartup) * 20f);
+                if (turn > 0) root.CameraRig.Soldier.Look(turn * Time.unscaledDeltaTime, 0f);
                 if (pan > 0)
                 {
                     // Out and back between the ends of the pan, as a hand would: a triangle wave at the pace asked for.

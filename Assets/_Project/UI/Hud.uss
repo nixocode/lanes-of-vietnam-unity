@@ -48,7 +48,7 @@
 
 .centre { flex-grow: 1; flex-shrink: 1; min-width: 0; align-items: center; flex-direction: column; }
 
-.diamonds { flex-direction: row; height: 26px; align-items: center; margin-top: 0; }
+.diamonds { flex-direction: row; height: 22px; align-items: center; margin-top: 0; }
 .diamond {
     width: 17px; height: 17px; margin: 0 5px;
     rotate: 45deg;
@@ -59,23 +59,23 @@
 .diamond.vc { background-color: rgb(193, 86, 73); }
 
 .orders {
-    -unity-font-definition: url("Fonts/CourierPrime-Regular.ttf");
-    font-size: 17px;
-    letter-spacing: 3px;
-    color: rgb(205, 179, 122);
+    font-size: 18px;
+    letter-spacing: 2px;
+    color: rgb(214, 190, 130);
     height: 20px; margin: 0; padding: 0; align-self: stretch;
     -unity-text-align: middle-center;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.8);
 }
 
 /* The objective and its clock, over the orders: in every operation since Day 4. */
 .clock {
-    -unity-font-definition: url("Fonts/StardosStencil-Bold.ttf");
-    font-size: 19px; letter-spacing: 3px;
-    color: rgb(240, 222, 170);
-    height: 22px; margin: 0; padding: 0;
+    font-size: 25px; letter-spacing: 3px;
+    color: rgb(244, 230, 188);
+    height: 26px; margin: 0; padding: 0;
     -unity-text-align: middle-center;
     white-space: nowrap;
+    text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.8);
 }
 .clock.low { color: rgb(232, 120, 88); }
 
@@ -88,17 +88,20 @@
 
 .buttons { flex-direction: row; margin-top: 18px; }
 .hud-button {
-    width: 48px; height: 40px; margin-left: 8px;
-    background-color: rgb(39, 29, 27);
-    border-width: 1px; border-color: rgb(84, 70, 62);
+    min-width: 44px; height: 40px; margin-left: 6px; padding: 0 11px;
+    background-color: rgba(13, 15, 11, 0.8);
+    border-width: 1px; border-color: rgba(216, 180, 98, 0.3);
     border-radius: 2px;
-    color: rgb(217, 203, 176);
-    font-size: 18px;
+    color: rgb(232, 224, 200);
+    font-size: 19px; letter-spacing: 2px;
     -unity-text-align: middle-center;
-    padding: 0;
 }
-.hud-button:hover { border-color: rgb(205, 179, 122); }
-.hud-button.on { background-color: rgb(78, 56, 40); border-color: rgb(205, 179, 122); color: rgb(240, 214, 150); }
+.hud-button:hover { border-color: rgb(216, 180, 98); color: rgb(255, 236, 184); }
+.hud-button.on { background-color: rgb(196, 160, 84); border-color: rgb(232, 198, 112); color: rgb(24, 21, 12); }
+/* The buttons in three groups (PLAN §12.133): the clock (pause, speed); the camera (soldier, view, and a phone's fight and
+   glasses); the screen (full, keys, the gear). The sound's two are in the settings' sliders, and not on the bar. */
+#btn-snd, #btn-mus { display: none; }
+#btn-soldier, #btn-full { margin-left: 16px; }
 
 /* The tutor's line and the camera's, under the top bar, between the squads' column and the right edge. */
 .hud-lines {
@@ -107,21 +110,20 @@
 }
 .tutor {
     -unity-font-definition: url("Fonts/CourierPrime-Bold.ttf");
-    font-size: 15px; letter-spacing: 2px;
-    color: rgb(232, 222, 196);
+    font-size: 16px; letter-spacing: 1px;
+    color: rgb(240, 232, 208);
     -unity-text-align: middle-center;
-    white-space: normal; margin: 0; padding: 3px 12px 3px 12px;
-    background-color: rgba(20, 21, 17, 0.66);
+    white-space: normal; margin: 0; padding: 5px 14px 5px 14px;
+    background-color: rgba(13, 15, 11, 0.78);
+    border-left-width: 3px; border-left-color: rgb(196, 160, 84);
 }
 
 .camera-line {
-    margin: 3px 0 0 0; padding: 2px 10px 2px 10px;
-    background-color: rgba(20, 21, 17, 0.6);
-    -unity-font-definition: url("Fonts/CourierPrime-Bold.ttf");
-    font-size: 13px; letter-spacing: 2px;
-    color: rgb(205, 196, 170);
+    margin: 4px 0 0 0; padding: 2px 10px 2px 10px;
+    background-color: rgba(13, 15, 11, 0.66);
+    font-size: 17px; letter-spacing: 2px;
+    color: rgb(214, 206, 182);
     -unity-text-align: middle-center;
-    text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.9);
 }
 
 /* ---- bottom bar ------------------------------------------------------- */
@@ -149,9 +151,8 @@
 .group { flex-direction: column; margin-right: 10px; }
 .group-head { flex-direction: row; align-items: center; height: 22px; }
 .group-title {
-    -unity-font-definition: url("Fonts/StardosStencil-Bold.ttf");
-    font-size: 17px; letter-spacing: 4px;
-    color: rgb(194, 171, 114);
+    font-size: 18px; letter-spacing: 4px;
+    color: rgb(206, 180, 118);
 }
 .group-rule { flex-grow: 1; height: 1px; margin-left: 8px; background-color: rgb(110, 98, 66); }
 .group-cards { flex-direction: row; }
@@ -214,41 +215,38 @@
 }
 .card-tip-line {
     -unity-font-definition: url("Fonts/CourierPrime-Regular.ttf");
-    font-size: 13px; color: rgb(222, 212, 185); white-space: normal;
+    font-size: 14px; color: rgb(226, 218, 194); white-space: normal;
     margin: 0 0 5px 0; padding: 0;
 }
 .card-tip-cooldown {
-    -unity-font-definition: url("Fonts/CourierPrime-Bold.ttf");
-    font-size: 12px; letter-spacing: 1px; color: rgb(194, 171, 114);
+    font-size: 16px; letter-spacing: 2px; color: rgb(206, 180, 118);
     margin: 0 0 4px 0; padding: 0;
 }
 .card-tip-why {
     -unity-font-definition: url("Fonts/CourierPrime-Bold.ttf");
-    font-size: 13px; color: rgb(176, 204, 122); white-space: normal;
+    font-size: 14px; color: rgb(176, 204, 122); white-space: normal;
     margin: 0; padding: 0;
 }
 .card-tip-why.blocked { color: rgb(255, 146, 104); }
 
 .armed-hint {
     position: absolute; bottom: 160px; left: 280px; right: 60px;
-    -unity-font-definition: url("Fonts/CourierPrime-Bold.ttf");
-    font-size: 15px; letter-spacing: 2px;
-    color: rgb(255, 214, 140);
+    font-size: 21px; letter-spacing: 3px;
+    color: rgb(255, 220, 150);
     -unity-text-align: middle-center;
-    text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.9);
+    text-shadow: 1px 1px 3px rgba(0, 0, 0, 0.95);
 }
 
 /* ---- the lane selector: a tag a lane, and the pointer's ------------------ */
 
 .lane-tag {
     position: absolute;
-    height: 26px; padding: 0 12px; margin: 0;
-    -unity-font-definition: url("Fonts/CourierPrime-Bold.ttf");
-    font-size: 14px; letter-spacing: 2px;
+    height: 28px; padding: 0 12px; margin: 0;
+    font-size: 18px; letter-spacing: 2px;
     -unity-text-align: middle-left;
-    color: rgba(232, 226, 200, 0.75);
-    background-color: rgba(20, 21, 17, 0.42);
-    border-width: 1px; border-color: rgba(232, 226, 200, 0.28);
+    color: rgba(238, 230, 206, 0.8);
+    background-color: rgba(13, 15, 11, 0.5);
+    border-width: 1px; border-color: rgba(238, 230, 206, 0.28);
     border-left-width: 3px;
     border-radius: 2px;
     transition-property: background-color, border-color, color;
@@ -262,11 +260,10 @@
 }
 .aim-tag {
     position: absolute;
-    padding: 4px 9px;
-    -unity-font-definition: url("Fonts/CourierPrime-Bold.ttf");
-    font-size: 12px; letter-spacing: 1.5px;
+    padding: 3px 9px;
+    font-size: 16px; letter-spacing: 1.5px;
     color: rgb(255, 222, 150);
-    background-color: rgba(20, 21, 17, 0.5);
+    background-color: rgba(13, 15, 11, 0.6);
     border-width: 1px; border-color: rgba(255, 190, 66, 0.55);
     border-radius: 2px;
 }
@@ -281,30 +278,29 @@
 
 .squad-tag {
     position: absolute;
-    height: 22px; padding: 0 8px;
-    -unity-font-definition: url("Fonts/CourierPrime-Bold.ttf");
-    font-size: 12px; letter-spacing: 1.5px;
+    height: 24px; padding: 0 8px;
+    font-size: 16px; letter-spacing: 1.5px;
     -unity-text-align: middle-center;
-    color: rgb(236, 230, 206);
-    background-color: rgba(20, 21, 17, 0.55);
-    border-width: 1px; border-color: rgba(232, 226, 200, 0.3);
+    color: rgb(240, 234, 212);
+    background-color: rgba(13, 15, 11, 0.62);
+    border-width: 1px; border-color: rgba(238, 230, 206, 0.3);
     border-left-width: 3px;
     border-radius: 2px;
 }
 /* The thinking view (key I): two lines, what and why. */
 .squad-tag.thinking {
     height: auto; padding: 3px 8px;
-    font-size: 11px; letter-spacing: 0.5px;
+    -unity-font-definition: url("Fonts/CourierPrime-Bold.ttf");
+    font-size: 12px; letter-spacing: 0.5px;
     -unity-text-align: middle-left;
 }
 /* The marks (key M): under the top bar at the left, once there is one. */
 .marks {
     position: absolute; right: 46px; top: 136px;
-    height: 22px; padding: 0 10px;
-    -unity-font-definition: url("Fonts/CourierPrime-Bold.ttf");
-    font-size: 11px; letter-spacing: 1.5px;
+    height: 24px; padding: 0 10px;
+    font-size: 15px; letter-spacing: 1.5px;
     color: rgb(255, 214, 140);
-    background-color: rgba(20, 21, 17, 0.7);
+    background-color: rgba(13, 15, 11, 0.74);
     border-width: 1px; border-color: rgba(255, 190, 110, 0.6); border-radius: 2px;
 }
 .squad-tag.us { border-left-color: rgb(154, 167, 113); }
@@ -323,107 +319,205 @@
     border-color: rgb(11, 12, 11);
 }
 
-/* ---- screens: start, settings, ending ---------------------------------- */
+/* ---- screens: start, settings, ending (PLAN §12.133) ------------------------------------------------------------
+   One look for every screen: a dark panel over the live scene, a hairline of brass round it and a thicker one along
+   its top; Black Ops One for a screen's title alone, Bebas Neue for every label and button, Courier Prime for what is
+   read as prose (a briefing, a report). Three weights of ink: the paper (what to read), the khaki (a heading, a second
+   line), the dim (fine print). A choice that is on is filled with brass and says so in dark ink: one look, everywhere. */
 
 .screen {
     position: absolute;
     -unity-font-definition: url("Fonts/BebasNeue-Regular.ttf");
-    color: rgb(240, 229, 198);
-    background-color: rgba(18, 20, 15, 0.86);
-    border-width: 1px; border-color: rgb(116, 104, 70);
-    padding: 30px 38px;
+    color: rgb(238, 230, 206);
+    background-color: rgba(13, 15, 11, 0.9);
+    border-width: 1px; border-color: rgba(216, 180, 98, 0.28);
+    border-top-width: 3px; border-top-color: rgb(196, 160, 84);
+    padding: 30px 36px 30px 36px;
     display: none;
 }
-.start { left: 120px; top: 96px; width: 700px; }
-/* The chosen operation's briefing, beside the start screen. */
-.brief { left: 850px; top: 96px; width: 560px; }
-.brief-title {
-    -unity-font-definition: url("Fonts/BlackOpsOne-Regular.ttf");
-    font-size: 34px; letter-spacing: 2px; color: rgb(230, 215, 187);
-}
-.brief-text {
-    -unity-font-definition: url("Fonts/CourierPrime-Regular.ttf");
-    font-size: 17px; color: rgb(226, 216, 190); white-space: normal; margin-bottom: 16px;
-}
-.brief-orders {
-    -unity-font-definition: url("Fonts/CourierPrime-Bold.ttf");
-    font-size: 16px; color: rgb(222, 188, 106); white-space: normal;
-}
-/* An operation's button: four to the row. */
-.choice.op { min-width: 140px; width: 140px; font-size: 17px; padding: 4px 4px; }
-.choice:disabled { opacity: 0.35; }
-.settings { left: 540px; right: 540px; top: 150px; }
-.end { left: 260px; right: 260px; top: 200px; align-items: center; }
+
+/* The start screen: the list at the left, the briefing and the setup beside it. */
+.start { left: 96px; top: 56px; width: 620px; }
+.brief { left: 744px; top: 56px; width: 640px; }
 
 .title {
     -unity-font-definition: url("Fonts/BlackOpsOne-Regular.ttf");
-    font-size: 46px; letter-spacing: 2px; color: rgb(230, 215, 187);
+    font-size: 42px; letter-spacing: 2px; color: rgb(238, 226, 192);
+    margin: 0; padding: 0; white-space: nowrap;
 }
 .kicker {
-    -unity-font-definition: url("Fonts/CourierPrime-Regular.ttf");
-    font-size: 16px; letter-spacing: 4px; color: rgb(205, 179, 122);
-    margin-bottom: 18px; white-space: normal;
+    font-size: 20px; letter-spacing: 5px; color: rgb(196, 160, 84);
+    margin: 0 0 22px 0; padding: 0; white-space: normal;
 }
 .field {
-    -unity-font-definition: url("Fonts/StardosStencil-Bold.ttf");
-    font-size: 17px; letter-spacing: 4px; color: rgb(194, 171, 114);
-    margin: 10px 0 6px 0;
+    font-size: 18px; letter-spacing: 5px; color: rgb(168, 158, 128);
+    margin: 14px 0 8px 0; padding: 0;
+    border-bottom-width: 1px; border-bottom-color: rgba(216, 180, 98, 0.22);
+    padding-bottom: 4px;
 }
-.choice-row { flex-direction: row; flex-wrap: wrap; margin-bottom: 4px; }
+
+/* An operation: a row, its name at the left and its kind at the right. */
+.op-list { flex-direction: column; }
+.op-row {
+    flex-direction: row; justify-content: space-between; align-items: center;
+    height: 44px; margin: 0 0 3px 0; padding: 0 16px 0 14px;
+    background-color: rgba(255, 255, 255, 0.035);
+    border-width: 0; border-left-width: 4px; border-left-color: rgba(0, 0, 0, 0);
+    border-radius: 0;
+}
+.op-row:hover { background-color: rgba(216, 180, 98, 0.12); }
+.op-row.on { background-color: rgba(216, 180, 98, 0.2); border-left-color: rgb(226, 190, 104); }
+.op-name { font-size: 25px; letter-spacing: 2px; color: rgb(238, 230, 206); margin: 0; padding: 0; -unity-text-align: middle-left; }
+.op-kind { font-size: 17px; letter-spacing: 2px; color: rgb(150, 142, 116); margin: 0; padding: 0; -unity-text-align: middle-right; }
+.op-row.on .op-name { color: rgb(255, 236, 184); }
+.op-row.on .op-kind { color: rgb(214, 190, 130); }
+.campaign-button { height: 50px; margin-top: 14px; border-left-color: rgb(120, 104, 64); background-color: rgba(216, 180, 98, 0.08); }
+.campaign-button .op-name { color: rgb(226, 196, 120); }
+
+/* The detail and the whole screen: small chips on a line, at the foot of the list. */
+.chip-row { flex-direction: row; align-items: center; margin-top: 22px; flex-wrap: wrap; }
+.chip-label { font-size: 16px; letter-spacing: 4px; color: rgb(150, 142, 116); margin: 0 10px 0 0; padding: 0; }
+.chip {
+    height: 30px; min-width: 56px; margin: 0 6px 0 0; padding: 0 10px;
+    font-size: 16px; letter-spacing: 2px; color: rgb(200, 190, 162);
+    background-color: rgba(255, 255, 255, 0.04);
+    border-width: 1px; border-color: rgba(216, 180, 98, 0.25); border-radius: 2px;
+    -unity-text-align: middle-center;
+}
+.chip:hover { border-color: rgb(216, 180, 98); color: rgb(255, 236, 184); }
+.chip.on { background-color: rgb(196, 160, 84); border-color: rgb(226, 190, 104); color: rgb(24, 21, 12); }
+.chip-gap { margin-left: 12px; }
+
+/* The briefing: where, what, and the orders; then the setup. */
+.brief-meta { font-size: 18px; letter-spacing: 5px; color: rgb(196, 160, 84); margin: 0; padding: 0; }
+.brief-title {
+    -unity-font-definition: url("Fonts/BlackOpsOne-Regular.ttf");
+    font-size: 40px; letter-spacing: 2px; color: rgb(238, 226, 192);
+    margin: 2px 0 14px 0; padding: 0;
+}
+.brief-text {
+    -unity-font-definition: url("Fonts/CourierPrime-Regular.ttf");
+    font-size: 17px; color: rgb(222, 214, 190); white-space: normal; margin: 0 0 14px 0; padding: 0;
+}
+.brief-orders {
+    -unity-font-definition: url("Fonts/CourierPrime-Bold.ttf");
+    font-size: 16px; color: rgb(222, 190, 112); white-space: normal; margin: 0; padding: 0;
+}
+.rule { height: 1px; margin: 20px 0 14px 0; background-color: rgba(216, 180, 98, 0.3); }
+
+.setup-row { flex-direction: row; align-items: center; margin-bottom: 10px; }
+.setup-label { width: 92px; flex-shrink: 0; font-size: 18px; letter-spacing: 4px; color: rgb(168, 158, 128); margin: 0; padding: 0; }
+/* A segmented choice: equal parts of one row, the one that is on filled with brass. */
+.seg-row { flex-direction: row; flex-grow: 1; }
+.seg {
+    flex-grow: 1; flex-basis: 0; height: 58px; margin: 0 4px 0 0; padding: 2px 6px;
+    font-size: 21px; letter-spacing: 1px; color: rgb(232, 224, 200);
+    background-color: rgba(255, 255, 255, 0.045);
+    border-width: 1px; border-color: rgba(216, 180, 98, 0.22); border-radius: 2px;
+    -unity-text-align: middle-center; white-space: normal;
+}
+.seg:hover { border-color: rgb(216, 180, 98); }
+.seg.on { background-color: rgb(196, 160, 84); border-color: rgb(232, 198, 112); color: rgb(24, 21, 12); }
+.seg:disabled, .chip:disabled, .op-row:disabled, .toggle:disabled { opacity: 0.3; }
+
+.deploy {
+    height: 62px; margin: 18px 0 8px 0; padding: 0 24px;
+    background-color: rgb(196, 160, 84);
+    border-width: 1px; border-color: rgb(240, 206, 120); border-radius: 2px;
+    color: rgb(24, 21, 12); font-size: 34px; letter-spacing: 8px; -unity-text-align: middle-center;
+}
+.deploy:hover { background-color: rgb(222, 184, 100); }
+.fineprint { font-size: 15px; letter-spacing: 2px; color: rgb(130, 122, 98); margin: 0; padding: 0; }
+
+/* A plain choice (the end screen's, the campaign's): as a segment, on a row of its own. */
+.choice-row { flex-direction: row; flex-wrap: wrap; margin-bottom: 4px; align-items: center; }
 .choice {
-    min-width: 150px; height: 58px; margin: 0 10px 8px 0; padding: 4px 10px;
-    background-color: rgb(52, 55, 41);
-    border-width: 1px; border-color: rgb(76, 79, 60); border-radius: 2px;
-    color: rgb(240, 229, 198); font-size: 20px; -unity-text-align: middle-center;
+    min-width: 160px; height: 56px; margin: 0 8px 8px 0; padding: 4px 14px;
+    background-color: rgba(255, 255, 255, 0.045);
+    border-width: 1px; border-color: rgba(216, 180, 98, 0.25); border-radius: 2px;
+    color: rgb(232, 224, 200); font-size: 22px; letter-spacing: 2px; -unity-text-align: middle-center;
     white-space: normal;
 }
-.choice:hover { border-color: rgb(205, 179, 122); }
-.choice.on { background-color: rgb(78, 86, 56); border-color: rgb(222, 188, 106); color: rgb(255, 238, 190); }
-.deploy {
-    min-width: 220px; height: 58px; margin: 18px 10px 6px 0;
-    background-color: rgb(120, 86, 40);
-    border-width: 1px; border-color: rgb(222, 188, 106); border-radius: 2px;
-    color: rgb(255, 238, 190); font-size: 30px; letter-spacing: 4px; -unity-text-align: middle-center;
-}
-.deploy:hover { background-color: rgb(150, 108, 50); }
-.fineprint { font-size: 14px; color: rgb(161, 143, 121); -unity-font-definition: url("Fonts/CourierPrime-Regular.ttf"); }
+.choice:hover { border-color: rgb(216, 180, 98); }
+.choice.on { background-color: rgb(196, 160, 84); border-color: rgb(232, 198, 112); color: rgb(24, 21, 12); }
+.choice:disabled { opacity: 0.3; }
+.choice-row .deploy { min-width: 240px; margin: 0 8px 8px 0; height: 56px; font-size: 28px; }
 
-.slider-row { flex-direction: row; align-items: center; height: 30px; }
-.slider-label { width: 130px; font-size: 18px; color: rgb(230, 215, 187); }
+/* The settings: the sound and the picture at the left, what to do next at the right, the credits under both. */
+/* Between the bars (176 and 152 high), which are drawn over a paused match. */
+.settings { left: 260px; right: 260px; top: 192px; padding-bottom: 20px; }
+.settings-head { flex-direction: row; justify-content: space-between; align-items: flex-end; margin-bottom: 4px; }
+.settings-version { font-size: 15px; letter-spacing: 3px; color: rgb(130, 122, 98); margin: 0 0 8px 0; padding: 0; }
+.settings-cols { flex-direction: row; }
+.settings-main { flex-grow: 1; flex-shrink: 1; flex-basis: 0; margin-right: 36px; }
+.settings-side { width: 300px; flex-shrink: 0; padding-top: 22px; }
+.settings-side .deploy { margin: 14px 0 10px 0; }
+.side-button {
+    height: 48px; margin: 0 0 8px 0;
+    background-color: rgba(255, 255, 255, 0.045);
+    border-width: 1px; border-color: rgba(216, 180, 98, 0.25); border-radius: 2px;
+    color: rgb(232, 224, 200); font-size: 22px; letter-spacing: 3px; -unity-text-align: middle-center;
+}
+.side-button:hover { border-color: rgb(216, 180, 98); }
+
+.slider-row { flex-direction: row; align-items: center; height: 34px; }
+.slider-label { width: 120px; font-size: 19px; letter-spacing: 2px; color: rgb(222, 214, 190); margin: 0; padding: 0; }
 .slider { flex-grow: 1; }
+
+.toggle-grid { flex-direction: row; flex-wrap: wrap; }
+.toggle {
+    width: 32%; height: 44px; margin: 0 1% 8px 0; padding: 0 6px;
+    background-color: rgba(255, 255, 255, 0.045);
+    border-width: 1px; border-color: rgba(216, 180, 98, 0.25); border-radius: 2px;
+    border-left-width: 6px; border-left-color: rgba(216, 180, 98, 0.18);
+    color: rgb(150, 142, 116); font-size: 19px; letter-spacing: 2px; -unity-text-align: middle-center;
+}
+.toggle:hover { border-color: rgb(216, 180, 98); }
+.toggle.on { color: rgb(255, 240, 200); background-color: rgba(216, 180, 98, 0.3); border-color: rgba(216, 180, 98, 0.5); border-left-color: rgb(232, 198, 112); }
+
 .keys {
+    font-size: 17px; letter-spacing: 2px; color: rgb(168, 158, 128); margin: 14px 0 0 0; padding: 0; white-space: normal;
+}
+.credits { display: none; margin-top: 18px; padding-top: 10px; border-top-width: 1px; border-top-color: rgba(216, 180, 98, 0.2); }
+/* The credits, while shown, take the left column's place, so the panel stays between the bars. */
+.settings.show-credits .credits { display: flex; position: absolute; left: 36px; right: 372px; top: 110px; margin-top: 0; border-top-width: 0; }
+.settings.show-credits .settings-main { display: none; }
+.settings.show-credits .settings-cols { justify-content: flex-end; }
+.settings.show-credits #btn-credits { background-color: rgb(196, 160, 84); border-color: rgb(232, 198, 112); color: rgb(24, 21, 12); }
+.credit {
     -unity-font-definition: url("Fonts/CourierPrime-Regular.ttf");
-    font-size: 13px; color: rgb(205, 196, 170); margin: 14px 0 4px 0; white-space: normal;
+    font-size: 14px; color: rgb(138, 130, 108); margin: 0 0 4px 0; padding: 0; white-space: normal;
 }
 
+/* The ending. */
+.end { left: 260px; right: 260px; top: 192px; align-items: center; }
 .end-title {
     -unity-font-definition: url("Fonts/BlackOpsOne-Regular.ttf");
-    font-size: 64px; letter-spacing: 4px; color: rgb(230, 215, 187); -unity-text-align: middle-center;
+    font-size: 64px; letter-spacing: 4px; color: rgb(238, 226, 192); -unity-text-align: middle-center;
 }
-.end-title.us { color: rgb(154, 167, 113); }
-.end-title.vc { color: rgb(197, 95, 73); }
-.verdict { font-size: 30px; letter-spacing: 6px; color: rgb(240, 229, 198); margin-bottom: 12px; }
+.end-title.us { color: rgb(166, 182, 118); }
+.end-title.vc { color: rgb(214, 104, 80); }
+.end .kicker { -unity-text-align: middle-center; margin-bottom: 8px; }
+.verdict { font-size: 30px; letter-spacing: 6px; color: rgb(238, 230, 206); margin-bottom: 14px; }
 .report {
     -unity-font-definition: url("Fonts/CourierPrime-Regular.ttf");
-    font-size: 15px; color: rgb(222, 212, 185); white-space: normal; margin: 6px 0 16px 0;
+    font-size: 15px; color: rgb(214, 206, 182); white-space: normal; margin: 6px 0 18px 0;
 }
 /* The match in five figures (Screens.ShowFigures, Day 4). */
 .end-figures { flex-direction: row; flex-wrap: wrap; justify-content: center; margin: 2px 0 10px 0; }
 .end-figure {
-    width: 200px; margin: 0 5px 8px 5px; padding: 8px 6px 9px 6px;
-    background-color: rgba(40, 42, 32, 0.82);
-    border-width: 1px; border-color: rgb(96, 88, 62);
+    width: 200px; margin: 0 5px 8px 5px; padding: 10px 8px 10px 8px;
+    background-color: rgba(255, 255, 255, 0.04);
+    border-width: 1px; border-color: rgba(216, 180, 98, 0.22); border-top-width: 2px; border-top-color: rgb(196, 160, 84);
     align-items: center;
 }
 .end-figure-caption {
-    -unity-font-definition: url("Fonts/StardosStencil-Bold.ttf");
-    font-size: 13px; letter-spacing: 3px; color: rgb(194, 171, 114);
+    font-size: 15px; letter-spacing: 4px; color: rgb(168, 158, 128);
     margin: 0; padding: 0; -unity-text-align: middle-center;
 }
-.end-figure-value { font-size: 40px; color: rgb(240, 229, 198); margin: 0; padding: 0; -unity-text-align: middle-center; }
+.end-figure-value { font-size: 44px; color: rgb(238, 230, 206); margin: 0; padding: 0; -unity-text-align: middle-center; }
 .end-figure-sub {
-    -unity-font-definition: url("Fonts/CourierPrime-Bold.ttf");
-    font-size: 11px; color: rgb(205, 196, 170); white-space: normal;
+    font-size: 14px; letter-spacing: 1px; color: rgb(196, 188, 162); white-space: normal;
     margin: 0; padding: 0; -unity-text-align: middle-center;
 }
 
@@ -478,8 +572,7 @@
 .plate-slot.us { background-color: rgb(154, 167, 113); }
 .plate-slot.vc { background-color: rgb(197, 95, 73); }
 .plate-mark-count {
-    -unity-font-definition: url("Fonts/CourierPrime-Bold.ttf");
-    font-size: 11px; color: rgb(222, 212, 185); margin: 0; padding: 0 2px;
+    font-size: 14px; color: rgb(226, 218, 194); margin: 0; padding: 0 2px;
 }
 .plate-mark-turned { width: 9px; height: 9px; margin-left: 3px; color: rgb(255, 120, 80); }
 .plate-mark-lever {
@@ -492,15 +585,15 @@
 
 .plate-card {
     position: absolute; left: 0; top: 14px; translate: -50% -100%;
-    width: 172px; padding: 5px 6px 6px 6px;
-    background-color: rgba(24, 26, 20, 0.95);
+    width: 180px; padding: 5px 6px 6px 6px;
+    background-color: rgba(13, 15, 11, 0.94);
     border-width: 1px; border-color: rgb(205, 179, 122); border-radius: 2px;
 }
 .plate.objective .plate-card { border-width: 2px; border-color: rgb(222, 188, 106); }
 .plate-head { flex-direction: row; justify-content: center; align-items: center; height: 18px; }
 .plate-title {
     -unity-font-definition: url("Fonts/BlackOpsOne-Regular.ttf");
-    font-size: 14px; letter-spacing: 2px; color: rgb(230, 215, 187);
+    font-size: 14px; letter-spacing: 2px; color: rgb(238, 226, 192);
     margin: 0; padding: 0;
 }
 .plate-title.us { color: rgb(176, 192, 128); }
@@ -508,22 +601,19 @@
 .plate-facing { width: 11px; height: 11px; margin-left: 5px; color: rgb(222, 188, 106); }
 .plate-facing.turned { color: rgb(255, 120, 80); }
 .plate-count {
-    -unity-font-definition: url("Fonts/CourierPrime-Bold.ttf");
-    font-size: 12px; letter-spacing: 1px; color: rgb(222, 212, 185);
+    font-size: 15px; letter-spacing: 1px; color: rgb(226, 218, 194);
     margin: 2px 0 3px 0; padding: 0; -unity-text-align: middle-center;
 }
 .plate-warning {
-    -unity-font-definition: url("Fonts/CourierPrime-Bold.ttf");
-    font-size: 10px; color: rgb(255, 140, 100); white-space: normal;
+    font-size: 13px; letter-spacing: 1px; color: rgb(255, 140, 100); white-space: normal;
     margin: 0 0 3px 0; padding: 0; -unity-text-align: middle-center;
 }
 .plate-levers { flex-direction: row; }
 .plate-lever {
-    -unity-font-definition: url("Fonts/BlackOpsOne-Regular.ttf");
-    flex-grow: 1; flex-basis: 0; height: 24px; margin: 0 2px; padding: 0;
-    font-size: 12px; letter-spacing: 1px;
-    background-color: rgb(52, 55, 41); color: rgb(190, 184, 160);
-    border-width: 1px; border-color: rgb(96, 98, 76); border-radius: 2px;
+    flex-grow: 1; flex-basis: 0; height: 26px; margin: 0 2px; padding: 0;
+    font-size: 16px; letter-spacing: 2px;
+    background-color: rgba(255, 255, 255, 0.05); color: rgb(200, 192, 166);
+    border-width: 1px; border-color: rgba(216, 180, 98, 0.3); border-radius: 2px;
     -unity-text-align: middle-center;
 }
 .plate-lever:hover { border-color: rgb(205, 179, 122); color: rgb(255, 232, 170); }
@@ -535,42 +625,40 @@
 
 /* ---- the squads' column (Roster, Day 4) ----------------------------------- */
 .roster {
-    position: absolute; left: 44px; top: 184px; bottom: 162px; width: 216px;
+    position: absolute; left: 44px; top: 184px; bottom: 162px; width: 228px;
     flex-direction: column;
 }
 .roster-row {
     flex-direction: row; flex-shrink: 0;
-    height: 50px; margin-bottom: 4px; padding: 3px 4px 3px 3px;
-    background-color: rgba(24, 26, 20, 0.74);
-    border-width: 1px; border-color: rgba(132, 120, 88, 0.45); border-left-width: 3px; border-left-color: rgb(132, 120, 88);
+    height: 56px; margin-bottom: 4px; padding: 4px 6px 4px 4px;
+    background-color: rgba(13, 15, 11, 0.78);
+    border-width: 1px; border-color: rgba(216, 180, 98, 0.22); border-left-width: 3px; border-left-color: rgb(132, 120, 88);
     border-radius: 2px;
 }
-.roster-row:hover { border-color: rgb(205, 179, 122); background-color: rgba(42, 44, 34, 0.84); }
-.roster-row.selected { border-color: rgb(255, 196, 90); background-color: rgba(72, 58, 30, 0.86); }
+.roster-row:hover { border-color: rgb(216, 180, 98); background-color: rgba(36, 36, 26, 0.86); }
+.roster-row.selected { border-color: rgb(232, 198, 112); border-left-color: rgb(232, 198, 112); background-color: rgba(78, 62, 30, 0.9); }
 .roster-portrait {
-    width: 42px; height: 42px; margin-right: 6px; flex-shrink: 0;
+    width: 46px; height: 46px; margin-right: 7px; flex-shrink: 0;
     background-size: cover; background-color: rgb(52, 55, 41);
     border-width: 1px; border-color: rgb(30, 32, 24);
 }
 .roster-body { flex-grow: 1; flex-shrink: 1; min-width: 0; flex-direction: column; justify-content: space-between; }
-.roster-head { flex-direction: row; justify-content: space-between; align-items: center; height: 17px; }
+.roster-head { flex-direction: row; justify-content: space-between; align-items: center; height: 21px; }
 .roster-name {
-    font-size: 16px; letter-spacing: 1px; color: rgb(240, 229, 198);
+    font-size: 20px; letter-spacing: 1px; color: rgb(240, 232, 208);
     margin: 0; padding: 0; flex-grow: 1; flex-shrink: 1; flex-basis: 0;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis; -unity-text-align: middle-left;
 }
 .roster-lane {
-    -unity-font-definition: url("Fonts/CourierPrime-Bold.ttf");
-    font-size: 10px; letter-spacing: 1px; color: rgb(194, 171, 114);
+    font-size: 14px; letter-spacing: 1px; color: rgb(206, 180, 118);
     margin: 0 0 0 4px; padding: 0; flex-shrink: 0; -unity-text-align: middle-right;
 }
-.roster-state { flex-direction: row; align-items: center; height: 15px; }
+.roster-state { flex-direction: row; align-items: center; height: 18px; }
 .roster-pips { flex-direction: row; margin-right: 6px; flex-shrink: 0; }
 .roster-pip { width: 6px; height: 6px; margin-right: 2px; background-color: rgb(62, 58, 48); }
 .roster-pip.lit { background-color: rgb(206, 150, 64); }
 .roster-doing {
-    -unity-font-definition: url("Fonts/CourierPrime-Bold.ttf");
-    font-size: 10px; letter-spacing: 0.5px; color: rgb(222, 212, 185);
+    font-size: 16px; letter-spacing: 1px; color: rgb(226, 218, 194);
     margin: 0; padding: 0; flex-grow: 1; flex-shrink: 1; flex-basis: 0;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
@@ -579,90 +667,111 @@
 .roster-ammo-fill { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-color: rgb(154, 167, 113); }
 .roster-ammo.reloading .roster-ammo-fill { background-color: rgb(222, 188, 106); }
 /* More squads than the column has room for: a line each. */
-.roster.compact .roster-row { height: 24px; margin-bottom: 2px; padding: 2px 4px 2px 4px; }
+.roster.compact .roster-row { height: 28px; margin-bottom: 2px; padding: 2px 6px 2px 4px; }
 .roster.compact .roster-portrait, .roster.compact .roster-pips, .roster.compact .roster-ammo { display: none; }
 .roster.compact .roster-body { flex-direction: row; align-items: center; }
 .roster.compact .roster-head { flex-grow: 1; flex-shrink: 1; min-width: 0; }
 .roster.compact .roster-lane { display: none; }
 .roster.compact .roster-state { margin-left: 6px; flex-shrink: 1; min-width: 0; }
 /* The selected squad's orders, under its row: a button each, its key under its name. */
-.roster-orders { flex-direction: row; flex-shrink: 0; height: 32px; margin: -2px 0 6px 0; }
+.roster-orders { flex-direction: row; flex-shrink: 0; height: 36px; margin: -2px 0 6px 0; }
 .roster-order {
-    flex-grow: 1; flex-basis: 0; height: 32px; margin: 0 2px 0 0; padding: 0;
+    flex-grow: 1; flex-basis: 0; height: 36px; margin: 0 2px 0 0; padding: 0;
     flex-direction: column; align-items: center; justify-content: center;
-    background-color: rgb(39, 29, 27);
-    border-width: 1px; border-color: rgb(84, 70, 62); border-radius: 2px;
+    background-color: rgba(13, 15, 11, 0.86);
+    border-width: 1px; border-color: rgba(216, 180, 98, 0.3); border-radius: 2px;
 }
-.roster-order:hover { border-color: rgb(205, 179, 122); }
-.roster-order.on { background-color: rgb(78, 56, 40); border-color: rgb(205, 179, 122); }
-.roster-order-name { font-size: 13px; letter-spacing: 1px; color: rgb(217, 203, 176); margin: 0; padding: 0; height: 15px; -unity-text-align: middle-center; }
-.roster-order.on .roster-order-name { color: rgb(240, 214, 150); }
+.roster-order:hover { border-color: rgb(216, 180, 98); }
+.roster-order.on { background-color: rgb(196, 160, 84); border-color: rgb(232, 198, 112); }
+.roster-order-name { font-size: 16px; letter-spacing: 1px; color: rgb(232, 224, 200); margin: 0; padding: 0; height: 18px; -unity-text-align: middle-center; }
+.roster-order.on .roster-order-name { color: rgb(24, 21, 12); }
+.roster-order.on .roster-order-key { color: rgb(60, 50, 26); }
 .roster-order-key {
-    -unity-font-definition: url("Fonts/CourierPrime-Bold.ttf");
-    font-size: 9px; color: rgb(161, 143, 121); margin: 0; padding: 0; height: 11px; -unity-text-align: middle-center;
+    font-size: 12px; letter-spacing: 1px; color: rgb(168, 158, 128); margin: 0; padding: 0; height: 13px; -unity-text-align: middle-center;
 }
 
 /* ---- the radio (RadioLog, Day 4): its last four calls, under the morale bar --- */
-.radio { width: 440px; margin-top: 8px; }
+.radio { width: 440px; margin-top: 6px; }
 .radio-head {
-    -unity-font-definition: url("Fonts/StardosStencil-Bold.ttf");
-    font-size: 12px; letter-spacing: 3px; color: rgb(194, 171, 114);
-    height: 14px; margin: 0; padding: 0;
+    font-size: 15px; letter-spacing: 4px; color: rgb(206, 180, 118);
+    height: 15px; margin: 0; padding: 0;
 }
 .radio-line {
-    -unity-font-definition: url("Fonts/CourierPrime-Bold.ttf");
-    font-size: 12px; letter-spacing: 1px; color: rgb(222, 212, 185);
-    height: 17px; margin: 0 0 1px 0; padding: 0 5px;
-    background-color: rgba(20, 21, 17, 0.6);
+    font-size: 16px; letter-spacing: 1px; color: rgb(232, 224, 200);
+    height: 18px; margin: 0 0 1px 0; padding: 0 6px;
+    background-color: rgba(13, 15, 11, 0.66);
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis; -unity-text-align: middle-left;
 }
 .radio-line:hover { background-color: rgba(78, 64, 38, 0.85); color: rgb(255, 232, 170); }
-.radio-line.nowhere:hover { background-color: rgba(20, 21, 17, 0.6); color: rgba(222, 212, 185, 0.85); }
+.radio-line.nowhere:hover { background-color: rgba(13, 15, 11, 0.66); color: rgba(232, 224, 200, 0.85); }
 .radio-line.lit { color: rgb(255, 214, 140); }
 .radio-line.age-2, .radio-line.age-3 { opacity: 0.7; }
 .strip-call {
-    -unity-font-definition: url("Fonts/CourierPrime-Bold.ttf");
-    width: 56px; height: 12px; margin: 0; padding: 0;
-    font-size: 10px; color: rgb(255, 196, 120); -unity-text-align: middle-center;
+    width: 56px; height: 13px; margin: 0; padding: 0;
+    font-size: 13px; color: rgb(255, 196, 120); -unity-text-align: middle-center;
 }
 
 /* ---- H: the sheet of the keys ----------------------------------------------- */
 .keys-sheet {
-    position: absolute; left: 16%; right: 16%; top: 196px;
-    padding: 16px 26px 20px 26px;
-    background-color: rgba(18, 20, 15, 0.95);
-    border-width: 1px; border-color: rgb(116, 104, 70);
+    position: absolute; left: 8%; right: 8%; top: 196px;
+    padding: 18px 28px 22px 28px;
+    background-color: rgba(13, 15, 11, 0.95);
+    border-width: 1px; border-color: rgba(216, 180, 98, 0.28);
+    border-top-width: 3px; border-top-color: rgb(196, 160, 84);
 }
 .keys-head { flex-direction: row; justify-content: space-between; align-items: center; margin-bottom: 4px; }
 .keys-title {
     -unity-font-definition: url("Fonts/BlackOpsOne-Regular.ttf");
-    font-size: 30px; letter-spacing: 3px; color: rgb(230, 215, 187);
+    font-size: 32px; letter-spacing: 3px; color: rgb(238, 226, 192);
 }
 .keys-close {
-    -unity-font-definition: url("Fonts/CourierPrime-Bold.ttf");
-    height: 30px; padding: 0 12px; margin: 0;
-    font-size: 13px; letter-spacing: 2px; color: rgb(222, 212, 185);
-    background-color: rgb(52, 55, 41);
-    border-width: 1px; border-color: rgb(96, 98, 76); border-radius: 2px;
+    height: 34px; padding: 0 14px; margin: 0 0 0 8px;
+    font-size: 17px; letter-spacing: 2px; color: rgb(232, 224, 200);
+    background-color: rgba(255, 255, 255, 0.05);
+    border-width: 1px; border-color: rgba(216, 180, 98, 0.3); border-radius: 2px;
 }
-.keys-close:hover { border-color: rgb(205, 179, 122); }
+.keys-close:hover { border-color: rgb(216, 180, 98); }
 .keys-cols { flex-direction: row; }
-.keys-col { flex-grow: 1; flex-basis: 0; margin-right: 24px; }
-.keys-group {
-    -unity-font-definition: url("Fonts/StardosStencil-Bold.ttf");
-    font-size: 16px; letter-spacing: 4px; color: rgb(194, 171, 114);
-    margin: 10px 0 4px 0;
+.keys-col { flex-grow: 1; flex-basis: 0; margin-right: 20px; }
+.keys-note {
+    flex-grow: 1; margin: 0 12px; font-size: 17px; letter-spacing: 3px; color: rgb(206, 180, 118); -unity-text-align: middle-center;
 }
-.keys-row { flex-direction: row; align-items: center; height: 21px; }
+/* A key that can be changed: a button that looks like the sheet's key, outlined when pointed at or waiting for a key. */
+.keys-change {
+    height: 22px; padding: 0 6px; margin: 0 8px 0 0; width: 150px;
+    background-color: rgba(255, 255, 255, 0.05); -unity-text-align: middle-left;
+    border-width: 1px; border-color: rgba(216, 180, 98, 0.28); border-radius: 2px;
+}
+.keys-change:hover { border-color: rgb(216, 180, 98); }
+.keys-change.on { border-color: rgb(232, 198, 112); background-color: rgb(196, 160, 84); color: rgb(24, 21, 12); }
+/* Which keys the game answers: commanding, or walking a man (PLAN §12.132). */
+.mode-badge {
+    position: absolute; right: 22px; top: 124px; padding: 2px 12px;
+    font-size: 18px; letter-spacing: 5px; color: rgb(214, 206, 182);
+    background-color: rgba(13, 15, 11, 0.78); border-width: 1px; border-color: rgba(216, 180, 98, 0.3);
+}
+.mode-badge.soldier { color: rgb(24, 21, 12); background-color: rgb(196, 160, 84); border-color: rgb(232, 198, 112); }
+/* The pointer let go while a man is walked: the match waits for a click. */
+.carry-on {
+    position: absolute; left: 30%; right: 30%; top: 44%; padding: 16px 20px;
+    -unity-font-definition: url("Fonts/BlackOpsOne-Regular.ttf");
+    font-size: 30px; letter-spacing: 4px; color: rgb(238, 226, 192); -unity-text-align: middle-center;
+    background-color: rgba(13, 15, 11, 0.88); border-width: 1px; border-color: rgba(216, 180, 98, 0.28);
+    border-top-width: 3px; border-top-color: rgb(196, 160, 84);
+}
+.keys-group {
+    font-size: 19px; letter-spacing: 4px; color: rgb(206, 180, 118);
+    margin: 12px 0 4px 0;
+    border-bottom-width: 1px; border-bottom-color: rgba(216, 180, 98, 0.22);
+}
+.keys-row { flex-direction: row; align-items: center; height: 24px; }
 .keys-key {
-    -unity-font-definition: url("Fonts/CourierPrime-Bold.ttf");
     width: 168px; flex-shrink: 0; margin: 0; padding: 0;
-    font-size: 13px; color: rgb(255, 214, 140);
+    font-size: 17px; letter-spacing: 1px; color: rgb(255, 214, 140);
 }
 .keys-what {
-    -unity-font-definition: url("Fonts/CourierPrime-Regular.ttf");
     flex-shrink: 1; margin: 0; padding: 0;
-    font-size: 13px; color: rgb(222, 212, 185);
+    font-size: 17px; letter-spacing: 1px; color: rgb(226, 218, 194);
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 
@@ -670,28 +779,30 @@
 .narrow .faction { width: 360px; }
 .narrow .morale { width: 350px; }
 .narrow .radio { width: 350px; }
-.narrow .hud-button { width: 38px; margin-left: 6px; font-size: 15px; }
+.narrow .hud-button { min-width: 38px; padding: 0 7px; margin-left: 5px; font-size: 16px; }
+.narrow #btn-soldier, .narrow #btn-full { margin-left: 10px; }
 .narrow .strip { width: 420px; }
-.narrow .orders { font-size: 15px; letter-spacing: 1px; }
-.narrow .clock { font-size: 17px; letter-spacing: 2px; }
+/* The buttons have grown past the column they hang from (SOLDIER, TAKE, VIEW: §12.106-107): in a narrow window they ran
+   left over the strip. There they wrap to a second row under the first, inside the column (PLAN §12.127). */
+.narrow .buttons { width: 100%; flex-wrap: wrap; justify-content: flex-end; margin-top: 8px; }
+.narrow .hud-button { margin-bottom: 6px; }
+.narrow .orders { font-size: 16px; letter-spacing: 1px; }
+.narrow .clock { font-size: 21px; letter-spacing: 2px; }
 
 /* ---- the campaign (PLAN §12.76) ------------------------------------------ */
 
-.campaign-button { width: 620px; height: 44px; margin-bottom: 4px; }
 .camp-list { margin: 4px 0 12px 0; }
-.camp-row { flex-direction: row; height: 28px; }
+.camp-row { flex-direction: row; height: 32px; align-items: center; }
 .camp-name, .camp-side, .camp-state {
-    -unity-font-definition: url("Fonts/CourierPrime-Bold.ttf");
-    font-size: 19px; color: rgb(170, 160, 136); margin: 0; padding: 0;
+    font-size: 24px; letter-spacing: 2px; color: rgb(168, 158, 128); margin: 0; padding: 0;
 }
 .camp-name { width: 330px; }
 .camp-side { width: 60px; }
-.camp-name.won, .camp-side.won, .camp-state.won { color: rgb(154, 167, 113); }
-.camp-name.next, .camp-side.next, .camp-state.next { color: rgb(255, 238, 190); }
+.camp-name.won, .camp-side.won, .camp-state.won { color: rgb(166, 182, 118); }
+.camp-name.next, .camp-side.next, .camp-state.next { color: rgb(255, 236, 184); }
 .choice.camp-req { margin-top: 18px; }
 .requisition { left: 120px; right: 120px; top: 50px; padding: 22px 30px; }
-.choice.perk { width: 300px; min-width: 300px; height: 74px; font-size: 14px; padding: 3px 8px; }
-.choice.perk.on { background-color: rgb(78, 86, 56); }
+.choice.perk { width: 300px; min-width: 300px; height: 74px; font-size: 17px; letter-spacing: 1px; padding: 3px 8px; }
 .card-vet {
     position: absolute; right: 3px; top: 2px;
     font-size: 12px; letter-spacing: 1px; padding: 0 3px;
@@ -706,3 +817,108 @@
 .hud-button { justify-content: center; align-items: center; }
 .button-glyph { width: 18px; height: 18px; }
 .lane-tag.arrowed { padding-right: 30px; }
+
+/* ---- a phone held sideways (PLAN §12.105; Hud.SetPhone) ------------------------------------------------------------
+   The panel is 640 high on a phone (Hud.PhonePanelHeight), 1,140 to 1,390 wide, so these sizes are panel pixels at
+   about 0.6 of a CSS pixel. The bars take what they take on a computer, about 30% of the height between them, so the
+   lanes stay clear of them (HudTests); what a finger cannot use, or a phone's screen has no room for, is left out: the
+   radio's calls, the orders' line, the keys and the sound buttons (the settings have the sound). Last in the file, so it
+   wins over .narrow, which a panel this narrow also has. */
+.touch #btn-keys { display: none; }
+.phone #btn-snd, .phone #btn-mus { display: none; }
+.phone .frame { border-left-width: 8px; border-right-width: 4px; }
+.phone .topbar { height: 92px; padding: 4px 10px 0 16px; }
+.phone .faction { width: 340px; }
+.phone .faction-label { font-size: 16px; letter-spacing: 2px; margin: 0 0 4px 0; }
+.phone .faction-label.starred { height: 22px; padding-left: 26px; }
+.phone .faction-label.starred.right { padding-left: 0; padding-right: 26px; }
+.phone .morale { width: 330px; height: 10px; }
+.phone .morale-seg { height: 10px; }
+.phone .radio { display: none; }
+.phone .buttons { margin-top: 6px; }
+.phone .hud-button { min-width: 44px; height: 44px; margin-left: 4px; padding: 0 6px; font-size: 16px; letter-spacing: 1px; }
+.phone #btn-soldier, .phone #btn-full { margin-left: 4px; }
+.phone .diamonds { height: 16px; }
+.phone .diamond { width: 12px; height: 12px; margin: 0 4px; }
+.phone .clock { font-size: 19px; letter-spacing: 2px; height: 20px; }
+.phone .orders { display: none; }
+.phone .strip { width: 340px; height: 52px; margin-top: 2px; }
+.phone .hud-lines { top: 96px; left: 200px; right: 120px; }
+.phone .tutor { font-size: 14px; letter-spacing: 0; padding: 3px 10px 3px 10px; }
+.phone .camera-line { font-size: 15px; letter-spacing: 1px; }
+.phone .bottombar { height: 100px; padding: 0 12px 4px 16px; }
+.phone .armed-hint { bottom: 106px; left: 200px; right: 20px; font-size: 17px; letter-spacing: 1px; }
+.phone .roster { left: 14px; top: 98px; bottom: 106px; width: 176px; }
+.phone .roster-row { height: 50px; padding: 3px 4px 3px 3px; }
+.phone .roster-portrait { width: 40px; height: 40px; margin-right: 5px; }
+.phone .roster-head { height: 19px; }
+.phone .roster-name { font-size: 17px; }
+.phone .roster-lane { font-size: 12px; }
+.phone .roster-state { height: 16px; }
+.phone .roster-doing { font-size: 14px; }
+.phone .roster-order-name { font-size: 14px; }
+.phone .marks { top: 146px; right: 12px; }
+.phone .replay-banner { top: 100px; right: 20px; font-size: 20px; }
+.phone .card-tip { padding: 6px 8px 7px 8px; }
+/* The screens (PLAN §12.133): the list and the briefing side by side in 1,140 wide, the same look at about 0.6 the size.
+   On a phone the start screen leaves the detail and the full screen to the settings (the gear, which has both). */
+.phone .screen { padding: 12px 18px 14px 18px; }
+.phone .start { left: 16px; top: 8px; width: 500px; }
+.phone .brief { left: 532px; top: 8px; right: 16px; width: auto; }
+.phone .title { font-size: 30px; }
+.phone .kicker { font-size: 14px; letter-spacing: 3px; margin-bottom: 6px; }
+.phone .field { font-size: 14px; letter-spacing: 3px; margin: 4px 0 4px 0; padding-bottom: 2px; }
+.phone .op-row { height: 31px; margin-bottom: 2px; padding: 0 10px 0 8px; border-left-width: 3px; }
+.phone .op-name { font-size: 19px; letter-spacing: 1px; }
+.phone .op-kind { font-size: 13px; letter-spacing: 1px; }
+.phone .campaign-button { height: 34px; margin-top: 6px; }
+.phone .start-detail { display: none; }
+.phone .brief-meta { font-size: 13px; letter-spacing: 3px; }
+.phone .brief-title { font-size: 24px; margin: 0 0 6px 0; }
+.phone .brief-text { font-size: 13px; margin-bottom: 6px; }
+.phone .brief-orders { font-size: 12px; }
+.phone .rule { margin: 8px 0 8px 0; }
+.phone .setup-row { margin-bottom: 6px; }
+.phone .setup-label { width: 64px; font-size: 14px; letter-spacing: 2px; }
+.phone .seg { height: 44px; font-size: 16px; }
+.phone .deploy { height: 46px; margin: 6px 0 4px 0; font-size: 26px; letter-spacing: 6px; }
+.phone .fineprint { display: none; }
+.phone .choice { min-width: 110px; height: 44px; margin: 0 6px 6px 0; font-size: 17px; }
+.phone .choice-row .deploy { height: 44px; font-size: 22px; }
+/* The settings between the bars, as the column is (the top bar stays drawn over a paused match): 440 high from 96 to
+   536, so the sliders closer and the switches four to a row. */
+.phone .settings { left: 40px; right: 40px; top: 96px; padding: 8px 18px 8px 18px; }
+.phone .settings .field { margin: 2px 0 2px 0; }
+.phone .settings .seg { height: 36px; font-size: 15px; }
+.phone .settings-head { margin-bottom: 0; }
+.phone .settings-version { margin-bottom: 4px; }
+.phone .settings .title { font-size: 26px; }
+.phone .settings-side { width: 220px; padding-top: 14px; }
+.phone .settings-main { margin-right: 20px; }
+.phone .slider-row { height: 24px; }
+.phone .slider-label { width: 90px; font-size: 16px; }
+.phone .toggle { width: 24%; height: 36px; margin-bottom: 6px; font-size: 15px; letter-spacing: 1px; }
+.phone .side-button { height: 44px; font-size: 18px; }
+.phone .keys { display: none; }
+.phone .settings.show-credits .credits { left: 18px; right: 262px; top: 46px; }
+.phone .credit { font-size: 10px; margin-bottom: 3px; }
+.phone .end { left: 60px; right: 60px; top: 96px; padding-top: 8px; padding-bottom: 8px; }
+.phone .end-title { font-size: 40px; }
+.phone .verdict { font-size: 22px; }
+.phone .end-figure { width: 150px; }
+.phone .end-figure-value { font-size: 28px; }
+.phone .subtitle { bottom: 110px; left: 120px; right: 120px; font-size: 15px; }
+/* The keys sheet (H, on a phone with a keyboard): between the bars, its rows closer, so the longest column (walking a man,
+   twenty rows) ends above the deck. */
+.phone .keys-sheet { left: 2%; right: 2%; top: 96px; bottom: 104px; padding: 8px 16px 8px 16px; overflow: hidden; }
+.phone .keys-title { font-size: 22px; }
+.phone .keys-close { height: 28px; font-size: 14px; }
+.phone .keys-note { font-size: 14px; }
+.phone .keys-group { font-size: 14px; margin: 4px 0 2px 0; }
+.phone .keys-row { height: 15px; }
+.phone .keys-key { width: 112px; font-size: 13px; }
+.phone .keys-change { width: 104px; height: 14px; padding: 0 4px; margin-right: 6px; }
+.phone .keys-what { font-size: 13px; }
+.phone .keys-col { margin-right: 12px; }
+/* The COMMAND / SOLDIER badge under the buttons' second row (a phone's bar wraps them to two), not over it. */
+.phone .mode-badge { top: 120px; right: 12px; font-size: 14px; letter-spacing: 3px; padding: 1px 8px; }

@@ -96,6 +96,7 @@ namespace LanesOfVietnam.View.UI
             _preparing.style.display = DisplayStyle.None;
             root.Add(_preparing);
             Hud.SettingsRequested += OpenSettings;
+            Commander.OpenMenu = OpenSettings;
             if (CaptureSettings.Active != null) Enter(FlowState.Playing);
             else
             {
@@ -144,66 +145,99 @@ namespace LanesOfVietnam.View.UI
             // The weapons: each its author's, under CC BY 4.0, changed here (turned, scaled, thinned, re-baked): ASSETS.md.
             "WEAPONS (Sketchfab, CC BY 4.0, adapted) M16A1 SeveN-Models · AK-47 billyjackman3d · SKS haoliu95 · M60 studiolab.dev · " +
             "RPD Polly_Hermiston · PPSh-41 Artem.Goyko · M3 XxRxX · Hunting Rifle Tnkii · Mosin PU Kazches · M79 denis1.eremin · RPG-7 javadbayat\n" +
-            "AIRCRAFT (Sketchfab, CC BY 4.0, adapted) F100 manilov.ap · UH-1 B TonyWony · RADIO PRC-77 hurraciodurrski";
+            "AIRCRAFT (Sketchfab, CC BY 4.0, adapted) F100 manilov.ap · UH-1 B TonyWony · RADIO PRC-77 hurraciodurrski\n" +
+            // The field's and the bases' things (tools/blender/dressing_import.py), likewise cut and re-baked.
+            "FIELD (Sketchfab, CC BY 4.0, adapted) Termite Mound Chaitanya Krishnan · Mossy Beach Boulder sixonetwo · " +
+            "Mossy old tree log Julian Malik · Old Ammo Crate SuperMopsek · Crates And Barrels SpatialNeglect · " +
+            "Game Ready Jerry Cans Liam3D · Tent VENIKAMEN\n" +
+            // The plants among them (tools/blender/plant_bake.py), baked to cards like the scanned ones.
+            "TREES AND PLANTS (Sketchfab, CC BY 4.0, adapted) Banana Plant, Coconut Palm evolveduk · Elephant Ear Plant BANDANNA · " +
+            "Realistic Palm Tree 2 Next Spring · Tropical Plants Pack M02P MozzarellaARC · Jungle Tree kobaltsecond · Tree GN Node_Art";
+
+        /// <summary>
+        /// A choice that says two things: what it is, and under it smaller, what it means ("VETERAN" / "A FAIR FIGHT").
+        /// The second line is drawn at 70% (rich text), so a row of them reads by its first words (PLAN §12.133).
+        /// </summary>
+        public static string Two(string what, string under) => $"{what}\n<size=70%>{under}</size>";
 
         private void BuildStart(VisualElement root)
         {
+            // Two panels (PLAN §12.133, the owner, 2026-12-08: "hard to read ... simplify and make it pretty"): at the left
+            // the game's name and the operations, a row each, as a list is read; at the right the chosen one's briefing,
+            // and under it what is left to choose (side, length, enemy) and DEPLOY. The detail and full screen are a line
+            // of small chips at the foot of the list; on a phone they are left to the settings' gear.
             StartPanel = new VisualElement { name = "start" };
             StartPanel.AddToClassList("screen");
             StartPanel.AddToClassList("start");
-            Text(StartPanel, "LANES OF VIETNAM '65", "title");
-            Text(StartPanel, "A FIREBASE IN THE CENTRAL HIGHLANDS · 1965", "kicker");
+            Text(StartPanel, "LANES OF VIETNAM", "title");
+            Text(StartPanel, "'65  ·  THE CENTRAL HIGHLANDS", "kicker");
 
             // The operations: the firebase as it always was, and the scenarios fought on it. Its briefing is beside.
-            Text(StartPanel, "OPERATION", "field");
-            var ops = new VisualElement(); ops.AddToClassList("choice-row"); StartPanel.Add(ops);
+            Text(StartPanel, "OPERATIONS", "field");
+            var ops = new VisualElement { name = "op-list" }; ops.AddToClassList("op-list"); StartPanel.Add(ops);
             foreach (var sc in Scenarios.All)
             {
                 var it = sc;
-                var b = Btn(ops, $"op-{sc.Id}", $"{sc.Title}\n{Kind(sc)}", () => ChooseScenario(it), "choice");
-                b.AddToClassList("op");
+                OpRow(ops, $"op-{sc.Id}", sc.Title, Kind(sc), () => ChooseScenario(it));
             }
 
-            // Or the campaign (§12.76): the five in their order, one after another.
-            Btn(StartPanel, "campaign", "CAMPAIGN · THE FIVE IN THEIR ORDER", OpenCampaign, "choice").AddToClassList("campaign-button");
+            // Or the campaign (§12.76): its battles in their order, one after another (the count is Campaign.Run's).
+            OpRow(StartPanel, "campaign", "CAMPAIGN", $"{Sim.Campaign.Run.Length} BATTLES IN THEIR ORDER", OpenCampaign).AddToClassList("campaign-button");
 
-            Text(StartPanel, "YOUR SIDE", "field");
-            var sides = new VisualElement(); sides.AddToClassList("choice-row"); StartPanel.Add(sides);
-            Btn(sides, "side-us", "US / ARVN\nHOLD THE FIREBASE", () => ChooseSide(Side.Us), "choice");
-            Btn(sides, "side-vc", "VC / NVA\nTAKE IT", () => ChooseSide(Side.Vc), "choice");
-
-            Text(StartPanel, "LENGTH", "field");
-            var lens = new VisualElement(); lens.AddToClassList("choice-row"); StartPanel.Add(lens);
-            Btn(lens, "len-skirmish", "SKIRMISH\n~2 MIN", () => ChooseLength(MatchLength.Skirmish), "choice");
-            Btn(lens, "len-standard", "STANDARD\n~3½ MIN", () => ChooseLength(MatchLength.Standard), "choice");
-            Btn(lens, "len-long", "LONG\n~8 MIN", () => ChooseLength(MatchLength.Long), "choice");
-
-            // The 2D game's three: how fast the other side raises its squads.
-            Text(StartPanel, "THE ENEMY", "field");
-            var levels = new VisualElement(); levels.AddToClassList("choice-row"); StartPanel.Add(levels);
-            Btn(levels, "level-recruit", "RECRUIT\nSLOW TO REINFORCE", () => ChooseLevel(Difficulty.Recruit), "choice");
-            Btn(levels, "level-veteran", "VETERAN\nA FAIR FIGHT", () => ChooseLevel(Difficulty.Veteran), "choice");
-            Btn(levels, "level-elite", "ELITE\nOUTNUMBERS YOU", () => ChooseLevel(Difficulty.Elite), "choice");
-
-            // How much the game draws: chosen by the frame time (AUTO), or by hand.
-            Text(StartPanel, "DETAIL", "field");
-            var quality = new VisualElement(); quality.AddToClassList("choice-row"); StartPanel.Add(quality);
-            QualityRow(quality, "qs-");
-            var view = new VisualElement(); view.AddToClassList("choice-row"); StartPanel.Add(view);
-            Btn(view, "full-start", "FULL SCREEN", FullScreen.Toggle, "choice");
-            Btn(StartPanel, "deploy", "DEPLOY", () => Deploy(), "deploy");
-            Text(StartPanel, "Sound starts when you deploy.", "fineprint");
+            // How much the game draws: chosen by the frame time (AUTO), or by hand; and the whole screen.
+            // (On a phone the settings' gear has these, and the start screen has no room for them: Hud.uss .start-detail.)
+            var detail = new VisualElement(); detail.AddToClassList("chip-row"); detail.AddToClassList("start-detail"); StartPanel.Add(detail);
+            Text(detail, "DETAIL", "chip-label");
+            QualityRow(detail, "qs-", chips: true);
+            Btn(detail, "full-start", "FULL SCREEN", FullScreen.Toggle, "chip").AddToClassList("chip-gap");
             root.Add(StartPanel);
 
             BriefPanel = new VisualElement { name = "brief" };
             BriefPanel.AddToClassList("screen");
             BriefPanel.AddToClassList("brief");
+            BriefMeta = Text(BriefPanel, "", "brief-meta");
             BriefTitle = Text(BriefPanel, "", "brief-title");
-            BriefMeta = Text(BriefPanel, "", "kicker");
             BriefText = Text(BriefPanel, "", "brief-text");
             BriefOrders = Text(BriefPanel, "", "brief-orders");
+            var rule = new VisualElement(); rule.AddToClassList("rule"); BriefPanel.Add(rule);
+
+            var sides = SetupRow(BriefPanel, "SIDE");
+            Btn(sides, "side-us", Two("US / ARVN", "HOLD THE FIREBASE"), () => ChooseSide(Side.Us), "seg");
+            Btn(sides, "side-vc", Two("VC / NVA", "TAKE IT"), () => ChooseSide(Side.Vc), "seg");
+
+            var lens = SetupRow(BriefPanel, "LENGTH");
+            Btn(lens, "len-skirmish", Two("SKIRMISH", "~2 MIN"), () => ChooseLength(MatchLength.Skirmish), "seg");
+            Btn(lens, "len-standard", Two("STANDARD", "~3½ MIN"), () => ChooseLength(MatchLength.Standard), "seg");
+            Btn(lens, "len-long", Two("LONG", "~8 MIN"), () => ChooseLength(MatchLength.Long), "seg");
+
+            // The 2D game's three: how fast the other side raises its squads.
+            var levels = SetupRow(BriefPanel, "ENEMY");
+            Btn(levels, "level-recruit", Two("RECRUIT", "SLOW TO REINFORCE"), () => ChooseLevel(Difficulty.Recruit), "seg");
+            Btn(levels, "level-veteran", Two("VETERAN", "A FAIR FIGHT"), () => ChooseLevel(Difficulty.Veteran), "seg");
+            Btn(levels, "level-elite", Two("ELITE", "OUTNUMBERS YOU"), () => ChooseLevel(Difficulty.Elite), "seg");
+
+            Btn(BriefPanel, "deploy", "DEPLOY", () => Deploy(), "deploy");
+            Text(BriefPanel, "SOUND STARTS WHEN YOU DEPLOY", "fineprint");
             root.Add(BriefPanel);
             SyncChoices();
+        }
+
+        /// <summary>An operation in the start screen's list: its name at the left, what kind of fight it is at the right.</summary>
+        private Button OpRow(VisualElement parent, string id, string title, string kind, Action onClick)
+        {
+            var b = Btn(parent, id, "", onClick, "op-row");
+            var name = new Label(title) { pickingMode = PickingMode.Ignore }; name.AddToClassList("op-name"); b.Add(name);
+            var what = new Label(kind) { pickingMode = PickingMode.Ignore }; what.AddToClassList("op-kind"); b.Add(what);
+            return b;
+        }
+
+        /// <summary>A line of the setup under the briefing: its name, and the row its choices go in.</summary>
+        private static VisualElement SetupRow(VisualElement parent, string label)
+        {
+            var row = new VisualElement(); row.AddToClassList("setup-row"); parent.Add(row);
+            Text(row, label, "setup-label");
+            var seg = new VisualElement(); seg.AddToClassList("seg-row"); row.Add(seg);
+            return seg;
         }
 
         /// <summary>What a side is there to do in an operation, under its name on its button.</summary>
@@ -221,21 +255,29 @@ namespace LanesOfVietnam.View.UI
             int min = (int)(sc.ClockSeconds / 60);
             return sc.Mode == MatchMode.Siege ? $"SIEGE · {min} MIN · {side}"
                  : sc.Mode == MatchMode.Assault ? $"ASSAULT · {min} MIN · {side}"
-                 : side;
+                 : $"OPEN BATTLE · {side}";
         }
 
         private void BuildSettings(VisualElement root)
         {
+            // Two columns (PLAN §12.133): at the left the sound and the picture, at the right what to do next (RESUME, the
+            // keys, the menu). The credits under both, small, as a film's are: still with the settings, as the music's
+            // licence asks.
             SettingsPanel = new VisualElement { name = "settings" };
             SettingsPanel.AddToClassList("screen");
             SettingsPanel.AddToClassList("settings");
-            Text(SettingsPanel, "PAUSED", "title");
+            var head = new VisualElement(); head.AddToClassList("settings-head"); SettingsPanel.Add(head);
+            Text(head, "PAUSED", "title");
+            // Which build this is (§12.80, Day 7). Application.version is ProjectSettings' bundleVersion, so the
+            // number lives in one place and the page's own title bar and this line cannot drift apart.
+            Text(head, $"VERSION {Application.version}", "settings-version");
+
+            var cols = new VisualElement(); cols.AddToClassList("settings-cols"); SettingsPanel.Add(cols);
+            var left = new VisualElement(); left.AddToClassList("settings-main"); cols.Add(left);
+            var right = new VisualElement(); right.AddToClassList("settings-side"); cols.Add(right);
 
             var s = Root.Settings ?? GameSettings.Load();
-            Text(SettingsPanel, "QUALITY", "field");
-            var q = new VisualElement(); q.AddToClassList("choice-row"); SettingsPanel.Add(q);
-            QualityRow(q, "q-");
-
+            Text(left, "SOUND", "field");
             foreach (var (id, label) in new[] { ("master", "MASTER"), ("effects", "EFFECTS"), ("music", "MUSIC"), ("ambience", "AMBIENCE"), ("voice", "VOICE") })
             {
                 var row = new VisualElement(); row.AddToClassList("slider-row");
@@ -245,32 +287,43 @@ namespace LanesOfVietnam.View.UI
                 slider.value = id switch { "master" => s.Master, "effects" => s.Effects, "music" => s.Music, "ambience" => s.Ambience, _ => s.Voice };
                 slider.RegisterValueChangedCallback(e => SetVolume(id, e.newValue));
                 row.Add(slider);
-                SettingsPanel.Add(row);
+                left.Add(row);
             }
 
-            var toggles = new VisualElement(); toggles.AddToClassList("choice-row"); SettingsPanel.Add(toggles);
-            Btn(toggles, "subtitles", "SUBTITLES", () => { Root.Settings.Subtitles = !Root.Settings.Subtitles; Save(); }, "choice");
-            Btn(toggles, "shake", "CAMERA SHAKE", () => { Root.Settings.CameraShake = !Root.Settings.CameraShake; Save(); }, "choice");
-            Btn(toggles, "gore", "GORE", () => { Root.Settings.Gore = !Root.Settings.Gore; Save(); }, "choice");
-            Btn(toggles, "hidehud", "HIDE HUD", () => { Root.Settings.HideHud = !Root.Settings.HideHud; Save(); }, "choice");
-            Btn(toggles, "full", "FULL SCREEN", FullScreen.Toggle, "choice");
+            Text(left, "QUALITY", "field");
+            var q = new VisualElement(); q.AddToClassList("seg-row"); left.Add(q);
+            QualityRow(q, "q-");
 
-            Text(SettingsPanel,
-                "KEYS   H in a match: every key on one sheet · A/D or drag: pan · wheel: zoom · L: view · F: field glasses (tap to keep)\n" +
-                "click a man or his squad's row: select · twice on the row, or Space: follow · Tab: next squad · 1 advance · 2 hold · 3 fall back · 0 auto\n" +
-                "J hold · G go: the position under the pointer · Q W E R T Y: call-ins · Z X C V B N: units · P: pause · Esc: cancel / deselect / this menu · Alt+Enter: full screen",
+            // The switches, three to a row (a seventh, or more, goes on a row of its own: the grid wraps).
+            Text(left, "GAME", "field");
+            var toggles = new VisualElement { name = "settings-toggles" }; toggles.AddToClassList("toggle-grid"); left.Add(toggles);
+            Btn(toggles, "subtitles", "SUBTITLES", () => { Root.Settings.Subtitles = !Root.Settings.Subtitles; Save(); }, "toggle");
+            Btn(toggles, "shake", "CAMERA SHAKE", () => { Root.Settings.CameraShake = !Root.Settings.CameraShake; Save(); }, "toggle");
+            Btn(toggles, "gore", "GORE", () => { Root.Settings.Gore = !Root.Settings.Gore; Save(); }, "toggle");
+            Btn(toggles, "aimtoggle", "AIM: TOGGLE", () => { Root.Settings.AimToggle = !Root.Settings.AimToggle; Save(); }, "toggle");
+            Btn(toggles, "hidehud", "HIDE HUD", () => { Root.Settings.HideHud = !Root.Settings.HideHud; Save(); }, "toggle");
+            Btn(toggles, "full", "FULL SCREEN", FullScreen.Toggle, "toggle");
+            // The soldier's view's depth of field, focused where the crosshair is (SoldierLook, PLAN §12.134).
+            Btn(toggles, "dof", "DEPTH OF FIELD", () => { Root.Settings.DepthOfField = !Root.Settings.DepthOfField; Save(); }, "toggle");
+
+            Btn(right, "resume", "RESUME", Resume, "deploy");
+            // Every key on the H sheet, written from Controls, where a key is changed by clicking it (PLAN §12.132).
+            Btn(right, "keys", "KEYS", () => { Resume(); Hud.ShowKeys(true); }, "side-button");
+            Btn(right, "menu", "QUIT TO MENU", ToMenu, "side-button");
+            // The credits behind a button of their own (PLAN §12.135): under the panel they made it run into the bars.
+            Btn(right, "credits", "CREDITS", () => SettingsPanel.ToggleInClassList("show-credits"), "side-button");
+            Text(right,
+                $"{Controls.Short(Controls.Act.Sheet)}   EVERY KEY, AND CHANGE ONE\n" +
+                $"{Controls.Short(Controls.Act.Take)}   WALK A MAN, AND GIVE HIM BACK\n" +
+                "ESC   PUT AWAY · DESELECT · THIS MENU\n" +
+                "F11   FULL SCREEN",
                 "keys");
+
             // The credit its licence asks for, where its author asks for it: with the settings. And the rest
             // of what the game is made from: nothing else in it requires a credit, and all of it is owed one.
-            Text(SettingsPanel, MusicCredit, "keys");
-            Text(SettingsPanel, Credits, "keys");
-            // Which build this is (§12.80, Day 7). Application.version is ProjectSettings' bundleVersion, so the
-            // number lives in one place and the page's own title bar and this line cannot drift apart.
-            Text(SettingsPanel, $"VERSION {Application.version}", "keys");
-
-            var row2 = new VisualElement(); row2.AddToClassList("choice-row"); SettingsPanel.Add(row2);
-            Btn(row2, "resume", "RESUME", Resume, "deploy");
-            Btn(row2, "menu", "QUIT TO MENU", ToMenu, "choice");
+            var credits = new VisualElement(); credits.AddToClassList("credits"); SettingsPanel.Add(credits);
+            Text(credits, MusicCredit, "credit");
+            Text(credits, Credits, "credit");
             root.Add(SettingsPanel);
         }
 
@@ -471,15 +524,17 @@ namespace LanesOfVietnam.View.UI
             Begin(_lastScenario?.Map, () => Root.NewMatch(_lastSide, _lastLength, _lastSeed, _lastLog, _lastLevel, _lastScenario, given: _lastGiven), FlowState.Playing);
         }
 
-        /// <summary>The quality buttons, AUTO first: the start screen's and the settings' (ids under their own prefix).</summary>
-        private void QualityRow(VisualElement row, string prefix)
+        /// <summary>
+        /// The quality buttons, AUTO first: the start screen's and the settings' (ids under their own prefix). The start
+        /// screen's are chips, a word each; the settings' say under AUTO what it has settled on.
+        /// </summary>
+        private void QualityRow(VisualElement row, string prefix, bool chips = false)
         {
             foreach (var t in new[] { QualityTier.Auto, QualityTier.Low, QualityTier.Medium, QualityTier.High })
             {
                 var tier = t;
-                string label = t == QualityTier.Auto ? "AUTO\nBY THE FRAME RATE" : t.ToString().ToUpperInvariant();
-                // (Four to a row, as the operations are.)
-                Btn(row, $"{prefix}{t.ToString().ToLowerInvariant()}", label, () => SetQuality(tier), "choice").AddToClassList("op");
+                string label = t == QualityTier.Auto ? (chips ? "AUTO" : Two("AUTO", "BY THE FRAME RATE")) : t.ToString().ToUpperInvariant();
+                Btn(row, $"{prefix}{t.ToString().ToLowerInvariant()}", label, () => SetQuality(tier), chips ? "chip" : "seg");
             }
         }
 
@@ -549,8 +604,8 @@ namespace LanesOfVietnam.View.UI
             Offer("side-us", ChosenScenario.Offers(Side.Us));
             Offer("side-vc", ChosenScenario.Offers(Side.Vc));
             // And what each side is there to do, under its name.
-            if (Buttons.TryGetValue("side-us", out var usBtn)) usBtn.text = "US / ARVN\n" + Task(ChosenScenario, Side.Us);
-            if (Buttons.TryGetValue("side-vc", out var vcBtn)) vcBtn.text = "VC / NVA\n" + Task(ChosenScenario, Side.Vc);
+            if (Buttons.TryGetValue("side-us", out var usBtn)) usBtn.text = Two("US / ARVN", Task(ChosenScenario, Side.Us));
+            if (Buttons.TryGetValue("side-vc", out var vcBtn)) vcBtn.text = Two("VC / NVA", Task(ChosenScenario, Side.Vc));
             bool anyLength = ChosenScenario.Length == null;
             Offer("len-skirmish", anyLength); Offer("len-standard", anyLength); Offer("len-long", anyLength);
             if (BriefTitle != null && _briefFor != ChosenScenario)
@@ -584,7 +639,8 @@ namespace LanesOfVietnam.View.UI
                 if (Buttons.TryGetValue(prefix + "auto", out var auto))
                 {
                     string given = AutoQuality.Levels[AutoQuality.Level].GivenUp();
-                    string want = st.Quality == QualityTier.Auto ? $"AUTO\nDRAWING {AutoQuality.Scale * 100:F0}%{(given.Length > 0 ? ", " + given : "")}" : "AUTO\nBY THE FRAME RATE";
+                    string want = prefix == "qs-" ? (st.Quality == QualityTier.Auto ? $"AUTO {AutoQuality.Scale * 100:F0}%" : "AUTO")
+                                : st.Quality == QualityTier.Auto ? Two("AUTO", $"DRAWING {AutoQuality.Scale * 100:F0}%{(given.Length > 0 ? ", " + given : "")}") : Two("AUTO", "BY THE FRAME RATE");
                     if (auto.text != want) auto.text = want;
                 }
             }
@@ -592,6 +648,8 @@ namespace LanesOfVietnam.View.UI
             On("shake", st.CameraShake);
             On("gore", st.Gore);
             On("hidehud", st.HideHud);
+            On("aimtoggle", st.AimToggle);
+            On("dof", st.DepthOfField);
         }
 
         private bool _fullShown;
@@ -612,7 +670,7 @@ namespace LanesOfVietnam.View.UI
                 Debug.Log($"[LOV] start screen: up {Time.realtimeSinceStartup:F1} s after the player began");
             }
             // Full screen, from any screen: Alt and Enter. (And its buttons lit while it is, however it was left.)
-            if (FullScreen.KeyDown) FullScreen.Toggle();
+            if (FullScreen.KeyDown || Controls.Down(Controls.Act.FullScreen)) FullScreen.Toggle();
             if (FullScreen.On != _fullShown) { _fullShown = FullScreen.On; SyncChoices(); }
             // (AUTO's button says what it has settled on: again when it steps.)
             if (AutoQuality.Level != _autoShown) { _autoShown = AutoQuality.Level; SyncChoices(); }
@@ -649,8 +707,8 @@ namespace LanesOfVietnam.View.UI
 
                 case FlowState.Playing:
                     Subtitle.text = "";
-                    if (Input.GetKeyDown(KeyCode.P)) Hud.TogglePause();
-                    if (Input.GetKeyDown(KeyCode.Escape) && Commander.Selected < 0 && Deployer.Armed == null
+                    if (Controls.Down(Controls.Act.Pause)) Hud.TogglePause();
+                    if (Controls.Down(Controls.Act.Menu) && Commander.Selected < 0 && Deployer.Armed == null
                         && Deployer.DisarmedFrame != Time.frameCount && !Root.CameraRig.FieldGlasses
                         && Commander.GlassesDownFrame != Time.frameCount && Hud.EscapeTakenFrame != Time.frameCount
                         && !Root.CameraRig.Soldier.On && Commander.SoldierOutFrame != Time.frameCount) OpenSettings();
@@ -662,7 +720,8 @@ namespace LanesOfVietnam.View.UI
                     break;
 
                 case FlowState.Paused:
-                    if (Input.GetKeyDown(KeyCode.Escape)) Resume();
+                    // (Not the Escape that opened it: walking a man, the Commander opens the menu on the press this frame sees too.)
+                    if (Input.GetKeyDown(KeyCode.Escape) && Commander.SoldierOutFrame != Time.frameCount) Resume();
                     break;
             }
         }

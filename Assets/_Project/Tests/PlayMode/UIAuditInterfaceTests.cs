@@ -577,14 +577,17 @@ namespace LanesOfVietnam.Tests
             Assert.AreEqual(1, Deployer.LaneNearest(behind), "the test's premise: the ground behind a near-lane man's chest is the far lane's");
             Assert.AreEqual(0, dep.LaneAt(chest, out _, out _, out _), "pointing at a man in the near lane chose the far lane");
 
-            // Off any man: the ground under the pointer; over the trees, the far lane.
+            // Off any man: the ground under the pointer; over the trees, the hindmost lane (the back lane since §12.124).
+            int back = st.Lanes.Length - 1;
             double clear = mx + 14;
             Vector2 nearGround = cam.WorldToScreenPoint(Coords.World(clear, Tune.Lanes[0], (float)Root.Ground.HeightAt(clear, Tune.Lanes[0])));
             Vector2 farGround = cam.WorldToScreenPoint(Coords.World(clear, Tune.Lanes[1], (float)Root.Ground.HeightAt(clear, Tune.Lanes[1])));
             Assert.AreEqual(0, dep.LaneAt(nearGround, out _, out _, out _));
             Assert.AreEqual(1, dep.LaneAt(farGround, out _, out _, out _));
-            Assert.AreEqual(1, dep.LaneAt(new Vector2(Screen.width * 0.5f, Screen.height * 0.92f), out bool onGround, out _, out _));
-            Assert.IsFalse(onGround, "the test's premise: the top of the picture is sky");
+            // (Whether the top of the picture is sky or the ground far behind the trees, which the nearer framing of the look
+            // checklist made it on the firebase: either way it is the hindmost lane. At the very top, over every man's head:
+            // at 92% of the way up a man far off could stand under the pointer, and a man is his lane's.)
+            Assert.AreEqual(back, dep.LaneAt(new Vector2(Screen.width * 0.5f, Screen.height * 0.985f), out _, out _, out _));
 
             // In hand: the lane is lit on the ground and on its tag, and there is always somewhere it would go.
             dep.Arm(line);
@@ -596,8 +599,14 @@ namespace LanesOfVietnam.Tests
             Assert.IsFalse(dep.Marks.DiscShown, "a squad has no disc");
             Assert.AreEqual(UnityEngine.UIElements.DisplayStyle.Flex, hud.LaneTags[0].style.display.value);
             Assert.IsTrue(hud.LaneTags[0].ClassListContains("lit") && !hud.LaneTags[1].ClassListContains("lit"));
-            Assert.IsTrue(dep.Aim(new Vector2(Screen.width * 0.5f, Screen.height * 0.92f)), "over the sky there was nowhere to put the card");
-            Assert.AreEqual(1, dep.TargetLane);
+            // (Away from the watchtower, which stands into the top of the picture here and is a choice of its own for a
+            // squad that can go up it.)
+            var post0 = st.Posts[0];
+            float towerX = cam.WorldToScreenPoint(Coords.World(post0.X, post0.Z, (float)Root.Ground.HeightAt(post0.X, post0.Z) + 5f)).x;
+            var top = new Vector2(Screen.width * (towerX < Screen.width * 0.5f ? 0.9f : 0.1f), Screen.height * 0.985f);
+            Assert.IsTrue(dep.Aim(top), "over the sky there was nowhere to put the card");
+            int topLane = dep.LaneAt(top, out bool topGround, out _, out int topGroundLane);
+            Assert.AreEqual(back, dep.TargetLane, $"over the top of the picture: LaneAt {topLane}, on the ground {topGround} (lane {topGroundLane}), post {dep.TargetPost}");
 
             // The other lane by its tag (or the keys), until the pointer moves away.
             dep.Aim(nearGround);
@@ -679,9 +688,9 @@ namespace LanesOfVietnam.Tests
             Assert.AreEqual(0, dep.TargetPost, "the tower taken by its tag did not stand");
             dep.Switch(-1);
             Assert.AreEqual(-1, dep.TargetPost, "the down key did not leave the tower");
-            Assert.AreEqual(1, dep.TargetLane, "nor take the far lane");
+            Assert.AreEqual(st.Lanes.Length - 1, dep.TargetLane, "nor take the hindmost lane");
             dep.Switch(1);
-            Assert.AreEqual(0, dep.TargetPost, "the up key past the far lane did not take the tower");
+            Assert.AreEqual(0, dep.TargetPost, "the up key past the hindmost lane did not take the tower");
             dep.Aim(nearGround + new Vector2(Deployer.ChoiceHolds + 40, 0));
             Assert.AreEqual(-1, dep.TargetPost, "the pointer moved away and the tower stood");
 
@@ -795,7 +804,7 @@ namespace LanesOfVietnam.Tests
             Assert.AreEqual(6, hud.Orders.Count, "the siege's own field orders are not the ones shown");
             StringAssert.Contains("RELIEF IS FIVE MINUTES OUT", Screens.Radio(Root.Scenario, Side.Us));
 
-            // First Light: an assault. The line's two positions wear gold, and the clock counts them.
+            // First Light: an assault. The line's three positions (one a lane, §12.124) wear gold, and the clock counts them.
             screens.ToMenu();
             Press(screens.Buttons["op-first-light"]);
             screens.Deploy(); screens.Skip();
@@ -805,13 +814,13 @@ namespace LanesOfVietnam.Tests
             hud = HudOf;
             Assert.AreEqual(MatchMode.Assault, st.Mode);
             Assert.AreEqual(Side.Us, st.Attacker);
-            Assert.AreEqual(2, st.Objectives.Length);
-            Assert.AreEqual(2, hud.Positions.Plates.Count(p => p.Objective), "the line's positions are not marked");
+            Assert.AreEqual(3, st.Objectives.Length);
+            Assert.AreEqual(3, hud.Positions.Plates.Count(p => p.Objective), "the line's positions are not marked");
             foreach (var p in hud.Positions.Plates)
                 Assert.AreEqual(p.Objective, p.ClassListContains("objective"));
-            StringAssert.StartsWith("TAKE THE LINE 0/2 · ", hud.ClockLine.text);
-            Assert.AreEqual("TAKE THE LINE 1/2 · 6:05", Hud.ClockText(st, Side.Us, 365, 1));
-            Assert.AreEqual("HOLD THE LINE 1/2 · 6:05", Hud.ClockText(st, Side.Vc, 365, 1));
+            StringAssert.StartsWith("TAKE THE LINE 0/3 · ", hud.ClockLine.text);
+            Assert.AreEqual("TAKE THE LINE 1/3 · 6:05", Hud.ClockText(st, Side.Us, 365, 1));
+            Assert.AreEqual("HOLD THE LINE 2/3 · 6:05", Hud.ClockText(st, Side.Vc, 365, 1));
             st.Cover[st.Objectives[0]].Owner = Side.Us;
             Assert.AreEqual(1, FieldOrders.Held(st));
             st.Cover[st.Objectives[0]].Owner = null;
@@ -1151,7 +1160,7 @@ namespace LanesOfVietnam.Tests
         }
 
         /// <summary>
-        /// A whole campaign played through (Day 6 of PLAN §12.80, the audit's stage E): each of its eight operations in its
+        /// A whole campaign played through (Day 6 of PLAN §12.80, the audit's stage E): each of its operations in its
         /// order, fought as its side, on its own map, won, paid and sent on to the next, and at the end the campaign won.
         /// The editor's own saved campaign is put back afterwards.
         /// </summary>
@@ -1196,7 +1205,8 @@ namespace LanesOfVietnam.Tests
                 Assert.IsTrue(c.Over);
                 Assert.AreEqual("THE CAMPAIGN IS WON", screens.Buttons["camp-fight"].text);
                 Assert.IsFalse(screens.Buttons["camp-fight"].enabledSelf, "a campaign won, and still a battle to fight");
-                Assert.AreEqual(Campaign.OpeningMerit + 3 * Campaign.WinMerit, c.Merit[1], "the VC's three battles not paid");
+                int vcBattles = Campaign.Run.Count(r => r.Side == Side.Vc);
+                Assert.AreEqual(Campaign.OpeningMerit + vcBattles * Campaign.WinMerit, c.Merit[1], $"the VC's {vcBattles} battles not paid");
             }
             finally
             {

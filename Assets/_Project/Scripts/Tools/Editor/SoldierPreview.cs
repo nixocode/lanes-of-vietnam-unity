@@ -193,6 +193,50 @@ namespace LanesOfVietnam.Tools
             States = orig; Play = null;
         }
 
+        /// <summary>
+        /// The acts of 2026-12-07 through their length: hit on his feet, at a run, walking with his rifle up; a leader's arm
+        /// standing and from a knee; knocked flat and up again; and the throw from the ground: captures/soldiers/us_a_new_a.png
+        /// and _new_b.png.
+        /// </summary>
+        public static void RenderNew()
+        {
+            Directory.CreateDirectory("captures/soldiers");
+            var orig = States;
+            foreach (var (suffix, acts) in new[]
+            {
+                ("_new_a", new (string act, int posture, float[] at)[]
+                {
+                    (SoldierFigure.HitStand, 0, new[] { 0.15f, 0.4f, 0.8f }), (SoldierFigure.HitRun, 0, new[] { 0.15f, 0.4f, 0.7f }),
+                    (SoldierFigure.HitWalk, 0, new[] { 0.15f, 0.4f, 0.7f }), (SoldierFigure.Charge, 0, new[] { 0.4f, 1.0f, 1.6f }),
+                    (SoldierFigure.KneelPoint, 1, new[] { 0.4f, 1.0f, 1.6f }),
+                }),
+                ("_new_b", new (string act, int posture, float[] at)[]
+                {
+                    (SoldierFigure.KnockDown, 0, new[] { 0.2f, 0.5f, 0.9f, 1.4f, 2.2f, 3.0f, 3.8f, 4.6f }),
+                }),
+            })
+            {
+                var states = new System.Collections.Generic.List<(string, float, int, bool, bool, int, float)>();
+                var play = new System.Collections.Generic.List<string>();
+                foreach (var (act, posture, at) in acts)
+                    foreach (float t in at) { states.Add(($"{act} {t:F2}", 0f, posture, false, false, 0, t)); play.Add(act); }
+                if (suffix == "_new_b")
+                    foreach (float t in new[] { 0.3f, 0.7f, 1.1f, 1.6f }) { states.Add(($"prone throw {t:F2}", 0f, 2, false, false, -3, t)); play.Add(null); }
+                States = states.ToArray(); Play = play.ToArray();
+                Sheet("us_a", 1.4f, suffix, 1.6f);
+            }
+            // PLAN §12.121: the grenade on the run, and shot walking on with his rifle up: captures/soldiers/us_a_new_c.png.
+            {
+                var states = new System.Collections.Generic.List<(string, float, int, bool, bool, int, float)>();
+                var play = new System.Collections.Generic.List<string>();
+                foreach (float t in new[] { 0.4f, 0.9f, 1.3f, 1.6f, 1.75f, 2.2f }) { states.Add(($"throw run {t:F2}", 4.0f, 0, false, false, -9, t)); play.Add(null); }
+                foreach (float t in new[] { 0.3f, 0.8f, 1.3f, 2.2f }) { states.Add(($"walk death {t:F2}", 0.9f, 0, true, true, SoldierFigure.WalkCode, t)); play.Add(null); }
+                States = states.ToArray(); Play = play.ToArray();
+                Sheet("us_a", 1.4f, "_new_c", 1.6f);
+            }
+            States = orig; Play = null;
+        }
+
         /// <summary>For RenderBatch: each column's walk on the march and at the double, and which way what killed him threw him.</summary>
         private static (int gait, int pace, float push)[] Own;
 
@@ -593,6 +637,7 @@ namespace LanesOfVietnam.Tools
                 if (!s.dead && s.death == -1) f.React();
                 if (!s.dead && s.death == -2) f.Reload();
                 if (!s.dead && s.death == -3) f.Throw();
+                if (!s.dead && s.death == -9) f.Throw(Ordnance.Get(Ordnance.Kind.Lemon), true);
                 if (!s.dead && s.death == -8) f.Look(new Vector3(20f, s.posture == 2 ? 0.35f : 1.0f, 0f), 1f);
                 if (!s.dead && s.death == -4) f.Strike(0);
                 if (!s.dead && s.death == -5) f.Strike(1);

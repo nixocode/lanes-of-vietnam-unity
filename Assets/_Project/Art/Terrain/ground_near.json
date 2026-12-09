@@ -1,0 +1,34 @@
+{
+ "size": 1024,
+ "tile_m": 2.0,
+ "channels": [
+  {
+   "name": "leaf_litter",
+   "source": "polyhaven/forest_leaves_02",
+   "scan_m": 3.0,
+   "scale": 0.667,
+   "spread": 0.4663
+  },
+  {
+   "name": "mud_leaves",
+   "source": "polyhaven/brown_mud_leaves_01",
+   "scan_m": 1.3,
+   "scale": 1.538,
+   "spread": 0.4757
+  },
+  {
+   "name": "muddy_tracks",
+   "source": "polyhaven/muddy_tracks",
+   "scan_m": 2.25,
+   "scale": 0.889,
+   "spread": 0.2515
+  },
+  {
+   "name": "forest_mud",
+   "source": "polyhaven/mud_forest",
+   "scan_m": 2.35,
+   "scale": 0.851,
+   "spread": 0.4739
+  }
+ ]
+}

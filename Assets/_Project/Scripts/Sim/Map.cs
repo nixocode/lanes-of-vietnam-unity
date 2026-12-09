@@ -10,7 +10,9 @@ namespace LanesOfVietnam.Sim
     /// It was the one map, written here as code. It is data now
     /// (<see cref="Maps.Firebase"/>, PLAN §12.27 S1), and this is that map's
     /// short name: the tests, the headless tool and every pinned hash read
-    /// the firebase through it, as before.
+    /// the firebase through it, as before. Since its third lane (PLAN §12.124)
+    /// it is the firebase as it was, with two (<see cref="Maps.FirebaseTwoLanes"/>),
+    /// so that no pinned hash moves; the game plays Maps.Firebase.
     /// </summary>
     public static class Map
     {
@@ -23,20 +25,20 @@ namespace LanesOfVietnam.Sim
         public const double TowerX = -39.0, TowerZ = -11.6;
 
         /// <summary>The map's cover, in x order, ids assigned. A fresh copy each call.</summary>
-        public static List<Cover> Cover() => Maps.Firebase.Cover();
+        public static List<Cover> Cover() => Maps.FirebaseTwoLanes.Cover();
 
         /// <summary>The places up high a squad can be posted on (MatchOptions.Vantage): on this map one, its watchtower.</summary>
-        public static List<Post> Posts() => Maps.Firebase.PostList();
+        public static List<Post> Posts() => Maps.FirebaseTwoLanes.PostList();
 
         /// <summary>The ground's shape parameters for this map.</summary>
-        public static GroundParams GroundParams() => Maps.Firebase.GroundShape;
+        public static GroundParams GroundParams() => Maps.FirebaseTwoLanes.GroundShape;
 
-        public static List<Crater> Craters() => Maps.Firebase.Craters();
+        public static List<Crater> Craters() => Maps.FirebaseTwoLanes.Craters();
 
-        public static List<Mound> Mounds() => Maps.Firebase.Mounds();
+        public static List<Mound> Mounds() => Maps.FirebaseTwoLanes.Mounds();
 
-        public static List<Trench> Trenches() => Maps.Firebase.Trenches();
+        public static List<Trench> Trenches() => Maps.FirebaseTwoLanes.Trenches();
 
-        public static Ground Ground() => Maps.Firebase.Ground();
+        public static Ground Ground() => Maps.FirebaseTwoLanes.Ground();
     }
 }

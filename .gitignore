@@ -73,3 +73,5 @@ __pycache__/
 
 # The test results Unity writes beside the project when a run is given no path: they name the Mac's own folders.
 TestResults-*.xml
+tools/viewcheck/bin/
+tools/viewcheck/obj/

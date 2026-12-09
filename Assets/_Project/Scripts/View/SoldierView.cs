@@ -24,6 +24,46 @@ namespace LanesOfVietnam.View
     /// </summary>
     public sealed class SoldierView
     {
+        // The camera while the player walks a man: over his shoulder looking where the player points it (the pitch his own,
+        // not a point ahead of the man), or down his sights at his eye, the rifle swaying with his breath and climbing with
+        // each round. Where the middle of the picture is, is where the round goes (Commander.AimHeld), so the sway and the
+        // climb are the aim's own, as they are a rifleman's.
+        private void AimPose(float dt, Vector3 feet, Man m, Ground g, ref Vector3 pos, ref Quaternion rot, ref float fov)
+        {
+            bool up = Aim != Sight.Hip;
+            _ads = Mathf.MoveTowards(_ads, up ? 1f : 0f, dt / AdsTime);
+            _kick *= System.Math.Exp(-dt * KickSettle);
+            _kickYaw *= System.Math.Exp(-dt * KickSettle);
+            _swayT += dt;
+            int stance = m.Posture == Posture.Prone ? 2 : m.Posture == Posture.Crouched ? 1 : 0;
+            float amp = Sway[stance] * (m.Pace > 0.2 ? 2f : 1f) * Mathf.Lerp(0.25f, 1f, _ads);
+            // (His breath and his hands: two slow waves that never repeat, wider across than up and down.)
+            float swayYaw = amp * (Mathf.Sin(_swayT * 0.83f) + 0.45f * Mathf.Sin(_swayT * 2.11f + 1.3f));
+            float swayPitch = amp * 0.7f * (Mathf.Sin(_swayT * 1.21f + 0.4f) + 0.4f * Mathf.Sin(_swayT * 2.9f));
+            float pitch = (float)(_aimPitch - _kick) + swayPitch, yaw = (float)(_yaw + _kickYaw) + swayYaw;
+            var look = Quaternion.Euler(pitch, yaw, 0f);
+            var fwd = look * Vector3.forward;
+            var flatRight = Quaternion.Euler(0f, yaw, 0f) * Vector3.right;
+
+            // From the hip: behind his right shoulder, along the line he looks, brought in where the ground is in the way.
+            var pivot = feet + Vector3.up * (float)(_shoulder + AimOver) + flatRight * AimRight;
+            float back = Mathf.Min((float)_back, AimBack);
+            var hip = pivot - fwd * back;
+            for (int i = 1; i <= 10; i++)
+            {
+                var p = Vector3.Lerp(pivot, hip, i / 10f);
+                if (p.y < (float)g.HeightAt(p.x, Coords.SimZ(p.z)) + (float)SoldierShot.Clear * 0.6f) { hip = Vector3.Lerp(pivot, hip, (i - 1) / 10f); break; }
+            }
+            // Down the sights (or in the scope): his eye, a hand forward of his face, where the rifle's sights are.
+            var sights = feet + Vector3.up * (float)(Gunnery.Eyes(m.Posture) + 0.02) + fwd * 0.12f;
+            float k = Mathf.SmoothStep(0f, 1f, _ads);
+            pos = Vector3.Lerp(hip, sights, k);
+            rot = look;
+            fov = Mathf.Lerp((float)SoldierShot.Lens, LensFor(up ? Aim : Sight.Sights), k);
+            if (!up && _ads <= 0f) fov = (float)SoldierShot.Lens;
+            _lastPitch = pitch;
+        }
+
         /// <summary>The camera is over a man's shoulder.</summary>
         public bool On { get; private set; }
         /// <summary>The man it is on, or -1.</summary>
@@ -45,7 +85,7 @@ namespace LanesOfVietnam.View
         public const float TurnKeys = 150f;
 
         /// <summary>
-        /// How the walked man holds his rifle (PLAN §12.108; Commander sends it to the simulation as <see cref="Command.Aim"/>):
+        /// How the walked man holds his rifle (PLAN §12.108; Commander sends it to the simulation as an Aim command):
         /// from the hip (the over-the-shoulder lens), down the sights (the right button: the lens closes to
         /// <see cref="SightsLens"/>), or, a sniper's man, in the scope (the camera at his eye, <see cref="ScopeLens"/>, and
         /// the wheel turns it to <see cref="ScopeHighLens"/> and back).
@@ -70,6 +110,33 @@ namespace LanesOfVietnam.View
         private Side _side;
         private double _yaw, _lookYaw, _tilt, _back = SoldierShot.Back, _shoulder = SoldierShot.ShoulderOf(Posture.Standing);
         private float _lookedAt = -100f, _fellAt = -1f;
+        // Walking a man (the owner, 2026-12-08: "its hard to aim up, seems locked (and also add feature to Aim down sights
+        // (ADS)) and make this look realistic"): the camera looks where the player points it, up and down as freely as a man
+        // raises his rifle, and never drifts back. _aimPitch is degrees below level; _kick the rifle's climb after a round,
+        // _kickYaw its throw to a side, both dying away; _ads how far the camera has come from his shoulder to his sights.
+        private double _aimPitch, _kick, _kickYaw, _lastPitch;
+        private float _ads, _swayT;
+        /// <summary>How far the player may look up (negative) and down while walking a man, degrees below level.</summary>
+        public const double AimUp = -60, AimDown = 65;
+        /// <summary>The camera's place behind a walked man's shoulder, metres: to his right, over it, and back at most.</summary>
+        public const float AimRight = 0.55f, AimOver = 0.25f, AimBack = 2.6f;
+        /// <summary>Seconds from the hip to the sights and back.</summary>
+        public const float AdsTime = 0.16f;
+        /// <summary>The rifle's drift down the sights (degrees), standing, kneeling and lying; twice that on the move.</summary>
+        public static readonly float[] Sway = { 0.38f, 0.22f, 0.1f };
+        /// <summary>A round's climb, degrees, down the sights and from the hip; and how fast it settles (per second).</summary>
+        public const float KickSights = 1.1f, KickHip = 1.8f, KickSettle = 9f;
+        /// <summary>The camera is between his shoulder and his eye (0..1): the rig, SoldierLook and the sights' picture read it.</summary>
+        public float AdsWeight => _ads;
+
+        /// <summary>A round fired by the walked man: the rifle climbs and throws a little, and comes back.</summary>
+        public void Kick()
+        {
+            if (!Controlling) return;
+            bool up = Aim != Sight.Hip;
+            _kick += up ? KickSights : KickHip;
+            _kickYaw += (Random.value - 0.5f) * (up ? 0.6f : 1.0f);
+        }
         private bool _fresh, _cut;
         private Vector3 _pos;
 
@@ -85,6 +152,16 @@ namespace LanesOfVietnam.View
             Take(id);
             _back = SoldierShot.Back;
             if (!On) { On = true; Changed?.Invoke(true); }
+            return true;
+        }
+
+        /// <summary>Go over this man's shoulder, by number (a double click on him). False if he is not one of the side's, alive.</summary>
+        public bool EnterMan(SimState st, Side side, int id)
+        {
+            if (st == null || id < 0 || id >= st.Men.Count || !st.Men[id].Alive || st.Men[id].Side != side) return false;
+            _of = st; _side = side;
+            if (Man != id) Take(id);
+            if (!On) { _back = SoldierShot.Back; On = true; Changed?.Invoke(true); }
             return true;
         }
 
@@ -124,9 +201,16 @@ namespace LanesOfVietnam.View
             // (Down the sights or in the scope, a drag turns the view as much of the picture as it does with the lens open.)
             if (Aim != Sight.Hip) { float k = LensFor(Aim) / (float)SoldierShot.Lens; yaw *= k; tilt *= k; }
             // (Walking him, the camera's turn is the camera's: it does not settle back behind him.)
-            if (Controlling) _yaw = SoldierShot.Wrap(_yaw + yaw);
-            else _lookYaw = SoldierShot.Wrap(_lookYaw + yaw);
-            _tilt = System.Math.Max(SoldierShot.MinTilt, System.Math.Min(SoldierShot.MaxTilt, _tilt + tilt));
+            if (Controlling)
+            {
+                _yaw = SoldierShot.Wrap(_yaw + yaw);
+                _aimPitch = System.Math.Max(AimUp, System.Math.Min(AimDown, _aimPitch + tilt));
+            }
+            else
+            {
+                _lookYaw = SoldierShot.Wrap(_lookYaw + yaw);
+                _tilt = System.Math.Max(SoldierShot.MinTilt, System.Math.Min(SoldierShot.MaxTilt, _tilt + tilt));
+            }
             _lookedAt = Time.unscaledTime;
         }
 
@@ -139,7 +223,7 @@ namespace LanesOfVietnam.View
             if (!On || on == Controlling) return;
             Controlling = on;
             if (!on) Aim = Sight.Hip;
-            if (on) { _yaw = SoldierShot.Wrap(_yaw + _lookYaw); _lookYaw = 0; }
+            if (on) { _yaw = SoldierShot.Wrap(_yaw + _lookYaw); _lookYaw = 0; _aimPitch = System.Math.Max(0, _lastPitch); _kick = _kickYaw = 0; _ads = 0; }
         }
 
         /// <summary>The wheel: in (+) or back (-), as the rig's zoom is.</summary>
@@ -241,7 +325,7 @@ namespace LanesOfVietnam.View
                 if (!Controlling) _yaw = SoldierShot.Turn(_yaw, heading, dt, SoldierShot.TurnRate);
                 _shoulder += (shoulder - _shoulder) * (1 - System.Math.Exp(-dt * 4.0));
             }
-            if (Time.unscaledTime - _lookedAt > SoldierShot.SettleAfter)
+            if (!Controlling && Time.unscaledTime - _lookedAt > SoldierShot.SettleAfter)
             {
                 double k = System.Math.Exp(-dt * SoldierShot.SettleRate);
                 _lookYaw *= k; _tilt *= k;
@@ -256,17 +340,9 @@ namespace LanesOfVietnam.View
             _fresh = false;
             pos = _pos;
             rot = Quaternion.Euler((float)eye.Pitch, (float)eye.Yaw, 0f);
-            if (Controlling && Aim != Sight.Hip)
-            {
-                fov = LensFor(Aim);
-                // In the scope, the camera is his eye: where his head is as he lies, kneels or stands, looking the way the
-                // camera looks, a degree down (a man at a hundred metres is that far under the level of a kneeling man's eye).
-                if (Aim >= Sight.Scope)
-                {
-                    pos = feet + Vector3.up * (float)(Gunnery.Eyes(m.Alive ? m.Posture : Posture.Prone) + 0.05);
-                    rot = Quaternion.Euler(1f + (float)_tilt, (float)(_yaw + _lookYaw), 0f);
-                }
-            }
+            _lastPitch = eye.Pitch;
+            if (Controlling && m.Alive) AimPose(dt, feet, m, g, ref pos, ref rot, ref fov);
+            else { _ads = 0; _kick = _kickYaw = 0; }
             return true;
         }
     }

@@ -155,11 +155,67 @@ and say so:
   scenario has them, `Scenario.Carriers`, which is the firebase alone): `scenario hash 1` the firebase 5064
   `2772541688u`, the other seven unmoved. Balance at 192: the firebase as the US 122 (124 buying carriers all match),
   as the VC 132. `simcs carriers <id> <seed> [seeds=N]` (what the carriers did); the stand-in word `carrier`.
+- On `claude/project-thread-gqpxvn` (PLAN §12.105: the rule `Formation`, `MatchOptions.Formation`, on in the game and
+  needing the mind: on line in contact, the file opened on the march, no fire through a friend; every line above with it
+  off is unmoved, but six operations' wills moved, so their `scenario hash` lines did): `hash 1|7 ... shootdown mind
+  formation` 3264 `1299946958u` / 3350 `1373989630u`; `scenario hash 1`: the firebase 4557 `1077417118u`; The Wire 5788
+  `1759816388u`; First Light 6117 `4157502125u`; The Earth Fights 4481 `1500532467u`; rice-fields 1852 `2144900058u`;
+  lz-x-ray 2411 `1024323722u`; creek-bed 5433 `82020370u`; broken-arrow 4461 `401715983u`. Balance at 192: the firebase
+  US 122 / VC 130; The Wire 124; First Light 121; The Earth Fights 151; Rice Fields 131 / 144; LZ X-Ray 122; The Creek
+  Bed 138; Broken Arrow 120. `simcs muddle` reports `masked` (a squadmate in a man's line of fire).
+- On `cloud/trench-spread` (PLAN §12.104: the rule `Spread`, `MatchOptions.Spread`, on in the game: a man with no place in
+  a trench goes on its lip, clear of its parapet and of any wall, or kneels in it between two places, not at its end; LZ
+  X-Ray's Americans at will 0.65; every line above with it off is unmoved): `scenario hash 1` the firebase 4187
+  `3765478600u`; The Wire 5714 `3520004652u`; First Light 5775 `1210800753u`; The Earth Fights 6923 `133334266u`;
+  rice-fields 1865 `1657042758u`; lz-x-ray 6000 `234991123u`; creek-bed 2483 `3600126075u`; broken-arrow 6000
+  `3751252099u`. `hash 1|7 ... shootdown mind spread` 2225 `3767564528u` / 3648 `2853772957u`. `simcs ends [id] [seed]
+  seeds=N [nospread] [where down]` (the pile at a trench's end); `simcs overlap <id> <seeds> [kinds|upright]` (men into
+  each other); `simcs holes <id> <seed> seeds=N` (where the rule put men); `simcs scenario ... from=N` (a second block).
 - On `claude/project-thread-mucfl4` (PLAN §12.106-107: the soldier's view, and the rule `Possess`, `MatchOptions.Possess`,
   on in the game: the player takes a man and walks him, and since §12.108 aims and fires his rifle, down the sights and
   in a sniper's scope; with nobody taken nothing moves, so every line above holds, `scenario hash 1` included). Its pins
-  are a scripted walk and a scripted fight in `SimTests` (`PossessWalkPin` `131626776u`, `PossessFirePin` `2963731907u`);
+  are a scripted walk and a scripted fight in `SimTests` (on its own branch before the merge with `claude/project-thread-6r3nfo`; merged, see that branch's line below);
   `simcs scenario ... gunner=hip|sights|scope` measures a walked man's rifle.
+- On `claude/project-thread-gqpxvn` (PLAN §12.109: the rules `Eyes` (men seen at 16/26/38 m flat/kneeling/standing, 55 m
+  when they fire; needs Senses) and `Overwatch` (a squad in reach goes by bounds, the assault by rushes of a half, long
+  fire and fire at where the enemy is; needs the mind), `MatchOptions.Eyes` and `.Overwatch`, on in the game; every line
+  above with them off is unmoved; simcs words `eyesight` and `overwatch`): `hash 1|7 ... shootdown mind formation
+  eyesight overwatch` 4784 `904948524u` / 3351 `2342513562u`; `scenario hash 1`: the firebase 5172 `2111541741u`; The
+  Wire 3804 `2166750926u`; First Light 5858 `3162068760u`; The Earth Fights 7109 `1038264017u`; rice-fields 2949
+  `3269296277u`; lz-x-ray 5230 `910482292u`; creek-bed 1919 `1899028783u`; broken-arrow 6000 `1043982542u`. Balance at
+  192: the firebase US 122 / VC 128; The Wire 122; First Light 126; The Earth Fights 123; Rice Fields 117 / 124; LZ X-Ray
+  124; The Creek Bed 123; Broken Arrow 127. `simcs eyes` (first sight, blind in reach, seeing and silent, and why).
+- On `claude/project-thread-6r3nfo` (PLAN §12.110: every pushed thread in one build: Spread with Formation, Eyes and
+  Overwatch, Phones and Possess; The Creek Bed's Americans at will 0.8; with `nospread` the match is §12.109's to the bit):
+  `scenario hash 1`: the firebase 4443 `4269887499u`; The Wire 2639 `4161512650u`; First Light 2569 `1082955251u`; The
+  Earth Fights 14400 `540638357u`; rice-fields 3985 `3710774495u`; lz-x-ray 2581 `4193632190u`; creek-bed 7012
+  `1723099575u`; broken-arrow 2246 `1434817279u`. Balance at 192: the firebase US 122 / VC 119; The Wire 119; First Light
+  124; The Earth Fights 124; Rice Fields 121 / 125; LZ X-Ray 121; The Creek Bed 127; Broken Arrow 128. `tools/viewcheck/run.sh`
+  compiles Sim and View against Unity's engine DLLs, without Unity. Here the Possess pins are `PossessWalkPin`
+  `1641197880u` and `PossessFirePin` `1076413057u` (the match they are walked in has every rule on).
+- Also on `claude/project-thread-6r3nfo` (PLAN §12.111: the rule `Hulls`, `MatchOptions.Hulls`, on in the game: a rocket
+  reaches a carrier from 1.6 times its reach at a man; carriers on The Wire, First Light and The Earth Fights): `scenario
+  hash 1` The Earth Fights 4970 `731153574u`, the other seven as above. Balance: The Wire 119 (buying carriers 112), First
+  Light 124 (135), The Earth Fights 126, the firebase 122 / 119.
+- Also on `claude/project-thread-6r3nfo` (PLAN §12.113: a ninth operation, The Crossing, `the-crossing`, an assault over
+  Rice Fields' river; an assault's line now found in its map's lanes, which moves no other operation): `scenario hash 1`
+  the-crossing 7397 `2543591862u`. Balance at 192: 124 (Recruit 90/96, Elite 35/96).
+- Also on `claude/project-thread-6r3nfo` (PLAN §12.114: a tenth operation, The Dikes, `the-dikes`, the PAVN's assault the
+  other way over the same river): `scenario hash 1` the-dikes 10800 `2877606063u`. Balance at 192: 138 (Recruit 84/96, Elite 48/96).
+- Also on `claude/project-thread-6r3nfo` (PLAN §12.117: the rule `Night`, `MatchOptions.Night`, on where a scenario's
+  `TimeOfDay` is "night", The Dikes alone: men seen at 0.6 of the way, a muzzle flash as far as ever; simcs words `night`,
+  `nonight`): `scenario hash 1` the-dikes 5982 `2001013511u`, the other nine unmoved. Balance: The Dikes 124 (Recruit 79/96, Elite 42/96).
+- Also on `claude/project-thread-6r3nfo` (PLAN §12.124: the firebase's third lane, a back lane at z -19 behind the far one
+  with a bank between; `Maps.Firebase` is the three-lane map the game plays, `Maps.FirebaseTwoLanes` (`firebase-two`) the
+  firebase as it was, which `Map.*` and every `hash ... map` line still read, so **no `hash` line moved**; a player's
+  Americans on the firebase at will 0.83, The Wire's at 0.62, First Light's VC with 10 men at pay 0.93 and will 0.25):
+  `scenario hash 1` the firebase 3322 `325337560u`; The Wire 3050 `1387267203u`; First Light 8400 `2407942743u`; The Earth
+  Fights 5144 `3114080040u`; the other six unmoved. Balance at 192: the firebase US 122 / VC 128; The Wire 120; First Light
+  123; The Earth Fights 125. `simcs scenario <id> ... map=firebase-two` (an operation on the two-lane firebase); `simcs
+  follow ... scenario=<id> told=<tick>`. The Possess pins here: `PossessWalkPin` `2769385997u`, `PossessFirePin` `1046192963u` (since free aim with the mouse, PLAN §12.108's last addendum).
+- Also on `claude/project-thread-6r3nfo` (PLAN §12.125: an eleventh operation, The Sappers, `sappers`, a siege at night on
+  the firebase; `Captain.Raise` raises cells for a VC deck without NVA squads, which moves no other operation): `scenario
+  hash 1` sappers 7200 `2308789416u`. Balance at 192: 119 (the Americans' will 0.5).
 - **To find out why a squad does something, use `simcs follow`, not the `turn=`/`why` sample lines.**
   `tools/simcs/run.sh follow <seed> <squad> <from> <to> <every> squad think ${=BASE} mind` prints the whole squad
   tick by tick — anchor, every man's X/Z, his place and cover, and the squad's line as the thinking view shows it.
@@ -175,7 +231,7 @@ and say so:
 - **Every Part 2 rule sits behind a `MatchOptions` flag** (Frag, SquadSmoke,
   Drill, Fieldcraft, Arms, Senses, Gunnery, Ammo, Tactics, Fortune, FireControl, Ballistics,
   Vantage, Commander, Cohesion, Bearing, Inbound, FragCard, Emplace, Satchel, Destruction, Shootdown, Water, Heights, Strike, Soldiering,
-  Flank, Shock, Airframe, Mind, Slopes, AirCav, Armour: all on in the game). With a
+  Flank, Shock, Airframe, Mind, Slopes, AirCav, Armour, Formation, Eyes, Overwatch, Spread, Possess, Hulls, Night: all on in the game, Night where a scenario is at night: The Dikes and The Sappers). With a
   flag off the match is what it was to the bit: check with `simcs hash` that
   only the layers you meant to change have moved.
 - **A scenario is data** (`Sim/Scenario.cs`, on a map from `Sim/Maps.cs`), and

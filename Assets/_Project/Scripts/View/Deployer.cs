@@ -28,9 +28,9 @@ namespace LanesOfVietnam.View
         public LaneMarks Marks { get; private set; }
 
         // (Y: NAPALM, on the forest, MatchOptions.Strike.)
-        public static readonly KeyCode[] CallKeys = { KeyCode.Q, KeyCode.W, KeyCode.E, KeyCode.R, KeyCode.T, KeyCode.Y };
+        public static readonly Controls.Act[] CallKeys = { Controls.Act.Call1, Controls.Act.Call2, Controls.Act.Call3, Controls.Act.Call4, Controls.Act.Call5, Controls.Act.Call6 };
         // (A seventh for the Americans' M113, MatchOptions.Armour: M is the mark key, so K, the one free letter near it.)
-        public static readonly KeyCode[] UnitKeys = { KeyCode.Z, KeyCode.X, KeyCode.C, KeyCode.V, KeyCode.B, KeyCode.N, KeyCode.K };
+        public static readonly Controls.Act[] UnitKeys = { Controls.Act.Unit1, Controls.Act.Unit2, Controls.Act.Unit3, Controls.Act.Unit4, Controls.Act.Unit5, Controls.Act.Unit6, Controls.Act.Unit7 };
 
         /// <summary>The card in hand, or null.</summary>
         public Card Armed { get; private set; }
@@ -111,23 +111,39 @@ namespace LanesOfVietnam.View
             {
                 var calls = Hand(CardGroup.Call);
                 var units = Hand(CardGroup.Line);
-                // (Walking a man himself, the player's keys are his: Q, W, E, C, Z are the man's. The cards are clicked.)
-                bool keys = Root.CameraRig == null || !Root.CameraRig.Soldier.Controlling;
-                for (int i = 0; i < CallKeys.Length && i < calls.Length && keys; i++)
-                    if (Input.GetKeyDown(CallKeys[i])) Arm(calls[i]);
-                for (int i = 0; i < UnitKeys.Length && i < units.Length && keys; i++)
-                    if (Input.GetKeyDown(UnitKeys[i])) Arm(units[i]);
+                // (Walking a man himself, the player's keys are his: Q, W, E, C, Z are the man's, and Controls answers the cards'
+                // keys only while he commands. The cards are clicked.)
+                for (int i = 0; i < CallKeys.Length && i < calls.Length; i++)
+                    if (Controls.Down(CallKeys[i])) Arm(calls[i]);
+                for (int i = 0; i < UnitKeys.Length && i < units.Length; i++)
+                    if (Controls.Down(UnitKeys[i])) Arm(units[i]);
                 if (Armed != null)
                 {
                     // The other lane, by hand: up and down. It stands until the pointer is moved.
-                    if (Input.GetKeyDown(KeyCode.UpArrow) || Input.GetKeyDown(KeyCode.DownArrow)) Switch(Input.GetKeyDown(KeyCode.UpArrow) ? 1 : -1);
+                    if (Controls.Down(Controls.Act.LaneUp) || Controls.Down(Controls.Act.LaneDown)) Switch(Controls.Down(Controls.Act.LaneUp) ? 1 : -1);
                     Aim(Input.mousePosition);
                     if (Input.GetMouseButtonDown(1) || Input.GetKeyDown(KeyCode.Escape) && UI.Hud.EscapeTakenFrame != Time.frameCount) Disarm();
+                    else if (Root.CameraRig != null && Root.CameraRig.Finger)
+                    {
+                        // A finger (PLAN §12.105): the card goes down where it is lifted, if it did not move. A finger that
+                        // moves pans the line to find the place, a second one zooms, and neither puts the card down.
+                        if (Input.GetMouseButtonDown(0)) { _fingerDown = !HudHasPointer(); _fingerMoved = false; }
+                        if (_fingerDown && Root.CameraRig.BrowserDragging) _fingerMoved = true;
+                        if (_fingerDown && Input.GetMouseButtonUp(0))
+                        {
+                            _fingerDown = false;
+                            if (!_fingerMoved && !HudHasPointer()) PlaceAt(Input.mousePosition);
+                        }
+                    }
                     else if (Input.GetMouseButtonDown(0) && !HudHasPointer()) PlaceAt(Input.mousePosition);
                 }
+                else _fingerDown = false;
             }
             DrawMarker();
         }
+
+        // A finger came down on the field with a card in hand, and whether it has moved since.
+        private bool _fingerDown, _fingerMoved;
 
         /// <summary>Set by the HUD while the pointer is over it, so a click on a card is not also a click on the ground.</summary>
         public Func<bool> HudHasPointer = () => false;
