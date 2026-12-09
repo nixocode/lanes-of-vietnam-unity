@@ -12131,3 +12131,15 @@ ground as before. A test, `The_man_under_his_crosshair_is_the_man_he_shoots_at`;
 `131626776u`, `PossessFirePin` `2963731907u` (the new fields hashed); `scenario hash 1` all eight unmoved; `determinism`
 ok. View: `Commander.AimHeld` (the offset, and the aim sent again when the man under the crosshair changes); unverified
 until the Mac compiles it.
+
+### 12.139 The campaign's screens in the redesign's look (2026-12-09, in the cloud, `claude/project-thread-gz4yd5`)
+
+**Built.** The campaign and requisition screens had come into §12.133's look without being looked at. Checked through the
+same stand-in (the stylesheet as CSS in Chromium, 1920 x 1080):
+- The campaign's line said EIGHT OPERATIONS; it now counts `Campaign.Run` (ten).
+- A perk's button: its name and tier, then at 72% what it does and what it costs or why not (`<size=72%>`, as the start
+  screen's choices); 20 px, so the small lines are 14. A perk out of reach at 0.55 (0.3), so it can still be read.
+- The branch's heading across the row; REQUISITION level with FIGHT (a margin from before §12.133 took away).
+
+**Left for the Mac.** Compile; `UIAuditInterfaceTests` (the campaign's); captures of `campaign` and `requisition`
+(`ShowForCapture`). The simulation is untouched.
