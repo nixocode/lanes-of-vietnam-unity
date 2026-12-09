@@ -51,6 +51,19 @@ namespace LanesOfVietnam.Tools
             States = orig;
         }
 
+        /// <summary>
+        /// Each man at rest, as near as the soldier's view comes (a metre of him, 1,000 pixels high), to see his cloth's
+        /// weave (2026-12-09): captures/soldiers/&lt;side&gt;_weave.png.
+        /// </summary>
+        public static void RenderWeave()
+        {
+            Directory.CreateDirectory("captures/soldiers");
+            var orig = States;
+            States = new[] { ("idle", 0f, 0, false, false, 0, 1.0f) };
+            foreach (var side in SoldierBuilder.Us.Concat(SoldierBuilder.Vc)) Sheet(side, 2.6f, "_weave", 0.5f);
+            States = orig;
+        }
+
         /// <summary>One state through time, larger: captures/soldiers/&lt;side&gt;_&lt;name&gt;.png. Default the crawl.</summary>
         public static void RenderCycle()
         {

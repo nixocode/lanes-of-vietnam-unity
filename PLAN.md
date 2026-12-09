@@ -10791,3 +10791,28 @@ PlayMode tests, the motion audit and a WebGL build were not run.
 `dig` (Emplace), `grenade_run`, `death_walk_aim`. The textures want a cloth mask baked per man first (the soldier's
 mask atlas has its blue channel free: `tools/blender/soldier_rig.py`), so that the weave's detail normal falls on his
 clothes and not his face; the ground's four want `Ground.shader`'s near layer.
+
+### 12.110a The weave on their cloth, for the soldier's view (2026-12-09, on the Mac, `claude/project-thread-vu6jvr`)
+
+**Asked.** The owner approved the next step of §12.110 (2026-12-09: "approved"): the textures fetched for the soldier's
+view put on the men, the cloth first.
+
+**Built.**
+- `tools/blender/cloth_mask.py` (new): each man's cloth mask in his atlas's own layout (`soldier_rig.py`'s steps up to
+  the atlas UVs; it bakes his albedo again and stops if it is not the shipped atlas's: mean difference 0.0008 for us_a).
+  The uniform 1, webbing and hat cloth 0.6, a flak vest 0.35, everything else 0 (on us_a's skin the mask averages
+  0.01). Six `soldier_<side>_cloth.png`, shipped at 1024, imported at 512 (`ArtImport`: alpha from the file).
+- `cloth_poplin_normal.png` (Poly Haven `stretch_poplin`) and `cloth_linen_normal.png` (`rough_linen`), 1024, imported at
+  512 and repeating.
+- `SoldierBuilder.Material`: URP Lit's detail normal, the poplin on the Americans and the linen on the VC, through the
+  cloth mask, seven times across the atlas (a swatch is 0.28 m, the atlas about 2 m of him), strength 0.8; the detail
+  albedo off.
+
+**Seen.** `SoldierPreview.RenderWeave` (new): each man at rest, a metre of him 1,000 pixels high:
+`captures/soldiers/weave_before_after.jpg` (not committed). The difference is small: the threads themselves are finer
+than a pixel even there, so what shows is the cloth's grain breaking up its flat shading, more on the trousers than the
+shirt. Nothing else on him changed. Also seen there, and not touched: bright seams along the edges of the pouches and
+the canteen, and the faceting of the chest (9,000 triangles a man).
+
+**Not measured.** Frame times (a detail normal is one more sample in the men's shader) and the download (eight more
+512 textures). PlayMode tests not run.

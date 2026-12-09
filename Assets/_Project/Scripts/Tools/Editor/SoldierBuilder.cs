@@ -920,6 +920,9 @@ namespace LanesOfVietnam.Tools
             return ctrl;
         }
 
+        /// <summary>How many times the weave repeats across a man's atlas, and how hard its normal is drawn.</summary>
+        private const float WeaveRepeats = 7f, WeaveStrength = 0.8f;
+
         private static Material Material(string name)
         {
             string path = $"{Dir}/{name}.mat";
@@ -944,6 +947,27 @@ namespace LanesOfVietnam.Tools
             m.EnableKeyword("_NORMALMAP");
             m.EnableKeyword("_METALLICSPECGLOSSMAP");
             m.EnableKeyword("_OCCLUSIONMAP");
+            // The weave up close (2026-12-09, for the soldier's view): a cotton poplin's on the Americans, a rough
+            // linen's on the VC (Poly Haven, CC0), as URP Lit's detail normal, where his cloth mask says (the
+            // uniform all of it, webbing and hat cloth 0.6, a flak vest 0.35; skin and steel none). The swatches are
+            // 0.28 m across and his atlas about 2 m, so it repeats seven times over it.
+            var cloth = AssetDatabase.LoadAssetAtPath<Texture2D>($"{Dir}/{name}_cloth.png");
+            var weave = AssetDatabase.LoadAssetAtPath<Texture2D>($"{Dir}/cloth_{(name.Contains("_vc_") ? "linen" : "poplin")}_normal.png");
+            if (cloth != null && weave != null)
+            {
+                m.SetTexture("_DetailMask", cloth);
+                m.SetTexture("_DetailNormalMap", weave);
+                m.SetTextureScale("_DetailAlbedoMap", new Vector2(WeaveRepeats, WeaveRepeats));
+                m.SetFloat("_DetailNormalMapScale", WeaveStrength);
+                m.SetFloat("_DetailAlbedoMapScale", 0f);
+                m.EnableKeyword("_DETAIL_MULX2");
+            }
+            else
+            {
+                m.SetTexture("_DetailMask", null);
+                m.SetTexture("_DetailNormalMap", null);
+                m.DisableKeyword("_DETAIL_MULX2");
+            }
             m.enableInstancing = false;
             EditorUtility.SetDirty(m);
             return m;

@@ -81,13 +81,16 @@ namespace LanesOfVietnam.Tools
                 ti.textureShape = TextureImporterShape.Texture2D;
                 ti.textureType = normal ? TextureImporterType.NormalMap : TextureImporterType.Default;
                 ti.sRGBTexture = p.EndsWith("_albedo.png");
-                ti.alphaSource = p.EndsWith("_mask.png") ? TextureImporterAlphaSource.FromInput : TextureImporterAlphaSource.None;
+                // The cloth mask (2026-12-09): where on him the weave's detail falls, in its alpha (URP Lit's
+                // detail mask); and the weaves themselves, which tile over his atlas and so repeat.
+                bool weave = System.IO.Path.GetFileName(p).StartsWith("cloth_");
+                ti.alphaSource = p.EndsWith("_mask.png") || p.EndsWith("_cloth.png") ? TextureImporterAlphaSource.FromInput : TextureImporterAlphaSource.None;
                 ti.alphaIsTransparency = false;
                 // Six men now: the colour at 1024, the normal and the mask at 512
                 // (they carry cloth grain and soft occlusion, not edges).
                 ti.maxTextureSize = p.EndsWith("_albedo.png") ? 1024 : 512;
                 ti.mipmapEnabled = true;
-                ti.wrapMode = TextureWrapMode.Clamp;
+                ti.wrapMode = weave ? TextureWrapMode.Repeat : TextureWrapMode.Clamp;
                 ti.filterMode = FilterMode.Trilinear;
                 ti.anisoLevel = 2;
                 ti.textureCompression = TextureImporterCompression.Compressed;
