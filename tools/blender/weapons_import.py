@@ -235,6 +235,28 @@ def write_png(path, px):
     out.close()
 
 
+# The steel's finish (2026-12-09): the guns' bare metal is baked mid grey, the colour the files give it, and drawn at
+# metallic 0.35 it read as polished aluminium, a glassy white on every man's rifle in close-up. A service rifle's steel
+# is parkerised or blued, dark and dull, and its furniture plastic or wood. The grey of the atlas (little colour in it)
+# is taken down to STEEL_DARK of its brightness and given a little metal and a dull sheen; wood and painted parts keep
+# their colour and no metal. guns_mask.png in the men's layout: R metallic, G occlusion (1), A smoothness.
+STEEL_DARK, STEEL_METAL, STEEL_SMOOTH, WOOD_SMOOTH = 0.42, 0.45, 0.38, 0.3
+
+
+def finish(albedo, used):
+    """The atlas's linear albedo, its grey made dark steel; and the mask that goes with it, as 8-bit RGBA."""
+    mx, mn = albedo.max(-1), albedo.min(-1)
+    sat = np.where(mx > 1e-4, (mx - mn) / np.maximum(mx, 1e-4), 0.0)
+    steel = np.clip((0.25 - sat) / 0.15, 0.0, 1.0) * used        # 1 below a saturation of 0.1, 0 above 0.25
+    out = albedo * (1.0 - steel * (1.0 - STEEL_DARK))[..., None]
+    mask = np.zeros(albedo.shape[:2] + (4,), np.float64)
+    mask[..., 0] = steel * STEEL_METAL
+    mask[..., 1] = 1.0
+    mask[..., 3] = WOOD_SMOOTH + steel * (STEEL_SMOOTH - WOOD_SMOOTH)
+    log(f"finish: {steel[used].mean() * 100:.0f}% of the guns steel, darkened to {STEEL_DARK} of its brightness")
+    return out, mask
+
+
 def main():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     out = os.path.join(ROOT, argv[argv.index("--out") + 1]) if "--out" in argv else OUT
@@ -282,7 +304,9 @@ def main():
     albedo = colour * (0.55 + 0.45 * np.clip(shade * 1.3, 0, 1))[..., None]
     lum = albedo @ np.array([0.2126, 0.7152, 0.0722])
     log(f"atlas {ATLAS}: {used.mean() * 100:.0f}% used, albedo median {np.median(lum[used]):.3f}")
+    albedo, mask = finish(albedo, used)
     write_png(os.path.join(out, "guns_albedo.png"), to_srgb(albedo))
+    write_png(os.path.join(out, "guns_mask.png"), mask)
 
     final = bpy.data.materials.new("guns")
     final.use_nodes = True

@@ -1050,13 +1050,20 @@ namespace LanesOfVietnam.Tools
             if (guns != null)
             {
                 AssetDatabase.ImportAsset($"{WeaponDir}/guns_albedo.png", ImportAssetOptions.ForceUpdate);
+                AssetDatabase.ImportAsset($"{WeaponDir}/guns_mask.png", ImportAssetOptions.ForceUpdate);
+                if (AssetImporter.GetAtPath($"{WeaponDir}/guns_mask.png") is TextureImporter mi && (mi.sRGBTexture || mi.alphaSource != TextureImporterAlphaSource.FromInput))
+                { mi.sRGBTexture = false; mi.alphaSource = TextureImporterAlphaSource.FromInput; mi.SaveAndReimport(); }
                 string gp = $"{WeaponDir}/Guns.mat";
                 var gm = AssetDatabase.LoadAssetAtPath<Material>(gp);
                 if (gm == null) { gm = new Material(Shader.Find("Universal Render Pipeline/Lit")) { name = "Guns" }; AssetDatabase.CreateAsset(gm, gp); }
                 gm.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>($"{WeaponDir}/guns_albedo.png"));
                 gm.SetColor("_BaseColor", Color.white);
-                gm.SetFloat("_Metallic", 0.35f);
-                gm.SetFloat("_Smoothness", 0.42f);
+                // The steel's finish from weapons_import.py's mask (R metal, A sheen; 2026-12-09): dark and dull, not polished.
+                var gmask = AssetDatabase.LoadAssetAtPath<Texture2D>($"{WeaponDir}/guns_mask.png");
+                gm.SetTexture("_MetallicGlossMap", gmask);
+                if (gmask != null) gm.EnableKeyword("_METALLICSPECGLOSSMAP"); else gm.DisableKeyword("_METALLICSPECGLOSSMAP");
+                gm.SetFloat("_Metallic", gmask != null ? 1f : 0.35f);
+                gm.SetFloat("_Smoothness", gmask != null ? 1f : 0.42f);
                 // (One side only: drawn both sides, their inside-out faces came up pale and the black furniture went silver.)
                 gm.SetFloat("_Cull", 2f);
                 gm.doubleSidedGI = false;

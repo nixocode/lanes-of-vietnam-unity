@@ -10832,3 +10832,11 @@ faces turned inside out and open edges, and the men's material culled back faces
 both sides (`_Cull` 0, URP Lit lights a back face as its front); seen solid on all six in `RenderWeave`
 (`captures/soldiers/clipping_fixed_all6.jpg`, not committed). The guns tried the same and went silver (their inside-out
 faces came up pale), so `Guns.mat` stays one-sided. Not measured: the frame time of drawing the men's back faces.
+
+**The rifles' finish (2026-12-09, resuming the open items).** The guns' bare steel was baked mid grey and drawn at
+metallic 0.35, smoothness 0.42: polished aluminium, a glassy white on every rifle close up. `weapons_import.py`
+`finish` now takes the atlas's grey (saturation under 0.1, fading out by 0.25: 72% of the guns) down to 0.42 of its
+brightness and writes `guns_mask.png` (R metal 0.45 on steel, A sheen 0.38 steel / 0.3 wood); `SoldierBuilder` puts the
+mask on `Guns.mat`. The shipped atlas was finished in place once (from its own pixels), so do not run `finish` on it
+again; a rerun of `weapons_import.py` bakes and finishes from the source. Seen in `RenderWeave`
+(`captures/soldiers/rifles_finish.jpg`, not committed): dark steel and plastic, the AK's wood unchanged.
