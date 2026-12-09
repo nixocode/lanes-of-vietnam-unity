@@ -38,15 +38,15 @@ namespace LanesOfVietnam.Sim
         }
 
         /// <summary>
-        /// Can the side take this man? One of its own, alive, and not one something else moves: not a squad's on a post up
-        /// high (Vantage moves it there), and not a carrier's gunner in his hatch.
+        /// Can the side take this man? One of its own, alive, and not a carrier's gunner in his hatch. A man of a squad on a
+        /// post up high may be taken (a sniper in the watchtower): Vantage still keeps him there, so he cannot be walked,
+        /// but he aims and fires as the player says.
         /// </summary>
         public static bool CanTake(SimState st, Side side, int id)
         {
             if (id < 0 || id >= st.Men.Count) return false;
             var m = st.Men[id];
             if (!m.Alive || m.Side != side) return false;
-            if (st.Vantage && m.Squad >= 0 && m.Squad < st.Squads.Count && st.Squads[m.Squad].Post >= 0) return false;
             if (st.Armour) foreach (var v in st.Vehicles) if (v.Gunner == id && !v.Destroyed) return false;
             return true;
         }
@@ -307,7 +307,8 @@ namespace LanesOfVietnam.Sim
         /// <summary>
         /// The chance his round finds the man under the crosshair, <paramref name="off"/> metres off its line: the rules'
         /// (range, his weapon, his nerve, the man's posture and cover and the rest: Combat.HitChance), made better by an aimed
-        /// shot and worse from the hip, worse again on his feet and on the move, and worse the nearer the edge of the man.
+        /// shot and worse from the hip, worse again on his feet and on the move, and worse the further the crosshair is off
+        /// his body (free aim: no round is drawn onto a man the crosshair is not on).
         /// </summary>
         public static double Chance(SimState st, Man a, Man target, double off)
         {
@@ -323,9 +324,11 @@ namespace LanesOfVietnam.Sim
             if (settling < Tune.AimSettle) spread += Tune.AimSettling[sights] * (1 - settling / (double)Tune.AimSettle);
             // (A gun held on climbs off its man: every round of a burst after the first.)
             if (Gap(a) == Tune.HeldAutoGap && st.Tick - a.FiredAt < Tune.HeldSettle) spread += Tune.AimScatterHeld;
-            double scatter = spread * d;
-            double w = Tune.AimManWidth * Math.Sqrt(st.Vantage && Vantage.Up(a) ? Math.Max(Tune.Exposure(target.Posture), Tune.Exposure(Posture.Crouched)) : Tune.Exposure(target.Posture));
-            double p = w * w / (w * w + scatter * scatter);
+            // Free aim: the round leaves the crosshair, off the line of his body by off, and scatters about it; it hits if it
+            // comes down within AimHitRadius of that line. The scatter's spread is a Student's t of two degrees, whose
+            // share inside a span needs nothing but a square root (and so is the same on every machine).
+            double scatter = Math.Max(1e-6, spread * d), r = Tune.AimHitRadius;
+            double p = Within((r - off) / scatter) - Within((-r - off) / scatter);
             // What his cover leaves of him (a parapet, a wall, a hole; less from the flank; a hull; a post's bags).
             var arm = Arms.Of(st, a);
             var c = Combat.CoverOf(st, target);
@@ -339,9 +342,11 @@ namespace LanesOfVietnam.Sim
             if (st.Armour) p *= Sim.Armour.Shelter(st, a, target, arm.Pierce);
             if (st.Vantage && Vantage.Up(target)) p *= 1 - Tune.PostCover * (1 - arm.Pierce);
             if (st.Water && Water.In(st, target)) p *= Tune.SwimExposed;
-            p *= 1 - 0.5 * Math.Min(1, off / Tune.AimWidth[sights]);
             return Math.Max(0, Math.Min(Tune.AimMost, p));
         }
+
+        /// <summary>The share of a round's scatter that falls short of <paramref name="t"/> spreads: Student's t, two degrees.</summary>
+        private static double Within(double t) => 0.5 + t / (2 * Math.Sqrt(2 + t * t));
 
         /// <summary>
         /// What each of his rounds pins, against a round of the drill's: worked faster than a man of the drill fires (a round
