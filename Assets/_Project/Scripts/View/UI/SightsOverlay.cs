@@ -91,10 +91,13 @@ namespace LanesOfVietnam.View.UI
                 float a = Mathf.InverseLerp(0.5f, 1f, eye.AdsWeight);
                 float r = Screen.height * 0.36f * Mathf.Lerp(1.4f, 1f, a);
                 if (_aperture == null) _aperture = Aperture(512);
-                GUI.color = new Color(1f, 1f, 1f, 0.96f * a);
+                // (Opaque at the full raise: the game draws in linear colour, where a black at 96 per cent still shows a
+                // quarter of the picture through it; the browser check of 2026-12-09.)
+                GUI.color = new Color(1f, 1f, 1f, a);
                 float half = r * 1.6f;
                 GUI.DrawTexture(new Rect(cx - half, cy - half, half * 2f, half * 2f), _aperture);
-                GUI.color = new Color(0.035f, 0.032f, 0.028f, 0.96f * a);
+                // (GUI.color is linear here: 0.035 came out a mid grey beside the texture's own near black.)
+                GUI.color = new Color(0.003f, 0.0028f, 0.0025f, a);
                 Fill(cx, cy, half);
                 int key = Screen.height;
                 if (_front == null || _frontFor != key) BuildFront(u, key);
@@ -177,8 +180,19 @@ namespace LanesOfVietnam.View.UI
             // (The ears' tops a little rounded off on the outside.)
             float len = Mathf.Sqrt(x * x + (y - 96f) * (y - 96f));
             float round = Mathf.Max(Mathf.Abs(len - 47f) - 7.5f, 96f - y);
-            float base_ = Mathf.Max(ax - Mathf.Min(150f, 22f + 0.55f * Mathf.Max(0f, y - 130f)), 130f - y);
-            return Mathf.Min(Mathf.Min(post, walls), Mathf.Min(round, base_));
+            return Mathf.Min(Mathf.Min(post, walls), Mathf.Min(round, BaseDistance(x, y)));
+        }
+
+        /// <summary>The front sight's base under the ears: a narrow tower, a ridge down its middle, down to the barrel.</summary>
+        private static float BaseDistance(float x, float y)
+        {
+            return Mathf.Max(Mathf.Abs(x) - Mathf.Min(46f, 18f + 0.2f * Mathf.Max(0f, y - 130f)), 130f - y);
+        }
+
+        /// <summary>The handguard at the bottom of the picture, too near his eye to be sharp.</summary>
+        private static float GuardDistance(float x, float y)
+        {
+            return Mathf.Max(Mathf.Abs(x) - (70f + 0.45f * Mathf.Max(0f, y - 330f)), 330f - y);
         }
 
         private void BuildFront(float u, int key)
@@ -196,11 +210,17 @@ namespace LanesOfVietnam.View.UI
                     float x = (i + 0.5f) / u - FrontHalf;
                     float d = FrontDistance(x, y) * u;
                     float cover = Mathf.Clamp01(0.5f - d / 1.1f);
-                    if (cover <= 0f) continue;
-                    // Parkerized steel: near black, lit along its edges (rounded metal catches the sky) and more on the left.
+                    // (The handguard: soft-edged, a little grey with the blur, under the sight's base.)
+                    float gd = GuardDistance(x, y);
+                    float guard = Mathf.Clamp01(0.5f - gd / 26f) * Mathf.Clamp01((y - 300f) / 60f);
+                    if (cover <= 0f && guard <= 0f) continue;
+                    // Parkerized steel: near black, lit along its edges (rounded metal catches the sky) and more on the left;
+                    // the base's two faces, the left one to the sky.
                     float inside = Mathf.Max(0f, -d / u);
                     float lit = 1f + 0.9f * Mathf.Exp(-inside / 1.6f) + 0.18f * Mathf.Clamp(-x / 60f, -1f, 1f) - 0.25f * Mathf.Clamp01((y - 160f) / 300f);
+                    if (BaseDistance(x, y) < 0f && y > 140f) lit *= x < -1f ? 1.45f : x > 1f ? 0.8f : 1.9f;
                     float v = 0.055f * lit;
+                    if (guard > cover) { v = Mathf.Lerp(0.09f, 0.06f, Mathf.Clamp01((y - 330f) / 200f)); cover = guard * 0.97f; }
                     px[j * w + i] = new Color32((byte)(v * 255), (byte)(v * 0.98f * 255), (byte)(v * 0.93f * 255), (byte)(cover * 255));
                 }
             }
@@ -231,7 +251,7 @@ namespace LanesOfVietnam.View.UI
                     else
                     {
                         float edge = Mathf.Clamp01(d - R + 0.5f);
-                        float vig = 0.04f + 0.18f * Mathf.SmoothStep(0.55f, 0.9f, t) + 0.78f * Mathf.Pow(Mathf.SmoothStep(0.86f, 1f, t), 1.5f);
+                        float vig = 0.015f + 0.07f * Mathf.SmoothStep(0.6f, 0.92f, t) + 0.9f * Mathf.Pow(Mathf.SmoothStep(0.9f, 1f, t), 1.5f);
                         float a = Mathf.Lerp(vig, 1f, edge);
                         float ring = Mathf.Exp(-Mathf.Pow((d - (R - 3.5f)) / 1.4f, 2f)) * (1f - edge);
                         float g = Mathf.Lerp(0.06f, 0.32f, ring);
@@ -305,7 +325,7 @@ namespace LanesOfVietnam.View.UI
                     // (A blur's falloff: an error function's shape, from a smoothstep of a smoothstep.)
                     float s = Mathf.SmoothStep(0f, 1f, Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((d - 0.44f) / 0.42f)));
                     float g = Mathf.Lerp(0.12f, 0.035f, s);
-                    px[y * n + x] = new Color32((byte)(g * 255), (byte)(g * 0.95f * 255), (byte)(g * 0.85f * 255), (byte)(s * 255));
+                    px[y * n + x] = new Color32((byte)(g * 255), (byte)(g * 0.95f * 255), (byte)(g * 0.85f * 255), (byte)(Mathf.Pow(s, 0.4f) * 255));
                 }
             t.SetPixels32(px);
             t.Apply();
