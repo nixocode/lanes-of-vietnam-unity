@@ -12171,3 +12171,85 @@ older two calls ran down behind the squads' column, and the COMMAND badge sat on
 nothing (the radio sets each line's display itself, so their height goes to 0) and the badge moves to 164.
 
 **Left for the Mac.** The keys sheet and the HUD again in the small touch window; `HudTests`.
+
+### 12.141 The next goal: the most frames the screen can show, the picture as sharp as it is (2026-12-09, a cloud session, `claude/project-thread-5f3c7u`)
+
+**Asked.** The owner, 2026-12-09: "we need to optimize to reach the max fps possible while keeping graphics sharp (add to
+the plan for next goal)".
+
+**What the two halves mean here.**
+
+- *The most frames.* A browser holds a page's frames to the screen. At 60 Hz every frame already makes its slot: 28,470
+  frames at the owner's screen and not one missed (§12.92). So "more" means the owner's own screen. An M4 Pro MacBook Pro's
+  is a ProMotion screen, and Chrome runs a page at 120 Hz on it: a frame has 8.3 ms, not 16.7. Against that, the frame as
+  last measured as fast as it can be drawn is about 6 ms mean in the battle view with a p95 of 11 to 13 (§12.90, §12.126),
+  and 6.4 to 7.9 ms mean in the soldier's view since its country was added (the Mac's latest). So at 120 Hz something like
+  one frame in ten misses its slot and shows twice, which reads as a judder. **None of this has been seen held to
+  120 Hz**: every held run so far was headless Chrome, which holds a page to 60 whatever the screen. The first thing to
+  find out is the owner's screen's rate as the page sees it.
+- *As sharp.* The page draws at 1.5 pixels to a CSS pixel on a 2x screen (the template's cap, `index.html`), so the
+  picture is already three quarters of the screen's pixels each way and the browser stretches it the rest. At the top
+  step the game draws all of those (render scale 1.0), with SMAA, shadows to 110 m and the depth of field in the soldier's
+  view. Sharp means none of that is given up to buy frames on the owner's machine; and a frame bought back may be spent
+  the other way, on the screen's full 2x (3456 x 1827, 1.78 times the pixels), which is the owner's to decide.
+
+**The goal.**
+
+| | target | measured with |
+|---|---|---|
+| G1 | At the owner's screen held to its own rate (120 Hz), battle view and soldier's view, every map: no more than 1 frame in 100 misses its slot | `HELD=1 tools/browser/ledger.sh` (a window on the screen) |
+| G2 | As fast as it can be drawn: p95 at most 8.3 ms, the stress match and the soldier's view, the firebase, Rice Fields, LZ X-Ray | `tools/browser/ledger.sh`, `tools/browser/perf.sh` |
+| G3 | Nothing given up at the top step: render scale 1.0, SMAA, shadows 110 m, the depth of field; each cut checked with `tools/lookmaps.sh` (identical, or no difference to the eye and said so) | `lookmaps.sh` before and after |
+| G4 | A slower machine on QUALITY: AUTO keeps the resolution longest: what nobody sees goes first, and Auto aims at the screen's own rate, not a fixed 45 | `AutoQualityTests`; the slowed CPU run of `perf.sh` |
+| G5 (the owner's call) | The screen's full 2x, if G1 holds there too | `ledger.sh`'s `dpr=2` run |
+
+**The stages, in order.**
+
+1. **The ledger** (built today, below): what each part of the frame costs at the owner's screen, as the difference
+   between a run with it and one without it, in one build, on the firebase and LZ X-Ray, in both views; and the screen's
+   rate as the page counts it. §12.23 found the ground this way (6.2 ms of 10.7) and §12.92 found that the frame's cost
+   falls with pixels, not with men. The ledger says where the next 3 ms are rather than guessing.
+2. **The cuts that keep the picture**, largest first by the ledger. What reading the code suggests to measure, none of
+   it measured yet:
+   - *The ground* (`Ground.shader`). §12.23 stopped reading layers with no weight, but each layer that is read is read
+     twice (near and far, blended by `far`) with anisotropic filtering, two to three layers on a verge, and three more
+     reads of the close detail in the soldier's view. A read whose blend weight is 0 or 1 can be skipped with the same
+     result.
+   - *The plants and grass* (`Foliage.shader`): cards with `clip()` and `Cull Off`, 17,000 grass plants. A clipped
+     surface defeats the Apple GPU's hidden surface removal, so every layer of grass behind another is shaded. Drawing
+     their depth first (URP's depth priming) shades each pixel once; it costs a depth pass, and only the ledger says which
+     way it comes out.
+   - *Shadows*: two cascades at 2048, soft at medium (`URP-Web.asset`), and which renderers cast (grass and small cards
+     that cast add a whole pass of overdraw into the shadow map).
+   - *The post*: HDR, bloom at half resolution, the grade, vignette, SMAA, the depth of field (soldier's view only), and
+     the depth texture's copy, all at full resolution.
+   - *The processor*: the men's skinning, which WebGL 2 does on the CPU, and the HUD's panel (§12.84's one frame in
+     twenty 3 to 4 ms long). These matter at 120 Hz in a way they did not at 60.
+3. **Auto at the screen's rate, sharpness last** (G4). `AutoQuality` steps down when frames are over 22 ms and up when
+   under 18.5, which is a 60 Hz screen's; and its first step gives up resolution. It should measure the screen's own rate
+   (the shortest steady frame), and give up the shadows' softness, the far plants and the thrifty smoke before it touches
+   the resolution. Built after stage 2, so it steps over what is left.
+4. **The owner's call on 2x** (G5), with the ledger's `dpr=2` run in front of him: what the screen's full sharpness costs
+   against what stage 2 bought.
+
+**Built today** (no Unity in a cloud session: nothing here has been compiled or run; the Mac compiles and runs it):
+- `tools/browser/ledger.sh`: for each map (`MAPS`, default the firebase and LZ X-Ray), view (`VIEWS`, battle and the
+  soldier's view turning 30°/s) and switch (`SWITCHES`), a run of the plain probe (`?perf=1`, 65 s: a warm-up line and
+  twelve five-second lines). The switches: `none` (the reference), `scale=0.75` (pixels alone), `dpr=2` (the screen's
+  full sharpness), and PerfProbe's `off=` names `post aa bloom hdr depth shadows soft cookie shader:Ground shader:Foliage
+  outer combat hud`. `HELD=1` runs it in a window on the screen held to its rate (`HEADFUL=1 FPS60=1`). All of it, 60 runs,
+  is about 75 minutes; `SWITCHES="none soft" MAPS=firebase VIEWS=battle` for one question.
+- `tools/browser/ledgersum.py`: the table, each switch's saving in ms against `none`, mean and p95, and the screen's rate.
+- `tools/browser/ledger.json`: the steps, among them the page counting the screen's rate from 240 `requestAnimationFrame`
+  calls (the median frame).
+- `drive.mjs`: `DSF=` sets the device scale (default 1.5, as before); `eval` waits for a promise.
+- `PerfProbe`: `off=shader:<name>`, renderers by their shader's name (`mat:foliage` found nothing in §12.85, because the
+  plants' materials are called `Plant ...`). `shader:Ground` takes the ground marks with it (`LOV/GroundMark`).
+- The template: `?dpr=2` puts the canvas at that many pixels to a CSS pixel, up to the screen's own.
+
+**For the Mac.**
+1. Build, and run `HELD=1 SWITCHES=none tools/browser/ledger.sh`: the screen's rate, and how many frames miss it today.
+   If it reads 60 Hz, ProMotion is off or the window is on a 60 Hz screen, and G1 is met already; the goal is then G2,
+   headroom for slower machines and for 2x.
+2. `tools/browser/ledger.sh` whole, and the table in this section.
+3. Look at `shader:Foliage`'s log line: how many renderers it found (if 0, the plants are drawn by another shader name).

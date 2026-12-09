@@ -28,7 +28,7 @@ namespace LanesOfVietnam.View
     /// its own level, <c>anisoforce</c> forces every texture up), <c>hud</c>, <c>combat</c> (or a part of it:
     /// <c>shake</c>, <c>flash</c>, <c>smoke</c>, <c>glow</c>, <c>marks</c>), and <c>mat:name</c> (every
     /// renderer whose material's name contains it: <c>mat:Ground</c>, which is
-    /// how the ground was found to be most of the frame). <c>&amp;scale=0.8</c>
+    /// how the ground was found to be most of the frame; <c>shader:name</c> the same by the shader's name). <c>&amp;scale=0.8</c>
     /// sets the render scale, <c>&amp;speed=3</c> the match's, and
     /// <c>&amp;card=us-arty</c> holds a card, as a player choosing where to
     /// put it does. The stress match (<c>&amp;stress=1</c>) takes <c>off=</c> too, and
@@ -137,11 +137,19 @@ namespace LanesOfVietnam.View
                             done.Add($"{what} ({hidden} elements)");
                             continue;
                         }
-                        if (!what.StartsWith("mat:")) continue;
-                        string name = what.Substring(4);
+                        // mat:<name>, every renderer whose material's name holds it; shader:<name>, whose shader's does
+                        // (shader:Foliage is every plant, grass and prop card, whatever its material is called: PLAN §12.141).
+                        bool byShader = what.StartsWith("shader:");
+                        if (!what.StartsWith("mat:") && !byShader) continue;
+                        string name = what.Substring(byShader ? 7 : 4);
                         int n = 0;
                         foreach (var r in FindObjectsByType<Renderer>())
-                            if (r.sharedMaterial != null && r.sharedMaterial.name.IndexOf(name, System.StringComparison.OrdinalIgnoreCase) >= 0) { r.enabled = false; n++; }
+                        {
+                            var m = r.sharedMaterial;
+                            if (m == null) continue;
+                            string of = byShader ? (m.shader != null ? m.shader.name : "") : m.name;
+                            if (of.IndexOf(name, System.StringComparison.OrdinalIgnoreCase) >= 0) { r.enabled = false; n++; }
+                        }
                         done.Add($"{what} ({n} renderers)");
                         continue;
                 }

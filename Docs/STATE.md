@@ -169,6 +169,9 @@ The audit's token item, this page, is done; its other, a look checklist per map 
 
 ### Planned, in the owner's order
 
+0. **The next goal (the owner, 2026-12-09): the most frames the screen can show, the picture as sharp as it is** (§12.141):
+   the owner's screen held to its own rate (120 Hz on ProMotion), p95 within 8.3 ms, nothing given up at the top step.
+   Stage 1, the ledger (`tools/browser/ledger.sh`), built; the Mac to run it.
 1. The audit's items in its order, above.
 2. The firebase's third lane: built and balanced (§12.124); the Mac to capture and play it.
 3. Carriers on the other maps: done for the firebase's four with Hulls (§12.111); the 1st Cavalry's maps stay without.

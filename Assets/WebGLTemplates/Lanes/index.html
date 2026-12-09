@@ -134,6 +134,10 @@
         // fraction of a laptop's: 1.25x there.
         devicePixelRatio: Math.min(window.devicePixelRatio || 1, mobile ? 1.25 : 1.5),
       };
+      // ?dpr=2: the canvas at that many pixels to a CSS pixel, up to the screen's own (PLAN §12.141: what a Retina screen's
+      // full sharpness costs, measured against the 1.5 above).
+      var dprAsked = parseFloat((location.search.match(/[?&]dpr=([\d.]+)/) || [])[1]);
+      if (dprAsked > 0) config.devicePixelRatio = Math.min(dprAsked, window.devicePixelRatio || 1);
       if (!why) createUnityInstance(canvas, config, function (progress) {
         document.querySelector("#fill").style.width = Math.round(progress * 100) + "%";
       }).then(function (instance) {
