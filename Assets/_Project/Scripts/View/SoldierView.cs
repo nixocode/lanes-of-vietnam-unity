@@ -37,10 +37,20 @@ namespace LanesOfVietnam.View
             _swayT += dt;
             int stance = m.Posture == Posture.Prone ? 2 : m.Posture == Posture.Crouched ? 1 : 0;
             float amp = Sway[stance] * (m.Pace > 0.2 ? 2f : 1f) * Mathf.Lerp(0.25f, 1f, _ads);
+            // (In the scope he can hold his breath, Shift: the glass steadies for a few seconds, then shakes worse until he
+            // has breathed again. A sniper's trick, and the scope's magnification makes every tremor of his a big one.)
+            bool scoped = Aim >= Sight.Scope;
+            if (scoped && HoldingBreath && _breath > 0f && !_winded) { _breath -= dt; amp *= 0.15f; if (_breath <= 0f) _winded = true; }
+            else
+            {
+                _breath = Mathf.Min(BreathSeconds, _breath + dt * 0.7f);
+                if (_winded) { amp *= 1.8f; if (_breath >= BreathSeconds * 0.6f) _winded = false; }
+            }
             // (His breath and his hands: two slow waves that never repeat, wider across than up and down.)
             float swayYaw = amp * (Mathf.Sin(_swayT * 0.83f) + 0.45f * Mathf.Sin(_swayT * 2.11f + 1.3f));
             float swayPitch = amp * 0.7f * (Mathf.Sin(_swayT * 1.21f + 0.4f) + 0.4f * Mathf.Sin(_swayT * 2.9f));
             float pitch = (float)(_aimPitch - _kick) + swayPitch, yaw = (float)(_yaw + _kickYaw) + swayYaw;
+            Shake = new Vector2(swayYaw + (float)_kickYaw, swayPitch - (float)_kick);
             var look = Quaternion.Euler(pitch, yaw, 0f);
             var fwd = look * Vector3.forward;
             var flatRight = Quaternion.Euler(0f, yaw, 0f) * Vector3.right;
@@ -59,8 +69,12 @@ namespace LanesOfVietnam.View
             float k = Mathf.SmoothStep(0f, 1f, _ads);
             pos = Vector3.Lerp(hip, sights, k);
             rot = look;
-            fov = Mathf.Lerp((float)SoldierShot.Lens, LensFor(up ? Aim : Sight.Sights), k);
+            // (The scope's power turns smoothly from one step to the next, as a ring turned by hand does.)
+            float target = scoped ? ScopeLensOf(ScopePower) : SightsLens;
+            _lens = _lens <= 0f ? target : Mathf.Exp(Mathf.Lerp(Mathf.Log(_lens), Mathf.Log(target), 1f - Mathf.Exp(-dt * 14f)));
+            fov = Mathf.Lerp((float)SoldierShot.Lens, _lens, k);
             if (!up && _ads <= 0f) fov = (float)SoldierShot.Lens;
+            CurrentLens = fov;
             _lastPitch = pitch;
         }
 
@@ -92,11 +106,36 @@ namespace LanesOfVietnam.View
         /// </summary>
         public Sight Aim { get; private set; }
         /// <summary>The scope at its higher power (the wheel, in the scope).</summary>
-        public bool ScopeHigh { get; private set; }
+        public bool ScopeHigh => ScopePowers[_power] >= 8f;
         public const float SightsLens = 30f, ScopeLens = 8f, ScopeHighLens = 4f;
+        /// <summary>
+        /// The scope's powers, the wheel stepping through them (the owner, 2026-12-09: "sights need zoom for snipers"): a
+        /// variable sniper's scope of the war's years ran three to nine power, the Unertl on the Marines' rifles eight; the
+        /// top two are the game's, for the far lane.
+        /// </summary>
+        public static readonly float[] ScopePowers = { 3f, 4f, 6f, 8f, 10f, 12f };
+        /// <summary>The power the scope is at now (the wheel's step).</summary>
+        public float ScopePower => ScopePowers[_power];
+        /// <summary>The lens, degrees, for a scope at a power: the over-the-shoulder lens divided by it.</summary>
+        public static float ScopeLensOf(float power) => (float)SoldierShot.Lens / power;
+        /// <summary>The camera's lens this frame, degrees: what a turn of the mouse is scaled by, and the sights' picture.</summary>
+        public float CurrentLens { get; private set; } = (float)SoldierShot.Lens;
+        /// <summary>The rifle's sway and climb this frame, degrees across and up: the scope's shadow moves with it.</summary>
+        public Vector2 Shake { get; private set; }
+        /// <summary>Shift in the scope (Commander sets it): he holds his breath.</summary>
+        public bool HoldingBreath { get; set; }
+        /// <summary>How much breath he has left to hold, 0..1, and whether he has run out and must breathe.</summary>
+        public float Breath => _breath / BreathSeconds;
+        public bool Winded => _winded;
+        public const float BreathSeconds = 4f;
 
         /// <summary>The lens for a way of holding the rifle, degrees.</summary>
         public static float LensFor(Sight aim) => aim == Sight.Sights ? SightsLens : aim == Sight.Scope ? ScopeLens : aim == Sight.ScopeHigh ? ScopeHighLens : (float)SoldierShot.Lens;
+        private int _power = 2;
+        // (A mouse's notch is 100 to 120 pixels of the browser's wheel, about 0.24 of the rig's zoom: one step.)
+        private const float WheelStep = 0.2f;
+        private float _lens, _wheel, _wheelAt, _breath = BreathSeconds;
+        private bool _winded;
 
         /// <summary>Raise the sights (or the scope) or lower them. Only while walking a man.</summary>
         public void SetAim(Sight aim)
@@ -199,7 +238,7 @@ namespace LanesOfVietnam.View
         {
             if (!On || (yaw == 0 && tilt == 0)) return;
             // (Down the sights or in the scope, a drag turns the view as much of the picture as it does with the lens open.)
-            if (Aim != Sight.Hip) { float k = LensFor(Aim) / (float)SoldierShot.Lens; yaw *= k; tilt *= k; }
+            if (Aim != Sight.Hip) { float k = (Controlling ? CurrentLens : LensFor(Aim)) / (float)SoldierShot.Lens; yaw *= k; tilt *= k; }
             // (Walking him, the camera's turn is the camera's: it does not settle back behind him.)
             if (Controlling)
             {
@@ -231,7 +270,18 @@ namespace LanesOfVietnam.View
         {
             if (!On || amount == 0) return;
             // (In the scope, the wheel turns its power: up, the higher.)
-            if (Aim >= Sight.Scope) { ScopeHigh = amount > 0; Aim = ScopeHigh ? Sight.ScopeHigh : Sight.Scope; return; }
+            // (In the scope, the wheel turns its power a step at a time: a mouse's notch is one step, a trackpad's swipe one
+            // step for each little way it goes.)
+            if (Aim >= Sight.Scope)
+            {
+                if (Time.unscaledTime - _wheelAt > 0.35f) _wheel = 0f;
+                _wheelAt = Time.unscaledTime;
+                _wheel += amount;
+                while (_wheel >= WheelStep) { _wheel -= WheelStep; _power = Mathf.Min(ScopePowers.Length - 1, _power + 1); }
+                while (_wheel <= -WheelStep) { _wheel += WheelStep; _power = Mathf.Max(0, _power - 1); }
+                Aim = ScopeHigh ? Sight.ScopeHigh : Sight.Scope;
+                return;
+            }
             _back = System.Math.Max(SoldierShot.NearBack, System.Math.Min(SoldierShot.FarBack, _back * System.Math.Pow(2.0, -amount * 2.0)));
         }
 
@@ -342,7 +392,7 @@ namespace LanesOfVietnam.View
             rot = Quaternion.Euler((float)eye.Pitch, (float)eye.Yaw, 0f);
             _lastPitch = eye.Pitch;
             if (Controlling && m.Alive) AimPose(dt, feet, m, g, ref pos, ref rot, ref fov);
-            else { _ads = 0; _kick = _kickYaw = 0; }
+            else { _ads = 0; _kick = _kickYaw = 0; _lens = 0f; CurrentLens = (float)SoldierShot.Lens; Shake = Vector2.zero; }
             return true;
         }
     }

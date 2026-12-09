@@ -756,8 +756,9 @@ namespace LanesOfVietnam.View.UI
             if (Buttons.TryGetValue("view", out var viewButton) && viewButton.ClassListContains("on") != away) viewButton.EnableInClassList("on", away);
             bool soldier = rig.Soldier.On, walking = rig.Soldier.Controlling;
             // In a sniper's scope the picture is the scope's (PLAN §12.123; the Mac, 2026-12-08: the top strip, the hints and the
-            // cards showed inside its black ring). The HUD comes back as the scope comes down.
-            var seen = walking && rig.Soldier.Aim >= Sight.Scope ? Visibility.Hidden : Visibility.Visible;
+            // cards showed inside its black ring). The HUD comes back as the scope comes down. Down the iron sights too: the rear
+            // aperture's dark is his rifle's, and the HUD showed grey through it (2026-12-09).
+            var seen = walking && (rig.Soldier.Aim >= Sight.Scope || rig.Soldier.Aim == Sight.Sights && rig.Soldier.AdsWeight > 0.5f) ? Visibility.Hidden : Visibility.Visible;
             if (_root.style.visibility.value != seen) _root.style.visibility = seen;
             if (Buttons.TryGetValue("soldier", out var soldierButton) && soldierButton.ClassListContains("on") != soldier) soldierButton.EnableInClassList("on", soldier);
             string mode = walking ? "SOLDIER" : "COMMAND";

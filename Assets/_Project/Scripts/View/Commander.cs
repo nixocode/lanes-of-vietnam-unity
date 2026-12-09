@@ -341,6 +341,8 @@ namespace LanesOfVietnam.View
             if (_held >= 0 && Root.Driver != null) Root.Driver.Match.Issue(Command.Release(Root.PlayerSide));
             eye.SetControlling(false);
             Root.CameraRig.SetMouseLock(false);
+            Cursor.visible = true;
+            eye.HoldingBreath = false;
             if (_held >= 0) Log.Add($"give back man {_held}");
             _held = -1;
         }
@@ -399,6 +401,9 @@ namespace LanesOfVietnam.View
             if (Controls.Down(Controls.Act.Crouch)) _stance = _stance == Posture.Crouched ? Posture.Standing : Posture.Crouched;
             if (Controls.Down(Controls.Act.Prone)) _stance = _stance == Posture.Prone ? Posture.Standing : Posture.Prone;
             bool run = Controls.Held(Controls.Act.Sprint);
+            // (In a scope the run key holds his breath instead, SoldierView.HoldingBreath: a sniper on his glass does not run.)
+            eye.HoldingBreath = run && eye.Aim >= Sight.Scope;
+            if (eye.HoldingBreath) run = false;
             // (Running gets him up: the way a man runs.)
             if (run && (ahead != 0 || aside != 0)) _stance = Posture.Standing;
             // From the camera's heading (world: 0 along +z) to the simulation's x and z (z the world's turned round).
@@ -464,6 +469,9 @@ namespace LanesOfVietnam.View
             bool up = Root.Settings != null && Root.Settings.AimToggle ? _aimToggled : right;
             if (!up) _aimToggled = false;
             eye.SetAim(up ? (scoped ? Sight.Scope : Sight.Sights) : Sight.Hip);
+            // (The pointer is not drawn over the sights: where the browser refused the lock it sat in the middle of the glass.)
+            bool hide = up && !onHud;
+            if (Cursor.visible == hide) Cursor.visible = !hide;
             if (Input.GetMouseButtonDown(0) && !onHud && !AwaitingClick && Time.frameCount != _resumedFrame) _firing = true;
             if (!Input.GetMouseButton(0)) _firing = false;
 

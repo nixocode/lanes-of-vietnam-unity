@@ -169,6 +169,8 @@ namespace LanesOfVietnam.View
         public bool TakeLockLost() { bool v = _lockLost; _lockLost = false; return v; }
         private bool _lockLost, _wantLock;
         private float _lookX, _lookY;
+        private Vector2 _aimMouse;
+        private bool _aimMouseHeld;
 
         /// <summary>Lock the pointer to the game (on), or let it go.</summary>
         public void SetMouseLock(bool on)
@@ -465,6 +467,18 @@ namespace LanesOfVietnam.View
                     Soldier.Look(_lookX * look, _lookY * look);
                 }
                 _lookX = _lookY = 0f;
+                // (The mouse not locked, which a browser may refuse: with the sights up, the pointer's own movement turns
+                // and raises the rifle, so a scope is never stuck at the pitch it came up at; the owner's scope test of
+                // 2026-12-09 found it held a degree down with the pointer showing in the middle of the glass.)
+                var mouse = (Vector2)Input.mousePosition;
+                if (!MouseLocked && Soldier.Aim != Sight.Hip && _aimMouseHeld)
+                {
+                    var d = mouse - _aimMouse;
+                    float look = (float)SoldierShot.DegreesPerPixel * MouseLookScale * 1080f / Mathf.Max(1, Screen.height);
+                    if (d.sqrMagnitude > 0f && d.sqrMagnitude < 400f * 400f) Soldier.Look(d.x * look, -d.y * look);
+                }
+                _aimMouse = mouse;
+                _aimMouseHeld = Soldier.Aim != Sight.Hip;
             }
             else
             {
