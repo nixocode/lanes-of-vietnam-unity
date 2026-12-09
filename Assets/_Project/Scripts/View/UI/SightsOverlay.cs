@@ -4,17 +4,22 @@ using UnityEngine;
 namespace LanesOfVietnam.View.UI
 {
     /// <summary>
-    /// What the player sees of his rifle while he walks a man (MatchOptions.Possess, stage 2, PLAN §12.108): a crosshair in
-    /// the middle of the picture, closed in when the sights are up and red when the round is meant for a man; in a sniper's
-    /// scope, the scope's black ring and its cross; and under it what he has: the rounds in his magazine (or that he is
-    /// changing it) and his grenades. Commander adds it to itself the first time a man is taken; it draws nothing otherwise.
+    /// What the player sees of his rifle while he walks a man (MatchOptions.Possess, stage 2, PLAN §12.108): a crosshair from
+    /// the hip; down the iron sights, the rear aperture blurred at his eye and the front sight's post between its ears; in a
+    /// sniper's scope, the glass in its tube with a duplex reticle, the power it is at and his breath; and under it what he
+    /// has: the rounds in his magazine (or that he is changing it) and his grenades. Commander adds it to itself the first
+    /// time a man is taken; it draws nothing otherwise.
     ///
-    /// Drawn with the immediate GUI, over the HUD, so it touches nothing of the HUD's own (the soldier's view's look is being
-    /// worked on at the same time on the Mac). Not yet seen on screen: the cloud session that wrote it has no Unity.
+    /// The owner, 2026-12-09: "sights need zoom for snipers and overhaul they look like minecraft". The sights were
+    /// rectangles of flat black; now every shape is drawn into a texture at the screen's own size from its distance to the
+    /// shape's edge, so edges are smooth at any resolution, and the metal is shaded (lit along its edges and from the left,
+    /// as a parkerized sight is under the sky). The scope's shadow moves a little with the rifle's sway and climb, as a
+    /// scope's does when the eye is not quite behind it.
     /// </summary>
     public sealed class SightsOverlay : MonoBehaviour
     {
-        private Texture2D _ring, _aperture;
+        private Texture2D _aperture, _front, _mask, _reticle, _dot;
+        private int _frontFor, _scopeFor;
         private GUIStyle _label;
         private Commander _commander;
 
@@ -34,49 +39,76 @@ namespace LanesOfVietnam.View.UI
             float cx = Screen.width * 0.5f, cy = Screen.height * 0.5f;
             bool onMan = _commander.AimedAt >= 0;
             var ink = onMan ? new Color(0.95f, 0.3f, 0.25f, 0.95f) : new Color(1f, 1f, 1f, 0.85f);
+            float labelY = Screen.height - 150f * u;
 
             if (eye.Aim >= Sight.Scope)
             {
-                // The scope: black outside a circle nine tenths of the picture's height, a fine cross, a thicker post below.
-                float r = Screen.height * 0.45f;
-                if (_ring == null) _ring = Ring(256);
-                GUI.color = Color.black;
-                GUI.DrawTexture(new Rect(cx - r, cy - r, r * 2, r * 2), _ring);
-                GUI.DrawTexture(new Rect(0, 0, cx - r + 1, Screen.height), Texture2D.whiteTexture);
-                GUI.DrawTexture(new Rect(cx + r - 1, 0, Screen.width - (cx + r) + 1, Screen.height), Texture2D.whiteTexture);
-                // (And above and below the ring: it is nine tenths of the height, and the picture showed through a band at the
-                // top and the bottom of its column; the browser run of PLAN §12.127.)
-                GUI.DrawTexture(new Rect(cx - r, 0, r * 2, cy - r + 1), Texture2D.whiteTexture);
-                GUI.DrawTexture(new Rect(cx - r, cy + r - 1, r * 2, Screen.height - (cy + r) + 1), Texture2D.whiteTexture);
-                GUI.color = new Color(0f, 0f, 0f, 0.9f);
-                GUI.DrawTexture(new Rect(cx - r, cy - 0.5f * u, r * 2, Mathf.Max(1f, 1f * u)), Texture2D.whiteTexture);
-                GUI.DrawTexture(new Rect(cx - 0.5f * u, cy - r, Mathf.Max(1f, 1f * u), r), Texture2D.whiteTexture);
-                GUI.DrawTexture(new Rect(cx - 3f * u, cy + 6f * u, 6f * u, r), Texture2D.whiteTexture);
-                if (onMan) { GUI.color = ink; GUI.DrawTexture(new Rect(cx - 2f * u, cy - 2f * u, 4f * u, 4f * u), Texture2D.whiteTexture); }
-                Label(cx + r * 0.55f, cy + r * 0.8f, eye.Aim == Sight.ScopeHigh ? "x12" : "x6", u);
+                float a = Mathf.InverseLerp(0.45f, 1f, eye.AdsWeight);
+                float r = Screen.height * 0.47f;
+                int n = Mathf.Min(2048, Mathf.CeilToInt(r * 2f) + 4);
+                if (_mask == null || _scopeFor != n) BuildScope(n);
+                // The tube's shadow: a little off the middle when the rifle sways or climbs, and closing in as it comes up.
+                float px = Screen.height / Mathf.Max(1f, eye.CurrentLens);
+                var shift = new Vector2(eye.Shake.x, -eye.Shake.y) * px * 0.08f;
+                if (shift.magnitude > r * 0.06f) shift = shift.normalized * r * 0.06f;
+                float rr = r * Mathf.Lerp(0.55f, 1f, a);
+                float sx = cx + shift.x, sy = cy + shift.y, half = rr * n / (n - 4f);
+                GUI.color = new Color(1f, 1f, 1f, Mathf.Lerp(0.6f, 1f, a));
+                GUI.DrawTexture(new Rect(sx - half, sy - half, half * 2f, half * 2f), _mask);
+                GUI.color = new Color(0f, 0f, 0f, Mathf.Lerp(0.6f, 1f, a));
+                Fill(sx, sy, half);
+                // The reticle is the tube's: at the middle of the picture, where the round goes.
+                if (a > 0.3f)
+                {
+                    float hr = r * n / (n - 4f);
+                    GUI.color = new Color(1f, 1f, 1f, a);
+                    GUI.DrawTexture(new Rect(cx - hr, cy - hr, hr * 2f, hr * 2f), _reticle);
+                    if (onMan)
+                    {
+                        if (_dot == null) _dot = Disc(64);
+                        GUI.color = new Color(0.95f, 0.22f, 0.15f, 0.9f * a);
+                        float d = 3.2f * u;
+                        GUI.DrawTexture(new Rect(cx - d, cy - d, d * 2f, d * 2f), _dot);
+                    }
+                }
+                // The power, and his breath, in the black to the right of the glass.
+                GUI.color = new Color(0.85f, 0.85f, 0.8f, 0.9f);
+                float lx = Mathf.Min(cx + r + 36f * u, Screen.width - 260f * u);
+                Label(lx, cy - 40f * u, $"{eye.ScopePower:0}×", u, 30);
+                Label(lx, cy + 2f * u, "WHEEL: POWER", u, 15);
+                Label(lx, cy + 26f * u, eye.Winded ? "BREATHE" : eye.HoldingBreath ? "HOLDING BREATH" : "SHIFT: HOLD BREATH", u, 15);
+                float bw = 150f * u, bh = Mathf.Max(2f, 4f * u);
+                GUI.color = new Color(1f, 1f, 1f, 0.18f);
+                GUI.DrawTexture(new Rect(lx, cy + 54f * u, bw, bh), Texture2D.whiteTexture);
+                GUI.color = eye.Winded ? new Color(0.9f, 0.35f, 0.25f, 0.9f) : new Color(0.85f, 0.85f, 0.8f, 0.9f);
+                GUI.DrawTexture(new Rect(lx, cy + 54f * u, bw * eye.Breath, bh), Texture2D.whiteTexture);
+                labelY = Mathf.Min(labelY, cy + r * 0.75f);
             }
-            else if (eye.Aim == Sight.Sights && eye.AdsWeight > 0.6f)
+            else if (eye.Aim == Sight.Sights && eye.AdsWeight > 0.5f)
             {
-                // Down the iron sights (the owner, 2026-12-08: "add feature to Aim down sights (ADS) ... make this look
-                // realistic"): the rear sight's aperture right at his eye, a soft dark ring round a clear circle, and the
-                // front sight's post rising to the middle of the picture between its two guards, the round going to its tip.
-                float a = Mathf.InverseLerp(0.6f, 1f, eye.AdsWeight);
-                float r = Screen.height * 0.36f;
-                if (_aperture == null) _aperture = Ring(256, 0.5f, 0.32f);
-                GUI.color = new Color(0.02f, 0.02f, 0.015f, 0.93f * a);
-                GUI.DrawTexture(new Rect(cx - r * 1.6f, cy - r * 1.6f, r * 3.2f, r * 3.2f), _aperture);
-                GUI.DrawTexture(new Rect(0, 0, cx - r * 1.6f + 1, Screen.height), Texture2D.whiteTexture);
-                GUI.DrawTexture(new Rect(cx + r * 1.6f - 1, 0, Screen.width - (cx + r * 1.6f) + 1, Screen.height), Texture2D.whiteTexture);
-                GUI.DrawTexture(new Rect(cx - r * 1.6f, 0, r * 3.2f, cy - r * 1.6f + 1), Texture2D.whiteTexture);
-                GUI.DrawTexture(new Rect(cx - r * 1.6f, cy + r * 1.6f - 1, r * 3.2f, Screen.height - (cy + r * 1.6f) + 1), Texture2D.whiteTexture);
-                // The front sight: the post, its two guards, and the block they stand on, black against the day.
-                GUI.color = new Color(0.03f, 0.03f, 0.025f, a);
-                float post = 5f * u, guard = 7f * u, apart = 34f * u, block = r * 0.55f;
-                GUI.DrawTexture(new Rect(cx - post * 0.5f, cy, post, block), Texture2D.whiteTexture);
-                GUI.DrawTexture(new Rect(cx - apart - guard, cy - 4f * u, guard, block + 4f * u), Texture2D.whiteTexture);
-                GUI.DrawTexture(new Rect(cx + apart, cy - 4f * u, guard, block + 4f * u), Texture2D.whiteTexture);
-                GUI.DrawTexture(new Rect(cx - apart - guard, cy + block, (apart + guard) * 2f, Screen.height - cy - block), Texture2D.whiteTexture);
-                if (onMan) { GUI.color = new Color(ink.r, ink.g, ink.b, 0.9f * a); GUI.DrawTexture(new Rect(cx - post * 0.5f, cy - 2f * u, post, 3f * u), Texture2D.whiteTexture); }
+                // Down the iron sights: his eye focused on the front sight, so the rear aperture is a soft blur round a
+                // clear circle, and the front sight is sharp, its post's tip where the round goes.
+                float a = Mathf.InverseLerp(0.5f, 1f, eye.AdsWeight);
+                float r = Screen.height * 0.36f * Mathf.Lerp(1.4f, 1f, a);
+                if (_aperture == null) _aperture = Aperture(512);
+                GUI.color = new Color(1f, 1f, 1f, 0.96f * a);
+                float half = r * 1.6f;
+                GUI.DrawTexture(new Rect(cx - half, cy - half, half * 2f, half * 2f), _aperture);
+                GUI.color = new Color(0.035f, 0.032f, 0.028f, 0.96f * a);
+                Fill(cx, cy, half);
+                int key = Screen.height;
+                if (_front == null || _frontFor != key) BuildFront(u, key);
+                // (It comes up from below as the rifle does.)
+                float rise = (1f - a) * 120f * u;
+                GUI.color = new Color(1f, 1f, 1f, a);
+                GUI.DrawTexture(new Rect(cx - FrontHalf * u, cy - FrontTop * u + rise, _front.width, _front.height), _front);
+                if (onMan)
+                {
+                    if (_dot == null) _dot = Disc(64);
+                    GUI.color = new Color(0.95f, 0.22f, 0.15f, 0.85f * a);
+                    float d = 2.6f * u;
+                    GUI.DrawTexture(new Rect(cx - d, cy - d - 1.5f * u + rise, d * 2f, d * 2f), _dot);
+                }
             }
             else
             {
@@ -96,7 +128,17 @@ namespace LanesOfVietnam.View.UI
             else rounds = $"{me.Rounds} / {Ammo.Of(st, me).Magazine}";
             string grenades = st.Frag || st.FragCard ? $"   GRENADES {me.Grenades}" : "";
             GUI.color = Color.white;
-            Label(Screen.width - 330f * u, Screen.height - 150f * u, rounds + grenades, u);
+            Label(Screen.width - 330f * u, labelY, rounds + grenades, u, 22);
+        }
+
+        /// <summary>Black over the whole screen outside a square of half-width <paramref name="half"/> round a point.</summary>
+        private static void Fill(float x, float y, float half)
+        {
+            float w = Screen.width, h = Screen.height;
+            GUI.DrawTexture(new Rect(0, 0, x - half + 1, h), Texture2D.whiteTexture);
+            GUI.DrawTexture(new Rect(x + half - 1, 0, w - (x + half) + 1, h), Texture2D.whiteTexture);
+            GUI.DrawTexture(new Rect(x - half, 0, half * 2f, y - half + 1), Texture2D.whiteTexture);
+            GUI.DrawTexture(new Rect(x - half, y + half - 1, half * 2f, h - (y + half) + 1), Texture2D.whiteTexture);
         }
 
         private void Cross(float cx, float cy, float gap, float len, float w)
@@ -107,23 +149,151 @@ namespace LanesOfVietnam.View.UI
             GUI.DrawTexture(new Rect(cx - w * 0.5f, cy + gap, w, len), Texture2D.whiteTexture);
         }
 
-        private void Label(float x, float y, string text, float u)
+        private void Label(float x, float y, string text, float u, int size)
         {
             if (string.IsNullOrEmpty(text)) return;
             _label ??= new GUIStyle(GUI.skin.label) { fontStyle = FontStyle.Bold };
-            _label.fontSize = Mathf.RoundToInt(22 * u);
+            _label.fontSize = Mathf.RoundToInt(size * u);
             var c = GUI.color;
-            GUI.color = new Color(0f, 0f, 0f, 0.6f);
-            GUI.Label(new Rect(x + 2, y + 2, 400f * u, 40f * u), text, _label);
+            GUI.color = new Color(0f, 0f, 0f, 0.6f * c.a);
+            GUI.Label(new Rect(x + 2, y + 2, 400f * u, 50f * u), text, _label);
             GUI.color = c;
-            GUI.Label(new Rect(x, y, 400f * u, 40f * u), text, _label);
+            GUI.Label(new Rect(x, y, 400f * u, 50f * u), text, _label);
         }
 
-        /// <summary>A square texture clear inside a circle and opaque outside it, with a soft edge: the scope's mask.</summary>
-        private static Texture2D Ring(int n) => Ring(n, 0.97f, 0.03f);
+        // ---- The front sight -------------------------------------------------------------------------------------------
+        // An M16's, in units of a 1080-line screen with the post's tip at the origin and y down: the post, tapering a little
+        // as it goes down; its two ears, walls that widen to the bottom and meet in a round under the post; and the base they
+        // stand on, widening to the bottom of the picture. Each shape's signed distance (negative inside) gives the edge's
+        // smoothness and the metal's shading.
+        private const float FrontHalf = 140f, FrontTop = 24f;
 
-        /// <summary>Clear inside <paramref name="from"/> of the radius, opaque past it over <paramref name="soft"/>: the scope's mask, or a rear sight's blur.</summary>
-        private static Texture2D Ring(int n, float from, float soft)
+        private static float FrontDistance(float x, float y)
+        {
+            float ax = Mathf.Abs(x);
+            float post = Mathf.Max(ax - (2.9f + 0.018f * Mathf.Max(0f, y)), Mathf.Max(-y, y - 150f));
+            float outer = 49f + 0.07f * (y + 16f);
+            float walls = Mathf.Max(Mathf.Max(ax - outer, 40f - ax), Mathf.Max(-(y + 16f), y - 96f));
+            // (The ears' tops a little rounded off on the outside.)
+            float len = Mathf.Sqrt(x * x + (y - 96f) * (y - 96f));
+            float round = Mathf.Max(Mathf.Abs(len - 47f) - 7.5f, 96f - y);
+            float base_ = Mathf.Max(ax - Mathf.Min(150f, 22f + 0.55f * Mathf.Max(0f, y - 130f)), 130f - y);
+            return Mathf.Min(Mathf.Min(post, walls), Mathf.Min(round, base_));
+        }
+
+        private void BuildFront(float u, int key)
+        {
+            if (_front != null) Destroy(_front);
+            int w = Mathf.CeilToInt(FrontHalf * 2f * u), h = Mathf.CeilToInt(Screen.height * 0.5f + FrontTop * u + 4f);
+            _front = new Texture2D(w, h, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+            var px = new Color32[w * h];
+            for (int j = 0; j < h; j++)
+            {
+                // (GUI draws a texture's first row at the bottom: row j is FrontTop below the top of the picture, counted up.)
+                float y = (h - 1 - j + 0.5f) / u - FrontTop;
+                for (int i = 0; i < w; i++)
+                {
+                    float x = (i + 0.5f) / u - FrontHalf;
+                    float d = FrontDistance(x, y) * u;
+                    float cover = Mathf.Clamp01(0.5f - d / 1.1f);
+                    if (cover <= 0f) continue;
+                    // Parkerized steel: near black, lit along its edges (rounded metal catches the sky) and more on the left.
+                    float inside = Mathf.Max(0f, -d / u);
+                    float lit = 1f + 0.9f * Mathf.Exp(-inside / 1.6f) + 0.18f * Mathf.Clamp(-x / 60f, -1f, 1f) - 0.25f * Mathf.Clamp01((y - 160f) / 300f);
+                    float v = 0.055f * lit;
+                    px[j * w + i] = new Color32((byte)(v * 255), (byte)(v * 0.98f * 255), (byte)(v * 0.93f * 255), (byte)(cover * 255));
+                }
+            }
+            _front.SetPixels32(px);
+            _front.Apply();
+            _frontFor = key;
+        }
+
+        // ---- The scope ------------------------------------------------------------------------------------------------
+        // The glass (_mask): clear at the middle with the faint tint of a coated lens, darkening towards the tube's edge,
+        // a thin grey ring where the light catches the tube, black outside. The reticle (_reticle): a duplex, as on the
+        // war's Redfield and Leupold scopes, thick posts from the edge to a third of the way in and fine lines across the
+        // middle, with a short tick on each fine line for ranging a man.
+        private void BuildScope(int n)
+        {
+            if (_mask != null) Destroy(_mask);
+            if (_reticle != null) Destroy(_reticle);
+            float c = (n - 1) * 0.5f, R = n * 0.5f - 2f;
+            var m = new Color32[n * n];
+            int h = n / 2 + 1;
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < h; x++)
+                {
+                    float dx = x - c, dy = y - c, d = Mathf.Sqrt(dx * dx + dy * dy);
+                    float t = d / R;
+                    Color32 col;
+                    if (d >= R + 1f) col = new Color32(0, 0, 0, 255);
+                    else
+                    {
+                        float edge = Mathf.Clamp01(d - R + 0.5f);
+                        float vig = 0.04f + 0.18f * Mathf.SmoothStep(0.55f, 0.9f, t) + 0.78f * Mathf.Pow(Mathf.SmoothStep(0.86f, 1f, t), 1.5f);
+                        float a = Mathf.Lerp(vig, 1f, edge);
+                        float ring = Mathf.Exp(-Mathf.Pow((d - (R - 3.5f)) / 1.4f, 2f)) * (1f - edge);
+                        float g = Mathf.Lerp(0.06f, 0.32f, ring);
+                        col = new Color32((byte)(g * 0.9f * 255), (byte)(g * 255), (byte)(g * 0.85f * 255), (byte)(Mathf.Max(a, ring * 0.6f) * 255));
+                    }
+                    int mx = n - 1 - x, my = n - 1 - y;
+                    m[y * n + x] = col; m[y * n + mx] = col; m[my * n + x] = col; m[my * n + mx] = col;
+                }
+            _mask = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+            _mask.SetPixels32(m);
+            _mask.Apply();
+
+            var r = new Color32[n * n];
+            float thin = Mathf.Max(0.55f, R * 0.0011f), thick = Mathf.Max(2.4f, R * 0.0085f), from = R * 0.3f;
+            int band = Mathf.CeilToInt(thick + 2f);
+            int ic = Mathf.RoundToInt(c);
+            for (int y = 0; y < n; y++)
+                for (int x = ic - band; x <= ic + band; x++) Line(r, n, c, R, x, y, thin, thick, from, true);
+            for (int y = ic - band; y <= ic + band; y++)
+                for (int x = 0; x < n; x++) Line(r, n, c, R, x, y, thin, thick, from, false);
+            // The ranging ticks: across each fine line, a sixth of the way out.
+            float tick = R * 0.16f, tl = R * 0.018f;
+            for (int k = -1; k <= 1; k += 2)
+                for (int y = Mathf.FloorToInt(c - tl - 2); y <= c + tl + 2; y++)
+                    for (int x = Mathf.FloorToInt(c + k * tick - 3); x <= c + k * tick + 3; x++)
+                    {
+                        Tick(r, n, x, y, Mathf.Abs(x - (c + k * tick)), Mathf.Abs(y - c), thin, tl);
+                        Tick(r, n, y, x, Mathf.Abs(x - (c + k * tick)), Mathf.Abs(y - c), thin, tl);
+                    }
+            _reticle = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+            _reticle.SetPixels32(r);
+            _reticle.Apply();
+            _scopeFor = n;
+        }
+
+        private static void Line(Color32[] px, int n, float c, float R, int x, int y, float thin, float thick, float from, bool vertical)
+        {
+            if (x < 0 || y < 0 || x >= n || y >= n) return;
+            float across = vertical ? Mathf.Abs(x - c) : Mathf.Abs(y - c), along = vertical ? Mathf.Abs(y - c) : Mathf.Abs(x - c);
+            if (along > R) return;
+            float half = along > from ? thick : thin;
+            // (The thick post steps up to its width over a few pixels, as an etched post's end does.)
+            if (along > from && along < from + 3f) half = Mathf.Lerp(thin, thick, (along - from) / 3f);
+            float cover = Mathf.Clamp01(half + 0.5f - across);
+            Put(px, n, x, y, cover);
+        }
+
+        private static void Tick(Color32[] px, int n, int x, int y, float across, float along, float thin, float len)
+        {
+            if (x < 0 || y < 0 || x >= n || y >= n || along > len) return;
+            Put(px, n, x, y, Mathf.Clamp01(thin + 0.5f - across));
+        }
+
+        private static void Put(Color32[] px, int n, int x, int y, float cover)
+        {
+            byte a = (byte)(cover * 240);
+            if (a > px[y * n + x].a) px[y * n + x] = new Color32(6, 6, 5, a);
+        }
+
+        // ---- Small textures --------------------------------------------------------------------------------------------
+        /// <summary>The rear sight's aperture, out of focus: clear inside, a dark blur outward, near black at its edge.</summary>
+        private static Texture2D Aperture(int n)
         {
             var t = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
             var px = new Color32[n * n];
@@ -132,8 +302,27 @@ namespace LanesOfVietnam.View.UI
                 for (int x = 0; x < n; x++)
                 {
                     float d = Mathf.Sqrt((x - c) * (x - c) + (y - c) * (y - c)) / c;
-                    byte a = (byte)(Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((d - from) / soft)) * 255);
-                    px[y * n + x] = new Color32(255, 255, 255, a);
+                    // (A blur's falloff: an error function's shape, from a smoothstep of a smoothstep.)
+                    float s = Mathf.SmoothStep(0f, 1f, Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((d - 0.44f) / 0.42f)));
+                    float g = Mathf.Lerp(0.12f, 0.035f, s);
+                    px[y * n + x] = new Color32((byte)(g * 255), (byte)(g * 0.95f * 255), (byte)(g * 0.85f * 255), (byte)(s * 255));
+                }
+            t.SetPixels32(px);
+            t.Apply();
+            return t;
+        }
+
+        /// <summary>A white disc with a smooth edge.</summary>
+        private static Texture2D Disc(int n)
+        {
+            var t = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+            var px = new Color32[n * n];
+            float c = (n - 1) * 0.5f;
+            for (int y = 0; y < n; y++)
+                for (int x = 0; x < n; x++)
+                {
+                    float d = Mathf.Sqrt((x - c) * (x - c) + (y - c) * (y - c));
+                    px[y * n + x] = new Color32(255, 255, 255, (byte)(Mathf.Clamp01(c - 1f - d) * 255));
                 }
             t.SetPixels32(px);
             t.Apply();
@@ -142,8 +331,11 @@ namespace LanesOfVietnam.View.UI
 
         private void OnDestroy()
         {
-            if (_ring != null) Destroy(_ring);
             if (_aperture != null) Destroy(_aperture);
+            if (_front != null) Destroy(_front);
+            if (_mask != null) Destroy(_mask);
+            if (_reticle != null) Destroy(_reticle);
+            if (_dot != null) Destroy(_dot);
         }
     }
 }
