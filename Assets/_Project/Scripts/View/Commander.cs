@@ -445,9 +445,9 @@ namespace LanesOfVietnam.View
         public int AimedAt { get; private set; } = -1;
 
         // Each frame the player walks a man: the right button raises the sights (a sniper's man, his scope), the left fires,
-        // R changes the magazine, T throws a grenade where the crosshair is. Where it is: the enemy whose chest is nearest the
-        // middle of the picture, within a few pixels of it; else where the line through the middle of the picture meets the
-        // ground; else, over the skyline, along the way the camera looks as far as his rifle carries.
+        // R changes the magazine, T throws a grenade where the crosshair is. Where it is: where the line through the middle of
+        // the picture meets the ground (and the enemy whose body it passes, if any); else, over the skyline, along the way the
+        // camera looks as far as his rifle carries.
         private void AimHeld()
         {
             var eye = Root.CameraRig.Soldier;
@@ -475,29 +475,49 @@ namespace LanesOfVietnam.View
             if (Input.GetMouseButtonDown(0) && !onHud && !AwaitingClick && Time.frameCount != _resumedFrame) _firing = true;
             if (!Input.GetMouseButton(0)) _firing = false;
 
-            // The man under the crosshair, or the ground.
+            // The man under the crosshair, or the ground. With a mouse, free aim (the owner, 2026-12-09: "no aim assist"):
+            // a man is under it only if the line through the middle of the picture passes his body, as he is drawn, within
+            // Tune.AimWidth; the round goes where the crosshair is, and the simulation's scatter decides. On a phone, aim
+            // assist: the enemy whose chest is nearest the middle of the picture, within a few pixels of it.
             var ray = Cam.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
-            float best = AimPixels[(int)eye.Aim] * Screen.height / 1080f;
             int on = -1;
-            var middle = new Vector2(Screen.width * 0.5f, Screen.height * 0.5f);
-            foreach (var m in State.Men)
+            double off = 0;
+            if (Application.isMobilePlatform)
             {
-                if (!m.Alive || m.Side == Root.PlayerSide) continue;
-                var p = Cam.WorldToScreenPoint(ChestOf(m.Id));
-                if (p.z <= 0) continue;
-                float d = Vector2.Distance(middle, new Vector2(p.x, p.y));
-                if (d < best) { best = d; on = m.Id; }
+                float best = AimPixels[(int)eye.Aim] * Screen.height / 1080f;
+                var middle = new Vector2(Screen.width * 0.5f, Screen.height * 0.5f);
+                foreach (var m in State.Men)
+                {
+                    if (!m.Alive || m.Side == Root.PlayerSide) continue;
+                    var p = Cam.WorldToScreenPoint(ChestOf(m.Id));
+                    if (p.z <= 0) continue;
+                    float d = Vector2.Distance(middle, new Vector2(p.x, p.y));
+                    if (d < best) { best = d; on = m.Id; }
+                }
             }
-            AimedAt = on;
-            double x, z, off = 0;
-            if (on >= 0)
+            else
             {
-                var (ox, oz) = Root.ArmyView.Where(Root.Driver, on); x = ox; z = oz;
-                // His hitbox: how far the line through the crosshair passes from his chest, in metres, as he is drawn. The
-                // simulation takes the round as meant for him while that is inside the width the rifle's hold allows.
-                var chest = ChestOf(on);
-                off = Vector3.Cross(ray.direction, chest - ray.origin).magnitude;
+                // Of the men the line passes within a body's breadth of, the nearest along it (the round meets him first);
+                // failing any, the one it passes nearest, within the width its scatter may still find him.
+                float near = (float)Tune.AimWidth[(int)eye.Aim], hit = (float)Tune.AimHitRadius;
+                float firstAlong = float.MaxValue, bestOff = float.MaxValue;
+                int struck = -1, grazed = -1;
+                foreach (var m in State.Men)
+                {
+                    if (!m.Alive || m.Side == Root.PlayerSide) continue;
+                    var (foot, head) = BodyOf(m.Id);
+                    float d = RayToSegment(ray, foot, head, out float along);
+                    if (along <= 0f || d > near) continue;
+                    if (d <= hit) { if (along < firstAlong) { firstAlong = along; struck = m.Id; off = d; } }
+                    else if (struck < 0 && d < bestOff) { bestOff = d; grazed = m.Id; }
+                }
+                if (struck >= 0) on = struck;
+                else if (grazed >= 0) { on = grazed; off = bestOff; }
             }
+            // (The sight's red dot: only on his body, not a near miss its scatter might still find him with.)
+            AimedAt = Application.isMobilePlatform || off <= Tune.AimHitRadius ? on : -1;
+            double x, z;
+            if (on >= 0 && Application.isMobilePlatform) { var (ox, oz) = Root.ArmyView.Where(Root.Driver, on); x = ox; z = oz; }
             else
             {
                 double reach = Arms.Of(State, me).Range * (eye.Aim >= Sight.Scope ? Tune.AimReachScope : Tune.AimReach);
@@ -528,6 +548,36 @@ namespace LanesOfVietnam.View
 
         /// <summary>The frame Escape took the camera out of the soldier's view, so the same press does not open the settings too (Screens).</summary>
         public int SoldierOutFrame { get; private set; } = -1;
+
+        /// <summary>
+        /// A man's body as the crosshair finds it: a line from just above his feet to his head, as he is drawn, by posture
+        /// (lying flat, a short one near the ground: Tune.AimHitRadius either side of it is his breadth).
+        /// </summary>
+        public (Vector3 foot, Vector3 head) BodyOf(int manId)
+        {
+            var (x, z) = Root.ArmyView.Where(Root.Driver, manId);
+            var m = State.Men[manId];
+            float ground = (float)Root.Ground.HeightAt(x, z) + (float)m.High;
+            float top = m.Posture == Posture.Prone ? 0.35f : m.Posture == Posture.Crouched ? 1.05f : 1.6f;
+            float bottom = m.Posture == Posture.Prone ? 0.15f : 0.25f;
+            return (Coords.World(x, z, ground + bottom), Coords.World(x, z, ground + top));
+        }
+
+        /// <summary>How near a ray passes a segment (m), and how far along the ray that is.</summary>
+        private static float RayToSegment(Ray ray, Vector3 a, Vector3 b, out float along)
+        {
+            Vector3 u = ray.direction, v = b - a, w = ray.origin - a;
+            float uu = 1f, uv = Vector3.Dot(u, v), vv = Vector3.Dot(v, v), uw = Vector3.Dot(u, w), vw = Vector3.Dot(v, w);
+            float den = uu * vv - uv * uv;
+            float s = den > 1e-6f ? Mathf.Clamp01((uu * vw - uv * uw) / den) : 0f;
+            along = Mathf.Max(0f, Vector3.Dot(a + v * s - ray.origin, u));
+            var onRay = ray.origin + u * along;
+            // (Back onto the segment from the ray's point, once more, for the clamp.)
+            s = vv > 1e-6f ? Mathf.Clamp01(Vector3.Dot(onRay - a, v) / vv) : 0f;
+            var onBody = a + v * s;
+            along = Vector3.Dot(onBody - ray.origin, u);
+            return Vector3.Distance(ray.origin + u * Mathf.Max(0f, along), onBody);
+        }
 
         /// <summary>
         /// World position of a man's chest this frame, by posture: a ring at a

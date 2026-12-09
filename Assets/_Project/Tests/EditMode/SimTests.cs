@@ -6085,6 +6085,34 @@ namespace LanesOfVietnam.Tests
             Assert.AreEqual(-1, man.AimAt);
         }
 
+        /// <summary>A sniper in the watchtower can be taken: he stays up there (Vantage keeps him), steered or not, and has his scope.</summary>
+        [Test]
+        public void A_man_in_the_tower_can_be_taken_and_stays_up_there()
+        {
+            var o = Posted(3, tempo: true);
+            o.Player = Side.Us; o.Possess = true; o.Arms = true;
+            var m = new LiveMatch(o);
+            var st = m.State;
+            st.Cp[0] = 100;
+            m.Issue(Command.BuyTo(Side.Us, "us-sniper", 0));
+            m.Step();
+            var sq = st.Squads[st.Squads.Count - 1];
+            var men = Squads.Roster(st, sq.Id).ToList();
+            var post = st.Posts[0];
+            for (int t = 0; t < 1200 && !men.All(x => !x.Alive || x.High >= post.Height - 1e-6 && x.Climb == 0); t++) m.Step();
+            var man = men.FirstOrDefault(x => x.Alive && x.High > 0);
+            if (man == null) Assert.Inconclusive("nobody got up the tower");
+            Assert.IsTrue(Possess.CanTake(st, Side.Us, man.Id), "a man in the tower could not be taken");
+            Assert.IsTrue(Possess.Take(st, Side.Us, man.Id));
+            Assert.IsTrue(Possess.Scoped(st, man) || man.Weapon != Weapon.Sniper);
+            double x0 = man.X, z0 = man.Z;
+            Possess.Steer(st, Side.Us, 1, 0, true, Posture.Standing);
+            for (int t = 0; t < 100 && man.Alive; t++) m.Step();
+            if (!man.Alive) Assert.Inconclusive("he was killed");
+            Assert.Greater(man.High, 0, "he walked off the tower");
+            Assert.Less(JsMath.Hypot(man.X - x0, man.Z - z0), 2.0, "he was walked about up there");
+        }
+
         [Test]
         public void He_changes_his_magazine_and_throws_a_grenade_when_told()
         {
@@ -6136,6 +6164,6 @@ namespace LanesOfVietnam.Tests
         }
 
         /// <summary>A_fight_with_his_rifle_replays_to_the_bit_and_is_pinned's final hash (PLAN §12.108).</summary>
-        private const uint PossessFirePin = 1594408262u; // (3579983314u before the round went to the enemy under the crosshair, mucfl4 03f855e. 3028814823u before the rounds went where he aims, mucfl4 a527276. 1076413057u before the firebase's third lane, PLAN §12.124. 3411077258u on its own branch, PLAN §12.108, where the match is §12.109's without Spread; 231980846u before the rifle's own pace.)
+        private const uint PossessFirePin = 1046192963u; // (1594408262u before free aim. 3579983314u before the round went to the enemy under the crosshair, mucfl4 03f855e. 3028814823u before the rounds went where he aims, mucfl4 a527276. 1076413057u before the firebase's third lane, PLAN §12.124. 3411077258u on its own branch, PLAN §12.108, where the match is §12.109's without Spread; 231980846u before the rifle's own pace.)
     }
 }

@@ -318,24 +318,29 @@ namespace LanesOfVietnam.Sim
         public const double OnMeBehind = 2.0, OnMeGap = 1.6, OnMeSide = 1.4;
 
         /// <summary>
-        /// MatchOptions.Possess, stage 2: the player's rifle. How far either side of where he aims a man may stand and the
-        /// round still be on him (m: from the hip, down the sights, in the scope at its two powers); what the way he holds it
+        /// MatchOptions.Possess, stage 2: the player's rifle. How far off a man's body the crosshair may be and the round still
+        /// be meant for him, its scatter deciding whether it finds him (m: from the hip, down the sights, in the scope at its two powers); what the way he holds it
         /// does to the chance the rules give (the hip is a snapshot, the sights an aimed shot, the scope more); what is left
         /// of that on his feet (in place of the rules' third, which is a man in a firefight who has not chosen to stand) and
         /// walking; and how far past his weapon's own distance he may put a round (the scope further).
         /// </summary>
-        public static readonly double[] AimWidth = { 1.4, 0.8, 0.55, 0.4 };
+        public static readonly double[] AimWidth = { 1.0, 0.8, 0.6, 0.5 };
+        /// <summary>
+        /// Free aim (the owner, 2026-12-09: "no aim assist, will be played with mouse"): a man is hit where his body is, a
+        /// round within this of the line of his body (m: half a man's breadth). The crosshair this far off it and a round
+        /// still finds him only by its scatter.
+        /// </summary>
+        public const double AimHitRadius = 0.3;
         /// <summary>
         /// The player's rounds go where he aims, give or take (the owner's playtest, 2026-12-09: "i cant hit anything with
         /// any gun"): their scatter, metres at the man for every metre to him, from the hip, down the sights, in the scope at
-        /// its two powers; more walking, more on his feet, more for each round of a burst held on; and the half-width of a man
-        /// standing (a crouch and lying flat are smaller by their exposure). A round finds him with the chance a round
-        /// scattered so lands on a man that size, then what his cover leaves of him.
+        /// its two powers; more walking, more on his feet, more for each round of a burst held on. A round finds him with the chance a round
+        /// scattered so lands within AimHitRadius of his body, then what his cover leaves of him.
         /// </summary>
-        public static readonly double[] AimScatter = { 0.045, 0.016, 0.006, 0.004 };
+        public static readonly double[] AimScatter = { 0.03, 0.008, 0.003, 0.002 };
         public static readonly double[] AimScatterWalking = { 0.015, 0.012, 0.020, 0.025 };
         public static readonly double[] AimScatterStanding = { 0.004, 0.002, 0.004, 0.005 };
-        public const double AimScatterHeld = 0.006, AimScatterPinned = 0.02, AimManWidth = 0.35, AimMost = 0.95;
+        public const double AimScatterHeld = 0.006, AimScatterPinned = 0.02, AimMost = 0.95;
         /// <summary>
         /// Bringing the rifle onto a man takes a moment: his aim moved more than AimJump (m), or the sights just raised, the
         /// scatter is the more by AimSettling at first, gone over AimSettle ticks (0.75 s).
