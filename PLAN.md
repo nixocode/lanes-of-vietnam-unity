@@ -12143,3 +12143,19 @@ same stand-in (the stylesheet as CSS in Chromium, 1920 x 1080):
 
 **Left for the Mac.** Compile; `UIAuditInterfaceTests` (the campaign's); captures of `campaign` and `requisition`
 (`ShowForCapture`). The simulation is untouched.
+
+**Free aim, the same day: "no i has to be free shooting no aim assist, will be played with mouse. On phone yes we can
+have aim assist".** The crosshair no longer picks the enemy whose chest is nearest it within a few pixels. With a mouse,
+the view finds a man only where the line through the crosshair passes his body as he is drawn (`Commander.BodyOf`: a
+segment from just above his feet to his head, by posture; `RayToSegment`), and sends how far it passes from it. The
+simulation's chance is that of the round's scatter landing within `Tune.AimHitRadius` 0.3 m of that line, the crosshair
+`off` metres from it: a Student's t of two degrees, `Within(t) = 1/2 + t/(2·sqrt(2+t²))`, which needs only a square root
+and so is the same on every machine. The crosshair further off than `AimWidth` (1.0, 0.8, 0.6, 0.5 m) and the round is
+nobody's. Since the player's own hand is now the aim's error, the rifle's own scatter is about halved (`AimScatter`
+0.03, 0.008, 0.003, 0.002). Dead on a man standing in the open, the shooter crouched and still: down the sights 80% at
+20 m, 47% at 50 m; from the hip 33% at 20 m; the scope at its higher power 58% at 150 m. On a phone
+(`Application.isMobilePlatform`) the old pick stays, as aim assist. The sight's red dot (`Commander.AimedAt`) is lit only
+with the crosshair on a body. And a man of a squad on the watchtower can now be taken (`Possess.CanTake`): Vantage keeps
+him up there, so he is not walked, but aims and fires as the player says. A test, `A_man_in_the_tower_can_be_taken_and_stays_up_there`.
+Merged with `claude/project-thread-6r3nfo`: 201 of 201; `PossessWalkPin` `2769385997u` unmoved, `PossessFirePin`
+`1046192963u`; `scenario hash 1` all eleven unmoved; `determinism` ok. View: unverified until the Mac compiles it.
