@@ -238,8 +238,8 @@ namespace LanesOfVietnam.Sim
                 bool theirs = !far && b.Squad == sq.Threat;
                 if (d2 > (far ? acrossD2 : theirs ? bestD2 : otherD2)) continue;
                 if (Combat.SmokeBlocks(st, a.X, a.Z, b.X, b.Z)) continue;
-                // Tactics: a sniper who has just fired has told everyone where he is.
-                if (st.Tactics && b.Weapon == Weapon.Sniper && st.Tick - b.FiredAt <= Tune.SniperMarked && d2 <= sniperD2) { sniperD2 = d2; sniper = b; }
+                // Tactics: a sniper who has just fired has told everyone where he is. (Possess: so has the man the player walks.)
+                if (st.Tactics && (b.Weapon == Weapon.Sniper || st.Possess && b.Held) && st.Tick - b.FiredAt <= Tune.SniperMarked && d2 <= sniperD2) { sniperD2 = d2; sniper = b; }
                 if (far) { acrossD2 = d2; across = b; }
                 else if (theirs) { bestD2 = d2; best = b; }
                 else { otherD2 = d2; bestOther = b; }

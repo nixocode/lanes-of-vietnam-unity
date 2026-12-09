@@ -226,6 +226,8 @@ namespace LanesOfVietnam.Sim
         public bool Trigger;
         /// <summary>Held: the trigger was pulled since his last round, so one goes even if it was let go before he could fire (a click).</summary>
         public bool Shot;
+        /// <summary>Held: the tick his aim last came onto somewhere new (more than Tune.AimJump from where it was, or the sights raised).</summary>
+        public int AimFrom = -100000;
 
         /// <summary>
         /// Why he did not take a step this tick (<see cref="Idle"/>): for the measures (`simcs smooth`), which

@@ -325,10 +325,26 @@ namespace LanesOfVietnam.Sim
         /// walking; and how far past his weapon's own distance he may put a round (the scope further).
         /// </summary>
         public static readonly double[] AimWidth = { 1.4, 0.8, 0.55, 0.4 };
-        public static readonly double[] AimBetter = { 0.6, 1.5, 1.5, 1.7 };
-        public static readonly double[] AimStanding = { 0.5, 0.8, 0.45, 0.35 };
-        public static readonly double[] AimWalking = { 0.6, 0.5, 0.2, 0.15 };
-        public const double AimReach = 1.5, AimReachScope = 2.2;
+        /// <summary>
+        /// The player's rounds go where he aims, give or take (the owner's playtest, 2026-12-09: "i cant hit anything with
+        /// any gun"): their scatter, metres at the man for every metre to him, from the hip, down the sights, in the scope at
+        /// its two powers; more walking, more on his feet, more for each round of a burst held on; and the half-width of a man
+        /// standing (a crouch and lying flat are smaller by their exposure). A round finds him with the chance a round
+        /// scattered so lands on a man that size, then what his cover leaves of him.
+        /// </summary>
+        public static readonly double[] AimScatter = { 0.045, 0.016, 0.006, 0.004 };
+        public static readonly double[] AimScatterWalking = { 0.015, 0.012, 0.020, 0.025 };
+        public static readonly double[] AimScatterStanding = { 0.004, 0.002, 0.004, 0.005 };
+        public const double AimScatterHeld = 0.006, AimScatterPinned = 0.02, AimManWidth = 0.35, AimMost = 0.95;
+        /// <summary>
+        /// Bringing the rifle onto a man takes a moment: his aim moved more than AimJump (m), or the sights just raised, the
+        /// scatter is the more by AimSettling at first, gone over AimSettle ticks (0.75 s).
+        /// </summary>
+        public const double AimJump = 2.0;
+        public static readonly double[] AimSettling = { 0.02, 0.03, 0.03, 0.03 };
+        public const int AimSettle = 15;
+        /// <summary>How far he may put a round, times his weapon's own distance (which is the drill's, measured for men firing on their own).</summary>
+        public const double AimReach = 3.0, AimReachScope = 4.0;
         /// <summary>A round that finds nobody still pins the men near where it comes down, by this much of a near miss.</summary>
         public const double AimLoosePin = 0.6;
         /// <summary>
@@ -336,12 +352,14 @@ namespace LanesOfVietnam.Sim
         /// round is a man choosing his shots, not the rifle), and a sniper's bolt (2 s, not the drill's four).
         /// </summary>
         public const int HeldRifleGap = 6, HeldBoltGap = 40;
+        /// <summary>A belt-fed gun or a sub-machine gun held on: a round every this many ticks (0.1 s, ten a second).</summary>
+        public const int HeldAutoGap = 2;
         /// <summary>
         /// The player's rifle: a round fired this soon after his last (ticks) is not aimed as the first was; at once after it,
         /// it has <see cref="HeldQuickHit"/> of the chance, coming back to the whole over this second.
         /// </summary>
         public const int HeldSettle = 20;
-        public const double HeldQuickHit = 0.35;
+        public const double HeldQuickHit = 0.6;
         /// <summary>The player's grenade: the ticks before he can throw another (2 s).</summary>
         public const int HeldThrowGap = 40;
 
