@@ -62,7 +62,7 @@ namespace LanesOfVietnam.View
             B(Act.Right, Mode.Soldier, GroupSoldier, "TO THE RIGHT", null, KeyCode.D),
             B(Act.TurnLeft, Mode.Soldier, GroupSoldier, "TURN LEFT", null, KeyCode.Q, KeyCode.LeftArrow),
             B(Act.TurnRight, Mode.Soldier, GroupSoldier, "TURN RIGHT", null, KeyCode.E, KeyCode.RightArrow),
-            B(Act.Sprint, Mode.Soldier, GroupSoldier, "RUN (HELD)", "RUN", KeyCode.LeftShift, KeyCode.RightShift),
+            B(Act.Sprint, Mode.Soldier, GroupSoldier, "RUN (HELD); IN A SCOPE, HOLD HIS BREATH", "RUN", KeyCode.LeftShift, KeyCode.RightShift),
             B(Act.Crouch, Mode.Soldier, GroupSoldier, "ON A KNEE, AND UP", "KNEE", KeyCode.C),
             B(Act.Prone, Mode.Soldier, GroupSoldier, "FLAT, AND UP", "FLAT", KeyCode.Z, KeyCode.LeftControl),
             M(Act.Look, Mode.Soldier, GroupSoldier, "LOOK (CLICK IF THE POINTER IS FREE)", "MOUSE", "LOOK"),
