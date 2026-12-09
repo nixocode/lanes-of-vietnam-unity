@@ -91,6 +91,11 @@ namespace LanesOfVietnam.View
         private void Warm(OuterWorld outer)
         {
             _warmed = outer.Builds;
+#if !UNITY_WEBGL || UNITY_EDITOR
+            // (Only a browser builds its shaders on first sight; the editor's tests and captures draw their own frames.)
+            return;
+#endif
+#pragma warning disable CS0162
             int programs = Page.Programs();
             var cam = Rig != null ? Rig.Camera : null;
             if (cam == null || _root.Ground == null) return;
@@ -124,6 +129,7 @@ namespace LanesOfVietnam.View
             // pictures above did not (the cooking smoke, the plant cards turned, the frame's last pass) is drawn then.
             if (!Warmup.Done && Rig != null) Rig.WarmLookFrames = 4;
             if (Trace) Debug.Log($"[LOV] trace: the soldier's view warmed for build {_warmed}, {Page.Programs() - programs} shader programs built");
+#pragma warning restore CS0162
         }
 
         private void Start()
