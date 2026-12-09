@@ -112,8 +112,8 @@ namespace LanesOfVietnam.Sim
                 if (d2 > (st.Vantage ? Vantage.Reach2(a, b, reach2) : reach2) || Combat.SmokeBlocks(st, a.X, a.Z, b.X, b.Z)) continue;
                 // Formation: not through one of his own.
                 if (st.Formation && Formation.Blocked(st, a, b)) continue;
-                // Tactics: a sniper who has just fired has told everyone where he is.
-                if (st.Tactics && b.Weapon == Weapon.Sniper && st.Tick - b.FiredAt <= Tune.SniperMarked && d2 <= sniperD2) { sniperD2 = d2; sniper = b; }
+                // Tactics: a sniper who has just fired has told everyone where he is. (Possess: so has the man the player walks.)
+                if (st.Tactics && (b.Weapon == Weapon.Sniper || st.Possess && b.Held) && st.Tick - b.FiredAt <= Tune.SniperMarked && d2 <= sniperD2) { sniperD2 = d2; sniper = b; }
                 double w = Worth(st, a, b, sq, marks);
                 // Gunnery: a man in the other lane, seen over the bank, is shot at only when there is nobody in his own.
                 // (Vantage: from up on a post both lanes are his.)
