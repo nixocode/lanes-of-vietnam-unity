@@ -33,6 +33,7 @@ const chrome = spawn(chromeBin, [
   `--remote-debugging-port=${port}`, 'about:blank'], { stdio: ['ignore', 'ignore', 'ignore'] });
 const sleep = (s) => new Promise((r) => setTimeout(r, s * 1000));
 let ws, id = 0, cast = null, castN = 0;
+let traceEvents = [], traceName = null, traceDone = null;
 const pending = new Map();
 const lines = [];
 async function connect() {
@@ -49,6 +50,8 @@ async function connect() {
   ws.addEventListener('message', (m) => {
     const msg = JSON.parse(m.data);
     if (msg.id && pending.has(msg.id)) { pending.get(msg.id)(msg); pending.delete(msg.id); }
+    if (msg.method === 'Tracing.dataCollected') { traceEvents.push(...msg.params.value); return; }
+    if (msg.method === 'Tracing.tracingComplete') { traceDone?.(); return; }
     if (msg.method === 'Page.screencastFrame') {
       ws.send(JSON.stringify({ id: ++id, method: 'Page.screencastFrameAck', params: { sessionId: msg.params.sessionId } }));
       if (cast) {
@@ -159,6 +162,15 @@ async function main() {
       cast = s.cast; castN = 0; fs.mkdirSync(`${outDir}/${cast}`, { recursive: true });
       await send('Page.startScreencast', { format: 'jpeg', quality: 70, everyNthFrame: 1, maxWidth: 1296, maxHeight: 685 });
       console.log(`${stamp()} cast ${cast}`);
+    } else if (s.trace) {
+      traceName = s.trace; traceEvents = [];
+      await send('Tracing.start', { transferMode: 'ReportEvents', traceConfig: { includedCategories: ['devtools.timeline', 'disabled-by-default-devtools.timeline', 'disabled-by-default-devtools.timeline.frame', 'gpu', 'v8.execute', 'blink.user_timing', 'toplevel'] } });
+      console.log(`${stamp()} trace ${traceName}`);
+    } else if (s.traceStop) {
+      const done = new Promise((r) => { traceDone = r; });
+      await send('Tracing.end'); await done;
+      fs.writeFileSync(`${outDir}/${traceName}.json`, JSON.stringify({ traceEvents }));
+      console.log(`${stamp()} trace stopped, ${traceEvents.length} events`);
     } else if (s.castStop) {
       await send('Page.stopScreencast'); console.log(`${stamp()} cast stopped, ${castN} frames`); cast = null;
     } else if (s.grep) {

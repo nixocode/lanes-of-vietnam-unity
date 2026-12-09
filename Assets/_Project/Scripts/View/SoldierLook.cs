@@ -52,7 +52,7 @@ namespace LanesOfVietnam.View
         private DepthOfField _dof;
         private float _shown = -1f;
         /// <summary>?trace=1: every frame of a change of view logged (the flicker going in, PLAN §12.138).</summary>
-        private static readonly bool Trace = PerfProbe.Param("trace") == "1";
+        public static readonly bool Trace = PerfProbe.Param("trace") == "1";
         private Vector3 _hazeShown = new Vector3(-1, -1, -1);
         /// <summary>The scene's fog as the battle view has it, read while the view is the battle's, so it is put back exactly.</summary>
         private float _fogBattle = -1f;
@@ -100,8 +100,9 @@ namespace LanesOfVietnam.View
             if (outer.Root != null) outer.Root.SetActive(true);
             if (_volume != null) { _volume.enabled = true; _volume.weight = 1f; }
             if (_dof != null) _dof.active = true;
-            var rt = RenderTexture.GetTemporary(320, 180, 24);
-            cam.targetTexture = rt;
+            // Into the screen itself, as the crane will draw: the depth of field's buffers made at the screen's size and the
+            // final pass's own shaders built. The frame's own drawing comes after and covers all of it, and the browser
+            // shows the page only when the frame is done, so nobody sees these four.
             double z = (GroundView.NearZ + GroundView.FarZ) * 0.5;
             var at = Coords.World(0, z, (float)_root.Ground.HeightAt(0, z) + 1.7f);
             for (int h = 0; h < 4; h++)
@@ -111,13 +112,15 @@ namespace LanesOfVietnam.View
                 cam.Render();
             }
             cam.targetTexture = was.targetTexture;
-            RenderTexture.ReleaseTemporary(rt);
             t.SetPositionAndRotation(was.position, was.rotation);
             cam.fieldOfView = was.fieldOfView;
             if (_volume != null) { _volume.weight = volW; _volume.enabled = volOn; }
             if (_dof != null) _dof.active = dofOn;
             outer.Warming = false;
             if (outer.Root != null) outer.Root.SetActive(false);
+            // And then for a few real frames, while the page still covers the game: what the crane draws that the four
+            // pictures above did not (the cooking smoke, the plant cards turned, the frame's last pass) is drawn then.
+            if (!Warmup.Done && Rig != null) Rig.WarmLookFrames = 4;
             if (Trace) Debug.Log($"[LOV] trace: the soldier's view warmed for build {_warmed}, {Page.Programs() - programs} shader programs built");
         }
 

@@ -145,5 +145,29 @@ namespace LanesOfVietnam.View.UI
             if (_ring != null) Destroy(_ring);
             if (_aperture != null) Destroy(_aperture);
         }
+
+
+        /// <summary>
+        /// The immediate GUI started once, unseen, while the page still covers the game (PLAN §12.138). Its first use builds
+        /// its skin, its font and its two shaders, and that had been the first frame a man was taken: 53 ms in the browser
+        /// where a frame is 8, a jolt as the camera began to come down to his shoulder. Two frames of a crosshair and a label
+        /// drawn fully transparent, and the component is gone.
+        /// </summary>
+        public static void Warm(GameObject host) => host.AddComponent<GuiWarm>();
+
+        private sealed class GuiWarm : MonoBehaviour
+        {
+            private int _frames;
+            private GUIStyle _style;
+
+            private void OnGUI()
+            {
+                _style ??= new GUIStyle(GUI.skin.label) { fontStyle = FontStyle.Bold, fontSize = 22 };
+                GUI.color = new Color(1f, 1f, 1f, 0f);
+                GUI.DrawTexture(new Rect(0, 0, 4, 4), Texture2D.whiteTexture);
+                GUI.Label(new Rect(0, 0, 200, 40), "30 / 30 x6", _style);
+                if (Event.current.type == EventType.Repaint && ++_frames >= 2) Destroy(this);
+            }
+        }
     }
 }

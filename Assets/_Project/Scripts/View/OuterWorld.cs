@@ -54,7 +54,12 @@ namespace LanesOfVietnam.View
         {
             if (_root == null) return;
             bool on = !Off && (Warming || Rig != null && Rig.SoldierWeight > 0.001f);
-            if (_root.activeSelf != on) _root.SetActive(on);
+            if (_root.activeSelf != on)
+            {
+                float t0 = Time.realtimeSinceStartup;
+                _root.SetActive(on);
+                if (SoldierLook.Trace) Debug.Log($"[LOV] trace: the outer world {(on ? "on" : "off")} in {1000f * (Time.realtimeSinceStartup - t0):F1} ms");
+            }
             if (NoRice != _riceOff && _root != null)
             {
                 _riceOff = NoRice;

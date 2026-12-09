@@ -68,6 +68,7 @@ namespace LanesOfVietnam.View
             var cam = root.CameraRig != null ? root.CameraRig.Camera : Camera.main;
             if (cam != null) KeepLights(cam);
             if (!draw) { Done = true; Page.Ready(); yield break; }
+            UI.SightsOverlay.Warm(root.gameObject);
             var combat = FindAnyObjectByType<CombatView>();
             var made = new List<GameObject>();
             int men = 0;

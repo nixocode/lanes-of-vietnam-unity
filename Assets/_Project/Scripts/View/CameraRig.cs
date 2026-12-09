@@ -257,6 +257,9 @@ namespace LanesOfVietnam.View
         /// <summary>How far the picture is over a man's shoulder, 0..1, easing with the crane in and out (SoldierLook).</summary>
         public float SoldierWeight { get; private set; }
 
+        /// <summary>Frames left of the soldier's look put on unseen, before the game is shown (SoldierLook.Warm).</summary>
+        public int WarmLookFrames;
+
         private void Awake()
         {
             _cam = GetComponent<Camera>();
@@ -736,6 +739,13 @@ namespace LanesOfVietnam.View
             float weight = soldier ? 1f : _blendFromSoldier && _blend < 1f ? 1f - Mathf.SmoothStep(0f, 1f, _blend) : 0f;
             // (Into the view the look eases in as the crane comes down; SoldierLook reads it.)
             SoldierWeight = soldier && _blend < 1f && !_blendFromSoldier ? Mathf.SmoothStep(0f, 1f, _blend) : weight;
+            // The look over a man's shoulder put on for a few frames while the page still covers the game (SoldierLook.Warm,
+            // PLAN §12.138), so whatever it draws for the first time is drawn then and not in the first crane.
+            if (WarmLookFrames > 0)
+            {
+                WarmLookFrames--;
+                if (!Warmup.Done) { SoldierWeight = Mathf.Max(SoldierWeight, 0.5f); weight = Mathf.Max(weight, 0.5f); }
+            }
             float turn = SoldierView.CardTurn(rot, weight);
             if (turn != _cardTurn) { _cardTurn = turn; Shader.SetGlobalFloat(CardTurnId, turn); }
         }
