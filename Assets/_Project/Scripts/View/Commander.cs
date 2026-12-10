@@ -304,6 +304,7 @@ namespace LanesOfVietnam.View
             _sentAt = -1f;
             _aimSent = Sight.Hip; _triggerSent = false; _aimAt = -1f; _firing = false; _aimToggled = false;
             if (_sights == null) _sights = gameObject.AddComponent<UI.SightsOverlay>();
+            if (GetComponent<UI.HitMarker>() == null) gameObject.AddComponent<UI.HitMarker>();
             Root.CameraRig.SetMouseLock(true);
             SetSelected(State.Men[id].Squad, $"take man {id}");
             Log.Add($"take man {id}");
