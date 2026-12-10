@@ -331,6 +331,8 @@ namespace LanesOfVietnam.Sim
         /// still finds him only by its scatter.
         /// </summary>
         public const double AimHitRadius = 0.3;
+        /// <summary>How far past the man a missed round of the player's may come down, beyond the metre and a half it always goes (m).</summary>
+        public const double AimMissPast = 6.0;
         /// <summary>
         /// The player's rounds go where he aims, give or take (the owner's playtest, 2026-12-09: "i cant hit anything with
         /// any gun"): their scatter, metres at the man for every metre to him, from the hip, down the sights, in the scope at

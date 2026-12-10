@@ -422,7 +422,7 @@ namespace LanesOfVietnam.View
             var by = new Fired
             {
                 Muzzle = muzzle, From = FiredFrom(i, muzzle), Clears = clears, Weapon = shooter.Weapon, Side = shooter.Side, Auto = auto,
-                Prone = shooter.Posture == Posture.Prone && shooter.High < 1, Ground = a.y - stance - (float)shooter.High, Cal = Calibre(shooter.Weapon),
+                Prone = shooter.Posture == Posture.Prone && shooter.High < 1, Held = _root.Driver.State.Possess && shooter.Held, Ground = a.y - stance - (float)shooter.High, Cal = Calibre(shooter.Weapon),
             };
             // Gunnery: the simulation says where a miss came down. What is there: the wall or the
             // parapet the man is behind, if he is behind one and the round was close; else the ground.
@@ -564,6 +564,8 @@ namespace LanesOfVietnam.View
             public Weapon Weapon;
             public Side Side;
             public bool Auto, Prone;
+            /// <summary>Fired by the man the player walks (MatchOptions.Possess): every one of his rounds is drawn as a tracer.</summary>
+            public bool Held;
             /// <summary>The height of the ground under him, and how hard his round strikes (<see cref="Calibre"/>).</summary>
             public float Ground, Cal;
         }
@@ -745,7 +747,8 @@ namespace LanesOfVietnam.View
             float lineDist = Vector3.Distance(seen, end);
             var lineDir = (end - seen) / Mathf.Max(lineDist, 0.01f);
             float head = TracerSpeed * age - Vector3.Distance(muzzle, seen);
-            if (by.Auto && Hash(s, 5) < TracerShare)
+            // (The player's own rounds, every one: the owner, 2026-12-10, "adding tracers, hits". He walks his fire on by them.)
+            if (by.Held || by.Auto && Hash(s, 5) < TracerShare)
             {
                 float tail = Mathf.Max(0, head - 3.5f), h = Mathf.Min(head, lineDist);
                 if (h > tail) { AddStreak(seen + lineDir * tail, seen + lineDir * h, 0.04f, by.Side == Side.Us ? UsTracer : VcTracer, H(s, 6)); Tracers++; }

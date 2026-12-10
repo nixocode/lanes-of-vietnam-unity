@@ -12171,3 +12171,31 @@ older two calls ran down behind the squads' column, and the COMMAND badge sat on
 nothing (the radio sets each line's display itself, so their height goes to 0) and the badge moves to 164.
 
 **Left for the Mac.** The keys sheet and the HUD again in the small touch window; `HudTests`.
+
+### 12.141 The 3D view's shooting: misses where you aimed, every round a tracer, a hit marker, fire at you shown (2026-12-10, in the cloud, `claude/project-thread-mucfl4`)
+
+**Asked.** The owner, 2026-12-10: "we need to work on GTA view (we can call it 3d view also), shooting mechanics, adding
+tracers, hits etc". Free aim (§12.108's last addendum) put the round where the crosshair is; the player still could not
+see where his misses went, and nothing told him he had hit.
+
+**Built.**
+- **A miss lands where the crosshair was** (`Possess.MissAt`, given to `Combat.Loose` as `missAt`; everyone else's misses
+  are `Gunnery.Miss` as before). On the line from him through his aim, 1.5 m past the man and up to `Tune.AimMissPast` 6
+  m more (or where the crosshair met the ground, if that is short of him), on the side of the man the crosshair passed,
+  give or take its scatter (`Possess.Scatter`, now its own method, which `Chance` uses), and never within
+  `AimHitRadius` + 0.15 m of him. The view already draws a round's landing where the simulation puts it (dust, a sandbag's
+  slap), so the player sees his misses and walks his fire on. A test, `His_miss_lands_where_his_crosshair_was`.
+- **Every round of the player's is a tracer** (`CombatView`, `Fired.Held`): the computer's men show one round in five
+  from an automatic weapon.
+- **A hit marker** (`View/UI/HitMarker.cs`, new, no `.meta`): a cross on the crosshair for 0.35 s when a round of his
+  kills (or a round of his that went on into somebody else: a `Stray`), KILLED under it with how many this match; and a
+  red bar at the edge of a circle round the middle on the side fire at him came from, as the camera faces, for 1.4 s.
+  Commander adds it beside the sights when a man is first taken.
+
+**Measured.** 202 of 202 (`tools/editrun`); `determinism` ok; `scenario hash 1` all eleven unmoved (nobody is walked in
+them). `PossessFirePin` `2059759294u` (his misses come down elsewhere, and what they hit there); `PossessWalkPin`
+`2769385997u` unmoved.
+
+**For the Mac.** Compile (`tools/viewcheck/run.sh`): `HitMarker.cs`, `CombatView.cs` (`Fired.Held`), `Commander.cs` (one
+line). Play: take a rifleman, fire beside an enemy down the sights: the dust should come up on that side, behind him; every
+round a red tracer; a kill flashes the cross and KILLED; walk into fire and see the red bar point at it.

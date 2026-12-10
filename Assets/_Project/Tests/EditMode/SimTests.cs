@@ -6085,6 +6085,39 @@ namespace LanesOfVietnam.Tests
             Assert.AreEqual(-1, man.AimAt);
         }
 
+        /// <summary>A round of his that misses comes down on the side of the man his crosshair was, past him, and never on him.</summary>
+        [Test]
+        public void His_miss_lands_where_his_crosshair_was()
+        {
+            var (m, man, enemy) = Shooter();
+            var st = m.State;
+            double tx = enemy.X - man.X, tz = enemy.Z - man.Z, td = JsMath.Hypot(tx, tz);
+            double px = -tz / td, pz = tx / td;
+            var rng = new Rng(5);
+            foreach (double side in new[] { -1.0, 1.0 })
+            {
+                // The crosshair's line clear to one side of him (four scatters), meeting the ground ten metres past him;
+                // his rifle settled on it.
+                man.AimFrom = -100000;
+                double off = 4 * Possess.Scatter(st, man, enemy) + Tune.AimHitRadius;
+                double ax = enemy.X + tx / td * 10 + px * side * off * (td + 10) / td, az = enemy.Z + tz / td * 10 + pz * side * off * (td + 10) / td;
+                Possess.Aim(st, Side.Us, ax, az, Sight.Sights, false, enemy.Id, off);
+                man.AimFrom = -100000;
+                for (int k = 0; k < 20; k++)
+                {
+                    var (x, z) = Possess.MissAt(st, man, enemy, rng);
+                    double across = (x - enemy.X) * px + (z - enemy.Z) * pz, along = (x - enemy.X) * tx / td + (z - enemy.Z) * tz / td;
+                    Assert.Greater(across * side, 0, "it came down on the other side of him");
+                    Assert.Greater(Math.Abs(across), Tune.AimHitRadius, "a miss came down on him");
+                    Assert.Greater(along, 0, "it came down short of him with the crosshair past him");
+                }
+            }
+            // The crosshair on the ground short of him: it comes down there, short of him.
+            Possess.Aim(st, Side.Us, man.X + tx * 0.5, man.Z + tz * 0.5, Sight.Sights, false, enemy.Id, 0.5);
+            var (sx, sz) = Possess.MissAt(st, man, enemy, rng);
+            Assert.Less((sx - enemy.X) * tx / td + (sz - enemy.Z) * tz / td, 0, "a round aimed at the ground short of him went past him");
+        }
+
         /// <summary>A sniper in the watchtower can be taken: he stays up there (Vantage keeps him), steered or not, and has his scope.</summary>
         [Test]
         public void A_man_in_the_tower_can_be_taken_and_stays_up_there()
@@ -6164,6 +6197,6 @@ namespace LanesOfVietnam.Tests
         }
 
         /// <summary>A_fight_with_his_rifle_replays_to_the_bit_and_is_pinned's final hash (PLAN §12.108).</summary>
-        private const uint PossessFirePin = 1046192963u; // (1594408262u before free aim. 3579983314u before the round went to the enemy under the crosshair, mucfl4 03f855e. 3028814823u before the rounds went where he aims, mucfl4 a527276. 1076413057u before the firebase's third lane, PLAN §12.124. 3411077258u on its own branch, PLAN §12.108, where the match is §12.109's without Spread; 231980846u before the rifle's own pace.)
+        private const uint PossessFirePin = 2059759294u; // (1046192963u before his misses came down where his crosshair was. 1594408262u before free aim. 3579983314u before the round went to the enemy under the crosshair, mucfl4 03f855e. 3028814823u before the rounds went where he aims, mucfl4 a527276. 1076413057u before the firebase's third lane, PLAN §12.124. 3411077258u on its own branch, PLAN §12.108, where the match is §12.109's without Spread; 231980846u before the rifle's own pace.)
     }
 }
