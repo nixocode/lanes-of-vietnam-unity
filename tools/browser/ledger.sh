@@ -10,6 +10,13 @@
 # the frame can be drawn; held, it is what the player sees, and a frame that misses its slot reads as two of them.
 # The window is the owner's 2592 x 1370 (drive.mjs's WIN). AutoQuality is held off while the probe measures, so every run
 # is at the top step: the full resolution, SMAA, shadows 110 m.
+#
+# In the owner's own Chrome instead (his rule: no other Chrome launched; Claude in Chrome drives the one open): open a tab
+# at  http://127.0.0.1:8072/?perf=1&seed=3&scenario=<map>[&soldier=30][&off=<switch>|&scale=0.75]  and leave it in front
+# for 70 s; then read the console lines matching "[LOV] perf" (the first, "fast-forwarded", names the screen's rate). The
+# frames are held to the screen there, which is the HELD=1 run: what the player sees. A switch's saving then shows in the
+# p95 and in frames that missed their slot more than in the mean. Paste the lines into a folder per run as console.txt
+# (<map>-<view>-<switch>/console.txt) and ledgersum.py reads them as it reads this script's.
 set -e
 cd "${0:A:h}/../.."
 URL=${URL:-http://127.0.0.1:8072/}

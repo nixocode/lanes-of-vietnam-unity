@@ -971,7 +971,7 @@ namespace LanesOfVietnam.View
             var hud = FindAnyObjectByType<Hud>();
             var combat = FindAnyObjectByType<CombatView>();
             Debug.Log($"[LOV] perf: fast-forwarded {ff} ticks;{off} {SystemInfo.graphicsDeviceName} ({SystemInfo.graphicsDeviceVersion}), " +
-                      $"{Screen.width}x{Screen.height}");
+                      $"{Screen.width}x{Screen.height}, the screen at {Page.Hz()} Hz");
             var frames = new List<float>();
             var ticked = new List<bool>();
             var collected = new List<bool>();
