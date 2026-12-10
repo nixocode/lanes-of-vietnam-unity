@@ -1,0 +1,6 @@
+[
+  {"waitFor": "\\[LOV\\] perf: fast-forwarded", "timeout": 240},
+  {"eval": "new Promise(function (r) { var t = []; function f(n) { t.push(n); if (t.length < 241) requestAnimationFrame(f); else { var d = []; for (var i = 1; i < t.length; i++) d.push(t[i] - t[i - 1]); d.sort(function (a, b) { return a - b; }); r('display ' + (1000 / d[120]).toFixed(1) + ' Hz (median frame ' + d[120].toFixed(2) + ' ms)'); } } requestAnimationFrame(f); })"},
+  {"wait": 66},
+  {"grep": "\\[LOV\\] perf: fast-forwarded", "cut": 400}
+]
