@@ -10855,3 +10855,18 @@ headless Chrome at 2592 x 1370, `?perf=1&seed=3`, two 5-second blocks each: as b
 off 6.1 / 6.3; back faces culled 6.1 / 6.2. Neither costs anything measurable at 20-25 men. The rifle into the left hip
 pouch, looked at again: from the front and from above it passes in front of the pouch; only the side view lines them
 up. Nothing changed for it.
+
+**The weave was off; measured again (2026-12-10).** The men's materials as committed lacked `_DETAIL_MULX2` (a batch
+build without graphics wrote them without it), so the weave above was never on in a build and the `&off=weave` run
+compared like with like. Rebuilt, the keyword is in all six. Measured again, `Builds/cloth`, the same way, three pairs
+interleaved: on 9.0 / 8.3-10.5 / 8.1-9.4 ms mean, off 8.6-8.8 / 8.6-9.1 / 8.8-9.7. The Mac was busier than in the first
+run (6.2 ms then), and the difference is inside the noise between pairs.
+
+**Over his shoulder (2026-12-10, the owner's playtest: "the back of the heads of the US soldiers aren't rendering
+properly").** `SoldierPreview.RenderHead` (new): each man's head and shoulders from behind and above, as the soldier's
+view sees him (`captures/soldiers/<side>_head.png`; `_head_flat` the same with back faces culled). What it shows: a
+saw-toothed dark cap of hair on a bare scalp under the helmet, and across the back a dark lower half under a light yoke,
+with the webbing's straps as jagged pale shapes. Tried, each built and rendered, and none moved it: the straps and hair
+pushed off what they lie on (8 mm, 4 mm); the scalp given to the hair; the uniform's painted tone evened out in the
+atlas; the back faces culled; the body at 16,000 triangles instead of 9,000. It is the source models' own back and nape
+(their geometry, lit), not the build. All of it reverted; what would fix it is better source models for the men.

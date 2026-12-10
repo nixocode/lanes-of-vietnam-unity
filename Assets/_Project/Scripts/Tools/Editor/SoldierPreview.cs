@@ -64,6 +64,35 @@ namespace LanesOfVietnam.Tools
             States = orig;
         }
 
+        private static bool Shoulder;
+
+        /// <summary>Each man's head and shoulders from behind, as near as the soldier's view (2026-12-10, the owner: "the back
+        /// of the heads of the US soldiers ... looks terrible"): captures/soldiers/&lt;side&gt;_head.png.</summary>
+        public static void RenderHead()
+        {
+            Directory.CreateDirectory("captures/soldiers");
+            var orig = States;
+            States = new[] { ("idle", 0f, 0, false, false, 0, 1.0f) };
+            Shoulder = true;
+            try
+            {
+                foreach (var side in SoldierBuilder.Us.Concat(SoldierBuilder.Vc)) Sheet(side, 2.6f, "_head", 0.35f);
+                // The same with the back faces culled: what of the look is the back faces'.
+                var mats = SoldierBuilder.Us.Concat(SoldierBuilder.Vc).Select(x => AssetDatabase.LoadAssetAtPath<Material>($"{SoldierBuilder.Dir}/soldier_{x}.mat")).ToArray();
+                var keep = mats.Select(m => (m.GetTexture("_BumpMap"), m.GetTexture("_OcclusionMap"))).ToArray();
+                foreach (var m in mats) m.SetFloat("_Cull", 2f);
+                try { foreach (var side in SoldierBuilder.Us.Concat(SoldierBuilder.Vc)) Sheet(side, 2.6f, "_head_flat", 0.35f); }
+                finally
+                {
+                    for (int i = 0; i < mats.Length; i++)
+                    {
+                        mats[i].SetFloat("_Cull", 0f);
+                    }
+                }
+            }
+            finally { Shoulder = false; States = orig; }
+        }
+
         /// <summary>One state through time, larger: captures/soldiers/&lt;side&gt;_&lt;name&gt;.png. Default the crawl.</summary>
         public static void RenderCycle()
         {
@@ -666,7 +695,15 @@ namespace LanesOfVietnam.Tools
                     var dir = row == 0 ? Vector3.forward : row == 1 ? Vector3.left : Vector3.down;
                     var centre = new Vector3(0, s.posture == 2 || s.dead ? (zoom > 1 ? 0.3f : 0.5f) : 0.95f, 0);
                     if (size > 0) centre.y = 0.95f * Scale;
-                    cam.transform.SetPositionAndRotation(centre - dir * 6f, row == 2 ? Quaternion.LookRotation(dir, Vector3.forward) : Quaternion.LookRotation(dir));
+                    if (Shoulder)
+                    {
+                        // Over his shoulder, as the soldier's view sees him: from behind and a little above, his head
+                        // and shoulders (row 0), from behind and to his right (row 1), from straight behind (row 2).
+                        var head = f.Head != null ? f.Head.position : new Vector3(0, 1.6f, 0);
+                        dir = (row == 0 ? new Vector3(1f, -0.35f, 0.35f) : row == 1 ? new Vector3(1f, -0.15f, -0.6f) : new Vector3(1f, -0.1f, 0f)).normalized;
+                        centre = head + Vector3.down * 0.1f;
+                    }
+                    cam.transform.SetPositionAndRotation(centre - dir * 6f, row == 2 && !Shoulder ? Quaternion.LookRotation(dir, Vector3.forward) : Quaternion.LookRotation(dir));
                     cam.Render();
                     RenderTexture.active = rt;
                     sheet.ReadPixels(new Rect(0, 0, W, H), c * W, (2 - row) * H);
