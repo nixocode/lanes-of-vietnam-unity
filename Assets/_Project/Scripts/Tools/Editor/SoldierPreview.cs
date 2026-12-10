@@ -64,7 +64,7 @@ namespace LanesOfVietnam.Tools
             States = orig;
         }
 
-        private static bool Shoulder;
+        private static bool Shoulder, BoltView;
 
         /// <summary>Each man's head and shoulders from behind, as near as the soldier's view (2026-12-10, the owner: "the back
         /// of the heads of the US soldiers ... looks terrible"): captures/soldiers/&lt;side&gt;_head.png.</summary>
@@ -131,6 +131,27 @@ namespace LanesOfVietnam.Tools
             Hurt = new System.Action<SoldierFigure>[] { null, f => f.Talk(true), f => f.Talk(true), f => f.Talk(true), f => f.Talk(true) };
             Sheet("us_a", 1.6f, "_radio", 1.35f);
             Hurt = null; Dress = null;
+            States = orig;
+        }
+
+        /// <summary>
+        /// A sniper working his bolt (SoldierFigure.Bolt, 2026-12-10), standing in the aim, at six moments of it:
+        /// captures/soldiers/&lt;side&gt;_bolt.png, the M40 and the Mosin.
+        /// </summary>
+        public static void RenderBolt()
+        {
+            Directory.CreateDirectory("captures/soldiers");
+            var orig = States;
+            foreach (var (side, gun) in new[] { ("us_a", "m40"), ("vc_a", "mosin") })
+            {
+                var at = new[] { 0f, 0f, 0.1f, 0.3f, 0.45f, 0.6f, 0.9f };
+                States = at.Select(u => ($"bolt {u:F2}", 0f, 0, true, false, 0, u <= 0f ? 1f : 1f + SoldierFigure.BoltAfter + SoldierFigure.BoltSeconds * u)).ToArray();
+                Carry = at.Select(_ => gun).ToArray();
+                Play = at.Select((u, k) => k == 0 ? null : "bolt").ToArray();
+                Shoulder = BoltView = true;
+                try { Sheet(side, 1.6f, "_bolt", 0.45f); } finally { Shoulder = BoltView = false; }
+            }
+            Carry = null; Play = null;
             States = orig;
         }
 
@@ -666,6 +687,7 @@ namespace LanesOfVietnam.Tools
                 f.Settle(s.speed, s.posture, s.aim, false, seed);
                 if (doing != null && doing.StartsWith("hold ")) { if (!f.Hold((SoldierFigure.Held)System.Enum.Parse(typeof(SoldierFigure.Held), doing.Substring(5)))) Debug.LogWarning($"[LOV] no pose {doing}"); }
                 else if (doing != null && doing.StartsWith("blow ")) f.Strike(int.Parse(doing.Substring(5)));
+                else if (doing == "bolt") { }
                 else if (doing != null && !f.Act(doing)) Debug.LogWarning($"[LOV] no act {doing}");
                 if (!s.dead && s.death == -1) f.React();
                 if (!s.dead && s.death == -2) f.Reload();
@@ -676,7 +698,11 @@ namespace LanesOfVietnam.Tools
                 if (!s.dead && s.death == -6) f.Climb(true);
                 if (!s.dead && s.death == -7) f.Climb(false);
                 if (Hurt != null && c < Hurt.Length) Hurt[c]?.Invoke(f);
-                for (float t = 0; t < s.t; t += 1f / 30f) f.Step(1f / 30f, s.speed, s.posture, s.aim, s.dead, seed, how, Own != null ? Own[c].push : 0f);
+                for (float t = 0; t < s.t; t += 1f / 30f)
+                {
+                    if (doing == "bolt" && t < 1f && t + 1f / 30f >= 1f) { f.Fire(); f.Bolt(); }
+                    f.Step(1f / 30f, s.speed, s.posture, s.aim, s.dead, seed, how, Own != null ? Own[c].push : 0f);
+                }
                 if (Floors != null)
                 {
                     var an = f.Animator;
@@ -700,7 +726,7 @@ namespace LanesOfVietnam.Tools
                         // Over his shoulder, as the soldier's view sees him: from behind and a little above, his head
                         // and shoulders (row 0), from behind and to his right (row 1), from straight behind (row 2).
                         var head = f.Head != null ? f.Head.position : new Vector3(0, 1.6f, 0);
-                        dir = (row == 0 ? new Vector3(1f, -0.35f, 0.35f) : row == 1 ? new Vector3(1f, -0.15f, -0.6f) : new Vector3(1f, -0.1f, 0f)).normalized;
+                        dir = (row == 0 ? new Vector3(1f, -0.35f, 0.35f) : row == 1 ? new Vector3(1f, -0.15f, -0.6f) : (BoltView ? new Vector3(-0.35f, -0.3f, 1f) : new Vector3(1f, -0.1f, 0f))).normalized;
                         centre = head + Vector3.down * 0.1f;
                     }
                     cam.transform.SetPositionAndRotation(centre - dir * 6f, row == 2 && !Shoulder ? Quaternion.LookRotation(dir, Vector3.forward) : Quaternion.LookRotation(dir));

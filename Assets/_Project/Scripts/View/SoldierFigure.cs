@@ -1395,6 +1395,7 @@ namespace LanesOfVietnam.View
                 g.SetPositionAndRotation(gunAt, gunTurn);
             }
             ReachLeft(_reach);
+            WorkBolt();
             Grip();
             Mantle();
         }
@@ -1468,6 +1469,52 @@ namespace LanesOfVietnam.View
             Vector3 on = new Vector3(ahead.x, lip, ahead.z) - transform.right * (MantleWide * s);
             Reach(LowerArmL, HandL, Vector3.Lerp(HandL.position, on, MantleHand * w));
         }
+
+        /// <summary>
+        /// A bolt-action rifle's bolt worked after the shot (2026-12-10, the owner playing a sniper: "it's not smooth. He
+        /// doesn't even reload if it's a bolt rifle"). Mixamo has no clip of it (searched: bolt, sniper, cycle; only
+        /// magazine reloads), so it is done here: after the recoil his right hand comes off the grip up to the bolt
+        /// handle (beside the receiver, BoltAhead along the bore from his grip and BoltOut to his right), draws it back
+        /// BoltDraw, runs it home and goes back to the grip, the rifle held where it is by his left hand the while.
+        /// BoltAfter seconds after the shot, BoltSeconds long: the sim's walked sniper works his bolt for 0.8 s.
+        /// </summary>
+        public void Bolt()
+        {
+            if (_deadFor >= 0 || _baked) return;
+            _bolt = -BoltAfter;
+        }
+
+        public const float BoltAfter = 0.12f, BoltSeconds = 0.62f, BoltAhead = 0.1f, BoltOut = 0.045f, BoltUp = 0.035f, BoltDraw = 0.09f;
+        private float _bolt = 9f;
+
+        private void WorkBolt()
+        {
+            if (_bolt >= BoltSeconds) return;
+            _bolt += _poseDt;
+            if (_bolt < 0f || _bolt >= BoltSeconds || _deadFor >= 0 || _baked || Rifle == null || Muzzle == null || HandR == null || LowerArmR == null) return;
+            var g = Rifle.transform;
+            var (gunAt, gunTurn) = (g.position, g.rotation);
+            float s = transform.lossyScale.y, u = _bolt / BoltSeconds;
+            Vector3 grip = g.TransformPoint(RifleGripR);
+            Vector3 bore = (Muzzle.position - grip).normalized;
+            Vector3 side = Vector3.Cross(Vector3.up, bore);
+            if (side.sqrMagnitude < 1e-4f) side = transform.right;
+            side = side.normalized;
+            if (Vector3.Dot(side, transform.right) < 0f) side = -side;
+            Vector3 handle = grip + bore * (BoltAhead * s) + side * (BoltOut * s) + Vector3.up * (BoltUp * s);
+            Vector3 drawn = handle - bore * (BoltDraw * s);
+            // Up to the handle (a quarter), back (a quarter), home (a quarter), down to the grip (a quarter); each eased.
+            float E(float x) => Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(x));
+            Vector3 at = u < 0.25f ? Vector3.Lerp(grip, handle, E(u * 4f))
+                       : u < 0.5f ? Vector3.Lerp(handle, drawn, E(u * 4f - 1f))
+                       : u < 0.75f ? Vector3.Lerp(drawn, handle, E(u * 4f - 2f))
+                       : Vector3.Lerp(handle, grip, E(u * 4f - 3f));
+            Reach(LowerArmR, HandR, at);
+            g.SetPositionAndRotation(gunAt, gunTurn);
+        }
+
+        /// <summary>Working his bolt: true from the shot until his hand is back on the grip.</summary>
+        public bool Bolting => _bolt < BoltSeconds;
 
         /// <summary>How long his support hand takes to go to his gun or come off it, seconds.</summary>
         public const float ReachSeconds = 0.2f;

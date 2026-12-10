@@ -10872,3 +10872,13 @@ atlas; the back faces culled; the body at 16,000 triangles instead of 9,000. It 
 Three interleaved pairs, `Builds/cloth`, 2592 x 1370, the Mac busy with other work (6.2 ms in the first run, 9-11 now):
 weave on 11.3 / 10.3, 10.1 / 10.4, 9.4 / 9.7 ms mean; off 10.2 / 10.4, 9.4 / 9.5 (the third pair's off run gave no
 line). Any cost is inside the noise between runs; a clean number wants the Mac idle.
+
+**The sniper works his bolt (2026-12-10, the owner's playtest: "shooting with a sniper, it's not smooth. He doesn't
+even reload if it's a bolt rifle").** Mixamo has no bolt-action clip: searched `bolt`, `sniper`, `cycle`, `reloading`
+(2026-12-10), and every reload there is a magazine's. So `SoldierFigure.Bolt` does it by hand: 0.12 s after the shot his
+right hand comes off the grip up to the bolt handle (0.10 m ahead of the grip along the bore, 4.5 cm to his right,
+3.5 cm up), draws it 9 cm back, runs it home and goes back to the grip, 0.62 s in all, the rifle held where it was the
+while. `ArmyView` calls it on every round a man with `Weapon.Sniper` fires; the walked sniper on
+`claude/project-thread-mucfl4` drops his scope for `Tune.HeldBoltWork` (0.8 s) after a shot, which covers it.
+`SoldierPreview.RenderBolt` (new): the M40 and the Mosin at seven moments of it (`captures/soldiers/sniper_bolt.jpg`,
+not committed). Not seen in the soldier's own view or in a build yet.

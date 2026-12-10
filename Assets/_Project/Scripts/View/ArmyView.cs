@@ -1152,6 +1152,8 @@ namespace LanesOfVietnam.View
                 {
                     int rounds = Mathf.Max(1, _shotRounds[i]);
                     f.Fire(rounds, CombatView.RoundGap(m.Weapon, m.Side, rounds));
+                    // A sniper's rifle is a bolt action: he works it after each round (SoldierFigure.Bolt).
+                    if (m.Weapon == Weapon.Sniper) f.Bolt();
                     _shot[i] = false;
                 }
                 // Pinned while still: he flinches (a moving man keeps moving; the clip would slide him).
