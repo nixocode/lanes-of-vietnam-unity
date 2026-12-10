@@ -11,6 +11,7 @@
 // throttles below are set, and a waitFor line says how long after the page was asked for it came.
 //   WIN=1728,1000  the window in CSS pixels, the browser's own 87 at the top among them: at a device scale of 1.5 the page is
 //                  the owner's 2592 x 1370 (1280,807 makes it 1920 x 1080)
+//   DSF=2          the device scale (default 1.5); with ?dpr=2, a Retina screen at its full sharpness (PLAN §12.142)
 //   FPS60=1        frames held to the display's rate, as a player sees them (otherwise as fast as they can be drawn)
 //   CPU=4          the page's CPU slowed that many times (Chrome's own throttling): a slower machine
 //   NET=25         the network held to that many megabits a second, with 40 ms of latency: a home line
@@ -29,7 +30,7 @@ const chrome = spawn(chromeBin, [
   ...(process.env.FPS60 ? [] : ['--disable-gpu-vsync', '--disable-frame-rate-limit']),
   '--disable-renderer-backgrounding', '--disable-background-timer-throttling',
   '--disable-backgrounding-occluded-windows',
-  '--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--force-device-scale-factor=1.5', `--window-size=${process.env.WIN ?? '1728,1000'}`,
+  '--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', `--force-device-scale-factor=${process.env.DSF ?? '1.5'}`, `--window-size=${process.env.WIN ?? '1728,1000'}`,
   `--remote-debugging-port=${port}`, 'about:blank'], { stdio: ['ignore', 'ignore', 'ignore'] });
 const sleep = (s) => new Promise((r) => setTimeout(r, s * 1000));
 let ws, id = 0, cast = null, castN = 0;
@@ -177,7 +178,7 @@ async function main() {
       const re = new RegExp(s.grep);
       for (const l of lines.filter((l) => re.test(l))) console.log(l.slice(0, s.cut ?? 600));
     } else if (s.eval) {
-      const r = await send('Runtime.evaluate', { expression: s.eval, returnByValue: true });
+      const r = await send('Runtime.evaluate', { expression: s.eval, returnByValue: true, awaitPromise: true });
       console.log(`${stamp()} eval`, JSON.stringify(r.result?.result?.value));
     }
   }

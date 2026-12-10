@@ -50,6 +50,7 @@ namespace LanesOfVietnam.Tests
         [Test, Category("Shots")]
         public void Auto_quality_steps_down_when_frames_are_slow_and_back_up_when_they_are_not()
         {
+            AutoQuality.ScreenHz = 60;
             AutoQuality.Reset();
             float t = 0f;
             void Run(float ms, float seconds) { for (float s = 0; s < seconds; s += ms / 1000f) { t += ms / 1000f; AutoQuality.Feed(ms, t); } }
@@ -66,6 +67,38 @@ namespace LanesOfVietnam.Tests
             Run(60f, 60f);
             Assert.AreEqual(AutoQuality.Levels.Length - 1, AutoQuality.Level, "at 16 frames a second it did not go to its last step");
             Assert.AreEqual(0.5f, AutoQuality.Scale, 1e-6f);
+            AutoQuality.Reset();
+            GameSettings.Apply(Detail.High);
+        }
+
+        /// <summary>
+        /// AUTO on a 120 Hz screen (PLAN §12.142, the owner: "the max fps possible while keeping graphics sharp"): frames
+        /// at the screen's pace move nothing; frames too slow for it give up what is not seen (the shadows' reach, far
+        /// plants, smoke) but never the resolution, which goes only when frames are too slow for a 60 Hz screen; and the
+        /// resolution comes back at a 60 Hz screen's pace, before the rest comes back at the screen's.
+        /// </summary>
+        [Test, Category("Shots")]
+        public void Auto_quality_aims_at_the_screens_rate_and_gives_up_the_resolution_last()
+        {
+            AutoQuality.ScreenHz = 120;
+            AutoQuality.Reset();
+            float t = 0f;
+            void Run(float ms, float seconds) { for (float s = 0; s < seconds; s += ms / 1000f) { t += ms / 1000f; AutoQuality.Feed(ms, t); } }
+            int sharpest = 0;
+            for (int k = 1; k < AutoQuality.Levels.Length && AutoQuality.Levels[k].Scale >= 1f; k++) sharpest = k;
+            Assert.Greater(sharpest, 0, "no step gives anything up at the full resolution");
+            Run(8.3f, 10f);
+            Assert.AreEqual(AutoQuality.Top, AutoQuality.Level, "it stepped down at 120 frames a second");
+            Run(13f, 30f);
+            Assert.AreEqual(sharpest, AutoQuality.Level, "13 ms frames on a 120 Hz screen did not give up all it can at the full resolution, or gave the resolution up");
+            Assert.AreEqual(1f, AutoQuality.Scale, "the resolution went for frames a 60 Hz screen would show at its pace");
+            Run(30f, 3f);
+            Assert.Less(AutoQuality.Scale, 1f, "30 ms frames did not take the resolution down");
+            Run(13f, 40f);   // (not back onto the step that proved too much for half a minute)
+            Assert.AreEqual(sharpest, AutoQuality.Level, "13 ms frames did not give the resolution back");
+            Run(8.3f, 120f);
+            Assert.AreEqual(AutoQuality.Top, AutoQuality.Level, "at the screen's pace it never came all the way back");
+            AutoQuality.ScreenHz = 60;
             AutoQuality.Reset();
             GameSettings.Apply(Detail.High);
         }

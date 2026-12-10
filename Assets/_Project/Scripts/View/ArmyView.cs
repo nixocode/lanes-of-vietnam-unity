@@ -809,6 +809,13 @@ namespace LanesOfVietnam.View
             float pxPerMetre = _cam != null ? Screen.height / (2f * Mathf.Tan(_cam.fieldOfView * 0.5f * Mathf.Deg2Rad)) : 1000f;
             int frame = Time.frameCount;
             bool brisk = Time.smoothDeltaTime < BriskFrame;
+            // The man the soldier's view is over: stepped every frame, whatever the camera makes of him (PLAN §12.142). The
+            // camera stands on his figure (SoldierView), and down his sights the lens is at his eye, so the point a man is
+            // judged by, his chest, is behind it: he read as off the screen and was moved every fourth frame (sixth when
+            // thrifty), and the camera with him. At sixty frames a second that was a picture that moved fifteen times a second
+            // ("it feels like we're playing at 15 FPS", the owner, 2026-12-10, with the sniper's scope).
+            var rig = GameRoot.Instance != null ? GameRoot.Instance.CameraRig : null;
+            int eyeMan = rig != null && rig.SoldierWeight > 0f ? rig.Soldier.Man : -1;
             Drawn = 0;
             Stepped = 0;
             for (int i = 0; i < st.Men.Count; i++)
@@ -1090,9 +1097,10 @@ namespace LanesOfVietnam.View
                     // (Thrifty, QUALITY LOW and AUTO's lower steps: every third frame when small, whatever the pace, and every
                     // sixth off the screen. PLAN §12.82.)
                     bool thrifty = GameSettings.Now.Thrifty;
-                    every = StepAll ? 1 : !seen ? (thrifty ? 6 : 4) : px < NearPixels && (brisk || thrifty) ? (thrifty ? 3 : 2) : 1;
-                    f.Body.quality = px >= NearPixels || StepAll ? SkinQuality.Bone4 : SkinQuality.Bone2;
-                    seenClose = px >= NearPixels || StepAll;
+                    bool always = StepAll || i == eyeMan;
+                    every = always ? 1 : !seen ? (thrifty ? 6 : 4) : px < NearPixels && (brisk || thrifty) ? (thrifty ? 3 : 2) : 1;
+                    f.Body.quality = px >= NearPixels || always ? SkinQuality.Bone4 : SkinQuality.Bone2;
+                    seenClose = px >= NearPixels || always;
                 }
                 bool step = (frame + i) % every == 0 || tumbling >= 0f;
                 // He is moved when he is posed, and not between: moved every frame and posed every

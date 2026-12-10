@@ -17,6 +17,7 @@ namespace LanesOfVietnam.View
         [DllImport("__Internal")] private static extern int LovInput_Mobile();
         [DllImport("__Internal")] private static extern int LovInput_Astc();
         [DllImport("__Internal")] private static extern float LovInput_CanvasHeight();
+        [DllImport("__Internal")] private static extern int LovInput_Hz();
 #endif
 
         /// <summary>
@@ -68,6 +69,21 @@ namespace LanesOfVietnam.View
 #else
             float dpi = UnityEngine.Screen.dpi > 0 ? UnityEngine.Screen.dpi : 96f;
             return UnityEngine.Screen.height * 96f / dpi;
+#endif
+        }
+
+        /// <summary>
+        /// The screen's own rate, frames a second, as the page counts them (index.html, PLAN §12.142): 60 on most screens,
+        /// 120 on a ProMotion Mac. <c>?hz=120</c> says it instead; outside a browser, the screen's as Unity reports it, or 60.
+        /// </summary>
+        public static int Hz()
+        {
+            if (int.TryParse(PerfProbe.Param("hz"), out int asked) && asked > 0) return asked;
+#if UNITY_WEBGL && !UNITY_EDITOR
+            return LovInput_Hz();
+#else
+            double r = UnityEngine.Screen.currentResolution.refreshRateRatio.value;
+            return r > 1 ? (int)System.Math.Round(r) : 60;
 #endif
         }
 
