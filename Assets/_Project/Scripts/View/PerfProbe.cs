@@ -142,7 +142,7 @@ namespace LanesOfVietnam.View
                             foreach (var mat in Resources.FindObjectsOfTypeAll<Material>())
                             {
                                 if (!mat.name.StartsWith("soldier_")) continue;
-                                if (what == "weave") mat.DisableKeyword("_DETAIL_MULX2");
+                                if (what == "weave") { mat.DisableKeyword("_DETAIL_MULX2"); mat.DisableKeyword("_DETAIL_SCALED"); }
                                 else mat.SetFloat("_Cull", 2f);
                                 m++;
                             }

@@ -960,13 +960,13 @@ namespace LanesOfVietnam.Tools
                 m.SetTextureScale("_DetailAlbedoMap", new Vector2(WeaveRepeats, WeaveRepeats));
                 m.SetFloat("_DetailNormalMapScale", WeaveStrength);
                 m.SetFloat("_DetailAlbedoMapScale", 0f);
-                m.EnableKeyword("_DETAIL_MULX2");
+                m.DisableKeyword("_DETAIL_MULX2"); m.EnableKeyword("_DETAIL_SCALED");   // (URP's own choice when the detail albedo's scale is not 1)
             }
             else
             {
                 m.SetTexture("_DetailMask", null);
                 m.SetTexture("_DetailNormalMap", null);
-                m.DisableKeyword("_DETAIL_MULX2");
+                m.DisableKeyword("_DETAIL_MULX2"); m.DisableKeyword("_DETAIL_SCALED");
             }
             // Both sides drawn (2026-12-09, the owner on a close-up: "clipping issues", in all of them): decimated, the
             // pouches, the canteen and the vest have faces turned inside out or open edges, and with the back faces

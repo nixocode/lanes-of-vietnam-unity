@@ -10856,11 +10856,10 @@ off 6.1 / 6.3; back faces culled 6.1 / 6.2. Neither costs anything measurable at
 pouch, looked at again: from the front and from above it passes in front of the pouch; only the side view lines them
 up. Nothing changed for it.
 
-**The weave was off; measured again (2026-12-10).** The men's materials as committed lacked `_DETAIL_MULX2` (a batch
-build without graphics wrote them without it), so the weave above was never on in a build and the `&off=weave` run
-compared like with like. Rebuilt, the keyword is in all six. Measured again, `Builds/cloth`, the same way, three pairs
-interleaved: on 9.0 / 8.3-10.5 / 8.1-9.4 ms mean, off 8.6-8.8 / 8.6-9.1 / 8.8-9.7. The Mac was busier than in the first
-run (6.2 ms then), and the difference is inside the noise between pairs.
+**The weave measured again (2026-12-10).** The first `&off=weave` turned off `_DETAIL_MULX2` alone, and URP draws
+these materials' detail with `_DETAIL_SCALED` (its choice when the detail albedo's scale is not 1, here 0), so that run
+compared the weave with itself. The probe now turns off both (and `SoldierBuilder` sets `_DETAIL_SCALED` itself, as URP's
+own validation does). Measured again below.
 
 **Over his shoulder (2026-12-10, the owner's playtest: "the back of the heads of the US soldiers aren't rendering
 properly").** `SoldierPreview.RenderHead` (new): each man's head and shoulders from behind and above, as the soldier's
@@ -10870,3 +10869,6 @@ with the webbing's straps as jagged pale shapes. Tried, each built and rendered,
 pushed off what they lie on (8 mm, 4 mm); the scalp given to the hair; the uniform's painted tone evened out in the
 atlas; the back faces culled; the body at 16,000 triangles instead of 9,000. It is the source models' own back and nape
 (their geometry, lit), not the build. All of it reverted; what would fix it is better source models for the men.
+Three interleaved pairs, `Builds/cloth`, 2592 x 1370, the Mac busy with other work (6.2 ms in the first run, 9-11 now):
+weave on 11.3 / 10.3, 10.1 / 10.4, 9.4 / 9.7 ms mean; off 10.2 / 10.4, 9.4 / 9.5 (the third pair's off run gave no
+line). Any cost is inside the noise between runs; a clean number wants the Mac idle.
