@@ -12212,7 +12212,7 @@ The owner, the same day: "remove the hitboxes (this is not COD ... we need blood
 even reload if it's a bolt rifle"): after each round he works his bolt with his eye off the scope for `Tune.HeldBoltWork`
 16 ticks (0.8 s, `Possess.Working`; the view drops the scope for it and it comes back up, settling, if the button is
 still held), and his rounds are `HeldBoltGap` 30 ticks apart (1.5 s, was 2). The bolt's own animation is the animations
-thread's to source. 202 of 202; `PossessFirePin` `2059759294u` unmoved; `scenario hash 1` all eleven unmoved.
+thread's to source. 202 of 202; `PossessFirePin` `2059759294u` unmoved; `scenario hash 1` all eleven unmoved. The recheck in the owner's Chrome passed all five; of fifteen misses with the crosshair clearly off the man's line two crossed to his other side, so now a miss stays on the crosshair's side whenever its line passes more than `AimHitRadius` from him (`Possess.MissAt`).
 
 ### 12.142 The next goal: the most frames the screen can show, the picture as sharp as it is (2026-12-09, a cloud session, `claude/project-thread-5f3c7u`)
 

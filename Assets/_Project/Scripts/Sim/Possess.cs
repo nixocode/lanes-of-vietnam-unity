@@ -360,6 +360,9 @@ namespace LanesOfVietnam.Sim
             double scatter = Scatter(st, a, target);
             double lateral = -side + (rng.Next() * 2 - 1) * scatter;
             double clear = Tune.AimHitRadius + 0.15;
+            // (The crosshair's line clearly to one side of him: the round stays that side, its scatter only how far. The
+            // Mac's browser check, 2026-12-10: two misses in fifteen crossed over to the other side.)
+            if (Math.Abs(side) > Tune.AimHitRadius && lateral * -side < 0) lateral = -lateral;
             if (Math.Abs(lateral) < clear) lateral = (lateral < 0 ? -1 : 1) * (clear + rng.Next() * 0.4);
             double past = ud < along ? ud - along : 1.5 + rng.Next() * Tune.AimMissPast;
             // From the man: past him along the line (or short, to where it met the ground), and across it.
