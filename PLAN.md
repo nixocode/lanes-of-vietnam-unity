@@ -12324,3 +12324,29 @@ makes of him (`ArmyView`, `eyeMan`, beside `StepAll`). It costs one man's posing
 and a sniper, walk them and look down the sights and in the scope, and at the hip with the view turned up; the trace
 (`?trace=1`) of the camera's position a frame should change every frame while he walks, where before it changed one frame
 in four.
+
+**Measured on the Mac, in the owner's own Chrome** (2026-12-10, `claude/project-thread-zlgdb3` fe234a0 with this branch's
+4a8142f; driven by Claude in Chrome in the one Chrome he has open, his rule, so `ledger.sh`, which launches its own, was not
+run). M4 Pro, ANGLE on Metal.
+- *The fix.* The camera logged every frame (`?camlog=1`) over 3 s of walking: frames in which it stood still, before and
+  after. The M16 at the hip 1/224 and 0/223; down the sights **153/223** (runs of three: a move one frame in four) and
+  **0/224**; the sniper at the hip 0/224 and 0/224; in the scope **147/223** and 9/223 (one run of nine, where the man
+  himself stopped).
+- *His screen.* An external 2560 x 1440 at 75 Hz, a device pixel ratio of 1 (the canvas 2174 x 1281, later 2560 x 1233 at
+  a larger window). `window.lovHz` reads 75. The probe's first line said 60, read in the first seconds of the match: the
+  page counted the rate only from its 120th frame, and the game's first frames come while the download is still being
+  compiled. It now counts from the 30th (`index.html`).
+- *The frame, held to 75 Hz* (`?perf=1&seed=3&scenario=firebase`, 70 s, twelve lines each): the soldier's view turning
+  (`&soldier=30`), down the sights (`&ads=1`) and the battle view all read **13.4 ms mean, p95 14, at most 15, no long
+  frame** in any line. The simulation 0.02 to 0.04 ms, the men 0.3 to 0.6, the effects 0.1 to 0.3, the HUD 0.1 to 0.2.
+  **G1 is met on his screen.** Under the screen's hold every `off=` run would read 13.4 too, so they were not taken.
+- *The headroom*, by more pixels until frames miss: `&scale=1.5` (2.25 times the pixels, drawn and scaled down to the
+  screen) **13.4 / p95 14 / none long**, the same as at 1.0; `&scale=2` (4 times) the median held but busy stretches went
+  long, p95 up to 29 and 10 to 16% of frames long in the worst lines. So on his machine there is about 2.25 times the
+  pixels to spend, and not 4.
+
+**What that leaves.** The frames are at the most his screen shows. The goal's other half, sharp, can spend the headroom:
+drawn at 1.5 and scaled down, edges and the far detail are smoother on a screen of one pixel to a point. It cannot be left
+to Auto: held to the screen, a frame reads 13.4 ms whether the graphics take 5 of it or 13, so Auto cannot see the
+headroom, and a machine that just makes its rate would climb into it and drop out of it every half minute. It is the
+owner's call whether it is a setting (a quality above HIGH) or on by default.

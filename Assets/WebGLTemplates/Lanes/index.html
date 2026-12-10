@@ -81,11 +81,14 @@
       // screen, the window follows within four seconds.
       window.lovHz = 60;
       (function () {
-        var gaps = [], last = 0, rates = [30, 48, 50, 60, 72, 75, 90, 100, 120, 144, 165, 240];
+        var gaps = [], last = 0, recount = 0, rates = [30, 48, 50, 60, 72, 75, 90, 100, 120, 144, 165, 240];
         function frame(t) {
           if (last > 0) { gaps.push(t - last); if (gaps.length > 240) gaps.shift(); }
           last = t;
-          if (gaps.length >= 120 && gaps.length % 30 === 0) {
+          // (From the first 30 frames, every tenth: the game's first frames come while the download is still being
+          // compiled, when the page may have counted fewer than a hundred, and the probe's first line read the 60 it
+          // starts at on a 75 Hz screen.)
+          if (gaps.length >= 30 && (gaps.length < 240 ? gaps.length % 10 === 0 : ++recount % 10 === 0)) {
             var sorted = gaps.slice().sort(function (a, b) { return a - b; });
             var hz = 1000 / sorted[Math.floor(sorted.length * 0.1)], best = 60;
             for (var i = 0; i < rates.length; i++) if (Math.abs(rates[i] - hz) < Math.abs(best - hz)) best = rates[i];
