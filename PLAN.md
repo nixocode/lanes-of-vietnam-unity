@@ -12308,3 +12308,19 @@ does not depend on what the ledger finds, only the order of what it gives up doe
 **For the Mac, added:** `ShotTests` (category `Shots`), the two AUTO tests and the LOW one. In the browser, the settings'
 AUTO button should say `DRAWING 100%` on the owner's screen, and the console's `auto quality` lines say `aiming at 120 Hz`
 on a ProMotion screen if Auto ever steps.
+
+**The 15 frames a second, found in the code** (2026-12-10, the same cloud session; not compiled or run). The owner, from a
+playtest the same day: "shooting with a sniper, it's not smooth … it feels like we're playing at 15 FPS". The soldier's
+view stands its camera on the walked man's figure (`SoldierView`: `feet = figure.transform.position`). `ArmyView` moves
+and poses a man every frame only if it judges him close on the screen, by a point at his chest; a man it judges off the
+screen is moved every fourth frame (every sixth when thrifty). Down the sights and in the scope the lens is at his eye, a
+hand forward of his face, so his chest is behind the lens (`vp.z` under 0.1) and he was judged off the screen; at the hip
+the same happens when the player looks up far enough to put his chest below the frame. So the camera moved with him one
+frame in four: at 60 frames a second, a picture that moved 15 times a second, while the frame counter said 60. Turning
+the view (the mouse) was smooth, which is why it read as a low frame rate rather than a stall.
+
+**Fixed:** the man the soldier's view is over is stepped every frame and skinned with four bones, whatever the camera
+makes of him (`ArmyView`, `eyeMan`, beside `StepAll`). It costs one man's posing a frame. **For the Mac:** take a rifleman
+and a sniper, walk them and look down the sights and in the scope, and at the hip with the view turned up; the trace
+(`?trace=1`) of the camera's position a frame should change every frame while he walks, where before it changed one frame
+in four.
