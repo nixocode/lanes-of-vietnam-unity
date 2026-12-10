@@ -266,7 +266,7 @@ namespace LanesOfVietnam.Sim
         /// gives him away, it hits or it goes past, and what it does either way. (Fire's own end, and the walked man's when
         /// he has the player's rifle: Possess.Fire.)
         /// </summary>
-        internal static bool Loose(SimState st, Man a, Man target, double p, int rounds, bool automatic, bool blind, bool longShot, Arm arm, Rng rng, double pinScale = 1)
+        internal static bool Loose(SimState st, Man a, Man target, double p, int rounds, bool automatic, bool blind, bool longShot, Arm arm, Rng rng, double pinScale = 1, Func<(double x, double z)> missAt = null)
         {
             // Firing gives away concealment.
             a.Seen = true;
@@ -283,7 +283,8 @@ namespace LanesOfVietnam.Sim
             if (st.Gunnery)
             {
                 if (hit) { atX = target.X; atZ = target.Z; }
-                else { var (mx, mz) = Gunnery.Miss(st, a, target); atX = mx; atZ = mz; }
+                // (The player's own round comes down where his crosshair put it: Possess.MissAt.)
+                else { var (mx, mz) = missAt != null ? missAt() : Gunnery.Miss(st, a, target); atX = mx; atZ = mz; }
             }
             st.Events.Add(new SimEvent
             {

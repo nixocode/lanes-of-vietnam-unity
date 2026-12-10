@@ -11,7 +11,7 @@
 // throttles below are set, and a waitFor line says how long after the page was asked for it came.
 //   WIN=1728,1000  the window in CSS pixels, the browser's own 87 at the top among them: at a device scale of 1.5 the page is
 //                  the owner's 2592 x 1370 (1280,807 makes it 1920 x 1080)
-//   DSF=2          the device scale (default 1.5); with ?dpr=2, a Retina screen at its full sharpness (PLAN §12.141)
+//   DSF=2          the device scale (default 1.5); with ?dpr=2, a Retina screen at its full sharpness (PLAN §12.142)
 //   FPS60=1        frames held to the display's rate, as a player sees them (otherwise as fast as they can be drawn)
 //   CPU=4          the page's CPU slowed that many times (Chrome's own throttling): a slower machine
 //   NET=25         the network held to that many megabits a second, with 40 ms of latency: a home line

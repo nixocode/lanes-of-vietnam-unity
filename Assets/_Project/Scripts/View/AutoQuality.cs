@@ -15,7 +15,7 @@ namespace LanesOfVietnam.View
     /// time. The picture the camera frames is the same at every step; it is only sharper or softer. Further down it gives
     /// up SMAA, a share of the far plants, some smoke, the far men's every frame and the shadows (PLAN §12.82).
     ///
-    /// The screen's own rate, and the resolution last (PLAN §12.141; the owner, 2026-12-09: "the max fps possible while
+    /// The screen's own rate, and the resolution last (PLAN §12.142; the owner, 2026-12-09: "the max fps possible while
     /// keeping graphics sharp"). Auto aims at the rate the screen shows frames at (Page.Hz: 120 on a ProMotion Mac), not at
     /// a 60 Hz screen's. But the frames past 60 are bought only with what nobody looks at: the shadows' reach, a share of
     /// the far plants, the thrifty smoke and far men. A step that draws fewer pixels is taken, and given back, by a 60 Hz
@@ -28,7 +28,7 @@ namespace LanesOfVietnam.View
     {
         /// <summary>
         /// The steps, step 0 the top: each gives up one thing more (PLAN §12.82). What is not seen first, at the full
-        /// resolution (PLAN §12.141): the shadows' reach, the far plants, the thrifty smoke and far men. Then the resolution
+        /// resolution (PLAN §12.142): the shadows' reach, the far plants, the thrifty smoke and far men. Then the resolution
         /// and SMAA, the shadows, and the resolution again. Steps 5 to 8 are §12.82's (a phone starts at 5; the soldier's
         /// view keeps its depth of field to 5, SoldierLook.DepthStep).
         /// </summary>
@@ -59,7 +59,7 @@ namespace LanesOfVietnam.View
         /// Milliseconds a frame, smoothed, above which it steps down (under 45 frames a second), and below which it may
         /// step up (at a 60 Hz screen's own pace, which a browser holds frames to); and the seconds each must hold. These
         /// are a 60 Hz screen's, and the measure of every step that changes the resolution; any other step is measured
-        /// against the screen's own frame (<see cref="SlowShare"/> and <see cref="EasyShare"/> of it, PLAN §12.141).
+        /// against the screen's own frame (<see cref="SlowShare"/> and <see cref="EasyShare"/> of it, PLAN §12.142).
         /// </summary>
         public const float SlowMs = 22f, EasyMs = 18.5f, SlowFor = 1.5f, EasyFor = 6f;
         /// <summary>The same two as shares of the screen's own frame: 22 and 18.5 ms are 1.32 and 1.11 of 60 Hz's 16.7.</summary>

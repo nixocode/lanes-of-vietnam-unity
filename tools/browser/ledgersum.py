@@ -1,4 +1,4 @@
-"""The frame's ledger (PLAN §12.141) from a folder ledger.sh wrote: for each map and view, the reference run (none) and
+"""The frame's ledger (PLAN §12.142) from a folder ledger.sh wrote: for each map and view, the reference run (none) and
 what each switch saves against it, mean and 95th percentile. The first five-second line of a run is a warm-up and left out.
    python3 tools/browser/ledgersum.py Logs/perf/ledger-<when>"""
 import re, sys, pathlib, statistics

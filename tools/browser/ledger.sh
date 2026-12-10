@@ -1,5 +1,5 @@
 #!/bin/zsh
-# The frame's ledger (PLAN §12.141): what each part of the picture costs, as the difference between a run with it and a
+# The frame's ledger (PLAN §12.142): what each part of the picture costs, as the difference between a run with it and a
 # run without it, in one build.
 #   tools/browser/ledger.sh                  every switch below, on the firebase and LZ X-Ray, battle view and soldier's view
 #   SWITCHES="none soft mat:Ground" MAPS=firebase VIEWS=battle tools/browser/ledger.sh

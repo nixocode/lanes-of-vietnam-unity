@@ -169,7 +169,7 @@ The audit's token item, this page, is done; its other, a look checklist per map 
 
 ### Planned, in the owner's order
 
-0. **The next goal (the owner, 2026-12-09): the most frames the screen can show, the picture as sharp as it is** (§12.141):
+0. **The next goal (the owner, 2026-12-09): the most frames the screen can show, the picture as sharp as it is** (§12.142):
    the owner's screen held to its own rate (120 Hz on ProMotion), p95 within 8.3 ms, nothing given up at the top step.
    Stage 1, the ledger (`tools/browser/ledger.sh`), built; the Mac to run it. Stage 3, Auto aimed at the screen's own rate
    with the resolution given up last, built (not yet compiled).

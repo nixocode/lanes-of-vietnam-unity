@@ -73,7 +73,7 @@ namespace LanesOfVietnam.View
         }
 
         /// <summary>
-        /// The screen's own rate, frames a second, as the page counts them (index.html, PLAN §12.141): 60 on most screens,
+        /// The screen's own rate, frames a second, as the page counts them (index.html, PLAN §12.142): 60 on most screens,
         /// 120 on a ProMotion Mac. <c>?hz=120</c> says it instead; outside a browser, the screen's as Unity reports it, or 60.
         /// </summary>
         public static int Hz()

@@ -138,7 +138,7 @@ namespace LanesOfVietnam.View
                             continue;
                         }
                         // mat:<name>, every renderer whose material's name holds it; shader:<name>, whose shader's does
-                        // (shader:Foliage is every plant, grass and prop card, whatever its material is called: PLAN §12.141).
+                        // (shader:Foliage is every plant, grass and prop card, whatever its material is called: PLAN §12.142).
                         bool byShader = what.StartsWith("shader:");
                         if (!what.StartsWith("mat:") && !byShader) continue;
                         string name = what.Substring(byShader ? 7 : 4);

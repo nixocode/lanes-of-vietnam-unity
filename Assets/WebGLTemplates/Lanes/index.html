@@ -74,7 +74,7 @@
         canvas.focus();
       }
       window.lovReady = reveal;
-      // The screen's own rate (PLAN §12.141), for AutoQuality: 60 Hz on most screens, 120 on a ProMotion Mac, 144 on a
+      // The screen's own rate (PLAN §12.142), for AutoQuality: 60 Hz on most screens, 120 on a ProMotion Mac, 144 on a
       // gamer's. The page counts its own frames all the time, the last 240 of them, and takes the tenth shortest in a
       // hundred: a frame cannot come sooner than the screen shows one, and a slow frame (the game's, or the download's)
       // only makes some of them longer, so the short end is the screen. Snapped to the rates screens have. Moved to another
@@ -157,7 +157,7 @@
         // fraction of a laptop's: 1.25x there.
         devicePixelRatio: Math.min(window.devicePixelRatio || 1, mobile ? 1.25 : 1.5),
       };
-      // ?dpr=2: the canvas at that many pixels to a CSS pixel, up to the screen's own (PLAN §12.141: what a Retina screen's
+      // ?dpr=2: the canvas at that many pixels to a CSS pixel, up to the screen's own (PLAN §12.142: what a Retina screen's
       // full sharpness costs, measured against the 1.5 above).
       var dprAsked = parseFloat((location.search.match(/[?&]dpr=([\d.]+)/) || [])[1]);
       if (dprAsked > 0) config.devicePixelRatio = Math.min(dprAsked, window.devicePixelRatio || 1);

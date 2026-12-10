@@ -314,22 +314,11 @@ namespace LanesOfVietnam.Sim
         /// </summary>
         public static double Chance(SimState st, Man a, Man target, double off)
         {
-            int sights = (int)a.Sights;
             double d = Combat.Dist(a, target);
-            double spread = Tune.AimScatter[sights];
-            if (a.Rest == 0) spread += Tune.AimScatterWalking[sights];
-            if (a.Posture == Posture.Standing) spread += Tune.AimScatterStanding[sights];
-            // (Fear shakes the aim too: the rules' suppression, steadied as it is for anyone by his veterancy.)
-            spread += Tune.AimScatterPinned * Math.Min(1, a.Pin * (1 - Tune.VetPinResist * a.Veterancy));
-            // (Brought onto him only now, it has not settled.)
-            int settling = st.Tick - a.AimFrom;
-            if (settling < Tune.AimSettle) spread += Tune.AimSettling[sights] * (1 - settling / (double)Tune.AimSettle);
-            // (A gun held on climbs off its man: every round of a burst after the first.)
-            if (Gap(a) == Tune.HeldAutoGap && st.Tick - a.FiredAt < Tune.HeldSettle) spread += Tune.AimScatterHeld;
             // Free aim: the round leaves the crosshair, off the line of his body by off, and scatters about it; it hits if it
             // comes down within AimHitRadius of that line. The scatter's spread is a Student's t of two degrees, whose
             // share inside a span needs nothing but a square root (and so is the same on every machine).
-            double scatter = Math.Max(1e-6, spread * d), r = Tune.AimHitRadius;
+            double scatter = Scatter(st, a, target), r = Tune.AimHitRadius;
             double p = Within((r - off) / scatter) - Within((-r - off) / scatter);
             // What his cover leaves of him (a parapet, a wall, a hole; less from the flank; a hull; a post's bags).
             var arm = Arms.Of(st, a);
@@ -345,6 +334,49 @@ namespace LanesOfVietnam.Sim
             if (st.Vantage && Vantage.Up(target)) p *= 1 - Tune.PostCover * (1 - arm.Pierce);
             if (st.Water && Water.In(st, target)) p *= Tune.SwimExposed;
             return Math.Max(0, Math.Min(Tune.AimMost, p));
+        }
+
+        /// <summary>How far his round scatters at the man (m, at least a hair): his hold, his feet, his nerve, how long he has been on him, a burst.</summary>
+        public static double Scatter(SimState st, Man a, Man target)
+        {
+            int sights = (int)a.Sights;
+            double d = Combat.Dist(a, target);
+            double spread = Tune.AimScatter[sights];
+            if (a.Rest == 0) spread += Tune.AimScatterWalking[sights];
+            if (a.Posture == Posture.Standing) spread += Tune.AimScatterStanding[sights];
+            // (Fear shakes the aim too: the rules' suppression, steadied as it is for anyone by his veterancy.)
+            spread += Tune.AimScatterPinned * Math.Min(1, a.Pin * (1 - Tune.VetPinResist * a.Veterancy));
+            // (Brought onto him only now, it has not settled.)
+            int settling = st.Tick - a.AimFrom;
+            if (settling < Tune.AimSettle) spread += Tune.AimSettling[sights] * (1 - settling / (double)Tune.AimSettle);
+            // (A gun held on climbs off its man: every round of a burst after the first.)
+            if (Gap(a) == Tune.HeldAutoGap && st.Tick - a.FiredAt < Tune.HeldSettle) spread += Tune.AimScatterHeld;
+            return Math.Max(1e-6, spread * d);
+        }
+
+        /// <summary>
+        /// Where his round comes down when it misses the man he aimed at: on the line from him through where his crosshair
+        /// was, a few metres past the man (or where the crosshair met the ground, if that is short of him), to the side of him
+        /// the crosshair was, give or take its scatter, and never on him. So a player sees his misses land and walks his fire on.
+        /// </summary>
+        public static (double x, double z) MissAt(SimState st, Man a, Man target, Rng rng)
+        {
+            double tx = target.X - a.X, tz = target.Z - a.Z, td = JsMath.Hypot(tx, tz);
+            if (td < 1e-6) return (target.X, target.Z);
+            double ux = a.AimX - a.X, uz = a.AimZ - a.Z, ud = JsMath.Hypot(ux, uz);
+            // (No line of his own, or one back over his shoulder: the line to the man.)
+            if (ud < 1e-6 || ux * tx + uz * tz <= 0) { ux = tx; uz = tz; ud = td; }
+            ux /= ud; uz /= ud;
+            // Which side of the man the line passes, and how far: across, signed; then its scatter, and out of his breadth.
+            double along = tx * ux + tz * uz, side = ux * tz - uz * tx;
+            double scatter = Scatter(st, a, target);
+            double lateral = -side + (rng.Next() * 2 - 1) * scatter;
+            double clear = Tune.AimHitRadius + 0.15;
+            if (Math.Abs(lateral) < clear) lateral = (lateral < 0 ? -1 : 1) * (clear + rng.Next() * 0.4);
+            double past = ud < along ? ud - along : 1.5 + rng.Next() * Tune.AimMissPast;
+            // From the man: past him along the line (or short, to where it met the ground), and across it.
+            double px = -uz, pz = ux;
+            return (target.X + ux * past + px * lateral, target.Z + uz * past + pz * lateral);
         }
 
         /// <summary>The share of a round's scatter that falls short of <paramref name="t"/> spreads: Student's t, two degrees.</summary>
@@ -413,7 +445,7 @@ namespace LanesOfVietnam.Sim
                 if (st.Ammo) { rounds = 1; a.Rounds -= 1; }
                 a.Cooldown = Gap(a);
                 double p = Chance(st, a, target, off) * (Gap(a) == Tune.HeldAutoGap ? 1 : Settled(st, a));
-                return Combat.Loose(st, a, target, p, rounds, automatic, false, false, arm, rng, PinScale(st, a, arm, automatic));
+                return Combat.Loose(st, a, target, p, rounds, automatic, false, false, arm, rng, PinScale(st, a, arm, automatic), () => MissAt(st, a, target, rng));
             }
 
             // Nobody under the crosshair: the round goes where he aims, as far as it carries, and pins whoever is near it.

@@ -72,7 +72,7 @@ namespace LanesOfVietnam.Tests
         }
 
         /// <summary>
-        /// AUTO on a 120 Hz screen (PLAN §12.141, the owner: "the max fps possible while keeping graphics sharp"): frames
+        /// AUTO on a 120 Hz screen (PLAN §12.142, the owner: "the max fps possible while keeping graphics sharp"): frames
         /// at the screen's pace move nothing; frames too slow for it give up what is not seen (the shadows' reach, far
         /// plants, smoke) but never the resolution, which goes only when frames are too slow for a 60 Hz screen; and the
         /// resolution comes back at a 60 Hz screen's pace, before the rest comes back at the screen's.
