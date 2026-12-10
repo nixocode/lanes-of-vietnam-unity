@@ -166,6 +166,8 @@ namespace LanesOfVietnam.View
         public int Splashed { get; private set; }
         /// <summary>Napalm's flames drawn last frame (the baked fire, FxSheets.Inferno).</summary>
         public int Fires { get; private set; }
+        /// <summary>Drops of blood drawn last frame (for ?camlog=1, PLAN §12.142).</summary>
+        public int Drops { get; private set; }
 
         /// <summary>The sheets a puff can be a frame of (fx_smoke.png).</summary>
         private enum Sheet : byte { Dust, Blast, Wisp, Curl, Speck, Brass, Column }
@@ -2881,7 +2883,7 @@ namespace LanesOfVietnam.View
         {
             _gp.Clear(); _gc.Clear(); _guv.Clear(); _guv2.Clear(); _gi.Clear();
             _puffs.Clear(); _flashes.Clear();
-            Tracers = Flashes = Explosions = Traces = Cases = Faint = Splashed = Fires = 0;
+            Tracers = Flashes = Explosions = Traces = Cases = Faint = Splashed = Fires = Drops = 0;
             _ordnanceShown = 0;
             _jetShown = _hueyShown = false;
         }
@@ -3151,7 +3153,10 @@ namespace LanesOfVietnam.View
 
         /// <summary>A drop, or a soft spot of anything: blood, sand.</summary>
         private void Drop(Vector3 pos, float size, Color col, float seed)
-            => AddPuff(Sheet.Speck, 4 + (int)(seed * 2f) % 2, pos, size, size, col, 0f, false, Mathf.Max(0.03f, size * 0.5f));
+        {
+            Drops++;
+            AddPuff(Sheet.Speck, 4 + (int)(seed * 2f) % 2, pos, size, size, col, 0f, false, Mathf.Max(0.03f, size * 0.5f));
+        }
 
         private void Upload()
         {
