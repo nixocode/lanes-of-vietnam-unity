@@ -40,7 +40,8 @@ namespace LanesOfVietnam.View
 
         /// <summary>What it has given up, for the settings' AUTO button: the last thing it turned off, or nothing.</summary>
         public string GivenUp()
-            => Shadows <= 0f ? "NO SHADOWS" : Thrifty ? "LESS SMOKE" : Thin > 0f ? "FEWER FAR PLANTS" : !Smaa ? "NO SMAA" : "";
+            => Shadows <= 0f ? "NO SHADOWS" : Thrifty ? "LESS SMOKE" : Thin > 0f ? "FEWER FAR PLANTS" : !Smaa ? "NO SMAA"
+               : Shadows < High.Shadows ? "SHORTER SHADOWS" : "";
     }
 
     [Serializable]

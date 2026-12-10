@@ -173,6 +173,8 @@ mergeInto(LibraryManager.library, {
   LovInput_Mobile: function () { return window.lovMobile ? 1 : 0; },
   // Whether the page fetched the data packed for a phone's graphics (ASTC, index.html): the theatres' art the same.
   LovInput_Astc: function () { return window.lovAstc ? 1 : 0; },
+  // The screen's own rate in frames a second, as the page counts it (index.html, PLAN §12.141): AutoQuality aims at it.
+  LovInput_Hz: function () { return window.lovHz || 60; },
 
   // The whole page full screen, or back (FullScreen.cs). Called from the game's own frame, which is inside
   // the moment after a click or a key in which a page may ask; refused, nothing happens.

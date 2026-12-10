@@ -15,21 +15,30 @@ namespace LanesOfVietnam.View
     /// time. The picture the camera frames is the same at every step; it is only sharper or softer. Further down it gives
     /// up SMAA, a share of the far plants, some smoke, the far men's every frame and the shadows (PLAN §12.82).
     ///
+    /// The screen's own rate, and the resolution last (PLAN §12.141; the owner, 2026-12-09: "the max fps possible while
+    /// keeping graphics sharp"). Auto aims at the rate the screen shows frames at (Page.Hz: 120 on a ProMotion Mac), not at
+    /// a 60 Hz screen's. But the frames past 60 are bought only with what nobody looks at: the shadows' reach, a share of
+    /// the far plants, the thrifty smoke and far men. A step that draws fewer pixels is taken, and given back, by a 60 Hz
+    /// screen's measure alone, as before: on a fast screen the picture stays sharp and the frames go as high as the rest
+    /// can take them.
+    ///
     /// Manual LOW, MEDIUM and HIGH stay as they are and are never changed by it.
     /// </summary>
     public sealed class AutoQuality : MonoBehaviour
     {
         /// <summary>
-        /// The steps, step 0 the top: each gives up one thing more (PLAN §12.82). The resolution first, then SMAA, the far
-        /// plants, the smoke and the far men, the shadows' reach and then the shadows, and the resolution again.
+        /// The steps, step 0 the top: each gives up one thing more (PLAN §12.82). What is not seen first, at the full
+        /// resolution (PLAN §12.141): the shadows' reach, the far plants, the thrifty smoke and far men. Then the resolution
+        /// and SMAA, the shadows, and the resolution again. Steps 5 to 8 are §12.82's (a phone starts at 5; the soldier's
+        /// view keeps its depth of field to 5, SoldierLook.DepthStep).
         /// </summary>
         public static readonly Detail[] Levels =
         {
             new Detail(1.00f, 110f),
-            new Detail(0.90f, 110f),
-            new Detail(0.80f, 90f),
-            new Detail(0.80f, 90f, smaa: false),
-            new Detail(0.80f, 90f, smaa: false, thin: 0.45f),
+            new Detail(1.00f, 90f),
+            new Detail(1.00f, 90f, thin: 0.45f),
+            new Detail(1.00f, 75f, thin: 0.45f, thrifty: true),
+            new Detail(0.85f, 75f, thin: 0.45f, thrifty: true),
             new Detail(0.75f, 75f, smaa: false, thin: 0.45f, thrifty: true),
             new Detail(0.70f, 0f, smaa: false, thin: 0.45f, thrifty: true),
             new Detail(0.60f, 0f, smaa: false, thin: 0.6f, thrifty: true),
@@ -48,9 +57,17 @@ namespace LanesOfVietnam.View
 
         /// <summary>
         /// Milliseconds a frame, smoothed, above which it steps down (under 45 frames a second), and below which it may
-        /// step up (at a 60 Hz screen's own pace, which a browser holds frames to); and the seconds each must hold.
+        /// step up (at a 60 Hz screen's own pace, which a browser holds frames to); and the seconds each must hold. These
+        /// are a 60 Hz screen's, and the measure of every step that changes the resolution; any other step is measured
+        /// against the screen's own frame (<see cref="SlowShare"/> and <see cref="EasyShare"/> of it, PLAN §12.141).
         /// </summary>
         public const float SlowMs = 22f, EasyMs = 18.5f, SlowFor = 1.5f, EasyFor = 6f;
+        /// <summary>The same two as shares of the screen's own frame: 22 and 18.5 ms are 1.32 and 1.11 of 60 Hz's 16.7.</summary>
+        public const float SlowShare = 1.32f, EasyShare = 1.11f;
+
+        /// <summary>The screen's rate, frames a second (Page.Hz, read once a second). Set by the tests.</summary>
+        public static int ScreenHz = 60;
+        private static float _hzReadAt = -10f;
         /// <summary>Seconds a step that proved too much is not tried again.</summary>
         public const float Burned = 30f;
 
@@ -67,7 +84,7 @@ namespace LanesOfVietnam.View
         public static void ResetAt(int level)
         {
             Level = Mathf.Clamp(level, Top, Levels.Length - 1);
-            _ema = 16.7f; _slow = _easy = 0;
+            _ema = 1000f / Mathf.Max(ScreenHz, 30); _slow = _easy = 0;
             for (int i = 0; i < _failedAt.Length; i++) _failedAt[i] = -1000f;
         }
 
@@ -77,6 +94,7 @@ namespace LanesOfVietnam.View
             if (root == null || root.Settings == null || root.Settings.Quality != QualityTier.Auto) return;
             // (Not while a capture or the frame-time probe is measuring: they set their own.)
             if (CaptureSettings.Active != null || PerfProbe.Running) return;
+            if (Time.unscaledTime - _hzReadAt > 1f) { _hzReadAt = Time.unscaledTime; ScreenHz = Mathf.Clamp(Page.Hz(), 30, 240); }
             Feed(Time.unscaledDeltaTime * 1000f, Time.unscaledTime);
         }
 
@@ -86,8 +104,15 @@ namespace LanesOfVietnam.View
             if (ms <= 0f || ms > 250f) return;               // a hitch (a tab put away, a load) is not the pace
             float dt = ms / 1000f;
             _ema += (ms - _ema) * 0.1f;
-            _slow = _ema > SlowMs ? _slow + dt : 0f;
-            _easy = _ema < EasyMs ? _easy + dt : 0f;
+            // A step down that would draw fewer pixels waits for a 60 Hz screen's slow frames; any other, for the screen's
+            // own. The same going up: back onto more pixels at a 60 Hz screen's pace, onto anything else at the screen's.
+            float frame = 1000f / Mathf.Max(ScreenHz, 30);
+            bool downCostsPixels = Level < Levels.Length - 1 && Levels[Level + 1].Scale < Levels[Level].Scale;
+            bool upGivesPixels = Level > Top && Levels[Level - 1].Scale > Levels[Level].Scale;
+            float slowMs = downCostsPixels ? SlowMs : Mathf.Min(SlowMs, frame * SlowShare);
+            float easyMs = upGivesPixels ? EasyMs : Mathf.Min(EasyMs, frame * EasyShare);
+            _slow = _ema > slowMs ? _slow + dt : 0f;
+            _easy = _ema < easyMs ? _easy + dt : 0f;
             if (_slow > SlowFor && Level < Levels.Length - 1)
             {
                 _failedAt[Level] = now;
@@ -102,10 +127,10 @@ namespace LanesOfVietnam.View
             Level = to;
             GameSettings.SetLevel(to);
             _slow = _easy = 0f;
-            _ema = 16.7f;
+            _ema = 1000f / Mathf.Max(ScreenHz, 30);
             var d = Levels[to];
             Debug.Log($"[LOV] auto quality: step {to}, {d.Scale * 100:F0}% of the screen's resolution, shadows {d.Shadows:F0} m, "
-                      + $"SMAA {(d.Smaa ? "on" : "off")}, far plants {(1f - d.Thin) * 100:F0}%, {(d.Thrifty ? "thrifty" : "full")} smoke and men");
+                      + $"SMAA {(d.Smaa ? "on" : "off")}, aiming at {ScreenHz} Hz, far plants {(1f - d.Thin) * 100:F0}%, {(d.Thrifty ? "thrifty" : "full")} smoke and men");
         }
     }
 }

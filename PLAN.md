@@ -12253,3 +12253,30 @@ the plan for next goal)".
    headroom for slower machines and for 2x.
 2. `tools/browser/ledger.sh` whole, and the table in this section.
 3. Look at `shader:Foliage`'s log line: how many renderers it found (if 0, the plants are drawn by another shader name).
+
+**Stage 3 built ahead of the ledger** (2026-12-10, the same cloud session; not compiled or run). Auto at the screen's rate
+does not depend on what the ledger finds, only the order of what it gives up does, so it was built while the Mac is busy:
+- *The screen's rate.* The page counts its own frames all the time (`index.html`, `window.lovHz`): of the last 240 gaps
+  between them, the tenth shortest in a hundred, snapped to the rates screens have (60, 75, 90, 100, 120, 144, 165 and
+  others). A frame cannot come sooner than the screen shows one, so the short end is the screen however slow the game.
+  `LovInput_Hz` hands it to `Page.Hz()`; `?hz=120` says it instead; outside a browser, Unity's own reading of the screen.
+- *Aimed at it.* `AutoQuality` reads it once a second (`ScreenHz`) and steps down when frames are slower than 1.32 of
+  the screen's frame for 1.5 s, up when quicker than 1.11 of it for 6 s (22 and 18.5 ms at 60 Hz, as before; 11 and
+  9.25 at 120).
+- *The resolution last.* The steps now give up what is not seen first, at the full resolution: the shadows to 90 m (step
+  1, "SHORTER SHADOWS"), the far plants (2), the thrifty smoke and far men with the shadows to 75 m (3); then 85% of the
+  resolution (4); steps 5 to 8 are §12.82's as they were, so a phone still starts at 5 and the soldier's view keeps its
+  depth of field to 5. And a step that changes the resolution, down or back up, is taken by a 60 Hz screen's measure
+  alone: on a 120 Hz screen frames between 11 and 22 ms give up steps 1 to 3 and never a pixel.
+- On a 60 Hz screen it decides as before (`ShotTests.Auto_quality_steps_down...`, now pinned to 60 Hz, holds step for
+  step: checked with a line-for-line port in Python, `/tmp/aq.py`, not committed). Where it differs at 60 Hz is the order:
+  frames too slow there now give up the shadows' reach before 10% of the resolution.
+- New test: `ShotTests.Auto_quality_aims_at_the_screens_rate_and_gives_up_the_resolution_last`. The same port runs it:
+  8.3 ms frames move nothing; 13 ms frames take it to step 3 at the full resolution; 30 ms frames to 85%; 13 ms frames
+  give the resolution back once the half minute is out; 8.3 ms frames bring it to the top.
+- What the ledger may still change: which of the unseen things go first, and whether soft shadows become a step of their
+  own (they are not a `Detail` yet).
+
+**For the Mac, added:** `ShotTests` (category `Shots`), the two AUTO tests and the LOW one. In the browser, the settings'
+AUTO button should say `DRAWING 100%` on the owner's screen, and the console's `auto quality` lines say `aiming at 120 Hz`
+on a ProMotion screen if Auto ever steps.
