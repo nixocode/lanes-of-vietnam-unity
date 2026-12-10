@@ -1051,8 +1051,6 @@ namespace LanesOfVietnam.Tools
             {
                 AssetDatabase.ImportAsset($"{WeaponDir}/guns_albedo.png", ImportAssetOptions.ForceUpdate);
                 AssetDatabase.ImportAsset($"{WeaponDir}/guns_mask.png", ImportAssetOptions.ForceUpdate);
-                if (AssetImporter.GetAtPath($"{WeaponDir}/guns_mask.png") is TextureImporter mi && (mi.sRGBTexture || mi.alphaSource != TextureImporterAlphaSource.FromInput))
-                { mi.sRGBTexture = false; mi.alphaSource = TextureImporterAlphaSource.FromInput; mi.SaveAndReimport(); }
                 string gp = $"{WeaponDir}/Guns.mat";
                 var gm = AssetDatabase.LoadAssetAtPath<Material>(gp);
                 if (gm == null) { gm = new Material(Shader.Find("Universal Render Pipeline/Lit")) { name = "Guns" }; AssetDatabase.CreateAsset(gm, gp); }

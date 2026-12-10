@@ -1,8 +1,8 @@
 {
  "side": "us_c",
  "source": "soldiers/us_c_v2.glb",
- "body_tris": 9000,
- "body_verts": 8035,
+ "body_tris": 8999,
+ "body_verts": 8034,
  "rifle_tris": 1868,
  "bones": 53,
  "height_m": 1.744,

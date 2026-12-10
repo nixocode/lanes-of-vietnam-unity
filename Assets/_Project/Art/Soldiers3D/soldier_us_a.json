@@ -1,7 +1,7 @@
 {
  "side": "us_a",
  "source": "soldiers/us_a_v2.glb",
- "body_tris": 9000,
+ "body_tris": 8999,
  "body_verts": 8037,
  "rifle_tris": 1868,
  "bones": 53,

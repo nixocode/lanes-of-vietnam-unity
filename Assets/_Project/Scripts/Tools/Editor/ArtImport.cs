@@ -126,8 +126,11 @@ namespace LanesOfVietnam.Tools
                 // The sourced weapons' atlas (tools/blender/weapons_import.py): colour, a cell a weapon.
                 ti.textureShape = TextureImporterShape.Texture2D;
                 ti.textureType = TextureImporterType.Default;
-                ti.sRGBTexture = true;
-                ti.alphaSource = TextureImporterAlphaSource.None;
+                // (guns_mask.png, the steel's metal in R and its sheen in A, is data: linear, its alpha its own.
+                // Read as colour with no alpha, every gun was drawn at full smoothness: chrome.)
+                bool data = p.EndsWith("_mask.png");
+                ti.sRGBTexture = !data;
+                ti.alphaSource = data ? TextureImporterAlphaSource.FromInput : TextureImporterAlphaSource.None;
                 ti.maxTextureSize = 1024;          // a rifle is 190 pixels long at the closest zoom; at 2048 the atlas was 3 MB of a 45 MB build
                 ti.mipmapEnabled = true;
                 ti.wrapMode = TextureWrapMode.Clamp;

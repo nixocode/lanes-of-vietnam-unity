@@ -10840,3 +10840,11 @@ brightness and writes `guns_mask.png` (R metal 0.45 on steel, A sheen 0.38 steel
 mask on `Guns.mat`. The shipped atlas was finished in place once (from its own pixels), so do not run `finish` on it
 again; a rerun of `weapons_import.py` bakes and finishes from the source. Seen in `RenderWeave`
 (`captures/soldiers/rifles_finish.jpg`, not committed): dark steel and plastic, the AK's wood unchanged.
+
+**The vest a vest, and the rifles' mask read right (2026-12-10, the owner: "keep going").** The flak vest of us_a and
+us_c read as a bare green torso: pectorals and a belly in its mesh, in its normal map, and a wet-skin sheen.
+`soldier_rig.py` now smooths its relief out of the mesh (`push_vest`, Taubin, `VEST_SMOOTH` 12 passes, its edges at
+the shirt held), bakes it with no normal map of its own, and at roughness `VEST_ROUGH` 0.85; both men rebuilt. The
+rounded front is still there, but no muscles and no highlight. And the rifles came out chrome in the next render:
+`ArtImport` read `guns_mask.png` as colour with no alpha, so every gun was at full smoothness; it is now linear with its
+own alpha. Seen in `RenderWeave` (`captures/soldiers/vest_and_rifles.jpg`, not committed).
