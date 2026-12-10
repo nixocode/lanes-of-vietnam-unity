@@ -304,7 +304,6 @@ namespace LanesOfVietnam.View
             _sentAt = -1f;
             _aimSent = Sight.Hip; _triggerSent = false; _aimAt = -1f; _firing = false; _aimToggled = false;
             if (_sights == null) _sights = gameObject.AddComponent<UI.SightsOverlay>();
-            if (GetComponent<UI.HitMarker>() == null) gameObject.AddComponent<UI.HitMarker>();
             Root.CameraRig.SetMouseLock(true);
             SetSelected(State.Men[id].Squad, $"take man {id}");
             Log.Add($"take man {id}");
@@ -469,7 +468,9 @@ namespace LanesOfVietnam.View
             _rightWas = right;
             bool up = Root.Settings != null && Root.Settings.AimToggle ? _aimToggled : right;
             if (!up) _aimToggled = false;
-            eye.SetAim(up ? (scoped ? Sight.Scope : Sight.Sights) : Sight.Hip);
+            // (A sniper works his bolt after each round with his eye off the scope, and it comes back up after: Possess.Working.)
+            bool working = scoped && Possess.Working(State, me);
+            eye.SetAim(up && !working ? (scoped ? Sight.Scope : Sight.Sights) : Sight.Hip);
             // (The pointer is not drawn over the sights: where the browser refused the lock it sat in the middle of the glass.)
             bool hide = up && !onHud;
             if (Cursor.visible == hide) Cursor.visible = !hide;

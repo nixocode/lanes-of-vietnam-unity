@@ -225,6 +225,9 @@ namespace LanesOfVietnam.Sim
         /// <summary>Has he a scope? A sniper's rifle (with Arms off every man has the baseline's rifle, and none has).</summary>
         public static bool Scoped(SimState st, Man m) => st.Arms && m.Weapon == Weapon.Sniper;
 
+        /// <summary>Is he working his bolt (a sniper's rifle, just fired: Tune.HeldBoltWork)? The view takes his eye off the scope for it.</summary>
+        public static bool Working(SimState st, Man m) => Scoped(st, m) && st.Tick - m.FiredAt < Tune.HeldBoltWork;
+
         /// <summary>
         /// Change his magazine now (Ammo), if it is not full and he is not changing it already. False if not.
         /// </summary>
@@ -285,25 +288,10 @@ namespace LanesOfVietnam.Sim
                 off = a.AimOff;
                 return b;
             }
-            double ux = a.AimX - a.X, uz = a.AimZ - a.Z, ud = JsMath.Hypot(ux, uz);
-            if (ud < 1e-6) return null;
-            ux /= ud; uz /= ud;
-            Man best = null;
-            double first = double.MaxValue;
-            for (int i = 0; i < st.Men.Count; i++)
-            {
-                var b = st.Men[i];
-                if (!b.Alive || b.Side == a.Side) continue;
-                double bx = b.X - a.X, bz = b.Z - a.Z;
-                double along = bx * ux + bz * uz;
-                if (along <= 0 || along > reach || along >= first) continue;
-                double across = Math.Abs(bx * uz - bz * ux);
-                if (across > width) continue;
-                if (st.Gunnery && !Gunnery.Sightline(st, a, b)) continue;
-                if (Combat.SmokeBlocks(st, a.X, a.Z, b.X, b.Z)) continue;
-                first = along; best = b; off = across;
-            }
-            return best;
+            // Free aim: with nobody under the crosshair, nobody is aimed at, however near the line to the ground a man stands
+            // (the Mac's browser check, 2026-12-10: a crosshair in the sky over a man, or on the grass short of him, killed
+            // him). The round goes where the crosshair is.
+            return null;
         }
 
         /// <summary>

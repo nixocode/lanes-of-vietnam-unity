@@ -52,6 +52,8 @@ namespace LanesOfVietnam.View
 
         /// <summary>How fast a tracer is drawn travelling (m/s): a 5.56 or 7.62 round at combat range, slowed a little so the eye can follow it.</summary>
         public const float TracerSpeed = 620f;
+        /// <summary>How much more blood a round of the player's throws out of a man than another's (the 3D view is close).</summary>
+        public const float HeldGore = 2f;
         /// <summary>
         /// The share of an automatic weapon's rounds drawn as tracers: belts were
         /// loaded one in five. Riflemen fire none (a rifleman's magazine held
@@ -766,7 +768,19 @@ namespace LanesOfVietnam.View
                 // throws out of him, by the round.
                 if (ai < 0.25f)
                     Dust(b - dir * 0.12f + Vector3.up * (0.25f * ai), (0.45f + 1.6f * ai) * (0.8f + 0.3f * cal), new Color(0.50f, 0.46f, 0.38f, 0.75f * (1 - ai / 0.25f)), H(s, 58), 0.1f + 2.2f * ai);
-                Blood(s, ai, b, dir, Mathf.Clamp(cal, 0.75f, 1.8f));
+                Blood(s, ai, b, dir, Mathf.Clamp(cal, 0.75f, 1.8f) * (by.Held ? HeldGore : 1f));
+                // The player's own round, seen from close in the 3D view (the owner, 2026-12-10: "we need blood or gore to
+                // come out"): a spurt back out of the wound toward him as well, dark and quick.
+                if (by.Held && ai < 0.3f)
+                {
+                    float f = 1 - ai / 0.3f;
+                    for (int k = 0; k < 6; k++)
+                    {
+                        var v = -dir * (1.2f + 2.2f * (float)Hash(s, 120 + k)) + Vector3.up * (0.8f + 1.6f * (float)Hash(s, 130 + k))
+                              + new Vector3(-dir.z, 0, dir.x) * (float)((Hash(s, 140 + k) - 0.5) * 1.6);
+                        Drop(b - dir * 0.1f + v * ai + Vector3.down * (4.9f * ai * ai), 0.06f + 0.1f * ai, new Color(0.3f, 0.02f, 0.02f, 0.95f * f * Gore), H(s, 150 + k));
+                    }
+                }
                 return;
             }
             if (surface == Bags)

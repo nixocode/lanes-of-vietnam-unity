@@ -358,7 +358,12 @@ namespace LanesOfVietnam.Sim
         /// The player's rifle as fast as he works it: the ticks between two rounds of a rifle (0.3 s: the drill's second a
         /// round is a man choosing his shots, not the rifle), and a sniper's bolt (2 s, not the drill's four).
         /// </summary>
-        public const int HeldRifleGap = 6, HeldBoltGap = 40;
+        public const int HeldRifleGap = 6, HeldBoltGap = 30;
+        /// <summary>
+        /// A sniper's bolt worked after his round (ticks, 0.8 s of HeldBoltGap's 1.5): his eye off the scope while he works
+        /// it (the owner, 2026-12-10: no bolt cycle between shots), then back on and settling (AimSettle) for the rest.
+        /// </summary>
+        public const int HeldBoltWork = 16;
         /// <summary>A belt-fed gun or a sub-machine gun held on: a round every this many ticks (0.1 s, ten a second).</summary>
         public const int HeldAutoGap = 2;
         /// <summary>
