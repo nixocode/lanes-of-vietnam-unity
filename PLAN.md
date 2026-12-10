@@ -10848,3 +10848,10 @@ the shirt held), bakes it with no normal map of its own, and at roughness `VEST_
 rounded front is still there, but no muscles and no highlight. And the rifles came out chrome in the next render:
 `ArtImport` read `guns_mask.png` as colour with no alpha, so every gun was at full smoothness; it is now linear with its
 own alpha. Seen in `RenderWeave` (`captures/soldiers/vest_and_rifles.jpg`, not committed).
+
+**What the weave and the back faces cost (2026-12-10).** `PerfProbe` takes `&off=weave` (the detail normal off on every
+soldier material) and `&off=twoside` (their back faces culled again). WebGL build of this branch (`Builds/cloth`),
+headless Chrome at 2592 x 1370, `?perf=1&seed=3`, two 5-second blocks each: as built 6.2 / 6.3 ms mean, p95 8.0; weave
+off 6.1 / 6.3; back faces culled 6.1 / 6.2. Neither costs anything measurable at 20-25 men. The rifle into the left hip
+pouch, looked at again: from the front and from above it passes in front of the pouch; only the side view lines them
+up. Nothing changed for it.

@@ -134,6 +134,21 @@ namespace LanesOfVietnam.View
                             done.Add($"{what} ({hidden} elements)");
                             continue;
                         }
+                        if (what == "weave" || what == "twoside")
+                        {
+                            // The men's cloth weave (a detail normal) or their back faces (PLAN §12.110a), off on every
+                            // soldier material loaded: what each costs is the difference.
+                            int m = 0;
+                            foreach (var mat in Resources.FindObjectsOfTypeAll<Material>())
+                            {
+                                if (!mat.name.StartsWith("soldier_")) continue;
+                                if (what == "weave") mat.DisableKeyword("_DETAIL_MULX2");
+                                else mat.SetFloat("_Cull", 2f);
+                                m++;
+                            }
+                            done.Add($"{what} ({m} materials)");
+                            continue;
+                        }
                         if (!what.StartsWith("mat:")) continue;
                         string name = what.Substring(4);
                         int n = 0;
