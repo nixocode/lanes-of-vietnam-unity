@@ -125,8 +125,30 @@ namespace LanesOfVietnam.View
             if (FightCamera && rig.Follow == null && !cardInHand && Time.unscaledTime - _camStillSince > FightResume) FollowFight();
         }
 
+        private bool _camLogging;
+        private static bool? _camLog;
+
+        /// <summary>
+        /// ?camlog=1: while a man is walked, the camera's place and his, as drawn, at the end of every frame the page shows,
+        /// for telling a camera that moves every frame from one that steps with the simulation (PLAN §12.142).
+        /// </summary>
+        private System.Collections.IEnumerator CamLog()
+        {
+            var end = new WaitForEndOfFrame();
+            while (true)
+            {
+                yield return end;
+                if (_held < 0 || Root == null || Root.Driver == null || Cam == null) continue;
+                var c = Cam.transform.position;
+                var (mx, mz) = Root.ArmyView.Where(Root.Driver, _held);
+                Debug.Log($"[LOV] cam f{Time.frameCount} t{Time.unscaledTime:F4} tick {State.Tick} c {c.x:F4} {c.y:F4} {c.z:F4} "
+                          + $"r {Cam.transform.eulerAngles.y:F3} m {mx:F4} {mz:F4} aim {Root.CameraRig.Soldier.Aim} moving {_sentMoving}");
+            }
+        }
+
         private void Update()
         {
+            if (!_camLogging && (_camLog ??= PerfProbe.Param("camlog") == "1")) { _camLogging = true; StartCoroutine(CamLog()); }
             // A new match: what was selected was a squad of the last one. (Its number may be past the end of this one's
             // squads, now that a player's Americans open with nobody, PLAN §12.52.)
             bool newMatch = false;
