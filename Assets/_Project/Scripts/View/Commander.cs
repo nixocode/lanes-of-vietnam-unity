@@ -542,8 +542,96 @@ namespace LanesOfVietnam.View
                 Root.Driver.Match.Issue(Command.Aim(Root.PlayerSide, x, z, eye.Aim, _firing, on, off));
                 _aimSent = eye.Aim; _triggerSent = _firing; _onSent = on; _offSent = off; _aimX = x; _aimZ = z; _aimAt = Time.unscaledTime;
             }
+            if (SoldierLook.Trace) TraceShots(on, off);
             if (Controls.Down(Controls.Act.Reload)) { Root.Driver.Match.Issue(Command.Reload(Root.PlayerSide)); Log.Add("reload"); }
             if (Controls.Down(Controls.Act.Grenade)) { Root.Driver.Match.Issue(Command.Throw(Root.PlayerSide, x, z)); Log.Add("grenade"); }
+        }
+
+        /// <summary>
+        /// ?trace=1 only, from the page (unityInstance.SendMessage(..., "TraceTake", "Sniper")): take the first of the player's
+        /// living men with that weapon, or with "Tower" the man up in the watchtower, for checking a rifle in a browser.
+        /// </summary>
+        public void TraceTake(string what)
+        {
+            if (!SoldierLook.Trace || Root.Driver == null) return;
+            // ("State": what the soldier's view and the match are doing now, and the last of the commander's log.)
+            if (what == "State")
+            {
+                var eye = Root.CameraRig.Soldier;
+                string man = _held >= 0 && _held < State.Men.Count ? $"{_held} {State.Men[_held].Weapon} leader {State.Men[_held].Leader}" : "-";
+                Debug.Log($"[LOV] trace state held {man} controlling {eye.Controlling} on {eye.On} aim {eye.Aim} paused {Root.Paused} "
+                          + $"awaiting {AwaitingClick} cursor {Cursor.visible} lock {Cursor.lockState} fullscreen {Screen.fullScreen} "
+                          + $"aimtoggle {(Root.Settings != null && Root.Settings.AimToggle)} log [{string.Join(" | ", Log.GetRange(Math.Max(0, Log.Count - 4), Math.Min(4, Log.Count)))}]");
+                return;
+            }
+            // ("AimToggle:1" or ":0": the settings' AIM: TOGGLE, as the settings screen sets it.)
+            if (what.StartsWith("AimToggle:", StringComparison.Ordinal))
+            {
+                if (Root.Settings != null) Root.Settings.AimToggle = what.EndsWith("1", StringComparison.Ordinal);
+                Debug.Log($"[LOV] trace aimtoggle {Root.Settings?.AimToggle}");
+                return;
+            }
+            // ("Men": where each of the player's living men is on the screen (CSS pixels from the top left), and which leads.)
+            if (what == "Men")
+            {
+                var sb = new System.Text.StringBuilder("[LOV] trace men");
+                foreach (var m in State.Men)
+                {
+                    if (!m.Alive || m.Side != Root.PlayerSide) continue;
+                    var p = Cam.WorldToScreenPoint(ChestOf(m.Id));
+                    if (p.z <= 0 || p.x < 0 || p.y < 0 || p.x > Screen.width || p.y > Screen.height) continue;
+                    sb.Append($" {m.Id}{(m.Leader ? "L" : "")}:{p.x:F0},{Screen.height - p.y:F0}");
+                }
+                Debug.Log(sb.Append($" (screen {Screen.width}x{Screen.height})").ToString());
+                return;
+            }
+            // ("Buy:us-mg": that card bought into the middle lane where the player's first living man stands.)
+            if (what.StartsWith("Buy:", StringComparison.Ordinal))
+            {
+                double bx = 0;
+                foreach (var o in State.Men) if (o.Alive && o.Side == Root.PlayerSide) { bx = o.X; break; }
+                Root.Driver.Match.Issue(Command.Buy(Root.PlayerSide, what.Substring(4), 1, bx));
+                Debug.Log($"[LOV] trace buy {what.Substring(4)} at x {bx:F1}");
+                return;
+            }
+            // ("Post:us-sniper": that card bought and sent up the first post, as its tag clicked does.)
+            if (what.StartsWith("Post:", StringComparison.Ordinal))
+            {
+                Root.Driver.Match.Issue(Command.BuyTo(Root.PlayerSide, what.Substring(5), 0));
+                Debug.Log($"[LOV] trace post {what.Substring(5)}");
+                return;
+            }
+            foreach (var m in State.Men)
+            {
+                if (!m.Alive || m.Side != Root.PlayerSide) continue;
+                bool fits = what == "Tower" ? Vantage.Up(m) : m.Weapon.ToString() == what;
+                if (!fits) continue;
+                bool took = TakeMan(m.Id);
+                Debug.Log($"[LOV] trace take {what}: man {m.Id} {m.Weapon} high {m.High:F1} {(took ? "taken" : "refused")}");
+                return;
+            }
+            Debug.Log($"[LOV] trace take {what}: nobody");
+        }
+
+        private int _eventsSeen;
+
+        /// <summary>
+        /// ?trace=1: every shot of the walked man logged as the simulation fired it (tick, rounds, at whom, whether he fell),
+        /// with what the crosshair was on, for checking his rifle in a browser (PLAN §12.138).
+        /// </summary>
+        private void TraceShots(int on, double off)
+        {
+            var ev = State.Events;
+            if (_eventsSeen > ev.Count) _eventsSeen = 0;
+            for (int i = _eventsSeen; i < ev.Count; i++)
+            {
+                var e = ev[i];
+                if (e.Kind != EventKind.Fire || e.Id != _held) continue;
+                bool fell = e.Target.HasValue && i + 1 < ev.Count && ev[i + 1].Kind == EventKind.Kill && ev[i + 1].Id == e.Target.Value;
+                Debug.Log($"[LOV] shot tick {e.Tick} t{Time.unscaledTime:F2} {State.Men[_held].Weapon} rounds {e.Rounds} at {(e.Target.HasValue ? e.Target.Value.ToString() : "-")}{(fell ? " FELL" : "")} "
+                          + $"crosshair on {on} off {off:F2} sim on {State.Men[_held].AimAt} off {State.Men[_held].AimOff:F2} aim {Root.CameraRig.Soldier.Aim}");
+            }
+            _eventsSeen = ev.Count;
         }
 
         /// <summary>The frame Escape took the camera out of the soldier's view, so the same press does not open the settings too (Screens).</summary>
