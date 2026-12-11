@@ -10882,3 +10882,12 @@ while. `ArmyView` calls it on every round a man with `Weapon.Sniper` fires; the 
 `claude/project-thread-mucfl4` drops his scope for `Tune.HeldBoltWork` (0.8 s) after a shot, which covers it.
 `SoldierPreview.RenderBolt` (new): the M40 and the Mosin at seven moments of it (`captures/soldiers/sniper_bolt.jpg`,
 not committed). Not seen in the soldier's own view or in a build yet.
+
+**Moving men, and the reload eased in (2026-12-11, the owner: "carry on", the animations smoother).** From clips already
+in the project, no new download: a man killed walking with his rifle up now goes down still walking forward, one in two
+(`death_walk_aim`, `Fall.Walking`, DeathIndex 107, `ArmyView` gives it to a man moving above 0.5 m/s and below a run); a
+man on his feet above 2.2 m/s throws his grenade at a run instead of stopping dead for it (`grenade_run`, left for right
+so his right hand keeps the rifle, the grenade in his left, `SoldierFigure.ThrowRun`); and the reload is eased in over
+0.25 s and out over 0.4 s from 85% of the clip (was 0.1 s in, 0.3 s out from 90%), the rifle brought down to the
+magazine rather than snapped there. `SoldierPreview.RenderMoving` (new): `captures/soldiers/us_a_walkdeath.png` and
+`us_a_runthrow.png`. Rendered in batch; not seen in a build.

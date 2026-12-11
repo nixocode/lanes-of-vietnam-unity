@@ -1693,6 +1693,7 @@ MonoBehaviour:
   RunFlatDeath: 1
   BlastForwardDeath: 1
   CrouchDeath2: 1
+  WalkDeath: 1
   Falls:
   - -0.24954848
   - -0.5686503
@@ -1750,6 +1751,7 @@ MonoBehaviour:
   - Kneel point
   - Knocked down
   - Get up
+  - Throw run
   - Ladder
   - Seated
   - Falling

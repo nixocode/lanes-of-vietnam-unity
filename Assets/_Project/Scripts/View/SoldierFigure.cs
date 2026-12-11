@@ -276,7 +276,7 @@ namespace LanesOfVietnam.View
         /// <summary>Deaths for circumstances, where Mixamo's clips exist for them.</summary>
         public bool RunDeath, BlastDeath, CrouchDeath, ProneDeath;
         /// <summary>A second death for three of those: hit from behind at a run, thrown forward by a burst behind him, another from a knee.</summary>
-        public bool RunFlatDeath, BlastForwardDeath, CrouchDeath2;
+        public bool RunFlatDeath, BlastForwardDeath, CrouchDeath2, WalkDeath;
         /// <summary>Where each standing death leaves his hips along his facing, metres (SoldierBuilder.LearnFalls): which way it throws him.</summary>
         public float[] Falls = new float[0];
         /// <summary>How many clips the Animator has for a blow hand to hand (states "Melee n" from BlowFirst), and whether it has the climb into and out of a trench.</summary>
@@ -297,14 +297,14 @@ namespace LanesOfVietnam.View
         /// move), a leader's arm sending his men on and pointing from a knee, and knocked flat by a blast, which goes on
         /// into getting up again (<see cref="GetUp"/>, a state the Animator goes to by itself).
         /// </summary>
-        public const string HitStand = "Hit stand", HitRun = "Hit run", HitWalk = "Hit walk", Charge = "Charge", KneelPoint = "Kneel point",
+        public const string HitStand = "Hit stand", HitRun = "Hit run", HitWalk = "Hit walk", Charge = "Charge", KneelPoint = "Kneel point", ThrowRun = "Throw run",
                             KnockDown = "Knocked down", GetUp = "Get up";
         /// <summary>The acts played out on the move: everything else he stops when he has to go.</summary>
-        private static bool OnTheMove(string act) => act == Dive || act == BlastFall || act == KnockDown || act == HitRun || act == HitWalk;
+        private static bool OnTheMove(string act) => act == Dive || act == BlastFall || act == KnockDown || act == HitRun || act == HitWalk || act == ThrowRun;
         public string[] Acts = new string[0];
         /// <summary>How a man died, as the view can tell: shot, shot while running, or by a blast.</summary>
-        public enum Fall { Shot, Running, Blast }
-        public const int RunCode = 100, BlastCode = 101, CrouchCode = 102, ProneCode = 103, RunFlatCode = 104, BlastForwardCode = 105, Crouch2Code = 106;
+        public enum Fall { Shot, Running, Blast, Walking }
+        public const int RunCode = 100, BlastCode = 101, CrouchCode = 102, ProneCode = 103, RunFlatCode = 104, BlastForwardCode = 105, Crouch2Code = 106, WalkCode = 107;
         /// <summary>Added to one of those codes: the same death, left for right (SoldierBuilder makes the states).</summary>
         public const int MirroredCode = 10;
         public bool MirroredDeaths;
@@ -691,6 +691,9 @@ namespace LanesOfVietnam.View
             // side he stumbles on and falls.)
             if (how == Fall.Blast && BlastDeath) return (BlastForwardDeath && push > 0.2f ? BlastForwardCode : BlastCode) + other;
             if (posture == 1 && CrouchDeath) return (CrouchDeath2 && seed / 2 % 2 == 1 ? Crouch2Code : CrouchCode) + other;
+            // (Walking with his rifle up, he goes down still going forward: one man in two, the other standing deaths are
+            // the rest.)
+            if (how == Fall.Walking && WalkDeath && posture == 0 && seed / 4 % 2 == 0) return WalkCode + other;
             if (how == Fall.Running && RunDeath) return (RunFlatDeath && (push > 0.35f || (push > -0.35f && seed / 2 % 2 == 1)) ? RunFlatCode : RunCode) + other;
             int n = Mathf.Max(1, Deaths);
             if (Mathf.Abs(push) > 0.35f && Falls != null && Falls.Length >= n)
@@ -736,10 +739,16 @@ namespace LanesOfVietnam.View
         /// A grenade: the toss (the React layer), with the grenade in his hand until it leaves it
         /// (<see cref="Ordnance.ThrowRelease"/>); CombatView has it from there.
         /// </summary>
+        /// <summary>Above this pace (m/s) a man on his feet throws at a run.</summary>
+        public const float RunThrowAbove = 2.2f;
+
         public void Throw(Mesh grenade = null)
         {
             if (_deadFor >= 0 || _baked) return;
-            Animator.SetTrigger(ThrowId);
+            // At a run, the throw at a run (its travel left in the root, so he goes on where he is); else the throw from his posture.
+            // (Thrown with his left hand, the clip left for right, as the kneeling one is: his right keeps the rifle.)
+            bool onTheRun = _posture == 0 && _speed > RunThrowAbove && Act(ThrowRun, 0.1f);
+            if (!onTheRun) Animator.SetTrigger(ThrowId);
             if (grenade == null || HandR == null || ArmsMaterial == null) return;
             if (_inHand == null)
             {
@@ -754,7 +763,7 @@ namespace LanesOfVietnam.View
             _inHand.GetComponent<MeshFilter>().sharedMesh = grenade;
             _inHand.SetActive(true);
             _holding = Ordnance.ThrowRelease;
-            _holdLeft = KneelThrowLeft && _posture == 1 && HandL != null;
+            _holdLeft = (onTheRun || KneelThrowLeft && _posture == 1) && HandL != null;
             Hold();
         }
 

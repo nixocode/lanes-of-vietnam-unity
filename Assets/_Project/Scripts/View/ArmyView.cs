@@ -624,7 +624,8 @@ namespace LanesOfVietnam.View
                         }
                     }
                     _fall[e.Id] = !shot ? SoldierFigure.Fall.Blast
-                                : _moving[e.Id] && _speed[e.Id] > RunAbove ? SoldierFigure.Fall.Running : SoldierFigure.Fall.Shot;
+                                : _moving[e.Id] && _speed[e.Id] > RunAbove ? SoldierFigure.Fall.Running
+                                : _moving[e.Id] && _speed[e.Id] > 0.5f ? SoldierFigure.Fall.Walking : SoldierFigure.Fall.Shot;
                     // Strike: burned in the napalm (its Burned event is written just before his Kill).
                     if (prev.Kind == EventKind.Burned && prev.Id == e.Id && prev.Tick == e.Tick) { _burned[e.Id] = true; _fall[e.Id] = SoldierFigure.Fall.Running; continue; }
                     // A burst: where it went off (the shell or the grenade whose event comes before its kills, this tick).

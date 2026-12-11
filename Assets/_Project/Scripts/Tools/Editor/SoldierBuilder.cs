@@ -314,7 +314,7 @@ namespace LanesOfVietnam.Tools
             ("terrified", false, false), ("crawl_fear", true, true), ("dig", true, false),
         };
         /// <summary>Clips imported left for right, so that the hand that is free does what Mixamo's right hand does (ours holds the rifle).</summary>
-        private static readonly HashSet<string> LeftForRight = new HashSet<string> { "kneel_grenade", "radio_talk", "charge_point", "kneel_point" };
+        private static readonly HashSet<string> LeftForRight = new HashSet<string> { "kneel_grenade", "radio_talk", "charge_point", "kneel_point", "grenade_run" };
 
         /// <summary>
         /// A limb as a thing by itself: the part of his skin that follows this bone and the bones below it, as
@@ -394,6 +394,8 @@ namespace LanesOfVietnam.Tools
         public const int RunDeath = 100, BlastDeath = 101, CrouchDeath = 102, ProneDeath = 103;
         /// <summary>And a second of three of them: running, hit from behind and down on his face; thrown forward by a burst behind him; another from a knee.</summary>
         public const int RunFlatDeath = 104, BlastForwardDeath = 105, CrouchDeath2 = 106;
+        /// <summary>And walking with his rifle up, hit, he goes down still going forward (Mixamo's Dying While Walking With Rifle, 2026-12-11).</summary>
+        public const int WalkDeath = 107;
 
         /// <summary>A clip imported left for right: its blade's offset against the same clip's as made (+1 or -1): set by looking (-1 turned him to face the camera).</summary>
         private const float MirroredBlade = 1f;
@@ -751,7 +753,8 @@ namespace LanesOfVietnam.Tools
             for (int k = 0; k < deaths.Length; k++) Death("Dead " + (deaths.Length + k), deaths[k], deaths.Length + k, true);
             var special = new (string clip, int code)[] { ("death_run", RunDeath), ("death_blast", BlastDeath),
                                                           ("death_crouch_head", CrouchDeath), ("prone_death", ProneDeath),
-                                                          ("death_run_flat", RunFlatDeath), ("death_blast_fwd", BlastForwardDeath), ("death_crouch", CrouchDeath2) };
+                                                          ("death_run_flat", RunFlatDeath), ("death_blast_fwd", BlastForwardDeath), ("death_crouch", CrouchDeath2),
+                                                          ("death_walk_aim", WalkDeath) };
             foreach (var (clip, code) in special.Where(x => clips.ContainsKey(x.clip)))
             {
                 Death("Dead " + clip, clip, code);
@@ -804,14 +807,16 @@ namespace LanesOfVietnam.Tools
                     var st = react.AddState(trigger + " " + p);
                     st.motion = C(clip);
                     var into = calm.AddTransition(st);
-                    into.hasExitTime = false; into.hasFixedDuration = true; into.duration = 0.1f;
+                    // (A reload eased in over a quarter of a second, the rifle brought down to the magazine, not snapped to it;
+                    // 2026-12-11, the owner: "smooth reload".)
+                    into.hasExitTime = false; into.hasFixedDuration = true; into.duration = trigger == "Reload" ? 0.25f : 0.1f;
                     // The kneeling throw from past the pin (and left-handed: ImportMixamo).
                     if (clip == "kneel_grenade") into.offset = KneelThrowFrom / C(clip).length;
                     into.AddCondition(AnimatorConditionMode.If, 0, trigger);
                     into.AddCondition(AnimatorConditionMode.Equals, p, "Posture");
                     into.AddCondition(AnimatorConditionMode.IfNot, 0, "Dead");
                     var back = st.AddTransition(calm);
-                    back.hasExitTime = true; back.exitTime = trigger == "Hit" ? 0.8f : 0.9f; back.hasFixedDuration = true; back.duration = 0.3f;
+                    back.hasExitTime = true; back.exitTime = trigger == "Hit" ? 0.8f : trigger == "Reload" ? 0.85f : 0.9f; back.hasFixedDuration = true; back.duration = trigger == "Reload" ? 0.4f : 0.3f;
                     var dead = st.AddTransition(calm);
                     dead.hasExitTime = false; dead.hasFixedDuration = true; dead.duration = 0.1f;
                     dead.AddCondition(AnimatorConditionMode.If, 0, "Dead");
@@ -836,6 +841,8 @@ namespace LanesOfVietnam.Tools
                     (SoldierFigure.HitStand, R("hit_rifle"), 1.1f, 0.85f), (SoldierFigure.HitRun, R("hit_run"), 1f, 0.85f),
                     (SoldierFigure.HitWalk, R("hit_walk_aim"), 1f, 0.85f), (SoldierFigure.Charge, R("charge_point"), 1.15f, 0.88f),
                     (SoldierFigure.KneelPoint, R("kneel_point"), 1.1f, 0.88f), (SoldierFigure.KnockDown, R("knocked_down"), 1.1f, 0.97f),
+                    // 2026-12-11: a grenade thrown at a run, not stopped dead for it.
+                    (SoldierFigure.ThrowRun, R("grenade_run"), 1.1f, 0.88f),
                 })
                 {
                     if (clip == null) continue;
@@ -1379,6 +1386,7 @@ namespace LanesOfVietnam.Tools
                 fig.RunFlatDeath = states.Contains("Dead death_run_flat");
                 fig.BlastForwardDeath = states.Contains("Dead death_blast_fwd");
                 fig.CrouchDeath2 = states.Contains("Dead death_crouch");
+                fig.WalkDeath = states.Contains("Dead death_walk_aim");
                 fig.MirroredDeaths = states.Contains("Dead death_blast mirrored");
                 // What a burst can take off him: a forearm and hand, a lower leg and foot, either side.
                 // (And, for a burst close by or a heavy round: his head, a whole arm, a whole leg.)
