@@ -184,6 +184,7 @@ namespace LanesOfVietnam.View
             if (deep && w > 0.001f) Focus();
             HideNearMen(w > 0.5f);
             ClearTower(w > 0.5f);
+            ClearLens(w > 0.5f);
             Rings(w);
             if (w <= 0.001f && _root != null && _root.Outer != null && _root.Outer.Builds != _warmed && _sky != null) Warm(_root.Outer);
             var haze = HazeHere();
@@ -335,6 +336,54 @@ namespace LanesOfVietnam.View
             {
                 if (r != null) r.shadowCastingMode = _towerOut[r];
                 _towerOut.Remove(r);
+            }
+        }
+
+        private readonly List<Renderer> _small = new List<Renderer>();
+        private readonly Dictionary<Renderer, ShadowCastingMode> _lensOut = new Dictionary<Renderer, ShadowCastingMode>();
+        private readonly List<Renderer> _lensBack = new List<Renderer>();
+        private float _smallAt = -10f;
+
+        /// <summary>
+        /// Anything small (a man, his kit, a prop: not the ground or the merged dressing) whose box comes within a metre and a
+        /// half of the lens, other than the man the camera is over, is not drawn while it is that close; its shadow stays. On
+        /// Rice Fields a figure a metre before the lens filled the picture (the owner's Chrome, 2026-12-11).
+        /// </summary>
+        private void ClearLens(bool on)
+        {
+            var cam = Rig != null ? Rig.Camera : null;
+            _lensBack.Clear();
+            if (on && cam != null && _root != null && _root.ArmyView != null)
+            {
+                if (Time.unscaledTime - _smallAt > 2f)
+                {
+                    _smallAt = Time.unscaledTime;
+                    _small.Clear();
+                    foreach (var r in FindObjectsByType<Renderer>(FindObjectsSortMode.None))
+                        if ((r is MeshRenderer || r is SkinnedMeshRenderer) && r.bounds.extents.magnitude < 3f) _small.Add(r);
+                }
+                var own = _root.ArmyView.FigureOf(Rig.Soldier.Man);
+                var ownT = own != null ? own.transform : null;
+                var eye = cam.transform.position;
+                const float near = 1.5f;
+                foreach (var r in _small)
+                {
+                    if (r == null || !r.enabled || r.shadowCastingMode == ShadowCastingMode.ShadowsOnly && !_lensOut.ContainsKey(r)) continue;
+                    if (ownT != null && r.transform.IsChildOf(ownT)) continue;
+                    bool close = r.bounds.SqrDistance(eye) < near * near;
+                    if (close && !_lensOut.ContainsKey(r))
+                    {
+                        _lensOut[r] = r.shadowCastingMode; r.shadowCastingMode = ShadowCastingMode.ShadowsOnly;
+                        if (Trace) Debug.Log($"[LOV] trace lens: {r.name} ({r.transform.root.name}) not drawn, {Mathf.Sqrt(r.bounds.SqrDistance(eye)):F2} m from the lens");
+                    }
+                    else if (!close && _lensOut.ContainsKey(r)) _lensBack.Add(r);
+                }
+            }
+            else _lensBack.AddRange(_lensOut.Keys);
+            foreach (var r in _lensBack)
+            {
+                if (r != null) r.shadowCastingMode = _lensOut[r];
+                _lensOut.Remove(r);
             }
         }
 
