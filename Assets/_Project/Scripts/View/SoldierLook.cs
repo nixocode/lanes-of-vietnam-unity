@@ -70,6 +70,13 @@ namespace LanesOfVietnam.View
         /// wet air over a canopy, greyer and greener and darker than the bright sky low down, so the far jungle goes into it
         /// as a deeper green rather than paling to the sky's white.
         /// </summary>
+        private ColorAdjustments _grade;
+        private Vignette _edge;
+        private float _scopeShown;
+        /// <summary>The shoulder view's darkened corners; in a scope, none: the tube's edge is the scope's own.</summary>
+        private const float EdgeShoulder = 0.3f;
+        /// <summary>Stops the picture is lifted in a scope, and how much of the haze over far ground is left there.</summary>
+        private const float ScopeLift = 0.35f, ScopeHaze = 0.55f;
         private static readonly Color CanopyAir = new Color(0.5f, 0.62f, 0.6f);
         private static readonly int ScaleId = Shader.PropertyToID("_Scale");
         private static readonly int SharpId = Shader.PropertyToID("_LovSharp");
@@ -79,11 +86,12 @@ namespace LanesOfVietnam.View
             _sky = FindAnyObjectByType<SkyLighting>();
             _root = FindAnyObjectByType<GameRoot>();
             var profile = ScriptableObject.CreateInstance<VolumeProfile>();
-            var grade = profile.Add<ColorAdjustments>(true);
+            var grade = _grade = profile.Add<ColorAdjustments>(true);
             grade.contrast.Override(16f);
             grade.saturation.Override(-2f);
-            var edge = profile.Add<Vignette>(true);
-            edge.intensity.Override(0.3f);
+            grade.postExposure.Override(0f);
+            var edge = _edge = profile.Add<Vignette>(true);
+            edge.intensity.Override(EdgeShoulder);
             edge.smoothness.Override(0.5f);
             _dof = profile.Add<DepthOfField>(true);
             _dof.mode.Override(DepthOfFieldMode.Gaussian);
@@ -108,9 +116,20 @@ namespace LanesOfVietnam.View
             if (deep && w > 0.001f) Focus();
             HideNearMen(w > 0.5f);
             var haze = HazeHere();
-            if (Mathf.Approximately(w, _shown) && haze == _hazeShown) return;
+            // In a sniper's scope (the owner, 2026-12-11: "the sniper scope is too dark/dim. Make it more realistic"): a good
+            // scope's glass is bright and clear. The shoulder view's darkened corners are the tube's here, so they go; the
+            // picture is lifted a third of a stop, a little crisper, and the haze over far ground thinned, as a scope cuts
+            // through the air's glare to the man it is on.
+            var eye = Rig != null ? Rig.Soldier : null;
+            float sc = eye != null && eye.On && eye.Controlling && eye.Aim >= LanesOfVietnam.Sim.Sight.Scope ? eye.AdsWeight : 0f;
+            if (Mathf.Approximately(w, _shown) && haze == _hazeShown && Mathf.Approximately(sc, _scopeShown)) return;
             _shown = w;
             _hazeShown = haze;
+            _scopeShown = sc;
+            if (_edge != null) _edge.intensity.Override(Mathf.Lerp(EdgeShoulder, 0f, sc));
+            if (_grade != null) { _grade.postExposure.Override(ScopeLift * sc); _grade.contrast.Override(16f + 6f * sc); _grade.saturation.Override(-2f + 6f * sc); }
+            haze.z *= Mathf.Lerp(1f, ScopeHaze, sc);
+            haze.y *= Mathf.Lerp(1f, ScopeHaze, sc);
             HazeFrom = haze.x; HazeDensity = haze.y; HazeMost = haze.z;
             if (_volume != null)
             {
@@ -127,7 +146,7 @@ namespace LanesOfVietnam.View
             var air = Color.Lerp(_sky.HorizonLinear, _sky.HorizonLinear * CanopyAir, w);
             Shader.SetGlobalColor(HazeColorId, air);
             if (_fogBattle < 0f || w <= 0f) _fogBattle = RenderSettings.fogDensity;
-            RenderSettings.fogDensity = Mathf.Lerp(_fogBattle, _fogBattle * FogKept, w);
+            RenderSettings.fogDensity = Mathf.Lerp(_fogBattle, _fogBattle * FogKept * Mathf.Lerp(1f, ScopeHaze, sc), w);
             RenderSettings.fogColor = air.gamma;
         }
 
