@@ -480,6 +480,7 @@ namespace LanesOfVietnam.View
                 case "low": GameSettings.Apply(Detail.Low); break;
                 case "medium": GameSettings.Apply(Detail.Medium); break;
                 case "high": GameSettings.Apply(Detail.High); break;
+                case "sharp": GameSettings.Apply(Detail.Sharp); break;
             }
             // scale=0.5: the picture drawn at that share of the window and stretched up to it, the window and
             // everything else unchanged — the one way to ask what a frame costs because of how many pixels it has,
@@ -848,6 +849,14 @@ namespace LanesOfVietnam.View
             // in that browser are untouched.
             var quiet = FindAnyObjectByType<Hud>();
             if (quiet != null && Param("sound") != "1") { quiet.Sound = false; quiet.Music = false; }
+            // quality=high|sharp in the plain probe too, not saved: a pair of runs at two details from the one URL, whatever
+            // the browser has saved (PLAN §12.146).
+            if (Param("stress") == null)
+                switch (Param("quality"))
+                {
+                    case "high": GameSettings.Apply(Detail.High); Debug.Log("[LOV] perf: detail HIGH"); break;
+                    case "sharp": GameSettings.Apply(Detail.Sharp); Debug.Log("[LOV] perf: detail SHARP"); break;
+                }
             yield return null;
             var screens = FindAnyObjectByType<Screens>();
             // stress=1 (PLAN §12.80, Day 1): the heavy moments of a match on a timetable, each measured on its own, from

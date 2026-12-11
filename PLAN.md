@@ -12496,3 +12496,22 @@ errors are attributes and `Mathf.Deg2Rad` the stripping removed, in files not to
 reader in its frame). In Chrome: right button held and toggled, locked and with the lock refused; Control and click; F tap
 and hold; C pressed as Tab gives a man back buys nothing. On a phone (or `?phone=1` with touch emulation): the stick, two
 thumbs at once (stick and look), FIRE held, AIM into a scope and FIRE there, BACK.
+
+### 12.146 HIGH against SHARP in the soldier's view (2026-12-11, on the Mac, `claude/project-thread-zlgdb3`)
+
+**Asked.** The frame time of the detail SHARP (§12.142: the picture drawn at 1.5 times the window, `Detail.Sharp`) against HIGH (1.0), from the probe.
+
+**Built.** `?perf=1&quality=high|sharp` sets the detail in the plain probe as well as the stress run, without saving it (`PerfProbe`). It logs `perf: detail HIGH|SHARP`, so a run says what it measured. The run before this (§12.144's day) could not say whether SHARP had survived the reload.
+
+**Measured.** `?perf=1&seed=3&scenario=firebase&soldier=30&quality=high|sharp`, in the owner's Chrome (Apple M4 Pro, ANGLE Metal). The page was 3840 x 1850 device pixels, not the owner's 2592 x 1370, so this is a comparison of the two details and not a frame-time figure for the release. Each run took about 100 s of 10 s lines; the first seven lines are about the first 70 s.
+
+| | the probe's screen | mean ms | median | p95 | max | long frames a line |
+|---|---|---|---|---|---|---|
+| HIGH, first 7 lines | 144 Hz | 8.5 to 9.8 | 8 to 9 | 11 to 19 | 18 to 41 | 25 to 90 |
+| SHARP, first 7 lines | 60 Hz | 16.0 to 18.7 | 15 to 18 | 30 to 36 | 34 to 45 | 54 to 73 |
+| HIGH, all 20 lines | | 8.5 to 10.0 | | 11 to 19 | | |
+| SHARP, all 19 lines | | 16.0 to 20.4 | | 30 to 40 | | |
+
+- SHARP costs twice the frame at this size: 2.25 times the pixels, and the frame is the pixels' (the simulation 0.02 ms, the army 0.4 ms).
+- On this screen it falls from about 110 frames a second to about 55. The probe's own estimate of the screen followed the frames it was given (144 Hz, then 60).
+- At 3840 x 1850, SHARP is not a detail to offer for a high-refresh screen. At the owner's 2592 x 1370 (half the pixels of this run) it should hold about 60. That is still to measure at that size, in a window of that size; drive.mjs, which sets one, launches its own Chrome.
