@@ -12546,3 +12546,14 @@ SMAA over 3,888 x 2,055 pixels was most of it. Drawn at 2.25 times the pixels an
 **After**, the same run: mean 8.3 to 8.6 ms, p95 10 to 15, long frames 0 to 43 a line, 0 in eight of 15 lines. The ones left come with the fight's busy moments, as `off=post`'s do. HIGH, for comparison: 8.3, p95 10, 0.
 
 **Left.** The owner's eye on whether SHARP's edges still look as smooth without SMAA.
+
+### 12.148 The firebase over a man's shoulder (2026-12-11, on the Mac, `claude/project-thread-zlgdb3`)
+
+Played in the owner's Chrome on the build with `claude/project-thread-yz35zx` through cda3bf7: a rifle squad fielded, an M16
+man taken (`TraceTake M16` found none before a US rifleman was on the field; fielding one first is the fix for the helper's
+run, not a change to it), four rounds fired in the sights, W held 0.7 s. The canvas's cursor read `none` after the rounds.
+The worst thing seen: the trench's plate ("TRENCH, 0/4 MEN IN IT, HOLD / GO") opened in the middle of the picture, over
+what he aimed at, because walking a man the pointer is his crosshair and a position under the pointer opens its card.
+`PositionPlates.cs`: while a man is walked, nothing opens under the pointer. Seen after: the plate stays shut, the trench
+and the track behind it clear. Note: the drawn arrow still showed in the sights capture after cda3bf7 although the canvas's
+cursor read `none`; Claude in Chrome's screenshot draws its own pointer, so that capture does not settle it.
