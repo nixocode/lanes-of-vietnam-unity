@@ -12590,3 +12590,13 @@ there are no wounds) draws a white X on the crosshair for 0.3 s, fading.
 one FELL (chance 0.27, in the open); the X's 0.3 s fell between screenshots, so it is the owner's eye that sees it first.
 Also seen in the trace: rounds at chance 0.00 with the target not in cover, which the Shoot hook fired at a man it had picked
 whom his rifle could not reach or see; worth a look if the owner reports shots that never could hit.
+
+**The chance-0.00 rounds** (same day). Two things, found with the Shoot hook on Broken Arrow:
+- The trace replayed the match's past at a take: `TraceShots` (and the new hit mark) read the event list from 0, so his own
+  fire under the computer before the take was logged as the player's, with a chance worked from a crosshair that was never on
+  those men. Both now start at the take (`_eventsFor`, `_seenFor`).
+- The real ones: rounds with the crosshair and the simulation both on man 27, off 0.01, 51 m away, fired at nobody (`at -`):
+  `Possess.Aimed` refused him. Not his reach (an M16's 20 m times `AimReach` 3 is 60 m), so the bank (`Gunnery.Sightline`)
+  or smoke, which was drifting there. The crosshair now says which, from Aimed's own tests in its order, in grey beside it:
+  OUT OF RANGE, NO LINE, SMOKE; COVER stays amber. A second run did not meet the case again in 20 s, so which tag it was is
+  not yet seen on the screen.

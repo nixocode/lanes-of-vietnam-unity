@@ -128,10 +128,14 @@ namespace LanesOfVietnam.View.UI
             // ten rounds dead on a man in a trench, one in twenty-five a hit, and nothing on the screen to say so). The man
             // under the crosshair in cover: COVER beside it, amber. A round of his that killed: a short white X on it.
             Hits(st, held);
-            if (onMan && _commander.AimedAt < st.Men.Count && Combat.CoverOf(st, st.Men[_commander.AimedAt]) != null)
+            // And a man the round cannot be for at all, whatever the crosshair says (Possess.Aimed's own tests, in its order):
+            // beyond his rifle's reach, behind the bank, behind smoke. Grey: the round goes where the crosshair is, at nobody
+            // (Broken Arrow, 2026-12-11: rounds dead on a man 51 m off logged at nobody).
+            string why = Why(st, me, _commander.AimedAt);
+            if (why != null)
             {
-                GUI.color = new Color(1f, 0.72f, 0.25f, 0.95f);
-                Label(cx + 26f * u, cy + 10f * u, "COVER", u, 15);
+                GUI.color = why == "COVER" ? new Color(1f, 0.72f, 0.25f, 0.95f) : new Color(0.78f, 0.78f, 0.75f, 0.95f);
+                Label(cx + 26f * u, cy + 10f * u, why, u, 15);
             }
             float since = Time.unscaledTime - _hitAt;
             if (since < HitShown)
@@ -154,15 +158,31 @@ namespace LanesOfVietnam.View.UI
             Label(Screen.width - 330f * u, labelY, rounds + grenades, u, 22);
         }
 
+        /// <summary>Why a round at the man under the crosshair will not find him, or COVER if it can but his cover takes most of
+        /// it; null when nothing stands in the way, or nobody is under it.</summary>
+        private static string Why(SimState st, Man a, int on)
+        {
+            if (on < 0 || on >= st.Men.Count) return null;
+            var b = st.Men[on];
+            if (!b.Alive || b.Side == a.Side) return null;
+            double reach = Arms.Of(st, a).Range * (a.Sights >= Sight.Scope ? Tune.AimReachScope : Tune.AimReach);
+            if (Combat.Dist(a, b) > reach) return "OUT OF RANGE";
+            if (st.Gunnery && !Gunnery.Sightline(st, a, b)) return "NO LINE";
+            if (Combat.SmokeBlocks(st, a.X, a.Z, b.X, b.Z)) return "SMOKE";
+            return Combat.CoverOf(st, b) != null ? "COVER" : null;
+        }
+
         private const float HitShown = 0.3f;
         private float _hitAt = -10f;
-        private int _seen;
+        private int _seen, _seenFor = -1;
 
         /// <summary>The simulation's events since the last look: a round of the walked man's followed by the death of the man it
         /// was fired at (a hit is a death: there are no wounds) is a hit.</summary>
         private void Hits(SimState st, int held)
         {
             var ev = st.Events;
+            // (From when he was taken: the list holds the match's past, and his own fire before it is not the player's.)
+            if (held != _seenFor) { _seenFor = held; _seen = ev.Count; }
             if (_seen > ev.Count) _seen = 0;
             for (int i = _seen; i < ev.Count; i++)
             {

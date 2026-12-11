@@ -720,7 +720,7 @@ namespace LanesOfVietnam.View
             Debug.Log($"[LOV] trace take {what}: nobody");
         }
 
-        private int _eventsSeen;
+        private int _eventsSeen, _eventsFor = -1;
 
         /// <summary>
         /// ?trace=1: every shot of the walked man logged as the simulation fired it (tick, rounds, at whom, whether he fell),
@@ -729,6 +729,10 @@ namespace LanesOfVietnam.View
         private void TraceShots(int on, double off)
         {
             var ev = State.Events;
+            // (From when he was taken: before it the list is the match's past, his own fire under the computer among it, logged
+            // with a chance worked from the player's crosshair, which was never on those men: the chance-0.00 rounds of
+            // Broken Arrow, 2026-12-11.)
+            if (_held != _eventsFor) { _eventsFor = _held; _eventsSeen = ev.Count; }
             if (_eventsSeen > ev.Count) _eventsSeen = 0;
             for (int i = _eventsSeen; i < ev.Count; i++)
             {
