@@ -12200,6 +12200,20 @@ them). `PossessFirePin` `2059759294u` (his misses come down elsewhere, and what 
 line). Play: take a rifleman, fire beside an enemy down the sights: the dust should come up on that side, behind him; every
 round a red tracer; a kill flashes the cross and KILLED; walk into fire and see the red bar point at it.
 
+**The same day: the Mac's shooting check, and the owner's playtest.** The Mac's browser check (the soldier's view world
+thread) passed the rates (M16 one round in 6 ticks, M60 ten a second, the sniper's bolt), hits with the crosshair on a
+body, and taking the man in the tower; it failed one thing: with nobody under the crosshair, `Possess.Aimed` still fell back
+to the first enemy near the flat line to the ground through the aim point, so a crosshair in the sky over a man, or on the
+grass short of him, killed him at full odds. That fallback is gone: with nobody under the crosshair the round goes where
+the crosshair is. The tests that aimed at a man by his place alone now say whom (`Command.Aim`'s `Man`), as the view does.
+The owner, the same day: "remove the hitboxes (this is not COD ... we need blood or gore to come out not checked boxes)".
+`HitMarker.cs` is removed (the cross, KILLED, the red bar); a round of the player's that kills throws twice the blood
+(`CombatView.HeldGore` 2) and a spurt back out of the wound toward him. And the sniper ("it's not smooth ... he doesn't
+even reload if it's a bolt rifle"): after each round he works his bolt with his eye off the scope for `Tune.HeldBoltWork`
+16 ticks (0.8 s, `Possess.Working`; the view drops the scope for it and it comes back up, settling, if the button is
+still held), and his rounds are `HeldBoltGap` 30 ticks apart (1.5 s, was 2). The bolt's own animation is the animations
+thread's to source. 202 of 202; `PossessFirePin` `2059759294u` unmoved; `scenario hash 1` all eleven unmoved.
+
 ### 12.142 The next goal: the most frames the screen can show, the picture as sharp as it is (2026-12-09, a cloud session, `claude/project-thread-5f3c7u`)
 
 **Asked.** The owner, 2026-12-09: "we need to optimize to reach the max fps possible while keeping graphics sharp (add to

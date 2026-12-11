@@ -125,8 +125,33 @@ namespace LanesOfVietnam.View
             if (FightCamera && rig.Follow == null && !cardInHand && Time.unscaledTime - _camStillSince > FightResume) FollowFight();
         }
 
+        private bool _camLogging;
+        private CombatView _combat;
+        private static bool? _camLog;
+
+        /// <summary>
+        /// ?camlog=1: while a man is walked, the camera's place and his, as drawn, at the end of every frame the page shows,
+        /// for telling a camera that moves every frame from one that steps with the simulation (PLAN §12.142).
+        /// </summary>
+        private System.Collections.IEnumerator CamLog()
+        {
+            var end = new WaitForEndOfFrame();
+            _combat = FindAnyObjectByType<CombatView>();
+            while (true)
+            {
+                yield return end;
+                if (_held < 0 || Root == null || Root.Driver == null || Cam == null) continue;
+                var c = Cam.transform.position;
+                var (mx, mz) = Root.ArmyView.Where(Root.Driver, _held);
+                Debug.Log($"[LOV] cam f{Time.frameCount} t{Time.unscaledTime:F4} tick {State.Tick} c {c.x:F4} {c.y:F4} {c.z:F4} "
+                          + $"r {Cam.transform.eulerAngles.y:F3} m {mx:F4} {mz:F4} aim {Root.CameraRig.Soldier.Aim} moving {_sentMoving}"
+                          + (_combat != null ? $" tracers {_combat.Tracers} traces {_combat.Traces} drops {_combat.Drops} puffs {_combat.Puffs}" : ""));
+            }
+        }
+
         private void Update()
         {
+            if (!_camLogging && (_camLog ??= PerfProbe.Param("camlog") == "1")) { _camLogging = true; StartCoroutine(CamLog()); }
             // A new match: what was selected was a squad of the last one. (Its number may be past the end of this one's
             // squads, now that a player's Americans open with nobody, PLAN §12.52.)
             bool newMatch = false;
@@ -304,7 +329,6 @@ namespace LanesOfVietnam.View
             _sentAt = -1f;
             _aimSent = Sight.Hip; _triggerSent = false; _aimAt = -1f; _firing = false; _aimToggled = false;
             if (_sights == null) _sights = gameObject.AddComponent<UI.SightsOverlay>();
-            if (GetComponent<UI.HitMarker>() == null) gameObject.AddComponent<UI.HitMarker>();
             Root.CameraRig.SetMouseLock(true);
             SetSelected(State.Men[id].Squad, $"take man {id}");
             Log.Add($"take man {id}");
@@ -469,7 +493,9 @@ namespace LanesOfVietnam.View
             _rightWas = right;
             bool up = Root.Settings != null && Root.Settings.AimToggle ? _aimToggled : right;
             if (!up) _aimToggled = false;
-            eye.SetAim(up ? (scoped ? Sight.Scope : Sight.Sights) : Sight.Hip);
+            // (A sniper works his bolt after each round with his eye off the scope, and it comes back up after: Possess.Working.)
+            bool working = scoped && Possess.Working(State, me);
+            eye.SetAim(up && !working ? (scoped ? Sight.Scope : Sight.Sights) : Sight.Hip);
             // (The pointer is not drawn over the sights: where the browser refused the lock it sat in the middle of the glass.)
             bool hide = up && !onHud;
             if (Cursor.visible == hide) Cursor.visible = !hide;
@@ -629,7 +655,19 @@ namespace LanesOfVietnam.View
                 var e = ev[i];
                 if (e.Kind != EventKind.Fire || e.Id != _held) continue;
                 bool fell = e.Target.HasValue && i + 1 < ev.Count && ev[i + 1].Kind == EventKind.Kill && ev[i + 1].Id == e.Target.Value;
-                Debug.Log($"[LOV] shot tick {e.Tick} t{Time.unscaledTime:F2} {State.Men[_held].Weapon} rounds {e.Rounds} at {(e.Target.HasValue ? e.Target.Value.ToString() : "-")}{(fell ? " FELL" : "")} "
+                string miss = "";
+                if (e.Target.HasValue && !fell)
+                {
+                    // Where the miss came down, against the man it was meant for: metres past him (along the line from the
+                    // shooter), metres to his side, and on which side the crosshair was (+ left of the line, - right).
+                    var me = State.Men[_held]; var b = State.Men[e.Target.Value];
+                    double tx = b.X - me.X, tz = b.Z - me.Z, td = Math.Max(1e-6, Math.Sqrt(tx * tx + tz * tz));
+                    double mx = (e.X ?? b.X) - b.X, mz = (e.Z ?? b.Z) - b.Z;
+                    double past = (mx * tx + mz * tz) / td, side = (tx * mz - tz * mx) / td;
+                    double aside = (tx * (me.AimZ - me.Z) - tz * (me.AimX - me.X)) / td;
+                    miss = $" miss past {past:F1} side {side:F2} crosshair side {(aside >= 0 ? "+" : "-")}{Math.Abs(aside):F2}";
+                }
+                Debug.Log($"[LOV] shot{miss} tick {e.Tick} t{Time.unscaledTime:F2} {State.Men[_held].Weapon} rounds {e.Rounds} at {(e.Target.HasValue ? e.Target.Value.ToString() : "-")}{(fell ? " FELL" : "")} "
                           + $"crosshair on {on} off {off:F2} sim on {State.Men[_held].AimAt} off {State.Men[_held].AimOff:F2} aim {Root.CameraRig.Soldier.Aim}");
             }
             _eventsSeen = ev.Count;

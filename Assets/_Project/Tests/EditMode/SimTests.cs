@@ -5976,11 +5976,11 @@ namespace LanesOfVietnam.Tests
             var (m, man, enemy) = Shooter();
             int Fired() => m.State.Events.Count(e => e.Kind == EventKind.Fire && e.Id == man.Id);
             int before = Fired();
-            m.Issue(Command.Aim(Side.Us, enemy.X, enemy.Z, Sight.Sights, false));
+            m.Issue(Command.Aim(Side.Us, enemy.X, enemy.Z, Sight.Sights, false, enemy.Id, 0));
             for (int i = 0; i < 40; i++) m.Step();
             if (!man.Alive) Assert.Inconclusive("he was killed");
             Assert.AreEqual(before, Fired(), "he fired with nobody's finger on the trigger");
-            m.Issue(Command.Aim(Side.Us, enemy.X, enemy.Z, Sight.Sights, true));
+            m.Issue(Command.Aim(Side.Us, enemy.X, enemy.Z, Sight.Sights, true, enemy.Id, 0));
             for (int i = 0; i < 40; i++) m.Step();
             if (!man.Alive) Assert.Inconclusive("he was killed");
             Assert.Greater(Fired(), before, "he did not fire when told");
@@ -5993,8 +5993,8 @@ namespace LanesOfVietnam.Tests
             var (m, man, enemy) = Shooter();
             int Fired() => m.State.Events.Count(e => e.Kind == EventKind.Fire && e.Id == man.Id);
             int before = Fired();
-            m.Issue(Command.Aim(Side.Us, enemy.X, enemy.Z, Sight.Sights, true));
-            m.Issue(Command.Aim(Side.Us, enemy.X, enemy.Z, Sight.Sights, false));
+            m.Issue(Command.Aim(Side.Us, enemy.X, enemy.Z, Sight.Sights, true, enemy.Id, 0));
+            m.Issue(Command.Aim(Side.Us, enemy.X, enemy.Z, Sight.Sights, false, enemy.Id, 0));
             for (int i = 0; i < 40; i++) m.Step();
             if (!man.Alive) Assert.Inconclusive("he was killed");
             Assert.AreEqual(before + 1, Fired(), "a click is one round, no more and no fewer");
@@ -6009,12 +6009,12 @@ namespace LanesOfVietnam.Tests
             var (m, man, enemy) = Shooter();
             int Fired() => m.State.Events.Count(e => e.Kind == EventKind.Fire && e.Id == man.Id);
             int before = Fired();
-            m.Issue(Command.Aim(Side.Us, enemy.X, enemy.Z, Sight.Sights, true));
+            m.Issue(Command.Aim(Side.Us, enemy.X, enemy.Z, Sight.Sights, true, enemy.Id, 0));
             m.Step(); m.Step();
             Assert.AreEqual(before + 1, Fired(), "the test's premise: the click fired at once");
-            m.Issue(Command.Aim(Side.Us, enemy.X, enemy.Z + 0.4, Sight.Sights, true));
+            m.Issue(Command.Aim(Side.Us, enemy.X, enemy.Z + 0.4, Sight.Sights, true, enemy.Id, 0.4));
             m.Step();
-            m.Issue(Command.Aim(Side.Us, enemy.X, enemy.Z + 0.4, Sight.Sights, false));
+            m.Issue(Command.Aim(Side.Us, enemy.X, enemy.Z + 0.4, Sight.Sights, false, enemy.Id, 0.4));
             for (int i = 0; i < 120; i++) m.Step();
             if (!man.Alive) Assert.Inconclusive("he was killed");
             Assert.AreEqual(before + 1, Fired(), "the aim sent again while the button was down fired a second round after it was let go");
@@ -6025,15 +6025,14 @@ namespace LanesOfVietnam.Tests
         {
             var (m, man, enemy) = Shooter();
             var st = m.State;
-            Possess.Aim(st, Side.Us, enemy.X, enemy.Z, Sight.Sights, false);
+            Possess.Aim(st, Side.Us, enemy.X, enemy.Z, Sight.Sights, false, enemy.Id, 0);
             var on = Possess.Aimed(st, man, out double off);
             if (on == null) Assert.Inconclusive("the bank or smoke between them");
             Assert.LessOrEqual(off, Tune.AimWidth[(int)Sight.Sights]);
-            // Off to one side by more than the sights allow: nobody (unless another man stands there).
-            double ax = enemy.X, az = enemy.Z + Tune.AimWidth[(int)Sight.Sights] * 3;
-            Possess.Aim(st, Side.Us, ax, az, Sight.Sights, false);
-            var other = Possess.Aimed(st, man, out _);
-            Assert.AreNotEqual(enemy, other, "a round aimed three widths off found him");
+            // Free aim: with nobody under the crosshair, nobody, however near the line to the ground he stands (the Mac's
+            // browser check, 2026-12-10: a crosshair in the sky over a man killed him).
+            Possess.Aim(st, Side.Us, enemy.X, enemy.Z, Sight.Sights, false);
+            Assert.IsNull(Possess.Aimed(st, man, out _), "a round with nobody under the crosshair was aimed at him");
             // The same man, the same moment: down the sights better than from the hip; dead centre better than his edge.
             Possess.Aim(st, Side.Us, enemy.X, enemy.Z, Sight.Hip, false);
             double hip = Possess.Chance(st, man, enemy, 0);
@@ -6182,7 +6181,7 @@ namespace LanesOfVietnam.Tests
                 if (t % 4 == 0)
                 {
                     var foe = st.Men.Where(x => x.Alive && x.Side == Side.Vc && x.Seen).OrderBy(x => JsMath.Hypot(x.X - man.X, x.Z - man.Z)).FirstOrDefault();
-                    if (foe != null) m.Issue(Command.Aim(Side.Us, foe.X, foe.Z, Sight.Sights, true));
+                    if (foe != null) m.Issue(Command.Aim(Side.Us, foe.X, foe.Z, Sight.Sights, true, foe.Id, 0));
                     else m.Issue(Command.Aim(Side.Us, man.X, man.Z, Sight.Sights, false));
                     if (t == 200) m.Issue(Command.Reload(Side.Us));
                     if (t == 300 && foe != null) m.Issue(Command.Throw(Side.Us, foe.X, foe.Z));
