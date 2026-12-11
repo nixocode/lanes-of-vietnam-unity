@@ -722,6 +722,19 @@ namespace LanesOfVietnam.View
         /// </summary>
         public (Vector3 foot, Vector3 head) BodyOf(int manId)
         {
+            // (Where his figure is drawn, by its own bones: a man aiming turns and leans, and lies along the ground, and the
+            // player aims at what he sees. The owner's playtest of 2026-12-11 had his misses a fair way to one side with the
+            // crosshair on the man; a line straight up from where he stands was not quite where his body was drawn.)
+            var fig = Root.ArmyView != null ? Root.ArmyView.FigureOf(manId) : null;
+            if (fig != null && fig.isActiveAndEnabled && fig.Head != null && fig.Hips != null)
+            {
+                Vector3 hips = fig.Hips.position, crown = fig.Head.position, axis = crown - hips;
+                if (axis.sqrMagnitude > 0.01f)
+                {
+                    var along = axis.normalized;
+                    return (hips - along * 0.35f, crown + along * 0.1f);
+                }
+            }
             var (x, z) = Root.ArmyView.Where(Root.Driver, manId);
             var m = State.Men[manId];
             float ground = (float)Root.Ground.HeightAt(x, z) + (float)m.High;
