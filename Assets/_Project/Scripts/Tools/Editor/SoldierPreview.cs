@@ -51,6 +51,48 @@ namespace LanesOfVietnam.Tools
             States = orig;
         }
 
+        /// <summary>
+        /// Each man at rest, as near as the soldier's view comes (a metre of him, 1,000 pixels high), to see his cloth's
+        /// weave (2026-12-09): captures/soldiers/&lt;side&gt;_weave.png.
+        /// </summary>
+        public static void RenderWeave()
+        {
+            Directory.CreateDirectory("captures/soldiers");
+            var orig = States;
+            States = new[] { ("idle", 0f, 0, false, false, 0, 1.0f) };
+            foreach (var side in SoldierBuilder.Us.Concat(SoldierBuilder.Vc)) Sheet(side, 2.6f, "_weave", 0.5f);
+            States = orig;
+        }
+
+        private static bool Shoulder, BoltView;
+
+        /// <summary>Each man's head and shoulders from behind, as near as the soldier's view (2026-12-10, the owner: "the back
+        /// of the heads of the US soldiers ... looks terrible"): captures/soldiers/&lt;side&gt;_head.png.</summary>
+        public static void RenderHead()
+        {
+            Directory.CreateDirectory("captures/soldiers");
+            var orig = States;
+            States = new[] { ("idle", 0f, 0, false, false, 0, 1.0f) };
+            Shoulder = true;
+            try
+            {
+                foreach (var side in SoldierBuilder.Us.Concat(SoldierBuilder.Vc)) Sheet(side, 2.6f, "_head", 0.35f);
+                // The same with the back faces culled: what of the look is the back faces'.
+                var mats = SoldierBuilder.Us.Concat(SoldierBuilder.Vc).Select(x => AssetDatabase.LoadAssetAtPath<Material>($"{SoldierBuilder.Dir}/soldier_{x}.mat")).ToArray();
+                var keep = mats.Select(m => (m.GetTexture("_BumpMap"), m.GetTexture("_OcclusionMap"))).ToArray();
+                foreach (var m in mats) m.SetFloat("_Cull", 2f);
+                try { foreach (var side in SoldierBuilder.Us.Concat(SoldierBuilder.Vc)) Sheet(side, 2.6f, "_head_flat", 0.35f); }
+                finally
+                {
+                    for (int i = 0; i < mats.Length; i++)
+                    {
+                        mats[i].SetFloat("_Cull", 0f);
+                    }
+                }
+            }
+            finally { Shoulder = false; States = orig; }
+        }
+
         /// <summary>One state through time, larger: captures/soldiers/&lt;side&gt;_&lt;name&gt;.png. Default the crawl.</summary>
         public static void RenderCycle()
         {
@@ -89,6 +131,48 @@ namespace LanesOfVietnam.Tools
             Hurt = new System.Action<SoldierFigure>[] { null, f => f.Talk(true), f => f.Talk(true), f => f.Talk(true), f => f.Talk(true) };
             Sheet("us_a", 1.6f, "_radio", 1.35f);
             Hurt = null; Dress = null;
+            States = orig;
+        }
+
+        /// <summary>
+        /// A sniper working his bolt (SoldierFigure.Bolt, 2026-12-10), standing in the aim, at six moments of it:
+        /// captures/soldiers/&lt;side&gt;_bolt.png, the M40 and the Mosin.
+        /// </summary>
+        public static void RenderBolt()
+        {
+            Directory.CreateDirectory("captures/soldiers");
+            var orig = States;
+            foreach (var (side, gun) in new[] { ("us_a", "m40"), ("vc_a", "mosin") })
+            {
+                var at = new[] { 0f, 0f, 0.1f, 0.3f, 0.45f, 0.6f, 0.9f };
+                States = at.Select(u => ($"bolt {u:F2}", 0f, 0, true, false, 0, u <= 0f ? 1f : 1f + SoldierFigure.BoltAfter + SoldierFigure.BoltSeconds * u)).ToArray();
+                Carry = at.Select(_ => gun).ToArray();
+                Play = at.Select((u, k) => k == 0 ? null : "bolt").ToArray();
+                Shoulder = BoltView = true;
+                try { Sheet(side, 1.6f, "_bolt", 0.45f); } finally { Shoulder = BoltView = false; }
+            }
+            Carry = null; Play = null;
+            States = orig;
+        }
+
+        /// <summary>
+        /// 2026-12-11: killed walking with his rifle up (down still going forward), and a grenade thrown at a run:
+        /// captures/soldiers/us_a_moving.png.
+        /// </summary>
+        public static void RenderMoving()
+        {
+            Directory.CreateDirectory("captures/soldiers");
+            var orig = States;
+            var states = new System.Collections.Generic.List<(string, float, int, bool, bool, int, float)>();
+            foreach (float t in new[] { 0.3f, 0.6f, 1.0f, 1.5f, 4f }) states.Add(($"walk death {t:F1}", 1.0f, 0, true, false, -8, t));
+            for (int k = 0; k < states.Count; k++) { var x = states[k]; states[k] = (x.Item1, x.Item2, x.Item3, false, true, -8, x.Item7); }
+            States = states.ToArray();
+            Sheet("us_a", 1.2f, "_walkdeath", 2.6f);
+            var at = new[] { 0.2f, 0.45f, 0.7f, 0.95f, 1.3f };
+            States = at.Select(t => ($"run throw {t:F2}", 3f, 0, false, false, 0, 1f + t)).ToArray();
+            Play = at.Select(_ => "throw run").ToArray();
+            Sheet("us_a", 1.2f, "_runthrow", 2.6f);
+            Play = null;
             States = orig;
         }
 
@@ -1014,13 +1098,15 @@ namespace LanesOfVietnam.Tools
                 if (Own != null) { f.Gait = Own[c].gait; f.Pace = Own[c].pace; }
                 string doing = Play != null ? Play[c] : null;
                 if (s.name == "bind") goto shoot;          // as rigged: no Animator at all
-                var how = s.dead && s.death == -1 ? SoldierFigure.Fall.Blast : s.dead && s.death == -2 ? SoldierFigure.Fall.Running : SoldierFigure.Fall.Shot;
+                var how = s.dead && s.death == -1 ? SoldierFigure.Fall.Blast : s.dead && s.death == -2 ? SoldierFigure.Fall.Running
+                        : s.dead && s.death == -8 ? SoldierFigure.Fall.Walking : SoldierFigure.Fall.Shot;
                 int seed = System.Math.Max(0, s.death);
                 if (s.dead)
                     for (float t = 0; t < s.t; t += 1f / 30f) f.Step(t == 0 ? 0f : 1f / 30f, s.speed, s.posture, false, false, 0);   // alive first, in his posture
                 f.Settle(s.speed, s.posture, s.aim, false, seed);
                 if (doing != null && doing.StartsWith("hold ")) { if (!f.Hold((SoldierFigure.Held)System.Enum.Parse(typeof(SoldierFigure.Held), doing.Substring(5)))) Debug.LogWarning($"[LOV] no pose {doing}"); }
                 else if (doing != null && doing.StartsWith("blow ")) f.Strike(int.Parse(doing.Substring(5)));
+                else if (doing == "bolt" || doing == "throw run") { }
                 else if (doing != null && !f.Act(doing)) Debug.LogWarning($"[LOV] no act {doing}");
                 if (!s.dead && s.death == -1) f.React();
                 if (!s.dead && s.death == -2) f.Reload();
@@ -1032,7 +1118,12 @@ namespace LanesOfVietnam.Tools
                 if (!s.dead && s.death == -6) f.Climb(true);
                 if (!s.dead && s.death == -7) f.Climb(false);
                 if (Hurt != null && c < Hurt.Length) Hurt[c]?.Invoke(f);
-                for (float t = 0; t < s.t; t += 1f / 30f) f.Step(1f / 30f, s.speed, s.posture, s.aim, s.dead, seed, how, Own != null ? Own[c].push : 0f);
+                for (float t = 0; t < s.t; t += 1f / 30f)
+                {
+                    if (doing == "bolt" && t < 1f && t + 1f / 30f >= 1f) { f.Fire(); f.Bolt(); }
+                    if (doing == "throw run" && t < 1f && t + 1f / 30f >= 1f) f.Throw();
+                    f.Step(1f / 30f, s.speed, s.posture, s.aim, s.dead, seed, how, Own != null ? Own[c].push : 0f);
+                }
                 if (Floors != null)
                 {
                     var an = f.Animator;
@@ -1051,7 +1142,15 @@ namespace LanesOfVietnam.Tools
                     var dir = row == 0 ? Vector3.forward : row == 1 ? Vector3.left : Vector3.down;
                     var centre = new Vector3(0, s.posture == 2 || s.dead ? (zoom > 1 ? 0.3f : 0.5f) : 0.95f, 0);
                     if (size > 0) centre.y = 0.95f * Scale;
-                    cam.transform.SetPositionAndRotation(centre - dir * 6f, row == 2 ? Quaternion.LookRotation(dir, Vector3.forward) : Quaternion.LookRotation(dir));
+                    if (Shoulder)
+                    {
+                        // Over his shoulder, as the soldier's view sees him: from behind and a little above, his head
+                        // and shoulders (row 0), from behind and to his right (row 1), from straight behind (row 2).
+                        var head = f.Head != null ? f.Head.position : new Vector3(0, 1.6f, 0);
+                        dir = (row == 0 ? new Vector3(1f, -0.35f, 0.35f) : row == 1 ? new Vector3(1f, -0.15f, -0.6f) : (BoltView ? new Vector3(-0.35f, -0.3f, 1f) : new Vector3(1f, -0.1f, 0f))).normalized;
+                        centre = head + Vector3.down * 0.1f;
+                    }
+                    cam.transform.SetPositionAndRotation(centre - dir * 6f, row == 2 && !Shoulder ? Quaternion.LookRotation(dir, Vector3.forward) : Quaternion.LookRotation(dir));
                     cam.Render();
                     RenderTexture.active = rt;
                     sheet.ReadPixels(new Rect(0, 0, W, H), c * W, (2 - row) * H);

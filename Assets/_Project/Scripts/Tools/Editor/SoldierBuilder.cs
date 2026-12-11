@@ -394,7 +394,7 @@ namespace LanesOfVietnam.Tools
         public const int RunDeath = 100, BlastDeath = 101, CrouchDeath = 102, ProneDeath = 103;
         /// <summary>And a second of three of them: running, hit from behind and down on his face; thrown forward by a burst behind him; another from a knee.</summary>
         public const int RunFlatDeath = 104, BlastForwardDeath = 105, CrouchDeath2 = 106;
-        /// <summary>Walking on with his rifle up and shot (PLAN §12.121).</summary>
+        /// <summary>And walking with his rifle up, hit, he goes down still going forward (Mixamo's Dying While Walking With Rifle, 2026-12-11).</summary>
         public const int WalkDeath = 107;
 
         /// <summary>A clip imported left for right: its blade's offset against the same clip's as made (+1 or -1): set by looking (-1 turned him to face the camera).</summary>
@@ -807,14 +807,16 @@ namespace LanesOfVietnam.Tools
                     var st = react.AddState(trigger + " " + p);
                     st.motion = C(clip);
                     var into = calm.AddTransition(st);
-                    into.hasExitTime = false; into.hasFixedDuration = true; into.duration = 0.1f;
+                    // (A reload eased in over a quarter of a second, the rifle brought down to the magazine, not snapped to it;
+                    // 2026-12-11, the owner: "smooth reload".)
+                    into.hasExitTime = false; into.hasFixedDuration = true; into.duration = trigger == "Reload" ? 0.25f : 0.1f;
                     // The kneeling throw from past the pin (and left-handed: ImportMixamo).
                     if (clip == "kneel_grenade") into.offset = KneelThrowFrom / C(clip).length;
                     into.AddCondition(AnimatorConditionMode.If, 0, trigger);
                     into.AddCondition(AnimatorConditionMode.Equals, p, "Posture");
                     into.AddCondition(AnimatorConditionMode.IfNot, 0, "Dead");
                     var back = st.AddTransition(calm);
-                    back.hasExitTime = true; back.exitTime = trigger == "Hit" ? 0.8f : 0.9f; back.hasFixedDuration = true; back.duration = 0.3f;
+                    back.hasExitTime = true; back.exitTime = trigger == "Hit" ? 0.8f : trigger == "Reload" ? 0.85f : 0.9f; back.hasFixedDuration = true; back.duration = trigger == "Reload" ? 0.4f : 0.3f;
                     var dead = st.AddTransition(calm);
                     dead.hasExitTime = false; dead.hasFixedDuration = true; dead.duration = 0.1f;
                     dead.AddCondition(AnimatorConditionMode.If, 0, "Dead");
@@ -839,8 +841,8 @@ namespace LanesOfVietnam.Tools
                     (SoldierFigure.HitStand, R("hit_rifle"), 1.1f, 0.85f), (SoldierFigure.HitRun, R("hit_run"), 1f, 0.85f),
                     (SoldierFigure.HitWalk, R("hit_walk_aim"), 1f, 0.85f), (SoldierFigure.Charge, R("charge_point"), 1.15f, 0.88f),
                     (SoldierFigure.KneelPoint, R("kneel_point"), 1.1f, 0.88f), (SoldierFigure.KnockDown, R("knocked_down"), 1.1f, 0.97f),
-                    // PLAN §12.121: a grenade on the run, without stopping (SoldierFigure.Throw).
-                    (SoldierFigure.ThrowRun, R("grenade_run"), 1f, 0.9f),
+                    // 2026-12-11: a grenade thrown at a run, not stopped dead for it.
+                    (SoldierFigure.ThrowRun, R("grenade_run"), 1.1f, 0.88f),
                 })
                 {
                     if (clip == null) continue;
@@ -925,6 +927,9 @@ namespace LanesOfVietnam.Tools
             return ctrl;
         }
 
+        /// <summary>How many times the weave repeats across a man's atlas, and how hard its normal is drawn.</summary>
+        private const float WeaveRepeats = 7f, WeaveStrength = 0.8f;
+
         private static Material Material(string name)
         {
             string path = $"{Dir}/{name}.mat";
@@ -949,6 +954,33 @@ namespace LanesOfVietnam.Tools
             m.EnableKeyword("_NORMALMAP");
             m.EnableKeyword("_METALLICSPECGLOSSMAP");
             m.EnableKeyword("_OCCLUSIONMAP");
+            // The weave up close (2026-12-09, for the soldier's view): a cotton poplin's on the Americans, a rough
+            // linen's on the VC (Poly Haven, CC0), as URP Lit's detail normal, where his cloth mask says (the
+            // uniform all of it, webbing and hat cloth 0.6, a flak vest 0.35; skin and steel none). The swatches are
+            // 0.28 m across and his atlas about 2 m, so it repeats seven times over it.
+            var cloth = AssetDatabase.LoadAssetAtPath<Texture2D>($"{Dir}/{name}_cloth.png");
+            var weave = AssetDatabase.LoadAssetAtPath<Texture2D>($"{Dir}/cloth_{(name.Contains("_vc_") ? "linen" : "poplin")}_normal.png");
+            if (cloth != null && weave != null)
+            {
+                m.SetTexture("_DetailMask", cloth);
+                m.SetTexture("_DetailNormalMap", weave);
+                m.SetTextureScale("_DetailAlbedoMap", new Vector2(WeaveRepeats, WeaveRepeats));
+                m.SetFloat("_DetailNormalMapScale", WeaveStrength);
+                m.SetFloat("_DetailAlbedoMapScale", 0f);
+                m.DisableKeyword("_DETAIL_MULX2"); m.EnableKeyword("_DETAIL_SCALED");   // (URP's own choice when the detail albedo's scale is not 1)
+            }
+            else
+            {
+                m.SetTexture("_DetailMask", null);
+                m.SetTexture("_DetailNormalMap", null);
+                m.DisableKeyword("_DETAIL_MULX2"); m.DisableKeyword("_DETAIL_SCALED");
+            }
+            // Both sides drawn (2026-12-09, the owner on a close-up: "clipping issues", in all of them): decimated, the
+            // pouches, the canteen and the vest have faces turned inside out or open edges, and with the back faces
+            // culled you saw through them, into the box, as white seams and holes. URP Lit lights a back face as its
+            // front.
+            m.SetFloat("_Cull", 0f);
+            m.doubleSidedGI = true;
             m.enableInstancing = false;
             EditorUtility.SetDirty(m);
             return m;
@@ -1025,13 +1057,21 @@ namespace LanesOfVietnam.Tools
             if (guns != null)
             {
                 AssetDatabase.ImportAsset($"{WeaponDir}/guns_albedo.png", ImportAssetOptions.ForceUpdate);
+                AssetDatabase.ImportAsset($"{WeaponDir}/guns_mask.png", ImportAssetOptions.ForceUpdate);
                 string gp = $"{WeaponDir}/Guns.mat";
                 var gm = AssetDatabase.LoadAssetAtPath<Material>(gp);
                 if (gm == null) { gm = new Material(Shader.Find("Universal Render Pipeline/Lit")) { name = "Guns" }; AssetDatabase.CreateAsset(gm, gp); }
                 gm.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>($"{WeaponDir}/guns_albedo.png"));
                 gm.SetColor("_BaseColor", Color.white);
-                gm.SetFloat("_Metallic", 0.35f);
-                gm.SetFloat("_Smoothness", 0.42f);
+                // The steel's finish from weapons_import.py's mask (R metal, A sheen; 2026-12-09): dark and dull, not polished.
+                var gmask = AssetDatabase.LoadAssetAtPath<Texture2D>($"{WeaponDir}/guns_mask.png");
+                gm.SetTexture("_MetallicGlossMap", gmask);
+                if (gmask != null) gm.EnableKeyword("_METALLICSPECGLOSSMAP"); else gm.DisableKeyword("_METALLICSPECGLOSSMAP");
+                gm.SetFloat("_Metallic", gmask != null ? 1f : 0.35f);
+                gm.SetFloat("_Smoothness", gmask != null ? 1f : 0.42f);
+                // (One side only: drawn both sides, their inside-out faces came up pale and the black furniture went silver.)
+                gm.SetFloat("_Cull", 2f);
+                gm.doubleSidedGI = false;
                 EditorUtility.SetDirty(gm);
                 foreach (var mf in guns.GetComponentsInChildren<MeshFilter>(true))
                 {

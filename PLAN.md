@@ -12378,3 +12378,103 @@ the headroom (a setting, on by default, or nothing); he said "carry on", and the
 each is a fifth); choose SHARP and play the soldier's view at the owner's screen, `?perf=1&seed=3&scenario=firebase&soldier=30`
 is the run that was measured with `&scale=1.5` (13.4 ms, none long). A look pair, HIGH and SHARP, of the far treeline and
 the wire, to say whether it reads sharper.
+
+### 12.110a The weave on their cloth, for the soldier's view (2026-12-09, on the Mac, `claude/project-thread-vu6jvr`)
+
+**Asked.** The owner approved the next step of §12.110 (2026-12-09: "approved"): the textures fetched for the soldier's
+view put on the men, the cloth first.
+
+**Built.**
+- `tools/blender/cloth_mask.py` (new): each man's cloth mask in his atlas's own layout (`soldier_rig.py`'s steps up to
+  the atlas UVs; it bakes his albedo again and stops if it is not the shipped atlas's: mean difference 0.0008 for us_a).
+  The uniform 1, webbing and hat cloth 0.6, a flak vest 0.35, everything else 0 (on us_a's skin the mask averages
+  0.01). Six `soldier_<side>_cloth.png`, shipped at 1024, imported at 512 (`ArtImport`: alpha from the file).
+- `cloth_poplin_normal.png` (Poly Haven `stretch_poplin`) and `cloth_linen_normal.png` (`rough_linen`), 1024, imported at
+  512 and repeating.
+- `SoldierBuilder.Material`: URP Lit's detail normal, the poplin on the Americans and the linen on the VC, through the
+  cloth mask, seven times across the atlas (a swatch is 0.28 m, the atlas about 2 m of him), strength 0.8; the detail
+  albedo off.
+
+**Seen.** `SoldierPreview.RenderWeave` (new): each man at rest, a metre of him 1,000 pixels high:
+`captures/soldiers/weave_before_after.jpg` (not committed). The difference is small: the threads themselves are finer
+than a pixel even there, so what shows is the cloth's grain breaking up its flat shading, more on the trousers than the
+shirt. Nothing else on him changed. Also seen there, and not touched: bright seams along the edges of the pouches and
+the canteen, and the faceting of the chest (9,000 triangles a man).
+
+**Not measured.** Frame times (a detail normal is one more sample in the men's shader) and the download (eight more
+512 textures). PlayMode tests not run.
+
+**The vest through the shirt (2026-12-09, the owner on `weave_before_after.jpg`: "clipping issues").** The flak vest of
+`us_a` and `us_c` had been fitted so close over the shirt that, decimated and skinned, the shirt came through it in
+patches across the chest. `soldier_rig.py` `push_vest` now moves every vest vertex 1.5 cm out along its normal before
+the atlas (`VEST_OUT`), and `cloth_mask.py` does the same so its layout is the atlas's (mean difference 0.0008). The two
+men rebuilt (`soldier_rig.py -- us_a`, `-- us_c`) and their cloth masks baked again; the chest seen clean in
+`RenderWeave` (`captures/soldiers/vest_before_after.jpg`, not committed). Still to fix, seen there: the rifle's receiver
+into the left hip pouch at rest, and the vest's own moulded chest, which reads as a bare torso in green now that it
+shows whole.
+
+**See-through pouches, in all six (2026-12-09, the owner: "clipping issues ... in all models").** On every man the belt's
+pouches, the canteen and the VC's chest rig showed white seams and could be seen into: decimated, those parts have
+faces turned inside out and open edges, and the men's material culled back faces. `SoldierBuilder.Material` now draws
+both sides (`_Cull` 0, URP Lit lights a back face as its front); seen solid on all six in `RenderWeave`
+(`captures/soldiers/clipping_fixed_all6.jpg`, not committed). The guns tried the same and went silver (their inside-out
+faces came up pale), so `Guns.mat` stays one-sided. Not measured: the frame time of drawing the men's back faces.
+
+**The rifles' finish (2026-12-09, resuming the open items).** The guns' bare steel was baked mid grey and drawn at
+metallic 0.35, smoothness 0.42: polished aluminium, a glassy white on every rifle close up. `weapons_import.py`
+`finish` now takes the atlas's grey (saturation under 0.1, fading out by 0.25: 72% of the guns) down to 0.42 of its
+brightness and writes `guns_mask.png` (R metal 0.45 on steel, A sheen 0.38 steel / 0.3 wood); `SoldierBuilder` puts the
+mask on `Guns.mat`. The shipped atlas was finished in place once (from its own pixels), so do not run `finish` on it
+again; a rerun of `weapons_import.py` bakes and finishes from the source. Seen in `RenderWeave`
+(`captures/soldiers/rifles_finish.jpg`, not committed): dark steel and plastic, the AK's wood unchanged.
+
+**The vest a vest, and the rifles' mask read right (2026-12-10, the owner: "keep going").** The flak vest of us_a and
+us_c read as a bare green torso: pectorals and a belly in its mesh, in its normal map, and a wet-skin sheen.
+`soldier_rig.py` now smooths its relief out of the mesh (`push_vest`, Taubin, `VEST_SMOOTH` 12 passes, its edges at
+the shirt held), bakes it with no normal map of its own, and at roughness `VEST_ROUGH` 0.85; both men rebuilt. The
+rounded front is still there, but no muscles and no highlight. And the rifles came out chrome in the next render:
+`ArtImport` read `guns_mask.png` as colour with no alpha, so every gun was at full smoothness; it is now linear with its
+own alpha. Seen in `RenderWeave` (`captures/soldiers/vest_and_rifles.jpg`, not committed).
+
+**What the weave and the back faces cost (2026-12-10).** `PerfProbe` takes `&off=weave` (the detail normal off on every
+soldier material) and `&off=twoside` (their back faces culled again). WebGL build of this branch (`Builds/cloth`),
+headless Chrome at 2592 x 1370, `?perf=1&seed=3`, two 5-second blocks each: as built 6.2 / 6.3 ms mean, p95 8.0; weave
+off 6.1 / 6.3; back faces culled 6.1 / 6.2. Neither costs anything measurable at 20-25 men. The rifle into the left hip
+pouch, looked at again: from the front and from above it passes in front of the pouch; only the side view lines them
+up. Nothing changed for it.
+
+**The weave measured again (2026-12-10).** The first `&off=weave` turned off `_DETAIL_MULX2` alone, and URP draws
+these materials' detail with `_DETAIL_SCALED` (its choice when the detail albedo's scale is not 1, here 0), so that run
+compared the weave with itself. The probe now turns off both (and `SoldierBuilder` sets `_DETAIL_SCALED` itself, as URP's
+own validation does). Measured again below.
+
+**Over his shoulder (2026-12-10, the owner's playtest: "the back of the heads of the US soldiers aren't rendering
+properly").** `SoldierPreview.RenderHead` (new): each man's head and shoulders from behind and above, as the soldier's
+view sees him (`captures/soldiers/<side>_head.png`; `_head_flat` the same with back faces culled). What it shows: a
+saw-toothed dark cap of hair on a bare scalp under the helmet, and across the back a dark lower half under a light yoke,
+with the webbing's straps as jagged pale shapes. Tried, each built and rendered, and none moved it: the straps and hair
+pushed off what they lie on (8 mm, 4 mm); the scalp given to the hair; the uniform's painted tone evened out in the
+atlas; the back faces culled; the body at 16,000 triangles instead of 9,000. It is the source models' own back and nape
+(their geometry, lit), not the build. All of it reverted; what would fix it is better source models for the men.
+Three interleaved pairs, `Builds/cloth`, 2592 x 1370, the Mac busy with other work (6.2 ms in the first run, 9-11 now):
+weave on 11.3 / 10.3, 10.1 / 10.4, 9.4 / 9.7 ms mean; off 10.2 / 10.4, 9.4 / 9.5 (the third pair's off run gave no
+line). Any cost is inside the noise between runs; a clean number wants the Mac idle.
+
+**The sniper works his bolt (2026-12-10, the owner's playtest: "shooting with a sniper, it's not smooth. He doesn't
+even reload if it's a bolt rifle").** Mixamo has no bolt-action clip: searched `bolt`, `sniper`, `cycle`, `reloading`
+(2026-12-10), and every reload there is a magazine's. So `SoldierFigure.Bolt` does it by hand: 0.12 s after the shot his
+right hand comes off the grip up to the bolt handle (0.10 m ahead of the grip along the bore, 4.5 cm to his right,
+3.5 cm up), draws it 9 cm back, runs it home and goes back to the grip, 0.62 s in all, the rifle held where it was the
+while. `ArmyView` calls it on every round a man with `Weapon.Sniper` fires; the walked sniper on
+`claude/project-thread-mucfl4` drops his scope for `Tune.HeldBoltWork` (0.8 s) after a shot, which covers it.
+`SoldierPreview.RenderBolt` (new): the M40 and the Mosin at seven moments of it (`captures/soldiers/sniper_bolt.jpg`,
+not committed). Not seen in the soldier's own view or in a build yet.
+
+**Moving men, and the reload eased in (2026-12-11, the owner: "carry on", the animations smoother).** From clips already
+in the project, no new download: a man killed walking with his rifle up now goes down still walking forward, one in two
+(`death_walk_aim`, `Fall.Walking`, DeathIndex 107, `ArmyView` gives it to a man moving above 0.5 m/s and below a run); a
+man on his feet above 2.2 m/s throws his grenade at a run instead of stopping dead for it (`grenade_run`, left for right
+so his right hand keeps the rifle, the grenade in his left, `SoldierFigure.ThrowRun`); and the reload is eased in over
+0.25 s and out over 0.4 s from 85% of the clip (was 0.1 s in, 0.3 s out from 90%), the rifle brought down to the
+magazine rather than snapped there. `SoldierPreview.RenderMoving` (new): `captures/soldiers/us_a_walkdeath.png` and
+`us_a_runthrow.png`. Rendered in batch; not seen in a build.

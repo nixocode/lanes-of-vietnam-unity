@@ -76,6 +76,9 @@ SIDES = {
 }
 ATLAS = 2048
 BODY_TRIS = 9000
+VEST_OUT = 0.015
+VEST_SMOOTH = 12
+VEST_ROUGH = 0.85
 GUN_MATERIALS = ("gun_steel", "gun_furniture")
 FPS = 30
 
@@ -314,11 +317,24 @@ def bake_atlas(side, body, rifle, fatigue_to, skin=None, tan=None, lift=None, sh
     img.colorspace_settings.name = "Non-Color"
     out = {}
     gains = albedo_gains(mats, fatigue_to, tan, lift, shade)
+    # The flak vest is nylon over plates: dull. Its file had it as smooth as wet skin, a highlight on each pectoral.
+    for m in mats:
+        if m.name == "flakvest" and m.use_nodes:
+            r = principled(m).inputs["Roughness"]
+            for l in list(r.links):
+                m.node_tree.links.remove(l)
+            r.default_value = VEST_ROUGH
     for name, socket in (("albedo", "Base Color"), ("metal", "Metallic"), ("rough", "Roughness")):
         restore = route(mats, socket, gains if socket == "Base Color" else None)
         bake(both, "EMIT", img)
         restore()
         out[name] = pixels(img)[..., :3].copy()
+    # The flak vest's own normal map is a man's chest, pectorals and belly moulded in it; with its relief gone from
+    # the mesh (push_vest), it is baked flat too, so it reads as a vest and not a bare torso (2026-12-09).
+    for m in mats:
+        if m.name == "flakvest" and m.use_nodes:
+            for l in list(principled(m).inputs["Normal"].links):
+                m.node_tree.links.remove(l)
     bake(both, "NORMAL", img)
     out["normal"] = pixels(img)[..., :3].copy()
     # Occlusion within 8 cm: the creases and where kit meets cloth. Farther,
@@ -699,6 +715,39 @@ def make_clips(arm, poser):
 
 # --- the build -----------------------------------------------------------------------------
 
+def push_vest(side, body):
+    """The flak vest out off the shirt (2026-12-09, the owner on a close-up: "clipping issues"): it was fitted over
+    the shirt so close that, decimated and skinned, the shirt came through it in patches across the chest. Every vest
+    vertex out along its normal by VEST_OUT. (cloth_mask.py does the same, so its layout is the atlas's.)"""
+    vest = {i for i, m in enumerate(body.data.materials) if m and m.name == "flakvest"}
+    if vest and not body.data.shape_keys:
+        moved = {v for p in body.data.polygons if p.material_index in vest for v in p.vertices}
+        # Its moulded chest smoothed away first (2026-12-09): the vest had been sculpted over the man's pectorals and
+        # belly, and shown whole it read as a bare green torso. A flak vest is stiff plates in nylon: its front is
+        # flat. Taubin smoothing (a step in, a step back out) of the vest's own vertices, its edges where it meets
+        # the shirt held, so it keeps its size and only loses its relief.
+        me = body.data
+        held = {v for p in me.polygons if p.material_index not in vest for v in p.vertices}
+        free = sorted(moved - held)
+        nbr = {i: set() for i in free}
+        for e in me.edges:
+            a_, b_ = e.vertices
+            if a_ in nbr: nbr[a_].add(b_)
+            if b_ in nbr: nbr[b_].add(a_)
+        co = np.array([v.co[:] for v in me.vertices])
+        for _ in range(VEST_SMOOTH):
+            for f in (0.5, -0.53):
+                avg = np.array([co[list(nbr[i])].mean(0) if nbr[i] else co[i] for i in free])
+                co[free] += f * (avg - co[free])
+        for i in free:
+            me.vertices[i].co = co[i]
+        me.update()
+        for i in moved:
+            v = body.data.vertices[i]
+            v.co += v.normal * VEST_OUT
+        log(f"{side}: flak vest out {VEST_OUT * 100:.1f} cm off the shirt ({len(moved)} vertices)")
+
+
 def build(side, spec, clips):
     arm, body = load(spec["src"])
     src_tris = tris(body)
@@ -728,6 +777,7 @@ def build(side, spec, clips):
             if i not in used:
                 o.data.materials.pop(index=i)
     log(f"{side}: body {tris(body)} triangles, rifle {tris(rifle)} ({src_tris} together)")
+    push_vest(side, body)
 
     atlas_uv([body, rifle])
     bake_atlas(side, body, rifle, spec.get("fatigue_to"), spec.get("skin"), spec.get("tan"), spec.get("lift"), spec.get("shade"))
