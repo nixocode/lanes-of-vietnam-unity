@@ -124,6 +124,26 @@ namespace LanesOfVietnam.View.UI
                 GUI.DrawTexture(new Rect(cx - w * 0.5f, cy - w * 0.5f, w, w), Texture2D.whiteTexture);
             }
 
+            // Why a round that was on a man did not drop him, and that one did (the coordinator, after Broken Arrow, 2026-12-11:
+            // ten rounds dead on a man in a trench, one in twenty-five a hit, and nothing on the screen to say so). The man
+            // under the crosshair in cover: COVER beside it, amber. A round of his that killed: a short white X on it.
+            Hits(st, held);
+            if (onMan && _commander.AimedAt < st.Men.Count && Combat.CoverOf(st, st.Men[_commander.AimedAt]) != null)
+            {
+                GUI.color = new Color(1f, 0.72f, 0.25f, 0.95f);
+                Label(cx + 26f * u, cy + 10f * u, "COVER", u, 15);
+            }
+            float since = Time.unscaledTime - _hitAt;
+            if (since < HitShown)
+            {
+                float k = 1f - since / HitShown, g = 7f * u, l = 9f * u + 4f * u * (1f - k), w = Mathf.Max(1.5f, 2.5f * u);
+                GUI.color = new Color(1f, 1f, 1f, 0.95f * k);
+                var keep = GUI.matrix;
+                GUIUtility.RotateAroundPivot(45f, new Vector2(cx, cy));
+                Cross(cx, cy, g, l, w);
+                GUI.matrix = keep;
+            }
+
             // What he has.
             string rounds;
             if (!st.Ammo) rounds = "";
@@ -132,6 +152,25 @@ namespace LanesOfVietnam.View.UI
             string grenades = st.Frag || st.FragCard ? $"   GRENADES {me.Grenades}" : "";
             GUI.color = Color.white;
             Label(Screen.width - 330f * u, labelY, rounds + grenades, u, 22);
+        }
+
+        private const float HitShown = 0.3f;
+        private float _hitAt = -10f;
+        private int _seen;
+
+        /// <summary>The simulation's events since the last look: a round of the walked man's followed by the death of the man it
+        /// was fired at (a hit is a death: there are no wounds) is a hit.</summary>
+        private void Hits(SimState st, int held)
+        {
+            var ev = st.Events;
+            if (_seen > ev.Count) _seen = 0;
+            for (int i = _seen; i < ev.Count; i++)
+            {
+                var e = ev[i];
+                if (e.Kind == EventKind.Fire && e.Id == held && e.Target.HasValue && i + 1 < ev.Count
+                    && ev[i + 1].Kind == EventKind.Kill && ev[i + 1].Id == e.Target.Value) _hitAt = Time.unscaledTime;
+            }
+            _seen = ev.Count;
         }
 
         /// <summary>Black over the whole screen outside a square of half-width <paramref name="half"/> round a point.</summary>

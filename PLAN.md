@@ -12575,3 +12575,18 @@ controls thread agreed). Not touched: the hints, the mode badge, the top strip, 
 
 **Seen** on Broken Arrow in the owner's Chrome: the picture is the man and the field, the squad card small top left, 14/20
 GRENADES 1 bottom right. Left: a look on a phone with the pad.
+
+### 12.150 COVER, and a mark for a hit, at the walked man's crosshair (2026-12-11, on the Mac, `claude/project-thread-zlgdb3`)
+
+**Asked** (the coordinator, while the owner is asked about the odds; the simulation not touched): on Broken Arrow ten rounds
+dead on a man in a trench missed, the simulation's chance 0.03 to 0.04 a round in cover against 0.25 to 0.27 in the open, and
+nothing on the screen said why.
+
+**Built** (`SightsOverlay.cs`, view only): while the crosshair is on a man in cover (`Combat.CoverOf`), COVER in amber beside
+it, from the hip, down the sights and in a scope; a round of his that killed (a Fire of his followed by its target's Kill:
+there are no wounds) draws a white X on the crosshair for 0.3 s, fading.
+
+**Seen** with `TraceTake("Shoot:20")` on Broken Arrow: COVER beside the front sight on the man in the trench. Of 18 rounds,
+one FELL (chance 0.27, in the open); the X's 0.3 s fell between screenshots, so it is the owner's eye that sees it first.
+Also seen in the trace: rounds at chance 0.00 with the target not in cover, which the Shoot hook fired at a man it had picked
+whom his rifle could not reach or see; worth a look if the owner reports shots that never could hit.
