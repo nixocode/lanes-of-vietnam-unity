@@ -158,6 +158,19 @@ namespace LanesOfVietnam.View
             _volume.weight = 0f;
         }
 
+        /// <summary>
+        /// What the soldier's look puts on the picture, as it stands (?trace=1, "Air"): what it must hand back exactly
+        /// when the view returns to the battle (PLAN §12.138's check that the battle view is as it was).
+        /// </summary>
+        public string Air()
+        {
+            var h = Shader.GetGlobalVector(HazeId); var c = Shader.GetGlobalColor(HazeColorId);
+            float scale = _sky != null && _sky.SkyMaterial != null ? _sky.SkyMaterial.GetFloat(ScaleId) : -1f;
+            return $"w {(Rig != null ? Rig.SoldierWeight : 0f):F3} fog {RenderSettings.fogDensity:F6} fogColour {RenderSettings.fogColor} haze {h.x:F4},{h.y:F6},{h.z:F4},{h.w:F4} "
+                   + $"hazeColour {c} sky {scale:F5} sharp {Shader.GetGlobalFloat(SharpId):F3} volume {(_volume != null ? $"{_volume.enabled} {_volume.weight:F3}" : "-")} "
+                   + $"dof {(_dof != null ? _dof.active.ToString() : "-")}";
+        }
+
         private void LateUpdate()
         {
             float w = Rig != null ? Rig.SoldierWeight : 0f;

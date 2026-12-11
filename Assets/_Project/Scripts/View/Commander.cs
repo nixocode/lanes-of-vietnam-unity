@@ -591,6 +591,14 @@ namespace LanesOfVietnam.View
                           + $"aimtoggle {(Root.Settings != null && Root.Settings.AimToggle)} log [{string.Join(" | ", Log.GetRange(Math.Max(0, Log.Count - 4), Math.Min(4, Log.Count)))}]");
                 return;
             }
+            // ("Air": what the soldier's look has put on the picture: the fog, the haze, the sky; the same in the battle view
+            // before a man is first walked and after he is given back.)
+            if (what == "Air")
+            {
+                var look = Root.CameraRig != null ? Root.CameraRig.GetComponent<SoldierLook>() : null;
+                Debug.Log($"[LOV] trace air {(look != null ? look.Air() : "-")}");
+                return;
+            }
             // ("AimToggle:1" or ":0": the settings' AIM: TOGGLE, as the settings screen sets it.)
             if (what.StartsWith("AimToggle:", StringComparison.Ordinal))
             {
