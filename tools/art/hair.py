@@ -7,7 +7,7 @@ hair's island in the albedo a short crop's grain, a hairline that thins into the
 its last texels, and takes its shine off in the mask (alpha: smoothness).
 
     tools/unity.sh -executeMethod LanesOfVietnam.Tools.SoldierPreview.HairFade \
-        -lovHair "us_a:1208,1340;us_b:707,1036:dark;us_c:558,1948;vc_a:794,954;vc_b:80,962;vc_c:67,1196"
+        -lovHair "us_a:1208,1340;us_b:707,1036:dark;us_c:1111,1460;vc_a:794,954;vc_b:80,962;vc_c:67,1196"
     /usr/bin/python3 tools/art/hair.py            # every body; or name them: us_a vc_b
 
 The island is the connected run of the hair's flat colour around one texel of it, found by
@@ -34,7 +34,7 @@ GRAIN = 0.16       # how far a texel's brightness wanders from the hair's colour
 
 
 # One texel of each body's hair (x, y from the top of the 2048 albedo), from SoldierPreview.Pick.
-SEEDS = {"us_a": (1208, 1340), "us_b": (707, 1036), "us_c": (558, 1948),
+SEEDS = {"us_a": (1208, 1340), "us_b": (707, 1036), "us_c": (1111, 1460),
          "vc_a": (794, 954), "vc_b": (80, 962), "vc_c": (67, 1196)}
 
 
