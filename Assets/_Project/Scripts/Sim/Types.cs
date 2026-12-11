@@ -250,6 +250,9 @@ namespace LanesOfVietnam.Sim
         public double GoX, GoZ;
         /// <summary>Which of the mind's formations put him there (`Mind.Places`; 0 when the mind is off): for the measures, not hashed.</summary>
         public byte GoKind;
+        /// <summary>Disperse: the step aside from his place he was given, kept while it serves (ElbowOn).</summary>
+        public double ElbowDx, ElbowDz;
+        public bool ElbowOn;
 
         /// <summary>
         /// What he is like, against the ordinary man's 1 (MatchOptions.Fortune): how well he shoots, how
@@ -754,6 +757,8 @@ namespace LanesOfVietnam.Sim
         public bool Eyes;
         /// <summary>Part 2: never all up at once in reach; going in by rushes (MatchOptions.Overwatch).</summary>
         public bool Overwatch;
+        /// <summary>Part 2: elbow room and each man's habit at his place (MatchOptions.Disperse).</summary>
+        public bool Disperse;
         /// <summary>Part 2: rockets at a carrier from further (MatchOptions.Hulls).</summary>
         public bool Hulls;
         /// <summary>Part 2: fought at night, seen less far but for a muzzle flash (MatchOptions.Night).</summary>

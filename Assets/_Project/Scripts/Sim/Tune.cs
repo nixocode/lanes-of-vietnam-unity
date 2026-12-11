@@ -516,6 +516,10 @@ namespace LanesOfVietnam.Sim
         /// Overwatch: a rifle's, a machine gun's or a submachine gun's reach is OverFire times its own distance, OverMost
         /// metres further at most; a shot beyond its own distance waits OverCooldown times its pace (Tactics' 3.5).
         /// </summary>
+        /// <summary>Disperse: a place nearer than ElbowIn to a man of his side is moved to one clear by ElbowOut (m).</summary>
+        public const double ElbowIn = 1.8, ElbowOut = 2.2, ElbowKeep = 2.5;
+        /// <summary>Disperse: ticks a man is at rest at his place before he is given elbow room.</summary>
+        public const int HabitAfter = TickHz * 3;
         public const double OverFire = 1.7, OverMost = 14, OverCooldown = 2.0;
         /// <summary>Squads of a side this near each other pass the word of what they see.</summary>
         public const double WordRange = 30;

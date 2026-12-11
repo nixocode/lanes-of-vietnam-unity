@@ -1112,6 +1112,8 @@ namespace LanesOfVietnam.Sim
             }
             // Spread: and nobody without a place in a trench piles at its end; he goes on its lip.
             if (st.Spread) Spread.Bank(st, sq, live, into, dir, laneZ);
+            // Disperse: and nobody's place is on top of a man of his side.
+            if (st.Disperse) Disperse.Elbow(st, sq, live, into, dir, laneZ);
         }
 
         /// <summary>
@@ -1155,7 +1157,9 @@ namespace LanesOfVietnam.Sim
                // minute crawling with a target in front of them, against 0.8, a third of it going in. PLAN §12.75.)
                && (m.Pin >= Tune.PinDrop || sq.Way == Way.Crawl
                    // (Formation: holding in the open, a man down shifts to his place on the line on his belly.)
-                   || (st.Formation && sq.Way == Way.Hold && m.GoKind == 6));
+                   || (st.Formation && sq.Way == Way.Hold && m.GoKind == 6)
+                   // (Disperse: and a man down shifts on his belly to his elbow room.)
+                   || (st.Disperse && m.GoKind == 8));
 
         /// <summary>
         /// How he carries himself (in place of MoveMan's posture rules): moving, on his feet (a crawl, flat; a sapper
@@ -1176,7 +1180,9 @@ namespace LanesOfVietnam.Sim
             if (!fight) return m.Rest >= Tune.RestToKneelQuiet * 4 ? Posture.Crouched : Posture.Standing;
             bool gun = st.Arms && (m.Weapon == Weapon.M60 || m.Weapon == Weapon.Rpd || m.Weapon == Weapon.Sniper);
             if (m.Pin >= Tune.PinDrop) return m.Cover >= 0 ? Posture.Crouched : Posture.Prone;
-            return gun || m.Cover < 0 ? Posture.Prone : Posture.Crouched;
+            var at = gun || m.Cover < 0 ? Posture.Prone : Posture.Crouched;
+            // Disperse: each man his own habit at his place.
+            return st.Disperse ? Sim.Disperse.Carry(st, m, sq, gun, at) : at;
         }
     }
 }

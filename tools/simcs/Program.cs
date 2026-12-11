@@ -1620,6 +1620,8 @@ namespace LanesOfVietnam.SimCs
             if (a.Contains("noeyesight")) o.Eyes = false;
             if (a.Contains("overwatch")) o.Overwatch = true;
             if (a.Contains("nooverwatch")) o.Overwatch = false;
+            if (a.Contains("disperse")) o.Disperse = true;
+            if (a.Contains("nodisperse")) o.Disperse = false;
             if (a.Contains("hulls")) o.Hulls = true;
             if (a.Contains("nohulls")) o.Hulls = false;
             if (a.Contains("night")) o.Night = true;
@@ -2603,7 +2605,7 @@ namespace LanesOfVietnam.SimCs
             var nums = a.Skip(1).Where(x => int.TryParse(x, out _)).Select(int.Parse).ToArray();
             int seed0 = nums.Length > 0 ? nums[0] : 3, ticks = nums.Length > 1 ? nums[1] : 2400, seeds = nums.Length > 2 ? nums[2] : 1;
             bool where = a.Contains("where");
-            var time = new double[2]; var c1 = new double[2]; var c15 = new double[2]; var c25 = new double[2]; var knot = new double[2];
+            var time = new double[2]; var c1 = new double[2]; var c15 = new double[2]; var c25 = new double[2]; var c15o = new double[2]; var knot = new double[2];
             var coverT = new double[2]; var coverC = new double[2]; var openT = new double[2]; var openC = new double[2];
             var near = new[] { new List<double>(), new List<double>() };
             var pose = new double[2, 2, 3];   // side, moving, posture
@@ -2624,17 +2626,17 @@ namespace LanesOfVietnam.SimCs
                     foreach (var p in live)
                     {
                         int s = (int)p.Side;
-                        double best = 1e9; int within3 = 0;
+                        double best = 1e9; int within3 = 0; bool other = false;
                         foreach (var q in live)
                         {
                             if (q == p || q.Side != p.Side) continue;
                             double d = JsMath.Hypot(q.X - p.X, q.Z - p.Z);
-                            if (d < best) best = d;
+                            if (d < best) { best = d; other = q.Squad != p.Squad; }
                             if (d < 3) within3++;
                         }
                         time[s] += Tune.Dt;
                         if (best < 1.0) c1[s] += Tune.Dt;
-                        if (best < 1.5) c15[s] += Tune.Dt;
+                        if (best < 1.5) { c15[s] += Tune.Dt; if (other) c15o[s] += Tune.Dt; }
                         if (best < 2.5) c25[s] += Tune.Dt;
                         if (within3 >= 3) knot[s] += Tune.Dt;
                         if (best < 1e8 && (st.Tick % 10) == 0) near[s].Add(best);
@@ -2646,7 +2648,7 @@ namespace LanesOfVietnam.SimCs
                         if (where && best < 1.5)
                         {
                             var sq = st.Squads[p.Squad];
-                            string k = $"{sq.Way} {sq.Task}" + (p.Cover >= 0 ? " in cover" : "") + (p.Place >= 0 ? " at a place" : "") + (moving ? " moving" : "");
+                            string k = $"go{p.GoKind} {sq.Way}" + (p.Cover >= 0 ? " in cover" : "") + (p.Place >= 0 ? " placed" : "") + (moving ? " moving" : "") + (other ? " / other squad" : "") + (p.Pin >= Tune.PinDrop ? " PINNED" : "") + $" {p.Posture}";
                             whys[s][k] = whys[s].GetValueOrDefault(k) + Tune.Dt;
                         }
                     }
@@ -2656,7 +2658,7 @@ namespace LanesOfVietnam.SimCs
                         if (ms.Count < 3) continue;
                         int s = (int)sq.Side;
                         squadT[s] += Tune.Dt;
-                        if (ms.All(x => x.Posture == ms[0].Posture)) alike[s] += Tune.Dt;
+                        if (ms.All(x => x.Posture == ms[0].Posture)) { alike[s] += Tune.Dt; string k = $"alike {ms[0].Posture} {sq.Way}" + (ms.Any(x => x.Pin >= Tune.PinDrop) ? " pinned" : ""); whys[s][k] = whys[s].GetValueOrDefault(k) + Tune.Dt * ms.Count; }
                     }
                 }
             }
@@ -2668,14 +2670,14 @@ namespace LanesOfVietnam.SimCs
                 double med = n.Count > 0 ? n[n.Count / 2] : 0;
                 Console.WriteLine($"  {(Side)s}: {time[s] / Math.Max(1e-9, minutes * 60):F1} men at the fight on average");
                 Console.WriteLine($"      a friend within 1 m {100 * c1[s] / T:F0}%, 1.5 m {100 * c15[s] / T:F0}%, 2.5 m {100 * c25[s] / T:F0}%; nearest, median {med:F2} m; in a knot (4 in 3 m) {100 * knot[s] / T:F0}%");
-                Console.WriteLine($"      within 1.5 m: in cover {100 * coverC[s] / Math.Max(1e-9, coverT[s]):F0}% of {100 * coverT[s] / T:F0}% of the time, in the open {100 * openC[s] / Math.Max(1e-9, openT[s]):F0}%");
+                Console.WriteLine($"      within 1.5 m: in cover {100 * coverC[s] / Math.Max(1e-9, coverT[s]):F0}% of {100 * coverT[s] / T:F0}% of the time, in the open {100 * openC[s] / Math.Max(1e-9, openT[s]):F0}%; the nearest of another squad {100 * c15o[s] / Math.Max(1e-9, c15[s]):F0}% of it");
                 for (int mv = 0; mv < 2; mv++)
                 {
                     double tot = pose[s, mv, 0] + pose[s, mv, 1] + pose[s, mv, 2];
                     Console.WriteLine($"      {(mv == 0 ? "still " : "moving")} {100 * tot / T:F0}%: standing {100 * pose[s, mv, 0] / Math.Max(1e-9, tot):F0}%, kneeling {100 * pose[s, mv, 1] / Math.Max(1e-9, tot):F0}%, flat {100 * pose[s, mv, 2] / Math.Max(1e-9, tot):F0}%");
                 }
                 Console.WriteLine($"      alike: every man of a squad in one posture {100 * alike[s] / Math.Max(1e-9, squadT[s]):F0}% of its time");
-                if (where) foreach (var kv in whys[s].OrderByDescending(x => x.Value).Take(10)) Console.WriteLine($"        {kv.Key,-44} {100 * kv.Value / T:F1}% of the side's time");
+                if (where) foreach (var kv in whys[s].OrderByDescending(x => x.Value).Take(30)) Console.WriteLine($"        {kv.Key,-44} {100 * kv.Value / T:F1}% of the side's time");
             }
             return 0;
         }
@@ -3162,7 +3164,7 @@ namespace LanesOfVietnam.SimCs
         /// he was making for moved with it unchanged (and with what of his squad's), or neither — he overshot, or was
         /// put off his line by a friend and came back to it.
         /// </summary>
-        private static string KindName(byte k) => k switch { 1 => "his half stays", 2 => "a place", 3 => "a place beside", 4 => "waiting file", 5 => "march file", 6 => "open file", 7 => "down where he is", _ => "-" };
+        private static string KindName(byte k) => k switch { 8 => "elbow", 0 => "none", 1 => "his half stays", 2 => "a place", 3 => "a place beside", 4 => "waiting file", 5 => "march file", 6 => "open file", 7 => "down where he is", _ => "-" };
 
         private static string How(SimState st, Man p, Squad sq, (double gx, double gz, int place, int pc, Way way, int target, int mover, bool stays, int tick) lg,
                                   (double x, double z) p0, (double x, double z) h, double dt)

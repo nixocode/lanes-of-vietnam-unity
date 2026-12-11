@@ -202,6 +202,8 @@ namespace LanesOfVietnam.Sim
         public bool Eyes;
         /// <summary>Part 2: with the enemy in sight and in reach a squad never moves all at once, and goes in by rushes, one half firing (<see cref="Sim.Mind"/>; with the mind). Off is the baseline.</summary>
         public bool Overwatch;
+        /// <summary>Part 2: men keep their interval from every man of their side, and a squad at its places is not all in one posture (<see cref="Sim.Disperse"/>; with the mind). Off is the baseline.</summary>
+        public bool Disperse;
         /// <summary>
         /// Part 2: a rocket is fired at a carrier from further than at a man, a hull being a bigger mark than a man in a hole
         /// (<see cref="Sim.Armour.Target"/>, PLAN §12.111; with Armour). Off is the baseline.
@@ -416,6 +418,7 @@ namespace LanesOfVietnam.Sim
                 Formation = opts.Formation && opts.Mind && opts.Senses && opts.Fieldcraft,
                 Eyes = opts.Eyes && opts.Senses,
                 Overwatch = opts.Overwatch && opts.Mind && opts.Senses && opts.Fieldcraft,
+                Disperse = opts.Disperse && opts.Mind && opts.Senses && opts.Fieldcraft,
                 Hulls = opts.Hulls && opts.Armour && opts.Arms,
                 Night = opts.Night && opts.Senses,
                 Possess = opts.Possess,
