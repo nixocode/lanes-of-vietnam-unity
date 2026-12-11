@@ -151,6 +151,8 @@ mergeInto(LibraryManager.library, {
   LovInput_Drag: function () { var I = window.LovInput; if (!I) return 0; var v = I.drag; I.drag = 0; return v; },
   // One finger's travel up and down (CSS pixels, down), as the drag's sideways: a walked man looks up and down by it.
   LovInput_DragY: function () { var I = window.LovInput; if (!I) return 0; var v = I.dragY; I.dragY = 0; return v; },
+  // The page's pointer over the game put out, or back (down the sights with the pointer not locked, CameraRig.HidePointer).
+  LovInput_HidePointer: function (hide) { try { Module.canvas.style.cursor = hide ? 'none' : ''; } catch (x) {} },
   // The soldier pad on a phone (SoldierPad.cs): two rectangles of the canvas, 0..1 from its top left, where a finger is the pad's.
   LovInput_Pad: function (on, x0, y0, x1, y1, x2, y2, x3, y3) {
     var I = window.LovInput; if (!I) return;

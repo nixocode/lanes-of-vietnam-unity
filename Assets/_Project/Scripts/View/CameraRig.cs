@@ -126,6 +126,7 @@ namespace LanesOfVietnam.View
         [DllImport("__Internal")] private static extern float LovInput_Pan();
         [DllImport("__Internal")] private static extern float LovInput_Drag();
         [DllImport("__Internal")] private static extern float LovInput_DragY();
+        [DllImport("__Internal")] private static extern void LovInput_HidePointer(int hide);
         [DllImport("__Internal")] private static extern void LovInput_Pad(int on, float x0, float y0, float x1, float y1, float x2, float y2, float x3, float y3);
         [DllImport("__Internal")] private static extern float LovInput_PointerX();
         [DllImport("__Internal")] private static extern float LovInput_PointerY();
@@ -176,6 +177,18 @@ namespace LanesOfVietnam.View
         /// The phone's soldier pad (SoldierPad) on, and where its stick and its buttons are, each a rectangle in the picture
         /// (0..1 from the top left): a finger that lands in one is the pad's, and neither drags nor pinches the camera.
         /// </summary>
+        private static bool _pointerHidden;
+
+        /// <summary>The browser's pointer over the game put out (down the sights), or back. Asked every frame; sent on a change.</summary>
+        public static void HidePointer(bool hide)
+        {
+            if (hide == _pointerHidden) return;
+            _pointerHidden = hide;
+#if UNITY_WEBGL && !UNITY_EDITOR
+            LovInput_HidePointer(hide ? 1 : 0);
+#endif
+        }
+
         public static void PadZones(bool on, Rect stick, Rect buttons)
         {
 #if UNITY_WEBGL && !UNITY_EDITOR

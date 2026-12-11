@@ -517,6 +517,9 @@ namespace LanesOfVietnam.View
             // (The pointer is not drawn over the sights: where the browser refused the lock it sat in the middle of the glass.)
             bool hide = up && !onHud;
             if (Cursor.visible == hide) Cursor.visible = !hide;
+            // (Cursor.visible alone left the browser's arrow in the middle of the iron sights where the pointer is not locked:
+            // the Mac's Chrome, 2026-12-11. The canvas's own cursor is put out as well.)
+            CameraRig.HidePointer(hide);
             // (On a phone the field is for looking about: the HUD's FIRE is the trigger, SoldierPad.)
             bool finger = Root.CameraRig.Finger;
             if (!finger && Input.GetMouseButtonDown(0) && !onHud && !AwaitingClick && Time.frameCount != _resumedFrame) _firing = true;
