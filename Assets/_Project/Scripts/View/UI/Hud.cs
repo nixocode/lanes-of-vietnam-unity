@@ -768,7 +768,10 @@ namespace LanesOfVietnam.View.UI
             // (On a phone, walking a man: the pad, and the deck put away under it; the cards are commanding's.)
             bool padOn = walking && rig.Finger;
             Pad.Refresh(padOn);
-            if (_bottom != null && (_bottom.style.display.value == DisplayStyle.None) != padOn) Show(_bottom, !padOn);
+            // Walking a man, the HUD is thinned (Hud.uss, `.walking`): the deck's bar and the radio put away, the squad cards
+            // made small; the hints, the mode, his rounds and the crosshair stay (the firebase, Rice Fields, The Dikes, LZ X-Ray
+            // and Broken Arrow played over his shoulder, 2026-12-11: the command HUD took a quarter of the picture).
+            if (_ui != null && _ui.ClassListContains("walking") != walking) _ui.EnableInClassList("walking", walking);
             string mode = walking ? "SOLDIER" : "COMMAND";
             if (ModeBadge.text != mode) { ModeBadge.text = mode; ModeBadge.EnableInClassList("soldier", walking); }
             bool carryOn = Commander != null && Commander.AwaitingClick;

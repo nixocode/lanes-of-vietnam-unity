@@ -12562,3 +12562,16 @@ cursor read `none`; Claude in Chrome's screenshot draws its own pointer, so that
 key reads held). On the firebase, man 5 taken, keydown/keyup on the window: idle 1 s, 0 m (x -22.49 both); W held 2 s,
 2.2 m (x -22.49 to -20.29), the key read held; let go, still 1 s later. So the keys walk him; a fault the owner sees with a
 held key is not in the walk itself.
+
+### 12.149 The HUD thinned while a man is walked (2026-12-11, on the Mac, `claude/project-thread-zlgdb3`)
+
+**Asked** (the coordinator, after the soldier's view was looked at on The Dikes, LZ X-Ray and Broken Arrow, where nothing
+else was wrong): the command HUD took about a quarter of the picture over a walked man's shoulder.
+
+**Built.** `Hud.cs` puts the class `walking` on the HUD's root while a man is walked, and `Hud.uss` puts away the deck's
+bar (CP and cards) and the radio and draws the squad cards at 0.7 from their top left. The radio by `visibility`, since
+`RadioLog` sets its `display` inline. The phone's own `Show(_bottom, !padOn)` line went: the class does it on both (the
+controls thread agreed). Not touched: the hints, the mode badge, the top strip, his rounds and grenades, the crosshair.
+
+**Seen** on Broken Arrow in the owner's Chrome: the picture is the man and the field, the squad card small top left, 14/20
+GRENADES 1 bottom right. Left: a look on a phone with the pad.

@@ -933,3 +933,9 @@
 .phone .keys-col { margin-right: 12px; }
 /* The COMMAND / SOLDIER badge under the buttons' second row (a phone's bar wraps them to two), not over it. */
 .phone .mode-badge { top: 120px; right: 12px; font-size: 14px; letter-spacing: 3px; padding: 1px 8px; }
+
+/* Walking a man (Hud.cs, `walking` on the root): the deck's bar and the radio put away, the squad cards small, from their
+   top left. His rounds, the crosshair, the hints and the mode badge are not touched. */
+.lov-root.walking .bottombar { display: none; }
+.lov-root.walking .radio { visibility: hidden; } /* (RadioLog sets its display inline, which a rule cannot beat) */
+.lov-root.walking .roster { scale: 0.7 0.7; transform-origin: left top; }
