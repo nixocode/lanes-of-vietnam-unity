@@ -12408,7 +12408,58 @@ while the simulation was on 27 the tick 27 fell (the last send, or a stale `on` 
 watchtower's planks for every squad up there with the selection rings drawn through them, the hints bar over the first
 squad's card at 787 px, and the per-frame trace lines behind `?camlog=1`. Then nine aimed rounds again in the browser.
 
-### 12.144 The controls for a Mac and a phone (2026-12-11, a cloud session, `claude/project-thread-yz35zx`)
+### 12.138 The first look over a shoulder on Rice Fields, and what ?trace=1 logs (2026-12-11, on the Mac, `claude/project-thread-zlgdb3`)
+
+**Asked.** A 24 ms frame the first time a man was taken on Rice Fields (drive.mjs's fresh Chrome profile). Warm what compiles there, check the battle view is untouched, and keep the trace readable.
+
+**Found and built.**
+- **Programs.** In the owner's Chrome, two shader programs were linked about 6 ms after the first take: Ring.shader's two passes (the selection ring, drawn for the first time over a shoulder). `Warmup.Drawn` now draws a 0.6 m quad with the rings' material in the warm-up, under the loading page.
+  - The warm-up logged "12 soldiers, the aircraft and a burst … 27 shader programs built".
+  - On the switch: 0 programs linked (2 before); the slowest frame was 9 ms (10 to 14 ms before, in three runs).
+  - The owner's Chrome caches compiled programs, so the 24 ms is only seen in a fresh profile. drive.mjs was not run again: it launches its own Chrome.
+- **The battle view is untouched.** `?trace=1` and the page's `TraceTake("Air")` log the fog, haze, sky scale, sharpening, volume and depth of field (`SoldierLook.Air`). They were identical before the first take and after Tab gave the man back: `w 0.000 fog 0.002625 … sky 4.28709 sharp 0 volume False 0 dof True`.
+- **The trace.** `?trace=1` now logs events only. The per-frame camera lines (about 100 per change of view, 480 of the owner's 532 lines) need `?camlog=1` as well (`SoldierLook.CamLog`).
+- **Page hooks** (`unityInstance.SendMessage('Game','TraceTake', …)`):
+  - `Men` names each man's body (us_a … vc_c; `SoldierFigure.Kind`).
+  - `Body:us_a` takes a man by his body.
+  - `Dolly:<m>` and `Look:<yaw>:<tilt>` turn the view.
+  - `Air` is as above.
+  - `Shoot:<n>` is in §12.144.
+
+### 12.144 The owner's playtest of 2026-12-11 in the soldier's view (2026-12-11, on the Mac, `claude/project-thread-zlgdb3`)
+
+**Asked** (the owner's debug report, Rice Fields, seed 2147210443, a 787 x 854 window):
+1. Aimed M16 rounds missed with the crosshair on the man.
+2. The crosshair and the simulation disagreed on whom it was on.
+3. Over a man up the watchtower, the camera sat in its planks, and the rings were drawn on top of them ("make it so its clearly visible for all squad types").
+4. The hints line covered the first squad's card.
+5. The per-frame trace lines (§12.138).
+
+Then two further asks: men bunched together over a shoulder; and a wall, then a man, filling the picture.
+
+**Built** (View only; no simulation file changed, so no hash moved):
+- **The tower** (`SoldierLook.ClearTower`). Over a man more than 1.5 m up, any piece of the tower whose box the line from the lens to his head or shoulders passes through, or that the lens is in, is drawn as its shadow alone (`ShadowCastingMode.ShadowsOnly`): roof sheets, cabin sides, posts, the bag walls. Rice Fields' bamboo tower is built of the same pieces. Seen in the owner's Chrome on the firebase with an M60 team up the tower: `captures/playtest-12-11/tower_after.jpg`.
+- **The rings** (`SoldierLook.Rings`). Over a shoulder, the rings' `_Occluded` goes to 0, so they show only where they are seen. The battle view keeps the faint ring through a wall. (Not in the editor: there the material is the asset.)
+- **The hints line** (Hud.uss `.camera-line`: `white-space: normal; max-width: 100%`). It wraps between the squads' column and the right edge: `captures/playtest-12-11/hints_narrow.png`. One rule touched; the menu thread edits Hud.uss too.
+- **The crosshair's man** (`Commander.BodyOf`). The line the crosshair is tested against runs from 0.35 m below his hips to 0.1 m over his head, by his figure's bones. Before, it was a line straight up from where he stands, and an aiming man leans.
+  - The "crosshair on 26 / sim on 27" line was the trace, not the game: `TraceShots` reads a shot a few frames after it was fired and printed the crosshair of that later frame beside the target the game held.
+- **The settling.** The aimed rifle that never settled is the simulation's, fixed in §12.143 (`Possess.Turned`) and merged here (e7cf969).
+- **Measuring aimed fire.** `?trace=1` `Shoot:<n>` raises the sights and holds the crosshair two thirds of the way up the drawn body of the enemy nearest 50 m. It fires a round each time the crosshair has been still for a second. Each shot's line gives the round's chance (`Possess.Chance`) and whether the man was in cover. In the owner's Chrome (Rice Fields, seed 2147210443):
+  - Aimed at where the simulation has him: 0 hits in 14 at 34 m, the crosshair 0.20 m off him every time. The drawn figure stands that far from his place.
+  - Aimed at the drawn body: 0.00 to 0.01 m off, a chance of 0.25 a round (he was in no cover; the shooter standing and, by the scatter, pinned). 3 misses, then a round as the crosshair swung killed another man, then the shooter was overrun.
+  - The misses that land to one side are `Possess.MissAt`'s by design: a miss is drawn at least `AimHitRadius + 0.15` off the man, on the crosshair's side.
+- **Spacing and poses** (`ArmyView.Separate`, `KeepApart` 0.8 m; `SoldierFigure.Tempo`):
+  - Two men on their feet or a knee are drawn at least 0.8 m apart, within the 0.5 m `SeparateMost`. Men lying down are not moved, which would read as gliding.
+  - Each man plays his clips at 0.95 to 1.05 of their pace by his id, on top of `Offbeat`.
+  - About a third of men standing idle where they hold (not marching, aiming or under fire, by `Hash(id, 12) < 0.35`) are drawn on a knee. Nobody is drawn lying whom the simulation has standing: the round's chance goes by the simulation's posture.
+- **Walls behind him** (`SoldierView.Over`, `WorldDressing.Walls`). Bag walls the dressing stands up, and the simulation's bag, bunker and bank cover, count as ground where the camera is placed: the line from his shoulder brings it in, or over them.
+  - Stopped close behind him, the camera is raised 8 degrees at a time instead of brought in (`SoldierShot.Place` over `PlaceAt`). The test that a bank brings it in still holds: at the most tilt, the line is still stopped.
+- **The lens** (`SoldierLook.ClearLens`). Over a shoulder, anything small (a mesh or skinned mesh under 3 m across: a man, his rifle, a prop) within 1.5 m of the lens is drawn as its shadow alone, except the man the camera is over. On Rice Fields that was a soldier 1.17 m away, his rifle and two sandbags. `?trace=1` logs each one. After: `captures/playtest-12-11/lens_clear.jpg`.
+
+**Left for the Mac.**
+- The EditMode suite (SoldierViewTests, for `Place`'s raise) and a playtest at the owner's window size.
+- Whether a 25% chance a round, for a pinned, standing man at 34 m in the sights, is what the owner wants (the dials: `Tune.AimScatterPinned`, `Tune.AimScatter`).
+### 12.145 The controls for a Mac and a phone (2026-12-11, a cloud session, `claude/project-thread-yz35zx`)
 
 **Asked.** The owner: "fix the controls: design the most useful layout thinking mac and mobile". Escape doing three jobs
 that the browser takes first; three keys in and out of a soldier; keys changing meaning between commanding and walking a
