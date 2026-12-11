@@ -154,6 +154,394 @@ namespace LanesOfVietnam.Tools
             }
         }
 
+        /// <summary>
+        /// The back of a man's head and helmet as the soldier's view sees it (SoldierView's numbers: the figure at
+        /// ArmyView.FigureSize, the camera over his right shoulder at the default distance and pulled in all the way, the
+        /// game's 50 degree lens and 0.5 m near plane), standing, kneeling and with his rifle up, then a close three-quarter
+        /// view from behind and the battle view's long lens from behind: captures/heads/&lt;body&gt;_&lt;view&gt;.png.
+        /// <code>tools/unity.sh -executeMethod LanesOfVietnam.Tools.SoldierPreview.RenderHeads</code>
+        /// </summary>
+        public static void RenderHeads()
+        {
+            Directory.CreateDirectory("captures/heads");
+            const int W = 800, H = 600;
+            foreach (var side in SoldierBuilder.Us.Concat(SoldierBuilder.Vc))
+            {
+                EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{SoldierBuilder.Dir}/soldier_{side}.prefab");
+                var sun = new GameObject("sun").AddComponent<Light>();
+                sun.type = LightType.Directional;
+                sun.intensity = 2.2f;
+                sun.transform.rotation = Quaternion.Euler(50f, 140f, 0f);
+                sun.shadows = LightShadows.Soft;
+                RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
+                RenderSettings.ambientSkyColor = new Color(0.62f, 0.70f, 0.78f);
+                RenderSettings.ambientEquatorColor = new Color(0.55f, 0.58f, 0.55f);
+                RenderSettings.ambientGroundColor = new Color(0.26f, 0.24f, 0.19f);
+                var ground = GameObject.CreatePrimitive(PrimitiveType.Plane);
+                ground.transform.localScale = Vector3.one * 20f;
+                ground.GetComponent<Renderer>().sharedMaterial = new Material(Shader.Find("Universal Render Pipeline/Lit")) { color = new Color(0.25f, 0.27f, 0.2f) };
+                var rt = new RenderTexture(W, H, 24, RenderTextureFormat.ARGB32) { antiAliasing = 4 };
+                var cam = new GameObject("cam").AddComponent<Camera>();
+                cam.targetTexture = rt;
+                cam.clearFlags = CameraClearFlags.SolidColor;
+                cam.backgroundColor = new Color(0.62f, 0.68f, 0.72f);
+                cam.nearClipPlane = 0.5f;
+                cam.gameObject.AddComponent<UniversalAdditionalCameraData>();
+                var shot = new Texture2D(W, H, TextureFormat.RGB24, false);
+                foreach (var (name, posture, aim) in new[] { ("stand", 0, false), ("kneel", 1, false), ("aim", 0, true), ("kneelaim", 1, true) })
+                {
+                    var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+                    var f = go.GetComponent<SoldierFigure>();
+                    f.Animator.enabled = false;
+                    go.transform.SetPositionAndRotation(Vector3.zero, Quaternion.Euler(0, 90, 0));
+                    go.transform.localScale = Vector3.one * View.ArmyView.FigureSize;
+                    typeof(SoldierFigure).GetMethod("Awake", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)?.Invoke(f, null);
+                    f.Settle(0f, posture, aim, false, 0);
+                    for (float t = 0; t < 1f; t += 1f / 30f) f.Step(1f / 30f, 0f, posture, aim, false, 0);
+                    Vector3 fwd = go.transform.forward, right = go.transform.right;
+                    var head = f.Animator.GetBoneTransform(HumanBodyBones.Head);
+                    Vector3 hp = head != null ? head.position : Vector3.up * 1.3f;
+                    var views = new System.Collections.Generic.List<(string, Vector3, Quaternion, float)>();
+                    // (SoldierView: the pivot over his right shoulder, the camera back along the line he looks, 10 degrees down.)
+                    float shoulder = posture == 1 ? 1.0f : 1.45f;
+                    var pivot = Vector3.up * (shoulder + SoldierView.AimOver) + right * SoldierView.AimRight;
+                    var look = Quaternion.LookRotation(Quaternion.AngleAxis(10f, right) * fwd);
+                    foreach (var (dist, tag) in new[] { (SoldierView.AimBack, "default"), ((float)SoldierShot.NearBack, "close") })
+                        views.Add(($"{name}_{tag}", pivot - (look * Vector3.forward) * dist, look, (float)SoldierShot.Lens));
+                    if (name == "stand" || name == "kneel")
+                    {
+                        // (Three-quarters from behind, close; and the battle view's long lens from 30 m, behind and to his left.)
+                        var q = Quaternion.AngleAxis(-40f, Vector3.up) * -fwd;
+                        var at = hp + q * 1.3f + Vector3.up * 0.25f;
+                        views.Add(($"{name}_rear34", at, Quaternion.LookRotation(hp - at), 40f));
+                        var far = hp + q * 30f + Vector3.up * 12f;
+                        views.Add(($"{name}_battle", far, Quaternion.LookRotation(hp + Vector3.down * 0.5f - far), 6f));
+                    }
+                    foreach (var (vname, pos, rot, fov) in views)
+                    {
+                        cam.fieldOfView = fov;
+                        cam.transform.SetPositionAndRotation(pos, rot);
+                        cam.Render();
+                        RenderTexture.active = rt;
+                        shot.ReadPixels(new Rect(0, 0, W, H), 0, 0);
+                        RenderTexture.active = null;
+                        shot.Apply();
+                        File.WriteAllBytes($"captures/heads/{side}_{vname}.png", shot.EncodeToPNG());
+                    }
+                    Object.DestroyImmediate(go);
+                }
+                Object.DestroyImmediate(rt);
+                Debug.Log($"[LOV] heads: {side}");
+            }
+        }
+
+        /// <summary>
+        /// Where the back of each body's head samples its albedo: the triangles the head bone moves most, behind the head
+        /// bone and above the neck, and how many of their texels are black (the bake's empty gaps): captures/heads/texels.txt.
+        /// </summary>
+        public static void HeadTexels()
+        {
+            Directory.CreateDirectory("captures/heads");
+            var lines = new System.Collections.Generic.List<string>();
+            foreach (var side in SoldierBuilder.Us.Concat(SoldierBuilder.Vc))
+            {
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{SoldierBuilder.Dir}/soldier_{side}.prefab");
+                var smr = prefab.GetComponentInChildren<SkinnedMeshRenderer>();
+                var mesh = smr.sharedMesh;
+                string tp = $"{SoldierBuilder.Dir}/soldier_{side}_albedo.png";
+                var raw = new Texture2D(2, 2);
+                raw.LoadImage(File.ReadAllBytes(tp));
+                var verts = mesh.vertices; var uv = mesh.uv; var w = mesh.boneWeights; var binds = mesh.bindposes; var bones = smr.bones;
+                int head = System.Array.FindIndex(bones, b => b != null && b.name == "head");
+                var hc = binds[head].inverse.MultiplyPoint3x4(Vector3.zero);
+                var fwd = (binds[head].inverse.MultiplyVector(Vector3.forward)).normalized;
+                int n = 0, black = 0; Vector2 lo = Vector2.one, hi = Vector2.zero;
+                var tri = mesh.triangles;
+                var shown = new System.Collections.Generic.HashSet<int>();
+                for (int v = 0; v < verts.Length; v++)
+                {
+                    var b = w[v];
+                    int most = b.weight0 >= b.weight1 && b.weight0 >= b.weight2 && b.weight0 >= b.weight3 ? b.boneIndex0 : b.weight1 >= b.weight2 && b.weight1 >= b.weight3 ? b.boneIndex1 : b.weight2 >= b.weight3 ? b.boneIndex2 : b.boneIndex3;
+                    if (most != head) continue;
+                    n++;
+                    var c = raw.GetPixelBilinear(uv[v].x, uv[v].y);
+                    if (c.r + c.g + c.b < 0.12f) { black++; lo = Vector2.Min(lo, uv[v]); hi = Vector2.Max(hi, uv[v]); }
+                }
+                lines.Add($"{side}: head verts {n}, black-sampled {black}, their uv from ({lo.x:F3},{lo.y:F3}) to ({hi.x:F3},{hi.y:F3}); head at {hc}");
+            }
+            File.WriteAllLines("captures/heads/texels.txt", lines);
+            foreach (var l in lines) Debug.Log("[LOV] " + l);
+        }
+
+        /// <summary>The texels each body's head triangles cover (the head bone moving all three corners most), white on black:
+        /// captures/heads/&lt;body&gt;_headuv.png, the albedo's size, for tools/art/hair.py.</summary>
+        public static void HeadUv()
+        {
+            Directory.CreateDirectory("captures/heads");
+            foreach (var side in SoldierBuilder.Us.Concat(SoldierBuilder.Vc))
+            {
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{SoldierBuilder.Dir}/soldier_{side}.prefab");
+                var smr = prefab.GetComponentInChildren<SkinnedMeshRenderer>();
+                var mesh = smr.sharedMesh; var uv = mesh.uv; var w = mesh.boneWeights; var bones = smr.bones;
+                int head = System.Array.FindIndex(bones, b => b != null && b.name == "head");
+                bool Head(int v)
+                {
+                    var b = w[v];
+                    int most = b.weight0 >= b.weight1 && b.weight0 >= b.weight2 && b.weight0 >= b.weight3 ? b.boneIndex0 : b.weight1 >= b.weight2 && b.weight1 >= b.weight3 ? b.boneIndex1 : b.weight2 >= b.weight3 ? b.boneIndex2 : b.boneIndex3;
+                    return most == head;
+                }
+                const int N = 2048;
+                var px = new Color32[N * N];
+                var tri = mesh.triangles;
+                for (int i = 0; i < tri.Length; i += 3)
+                {
+                    if (!Head(tri[i]) || !Head(tri[i + 1]) || !Head(tri[i + 2])) continue;
+                    Vector2 a = uv[tri[i]] * N, b2 = uv[tri[i + 1]] * N, c = uv[tri[i + 2]] * N;
+                    int x0 = Mathf.Max(0, Mathf.FloorToInt(Mathf.Min(a.x, Mathf.Min(b2.x, c.x)))), x1 = Mathf.Min(N - 1, Mathf.CeilToInt(Mathf.Max(a.x, Mathf.Max(b2.x, c.x))));
+                    int y0 = Mathf.Max(0, Mathf.FloorToInt(Mathf.Min(a.y, Mathf.Min(b2.y, c.y)))), y1 = Mathf.Min(N - 1, Mathf.CeilToInt(Mathf.Max(a.y, Mathf.Max(b2.y, c.y))));
+                    float area = (b2.x - a.x) * (c.y - a.y) - (c.x - a.x) * (b2.y - a.y);
+                    if (Mathf.Abs(area) < 1e-6f) continue;
+                    for (int y = y0; y <= y1; y++)
+                        for (int x = x0; x <= x1; x++)
+                        {
+                            var p = new Vector2(x + 0.5f, y + 0.5f);
+                            float u = ((b2.x - p.x) * (c.y - p.y) - (c.x - p.x) * (b2.y - p.y)) / area;
+                            float v = ((c.x - p.x) * (a.y - p.y) - (a.x - p.x) * (c.y - p.y)) / area;
+                            if (u < -0.002f || v < -0.002f || 1 - u - v < -0.002f) continue;
+                            px[y * N + x] = new Color32(255, 255, 255, 255);
+                        }
+                }
+                var tex = new Texture2D(N, N, TextureFormat.RGBA32, false);
+                tex.SetPixels32(px); tex.Apply();
+                File.WriteAllBytes($"captures/heads/{side}_headuv.png", tex.EncodeToPNG());
+            }
+        }
+
+        /// <summary>
+        /// The hair: each body's triangles the head bone moves whose albedo is dark and unsaturated, painted white into
+        /// captures/heads/&lt;body&gt;_hairuv.png, and every other triangle that samples the same texels painted grey (a
+        /// texel shared with the rest of him: recolouring it would recolour that too). Logged: their count, where they
+        /// sit on the head (bind pose, the head bone's height), and the colour.
+        /// </summary>
+        public static void HairUv()
+        {
+            Directory.CreateDirectory("captures/heads");
+            foreach (var side in SoldierBuilder.Us.Concat(SoldierBuilder.Vc))
+            {
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{SoldierBuilder.Dir}/soldier_{side}.prefab");
+                var smr = prefab.GetComponentInChildren<SkinnedMeshRenderer>();
+                var mesh = smr.sharedMesh; var uv = mesh.uv; var w = mesh.boneWeights; var bones = smr.bones; var verts = mesh.vertices;
+                var raw = new Texture2D(2, 2);
+                raw.LoadImage(File.ReadAllBytes($"{SoldierBuilder.Dir}/soldier_{side}_albedo.png"));
+                int head = System.Array.FindIndex(bones, b => b != null && b.name == "head");
+                var hc = mesh.bindposes[head].inverse.MultiplyPoint3x4(Vector3.zero);
+                int Most(int v)
+                {
+                    var b = w[v];
+                    return b.weight0 >= b.weight1 && b.weight0 >= b.weight2 && b.weight0 >= b.weight3 ? b.boneIndex0 : b.weight1 >= b.weight2 && b.weight1 >= b.weight3 ? b.boneIndex1 : b.weight2 >= b.weight3 ? b.boneIndex2 : b.boneIndex3;
+                }
+                const int N = 2048;
+                var px = new Color32[N * N];
+                var tri = mesh.triangles;
+                int hair = 0, shared = 0; Color sum = Color.black; Vector3 lo = Vector3.one * 9, hi = -Vector3.one * 9;
+                var hairTris = new System.Collections.Generic.List<int>();
+                var isHair = new bool[tri.Length / 3];
+                for (int i = 0; i < tri.Length; i += 3)
+                {
+                    if (Most(tri[i]) != head || Most(tri[i + 1]) != head || Most(tri[i + 2]) != head) continue;
+                    var cu = (uv[tri[i]] + uv[tri[i + 1]] + uv[tri[i + 2]]) / 3f;
+                    var c = raw.GetPixelBilinear(cu.x, cu.y);
+                    Color.RGBToHSV(c, out _, out float sat, out float val);
+                    if (val > 0.32f || sat > 0.45f) continue;
+                    isHair[i / 3] = true; hair++; sum += c;
+                    var pc = (verts[tri[i]] + verts[tri[i + 1]] + verts[tri[i + 2]]) / 3f - hc;
+                    lo = Vector3.Min(lo, pc); hi = Vector3.Max(hi, pc);
+                }
+                void Fill(int i, Color32 col, bool only0)
+                {
+                    Vector2 a = uv[tri[i]] * N, b2 = uv[tri[i + 1]] * N, c = uv[tri[i + 2]] * N;
+                    int x0 = Mathf.Max(0, Mathf.FloorToInt(Mathf.Min(a.x, Mathf.Min(b2.x, c.x)))), x1 = Mathf.Min(N - 1, Mathf.CeilToInt(Mathf.Max(a.x, Mathf.Max(b2.x, c.x))));
+                    int y0 = Mathf.Max(0, Mathf.FloorToInt(Mathf.Min(a.y, Mathf.Min(b2.y, c.y)))), y1 = Mathf.Min(N - 1, Mathf.CeilToInt(Mathf.Max(a.y, Mathf.Max(b2.y, c.y))));
+                    float area = (b2.x - a.x) * (c.y - a.y) - (c.x - a.x) * (b2.y - a.y);
+                    if (Mathf.Abs(area) < 1e-6f) return;
+                    for (int y = y0; y <= y1; y++)
+                        for (int x = x0; x <= x1; x++)
+                        {
+                            float u = ((b2.x - x - 0.5f) * (c.y - y - 0.5f) - (c.x - x - 0.5f) * (b2.y - y - 0.5f)) / area;
+                            float v = ((c.x - x - 0.5f) * (a.y - y - 0.5f) - (a.x - x - 0.5f) * (c.y - y - 0.5f)) / area;
+                            if (u < -0.01f || v < -0.01f || 1 - u - v < -0.01f) continue;
+                            if (only0) { if (px[y * N + x].r == 255) { px[y * N + x] = col; shared++; } }
+                            else px[y * N + x] = col;
+                        }
+                }
+                for (int i = 0; i < tri.Length; i += 3) if (isHair[i / 3]) Fill(i, new Color32(255, 255, 255, 255), false);
+                for (int i = 0; i < tri.Length; i += 3) if (!isHair[i / 3]) Fill(i, new Color32(128, 128, 128, 255), true);
+                var tex = new Texture2D(N, N, TextureFormat.RGBA32, false);
+                tex.SetPixels32(px); tex.Apply();
+                File.WriteAllBytes($"captures/heads/{side}_hairuv.png", tex.EncodeToPNG());
+                Debug.Log($"[LOV] hair {side}: {hair} triangles, colour {(hair > 0 ? sum / hair : Color.black)}, from {lo} to {hi} of the head bone, texels shared with other triangles {shared}");
+            }
+        }
+
+        /// <summary>What is under given pixels of the close three-quarter view from behind, kneeling (RenderHeads' kneel_rear34):
+        /// the triangle, its uv, the albedo there and the bone that moves it most. <c>-lovPick body:x,y;x,y...</c></summary>
+        public static void Pick()
+        {
+            var args = System.Environment.GetCommandLineArgs();
+            int k = System.Array.IndexOf(args, "-lovPick");
+            var spec = args[k + 1].Split(':');
+            string side = spec[0];
+            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{SoldierBuilder.Dir}/soldier_{side}.prefab");
+            var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+            var f = go.GetComponent<SoldierFigure>();
+            f.Animator.enabled = false;
+            go.transform.SetPositionAndRotation(Vector3.zero, Quaternion.Euler(0, 90, 0));
+            go.transform.localScale = Vector3.one * ArmyView.FigureSize;
+            typeof(SoldierFigure).GetMethod("Awake", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)?.Invoke(f, null);
+            f.Settle(0f, 1, false, false, 0);
+            for (float t = 0; t < 1f; t += 1f / 30f) f.Step(1f / 30f, 0f, 1, false, false, 0);
+            var smr = f.Body;
+            var baked = new Mesh();
+            smr.BakeMesh(baked, true);
+            var col = new GameObject("col").AddComponent<MeshCollider>();
+            col.transform.SetPositionAndRotation(smr.transform.position, smr.transform.rotation);
+            col.sharedMesh = baked;
+            Physics.SyncTransforms();
+            var head = f.Animator.GetBoneTransform(HumanBodyBones.Head);
+            Vector3 hp = head.position, fwd = go.transform.forward;
+            var q = Quaternion.AngleAxis(-40f, Vector3.up) * -fwd;
+            var at = hp + q * 1.3f + Vector3.up * 0.25f;
+            var cam = new GameObject("cam").AddComponent<Camera>();
+            cam.fieldOfView = 40f; cam.aspect = 800f / 600f;
+            cam.transform.SetPositionAndRotation(at, Quaternion.LookRotation(hp - at));
+            var raw = new Texture2D(2, 2);
+            raw.LoadImage(File.ReadAllBytes($"{SoldierBuilder.Dir}/soldier_{side}_albedo.png"));
+            var mesh = smr.sharedMesh; var uv = mesh.uv; var w = mesh.boneWeights; var tri = mesh.triangles;
+            foreach (var xy in spec[1].Split(';'))
+            {
+                var p = xy.Split(',');
+                float x = float.Parse(p[0]), y = 600f - float.Parse(p[1]);
+                var ray = cam.ScreenPointToRay(new Vector3(x * cam.pixelWidth / 800f, y * cam.pixelHeight / 600f, 0));
+                // (By hand: a MeshCollider in a batch run's editor scene hits nothing.)
+                var bv = baked.vertices; var m2w = smr.transform.localToWorldMatrix;
+                int ti = -1; float best = float.MaxValue; Vector2 u = default;
+                for (int i = 0; i < tri.Length; i += 3)
+                {
+                    Vector3 a = m2w.MultiplyPoint3x4(bv[tri[i]]), b1 = m2w.MultiplyPoint3x4(bv[tri[i + 1]]), c1 = m2w.MultiplyPoint3x4(bv[tri[i + 2]]);
+                    Vector3 e1 = b1 - a, e2 = c1 - a, pv = Vector3.Cross(ray.direction, e2);
+                    float det = Vector3.Dot(e1, pv);
+                    if (Mathf.Abs(det) < 1e-9f) continue;
+                    var tv = ray.origin - a;
+                    float bu = Vector3.Dot(tv, pv) / det; if (bu < 0 || bu > 1) continue;
+                    var qv = Vector3.Cross(tv, e1);
+                    float bw = Vector3.Dot(ray.direction, qv) / det; if (bw < 0 || bu + bw > 1) continue;
+                    float d = Vector3.Dot(e2, qv) / det;
+                    if (d <= 0 || d >= best) continue;
+                    best = d; ti = i / 3;
+                    u = uv[tri[i]] * (1 - bu - bw) + uv[tri[i + 1]] * bu + uv[tri[i + 2]] * bw;
+                }
+                if (ti < 0) { Debug.Log($"[LOV] pick {xy}: nothing"); continue; }
+                var b = w[tri[ti * 3]];
+                Debug.Log($"[LOV] pick {xy}: triangle {ti} uv ({u.x:F4},{u.y:F4}) texel ({u.x * 2048:F0},{(1 - u.y) * 2048:F0} from the top) albedo {raw.GetPixelBilinear(u.x, u.y)} "
+                          + $"bone {smr.bones[b.boneIndex0].name} {b.weight0:F2} corners uv {uv[tri[ti * 3]]} {uv[tri[ti * 3 + 1]]} {uv[tri[ti * 3 + 2]]}");
+            }
+        }
+
+        /// <summary>
+        /// How far each texel of the hair is from his skin, over the head as it was bound, for tools/art/hair.py: the hair's
+        /// triangles (all three corners the colour of the texel <c>-lovHair body:x,y;body:x,y</c> names) drawn into
+        /// captures/heads/&lt;body&gt;_hairfade.png, red the distance from the nearest skin corner (warm and light, moved by
+        /// the head or neck) in millimetres, 255 for 255 and further; alpha 255 where a hair triangle is.
+        /// </summary>
+        public static void HairFade()
+        {
+            Directory.CreateDirectory("captures/heads");
+            var args = System.Environment.GetCommandLineArgs();
+            int k = System.Array.IndexOf(args, "-lovHair");
+            foreach (var one in args[k + 1].Split(';'))
+            {
+                var parts = one.Split(':'); string side = parts[0];
+                var xy = parts[1].Split(',');
+                int sx = int.Parse(xy[0]), sy = int.Parse(xy[1]);
+                bool dark = parts.Length > 2 && parts[2] == "dark";
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{SoldierBuilder.Dir}/soldier_{side}.prefab");
+                var smr = prefab.GetComponentInChildren<SkinnedMeshRenderer>();
+                var mesh = smr.sharedMesh; var uv = mesh.uv; var w = mesh.boneWeights; var bones = smr.bones; var verts = mesh.vertices;
+                var raw = new Texture2D(2, 2);
+                raw.LoadImage(File.ReadAllBytes($"{SoldierBuilder.Dir}/soldier_{side}_albedo.png"));
+                const int N = 2048;
+                var flat = raw.GetPixel(sx, N - 1 - sy);
+                int head = System.Array.FindIndex(bones, b => b != null && b.name == "head");
+                int neck = System.Array.FindIndex(bones, b => b != null && b.name == "neck_01");
+                int Most(int v)
+                {
+                    var b = w[v];
+                    return b.weight0 >= b.weight1 && b.weight0 >= b.weight2 && b.weight0 >= b.weight3 ? b.boneIndex0 : b.weight1 >= b.weight2 && b.weight1 >= b.weight3 ? b.boneIndex1 : b.weight2 >= b.weight3 ? b.boneIndex2 : b.boneIndex3;
+                }
+                bool IsHair(int v)
+                {
+                    var c = raw.GetPixelBilinear(uv[v].x, uv[v].y);
+                    return Mathf.Max(Mathf.Abs(c.r - flat.r), Mathf.Abs(c.g - flat.g), Mathf.Abs(c.b - flat.b)) < 0.03f;
+                }
+                bool IsSkin(int v)
+                {
+                    int m = Most(v); if (m != head && m != neck) return false;
+                    var c = raw.GetPixelBilinear(uv[v].x, uv[v].y);
+                    // (A dark-skinned man's skin, "body:x,y:dark": warm but not light.)
+                    return dark ? c.r > c.b + 0.05f && c.r > c.g && (c.r + c.g + c.b) / 3f > 0.14f && !IsHair(v)
+                                : c.r > c.b + 0.12f && (c.r + c.g + c.b) / 3f > 0.33f;
+                }
+                var skin = new System.Collections.Generic.List<Vector3>();
+                Color tone = Color.black;
+                for (int v = 0; v < verts.Length; v++) if (IsSkin(v)) { skin.Add(verts[v]); tone += raw.GetPixelBilinear(uv[v].x, uv[v].y); }
+                tone /= Mathf.Max(1, skin.Count);
+                File.WriteAllText($"captures/heads/{side}_skin.txt", $"{tone.r:F4} {tone.g:F4} {tone.b:F4}");
+                var tri = mesh.triangles;
+                var dist = new float[verts.Length];
+                var px = new Color32[N * N];
+                int hairTris = 0;
+                // (Distances in the mesh's own units, which are the body's metres as bound.)
+                float Near(int v)
+                {
+                    float best = float.MaxValue;
+                    foreach (var p in skin) best = Mathf.Min(best, (p - verts[v]).sqrMagnitude);
+                    return Mathf.Sqrt(best);
+                }
+                for (int v = 0; v < verts.Length; v++) dist[v] = -1f;
+                for (int i = 0; i < tri.Length; i += 3)
+                {
+                    if (!IsHair(tri[i]) || !IsHair(tri[i + 1]) || !IsHair(tri[i + 2])) continue;
+                    hairTris++;
+                    for (int j = 0; j < 3; j++) if (dist[tri[i + j]] < 0) dist[tri[i + j]] = Near(tri[i + j]);
+                    Vector2 a = uv[tri[i]] * N, b2 = uv[tri[i + 1]] * N, c = uv[tri[i + 2]] * N;
+                    float da = dist[tri[i]], db = dist[tri[i + 1]], dc = dist[tri[i + 2]];
+                    int x0 = Mathf.Max(0, Mathf.FloorToInt(Mathf.Min(a.x, Mathf.Min(b2.x, c.x))) - 1), x1 = Mathf.Min(N - 1, Mathf.CeilToInt(Mathf.Max(a.x, Mathf.Max(b2.x, c.x))) + 1);
+                    int y0 = Mathf.Max(0, Mathf.FloorToInt(Mathf.Min(a.y, Mathf.Min(b2.y, c.y))) - 1), y1 = Mathf.Min(N - 1, Mathf.CeilToInt(Mathf.Max(a.y, Mathf.Max(b2.y, c.y))) + 1);
+                    float area = (b2.x - a.x) * (c.y - a.y) - (c.x - a.x) * (b2.y - a.y);
+                    if (Mathf.Abs(area) < 1e-6f) continue;
+                    for (int y = y0; y <= y1; y++)
+                        for (int x = x0; x <= x1; x++)
+                        {
+                            float u = ((b2.x - x - 0.5f) * (c.y - y - 0.5f) - (c.x - x - 0.5f) * (b2.y - y - 0.5f)) / area;
+                            float v = ((c.x - x - 0.5f) * (a.y - y - 0.5f) - (a.x - x - 0.5f) * (c.y - y - 0.5f)) / area;
+                            // (A texel's width over the edge as well, so bilinear sampling along an edge reads a distance.)
+                            if (u < -0.08f || v < -0.08f || 1 - u - v < -0.08f) continue;
+                            float uu = Mathf.Clamp01(u), vv = Mathf.Clamp01(v), ww = Mathf.Clamp01(1 - u - v), s = uu + vv + ww;
+                            float d = (uu * da + vv * db + ww * dc) / s;
+                            byte mm = (byte)Mathf.Clamp(Mathf.RoundToInt(d * 1000f), 0, 254);
+                            int at = y * N + x;
+                            if (px[at].a == 0 || mm < px[at].r) px[at] = new Color32(mm, 0, 0, 255);
+                        }
+                }
+                var tex = new Texture2D(N, N, TextureFormat.RGBA32, false);
+                tex.SetPixels32(px); tex.Apply();
+                File.WriteAllBytes($"captures/heads/{side}_hairfade.png", tex.EncodeToPNG());
+                Debug.Log($"[LOV] hair fade {side}: flat {flat}, {hairTris} hair triangles, {skin.Count} skin corners");
+            }
+        }
+
         /// <summary>For RenderArms: the weapon each column's man is given.</summary>
         private static string[] Carry;
 
