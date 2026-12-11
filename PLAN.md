@@ -12557,3 +12557,8 @@ what he aimed at, because walking a man the pointer is his crosshair and a posit
 `PositionPlates.cs`: while a man is walked, nothing opens under the pointer. Seen after: the plate stays shut, the trench
 and the track behind it clear. Note: the drawn arrow still showed in the sights capture after cda3bf7 although the canvas's
 cursor read `none`; Claude in Chrome's screenshot draws its own pointer, so that capture does not settle it.
+
+**A held W walks him** (same day, the hook `TraceTake("Where")`: the man walked, his simulation X/Z, and whether the forward
+key reads held). On the firebase, man 5 taken, keydown/keyup on the window: idle 1 s, 0 m (x -22.49 both); W held 2 s,
+2.2 m (x -22.49 to -20.29), the key read held; let go, still 1 s later. So the keys walk him; a fault the owner sees with a
+held key is not in the walk itself.

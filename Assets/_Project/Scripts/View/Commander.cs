@@ -632,6 +632,14 @@ namespace LanesOfVietnam.View
                 return;
             }
             // ("Men": where each of the player's living men is on the screen (CSS pixels from the top left), and which leads.)
+            // ("Where": the man walked, where the simulation has him, and whether the forward key reads held.)
+            if (what == "Where")
+            {
+                if (_held < 0 || _held >= State.Men.Count) { Debug.Log("[LOV] trace where: nobody held"); return; }
+                var hm = State.Men[_held];
+                Debug.Log($"[LOV] trace where man {_held} x {hm.X:F2} z {hm.Z:F2} forward {Controls.Held(Controls.Act.Forward)} tick {State.Tick}");
+                return;
+            }
             if (what == "Men")
             {
                 var sb = new System.Text.StringBuilder("[LOV] trace men");
