@@ -124,6 +124,24 @@ namespace LanesOfVietnam.View
                         made.Add(go);
                     }
                 }
+                // The ring under a chosen man (both its passes: seen, and through what is in front of it). Without it the
+                // first man taken built its two programs then, a 24 ms frame at Rice Fields' first look over a shoulder
+                // in a browser that had never built them (PLAN §12.138).
+                var rings = FindAnyObjectByType<SelectionRings>();
+                if (rings != null && rings.RingMaterial != null)
+                {
+                    var go = new GameObject("warm-up ring");
+                    go.transform.SetPositionAndRotation(at + Vector3.up * 1.2f, Quaternion.LookRotation(cam.transform.position - (at + Vector3.up * 1.2f)));
+                    var quad = new Mesh { name = "warm-up ring" };
+                    quad.SetVertices(new[] { new Vector3(-0.3f, -0.3f, 0f), new Vector3(0.3f, -0.3f, 0f), new Vector3(-0.3f, 0.3f, 0f), new Vector3(0.3f, 0.3f, 0f) });
+                    quad.SetUVs(0, new[] { new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0f, 1f), new Vector2(1f, 1f) });
+                    quad.SetTriangles(new[] { 0, 2, 1, 2, 3, 1 }, 0);
+                    go.AddComponent<MeshFilter>().sharedMesh = quad;
+                    var mr = go.AddComponent<MeshRenderer>();
+                    mr.sharedMaterial = rings.RingMaterial;
+                    mr.shadowCastingMode = ShadowCastingMode.Off;
+                    made.Add(go);
+                }
                 // A shell's burst among them: its flash, flame, smoke and light, as CombatView draws one.
                 if (combat != null) combat.WarmAt = (x, z);
             }
