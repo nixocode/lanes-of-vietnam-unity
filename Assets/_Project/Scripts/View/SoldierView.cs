@@ -234,6 +234,39 @@ namespace LanesOfVietnam.View
         }
 
         /// <summary>The player turns the camera round him (degrees about him, and up over him).</summary>
+        /// <summary>
+        /// The ground under the camera as it is placed, and the top of any bag wall, bunker or bank standing there: the line
+        /// from his shoulder to the lens that passes through one brings the lens in, or up over it, as a rise in the ground
+        /// does. A wall at his back filled the picture with bags (the owner's Chrome, 2026-12-11), as the tower's planks had.
+        /// </summary>
+        private static double Over(GameRoot root, Ground g, double x, double z)
+        {
+            double top = g.HeightAt(x, z);
+            var walls = root.Dressing != null ? root.Dressing.Walls : null;
+            if (walls != null)
+                foreach (var w in walls)
+                    if (Near(x, z, w.x0, w.z0, w.x1, w.z1) < 0.5) top = System.Math.Max(top, g.HeightAt(x, z) + w.h);
+            var st = root.Driver != null ? root.Driver.State : null;
+            if (st != null)
+                foreach (var c in st.Cover)
+                {
+                    if (c.Kind == CoverKind.Trench || c.Kind == CoverKind.Crater) continue;
+                    double h = c.Kind == CoverKind.Bunker ? 1.7 : c.Kind == CoverKind.Berm ? 0.8 : 1.1;
+                    double half = System.Math.Max(0.6, c.Length * 0.5);
+                    if (Near(x, z, c.X - half, c.Z, c.X + half, c.Z) < 0.6) top = System.Math.Max(top, g.HeightAt(x, z) + h);
+                }
+            return top;
+        }
+
+        /// <summary>How far (x, z) is from the segment (x0, z0) to (x1, z1).</summary>
+        private static double Near(double x, double z, double x0, double z0, double x1, double z1)
+        {
+            double dx = x1 - x0, dz = z1 - z0, l = dx * dx + dz * dz;
+            double t = l > 1e-9 ? System.Math.Max(0, System.Math.Min(1, ((x - x0) * dx + (z - z0) * dz) / l)) : 0;
+            double px = x0 + dx * t - x, pz = z0 + dz * t - z;
+            return System.Math.Sqrt(px * px + pz * pz);
+        }
+
         public void Look(float yaw, float tilt)
         {
             if (!On || (yaw == 0 && tilt == 0)) return;
@@ -383,7 +416,7 @@ namespace LanesOfVietnam.View
 
             var g = root.Ground;
             var eye = SoldierShot.Place(feet.x, feet.y + _shoulder, feet.z, _yaw + _lookYaw, _tilt, _back,
-                (x, z) => g.HeightAt(x, Coords.SimZ((float)z)));
+                (x, z) => Over(root, g, x, Coords.SimZ((float)z)));
             var want = new Vector3((float)eye.X, (float)eye.Y, (float)eye.Z);
             // (Eased a little: his figure's small steps and the ground under the camera are not shaken into the picture.)
             _pos = _fresh ? want : Vector3.Lerp(_pos, want, 1f - Mathf.Exp(-dt * 12f));

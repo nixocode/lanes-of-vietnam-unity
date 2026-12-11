@@ -101,6 +101,10 @@ namespace LanesOfVietnam.View
         }
         public IReadOnlyList<Renderer> Built => _built;
 
+        /// <summary>The bag walls the dressing stood up (not the tower's), in the simulation's x and z, and how high: the soldier's
+        /// camera does not go behind one (SoldierView.Over).</summary>
+        public readonly List<(double x0, double z0, double x1, double z1, float h)> Walls = new List<(double, double, double, double, float)>();
+
         private Dictionary<string, PlantSpecies> _species;
         private PlantBatch _plants;
 
@@ -1420,6 +1424,7 @@ namespace LanesOfVietnam.View
                 // Along whichever way it is longer: the east wall runs away from the lens.
                 double dx = lenX >= lenZ ? lenX / 2 : 0, dz = lenX >= lenZ ? 0 : lenZ / 2;
                 Bags.Wall(transform, _built, g, x - dx, z - dz, x + dx, z + dz, (float)h, false, 1000 + _wallSeed++);
+                Walls.Add((x - dx, z - dz, x + dx, z + dz, (float)h));
                 return;
             }
             float y = (float)g.HeightAt(x, z);
