@@ -62,6 +62,7 @@ namespace LanesOfVietnam.SimCs
                     "wander" => Wander(args),
                     "muddle" => Muddle(args),
                     "eyes" => Eyes(args),
+                    "crowd" => Crowd(args),
                     "backturns" => BackTurns(args),
                     "advance" => AdvanceTable(args),
                     "together" => TogetherTable(args),
@@ -2590,6 +2591,95 @@ namespace LanesOfVietnam.SimCs
         /// sees the other; squad-seconds with the other inside a rifle's reach (20 m) and not seen by it; and squad-seconds
         /// seeing it, a man of it with an enemy inside his own reach, and nobody of it firing for two seconds.
         /// </summary>
+        /// <summary>
+        /// `crowd`: how close a side's men stand to each other at the fight, and how they carry themselves. For each side,
+        /// over men alive at the fight and on the ground: the share of their time with a man of their side within 1, 1.5
+        /// and 2.5 m, in cover and in the open; the median distance to the nearest; a knot (four or more of a side within
+        /// 3 m of a man); their postures, still and on the move; and how often every man of a squad of three or more has
+        /// the same posture (`alike`). `where` breaks the close time by the squad's way and whether the man is at a place.
+        /// </summary>
+        private static int Crowd(string[] a)
+        {
+            var nums = a.Skip(1).Where(x => int.TryParse(x, out _)).Select(int.Parse).ToArray();
+            int seed0 = nums.Length > 0 ? nums[0] : 3, ticks = nums.Length > 1 ? nums[1] : 2400, seeds = nums.Length > 2 ? nums[2] : 1;
+            bool where = a.Contains("where");
+            var time = new double[2]; var c1 = new double[2]; var c15 = new double[2]; var c25 = new double[2]; var knot = new double[2];
+            var coverT = new double[2]; var coverC = new double[2]; var openT = new double[2]; var openC = new double[2];
+            var near = new[] { new List<double>(), new List<double>() };
+            var pose = new double[2, 2, 3];   // side, moving, posture
+            var squadT = new double[2]; var alike = new double[2];
+            var whys = new[] { new Dictionary<string, double>(), new Dictionary<string, double>() };
+            double minutes = 0;
+            for (int seed = seed0; seed < seed0 + seeds; seed++)
+            {
+                var m = new LiveMatch(Game(seed, a));
+                var st = m.State;
+                for (int t = 0; t < ticks && !st.Over; t++)
+                {
+                    var before = new Dictionary<int, (double X, double Z)>(); foreach (var x in st.Men) before[x.Id] = (x.X, x.Z);
+                    m.Step();
+                    if (st.Phase != Phase.Fight) continue;
+                    minutes += Tune.Dt / 60;
+                    var live = st.Men.Where(x => x.Alive && x.High <= 0).ToList();
+                    foreach (var p in live)
+                    {
+                        int s = (int)p.Side;
+                        double best = 1e9; int within3 = 0;
+                        foreach (var q in live)
+                        {
+                            if (q == p || q.Side != p.Side) continue;
+                            double d = JsMath.Hypot(q.X - p.X, q.Z - p.Z);
+                            if (d < best) best = d;
+                            if (d < 3) within3++;
+                        }
+                        time[s] += Tune.Dt;
+                        if (best < 1.0) c1[s] += Tune.Dt;
+                        if (best < 1.5) c15[s] += Tune.Dt;
+                        if (best < 2.5) c25[s] += Tune.Dt;
+                        if (within3 >= 3) knot[s] += Tune.Dt;
+                        if (best < 1e8 && (st.Tick % 10) == 0) near[s].Add(best);
+                        if (p.Cover >= 0) { coverT[s] += Tune.Dt; if (best < 1.5) coverC[s] += Tune.Dt; }
+                        else { openT[s] += Tune.Dt; if (best < 1.5) openC[s] += Tune.Dt; }
+                        var b = before.TryGetValue(p.Id, out var b1) ? b1 : (p.X, p.Z);
+                        bool moving = Math.Abs(p.X - b.X) + Math.Abs(p.Z - b.Z) > 0.01;
+                        pose[s, moving ? 1 : 0, (int)p.Posture] += Tune.Dt;
+                        if (where && best < 1.5)
+                        {
+                            var sq = st.Squads[p.Squad];
+                            string k = $"{sq.Way} {sq.Task}" + (p.Cover >= 0 ? " in cover" : "") + (p.Place >= 0 ? " at a place" : "") + (moving ? " moving" : "");
+                            whys[s][k] = whys[s].GetValueOrDefault(k) + Tune.Dt;
+                        }
+                    }
+                    foreach (var sq in st.Squads)
+                    {
+                        var ms = live.Where(x => x.Squad == sq.Id).ToList();
+                        if (ms.Count < 3) continue;
+                        int s = (int)sq.Side;
+                        squadT[s] += Tune.Dt;
+                        if (ms.All(x => x.Posture == ms[0].Posture)) alike[s] += Tune.Dt;
+                    }
+                }
+            }
+            Console.WriteLine($"  seeds {seed0}..{seed0 + seeds - 1}, {minutes:F1} minutes of fighting");
+            for (int s = 0; s < 2; s++)
+            {
+                double T = Math.Max(1e-9, time[s]);
+                var n = near[s].OrderBy(x => x).ToList();
+                double med = n.Count > 0 ? n[n.Count / 2] : 0;
+                Console.WriteLine($"  {(Side)s}: {time[s] / Math.Max(1e-9, minutes * 60):F1} men at the fight on average");
+                Console.WriteLine($"      a friend within 1 m {100 * c1[s] / T:F0}%, 1.5 m {100 * c15[s] / T:F0}%, 2.5 m {100 * c25[s] / T:F0}%; nearest, median {med:F2} m; in a knot (4 in 3 m) {100 * knot[s] / T:F0}%");
+                Console.WriteLine($"      within 1.5 m: in cover {100 * coverC[s] / Math.Max(1e-9, coverT[s]):F0}% of {100 * coverT[s] / T:F0}% of the time, in the open {100 * openC[s] / Math.Max(1e-9, openT[s]):F0}%");
+                for (int mv = 0; mv < 2; mv++)
+                {
+                    double tot = pose[s, mv, 0] + pose[s, mv, 1] + pose[s, mv, 2];
+                    Console.WriteLine($"      {(mv == 0 ? "still " : "moving")} {100 * tot / T:F0}%: standing {100 * pose[s, mv, 0] / Math.Max(1e-9, tot):F0}%, kneeling {100 * pose[s, mv, 1] / Math.Max(1e-9, tot):F0}%, flat {100 * pose[s, mv, 2] / Math.Max(1e-9, tot):F0}%");
+                }
+                Console.WriteLine($"      alike: every man of a squad in one posture {100 * alike[s] / Math.Max(1e-9, squadT[s]):F0}% of its time");
+                if (where) foreach (var kv in whys[s].OrderByDescending(x => x.Value).Take(10)) Console.WriteLine($"        {kv.Key,-44} {100 * kv.Value / T:F1}% of the side's time");
+            }
+            return 0;
+        }
+
         private static int Eyes(string[] a)
         {
             var nums = a.Skip(1).Where(x => int.TryParse(x, out _)).Select(int.Parse).ToArray();
