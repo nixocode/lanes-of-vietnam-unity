@@ -298,6 +298,8 @@ namespace LanesOfVietnam.View
         /// </summary>
         private Vector2[] _sep = new Vector2[0];
         public const float SeparateMost = 0.5f;
+        /// <summary>The room two men on their feet keep between them as they are drawn, m (Separate).</summary>
+        public const float KeepApart = 0.8f;
         /// <summary>
         /// How fast a man on a knee is put aside, from the others or out of a wall, metres a second. He has no step for it, so
         /// it is a glide: at 0.15 it was half of all the gliding on LZ X-Ray's knoll (19 of 37 man-seconds, the simulation
@@ -972,6 +974,12 @@ namespace LanesOfVietnam.View
                 float yaw = _yaw[i];
                 int posture = m.Posture == Posture.Prone ? 2 : m.Posture == Posture.Crouched ? 1 : 0;
                 if (mounted) posture = 0;
+                // (Standing still where he holds, nobody on him and his rifle down, about a third of men are drawn on a knee, by
+                // their ids: a squad at a halt stood in a crowd of the same pose (the owner, 2026-12-11). The simulation has him
+                // on his feet, and up he gets the moment he moves, aims or is shot at.)
+                if (posture == 0 && m.Alive && !away && !aiming && !held && m.High == 0 && m.Climb == 0 && m.Pin < 0.05
+                    && Hash(m.Id, 12) < 0.35f && m.Squad < st.Squads.Count && st.Squads[m.Squad].Task != SquadTask.March)
+                    posture = 1;
                 // (Falling with the tower he is not lying flat in the air: he is thrown, and lies flat once he lands.)
                 if (tumbling >= 0f) posture = 0;
                 if (m.Alive)
@@ -1012,6 +1020,7 @@ namespace LanesOfVietnam.View
                     var made = bodies[(int)(Hash(m.Id, 5) * bodies.Length) % bodies.Length];
                     f = _figures[i] = Instantiate(made, transform);
                     f.Kind = made.name;
+                    f.Tempo = 0.95f + 0.1f * Hash(m.Id, 11);
                     f.name = $"man {i}";
                     f.Carry(AudioView.Model(m));
                     if (RadioMan(st, m)) f.WearRadio();
@@ -1399,6 +1408,11 @@ namespace LanesOfVietnam.View
                     Closest(p.a, p.b, q.a, q.b, out var cp, out var cq);
                     var gap = cp - cq;
                     float d = gap.magnitude, over = p.r + q.r - d;
+                    // (Two men up on their feet or a knee keep a little room between them, not only clear of each other: a
+                    // squad drawn shoulder to shoulder read as a crowd over a man's shoulder (the owner, 2026-12-11). Drawn only;
+                    // the simulation's places are its own, and the crosshair finds a man where he is drawn.)
+                    bool upright = p.a == p.b && q.a == q.b && !p.fixedPlace && !q.fixedPlace;
+                    if (upright) over = Mathf.Max(over, (KeepApart - d) * 0.5f);
                     if (over <= 0f) continue;
                     var away = d > 1e-4f ? gap / d : new Vector2(0f, p.id < q.id ? 1f : -1f);
                     float shareP = q.fixedPlace ? 1f : p.fixedPlace ? 0f : 0.5f;
