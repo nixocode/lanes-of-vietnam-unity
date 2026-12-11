@@ -12514,4 +12514,15 @@ thumbs at once (stick and look), FIRE held, AIM into a scope and FIRE there, BAC
 
 - SHARP costs twice the frame at this size: 2.25 times the pixels, and the frame is the pixels' (the simulation 0.02 ms, the army 0.4 ms).
 - On this screen it falls from about 110 frames a second to about 55. The probe's own estimate of the screen followed the frames it was given (144 Hz, then 60).
-- At 3840 x 1850, SHARP is not a detail to offer for a high-refresh screen. At the owner's 2592 x 1370 (half the pixels of this run) it should hold about 60. That is still to measure at that size, in a window of that size; drive.mjs, which sets one, launches its own Chrome.
+- At 3840 x 1850, SHARP is not a detail to offer for a high-refresh screen.
+
+**At the owner's size.** The same two runs at 2592 x 1370, on the build with yz35zx's 19fad51 merged (c92d916). The window could not be resized (it fills the screen), so the page's canvas was given a CSS size of 1728 x 913 at the page's start. At the browser's scale of 1.5 for the game's canvas, that is 2592 x 1370, which the probe's first line confirmed.
+
+| 2592 x 1370 | the probe's screen | mean ms | median | p95 | max | long frames a line |
+|---|---|---|---|---|---|---|
+| HIGH, 17 lines | 120 Hz | 8.3 | 8 | 10 | 11 | 0 |
+| SHARP, 17 lines | 120 Hz | 8.5 to 10.1 | 8 to 10 | 12 to 20 | 18 to 24 | 32 to 87 |
+
+- HIGH holds the screen's 120 frames a second throughout. Every line reads the same, so it is held at the screen's rate with time to spare.
+- SHARP (3888 x 2055 drawn) keeps the mean at 120 Hz, but one frame in twenty takes 12 to 20 ms, so it misses a frame now and then. At the owner's size SHARP is usable; HIGH is the smooth one.
+- Over the sights, the pointer is gone with 19fad51: the canvas's cursor reads `none` (`captures/playtest-12-11/sights_no_arrow.jpg`).
