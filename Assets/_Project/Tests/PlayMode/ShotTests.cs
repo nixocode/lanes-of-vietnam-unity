@@ -104,6 +104,20 @@ namespace LanesOfVietnam.Tests
         }
 
         /// <summary>
+        /// QUALITY SHARP (PLAN §12.142): HIGH in everything, drawn at 1.5 times the screen's resolution and scaled down; a
+        /// choice that keeps its number when saved (appended to the tiers), never a step AUTO goes to by itself.
+        /// </summary>
+        [Test, Category("Shots")]
+        public void Sharp_is_high_drawn_at_half_as_many_pixels_again_each_way()
+        {
+            var s = Detail.Sharp; var h = Detail.High;
+            Assert.AreEqual(1.5f, s.Scale, 1e-6f);
+            Assert.AreEqual(h.Shadows, s.Shadows); Assert.AreEqual(h.Smaa, s.Smaa); Assert.AreEqual(h.Thin, s.Thin); Assert.AreEqual(h.Thrifty, s.Thrifty);
+            Assert.AreEqual(4, (int)QualityTier.Sharp, "SHARP moved a saved choice's number");
+            foreach (var d in AutoQuality.Levels) Assert.LessOrEqual(d.Scale, 1f, "AUTO draws more pixels than the screen has");
+        }
+
+        /// <summary>
         /// QUALITY LOW and AUTO's lower steps (PLAN §12.82): LOW gives up SMAA, the shadows, a share of the far plants and
         /// the smoke and far men's every frame; each step of AUTO gives up at least what the step above it did, one thing
         /// more, and says what it has given up; HIGH gives up nothing.

@@ -12364,3 +12364,17 @@ drawn at 1.5 and scaled down, edges and the far detail are smoother on a screen 
 to Auto: held to the screen, a frame reads 13.4 ms whether the graphics take 5 of it or 13, so Auto cannot see the
 headroom, and a machine that just makes its rate would climb into it and drop out of it every half minute. It is the
 owner's call whether it is a setting (a quality above HIGH) or on by default.
+
+**SHARP, a quality above HIGH** (2026-12-11, the same cloud session; not compiled or run). The owner was asked how to spend
+the headroom (a setting, on by default, or nothing); he said "carry on", and the recommended choice was built: a setting.
+- `QualityTier.Sharp`, appended (a saved choice keeps its number), and `Detail.Sharp`: HIGH in everything, drawn at 1.5
+  times the screen's resolution each way (URP's render scale 1.5) and scaled down to it.
+- The settings' quality row and the start screen's chips: AUTO, LOW, MEDIUM, HIGH, **SHARP**. Not on a phone (`Page.Touch`),
+  which starts below HIGH as it is.
+- AUTO never goes above the screen's resolution (a test says so): held to the screen, it cannot see the headroom.
+- Test: `ShotTests.Sharp_is_high_drawn_at_half_as_many_pixels_again_each_way`.
+
+**For the Mac:** compile; `ShotTests`; the settings and the start screen with five choices (the row is equal parts, so
+each is a fifth); choose SHARP and play the soldier's view at the owner's screen, `?perf=1&seed=3&scenario=firebase&soldier=30`
+is the run that was measured with `&scale=1.5` (13.4 ms, none long). A look pair, HIGH and SHARP, of the far treeline and
+the wire, to say whether it reads sharper.
