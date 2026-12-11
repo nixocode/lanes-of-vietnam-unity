@@ -1009,7 +1009,9 @@ namespace LanesOfVietnam.View
                 if (fresh)
                 {
                     var bodies = m.Side == Side.Us ? UsFigures : VcFigures;
-                    f = _figures[i] = Instantiate(bodies[(int)(Hash(m.Id, 5) * bodies.Length) % bodies.Length], transform);
+                    var made = bodies[(int)(Hash(m.Id, 5) * bodies.Length) % bodies.Length];
+                    f = _figures[i] = Instantiate(made, transform);
+                    f.Kind = made.name;
                     f.name = $"man {i}";
                     f.Carry(AudioView.Model(m));
                     if (RadioMan(st, m)) f.WearRadio();

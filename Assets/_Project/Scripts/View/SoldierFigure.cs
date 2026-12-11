@@ -31,6 +31,8 @@ namespace LanesOfVietnam.View
     /// </summary>
     public sealed class SoldierFigure : MonoBehaviour
     {
+        /// <summary>The body he was made from (the prefab's name, soldier_us_a...), for a trace to find a man by his body.</summary>
+        [System.NonSerialized] public string Kind;
         public Animator Animator;
         public SkinnedMeshRenderer Body;
         public Renderer Rifle;

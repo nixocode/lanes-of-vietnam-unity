@@ -607,9 +607,41 @@ namespace LanesOfVietnam.View
                     if (!m.Alive || m.Side != Root.PlayerSide) continue;
                     var p = Cam.WorldToScreenPoint(ChestOf(m.Id));
                     if (p.z <= 0 || p.x < 0 || p.y < 0 || p.x > Screen.width || p.y > Screen.height) continue;
-                    sb.Append($" {m.Id}{(m.Leader ? "L" : "")}:{p.x:F0},{Screen.height - p.y:F0}");
+                    var body = Root.ArmyView != null ? Root.ArmyView.FigureOf(m.Id) : null;
+                    sb.Append($" {m.Id}{(m.Leader ? "L" : "")}{(body != null ? "/" + body.Kind?.Replace("soldier_", "") : "")}:{p.x:F0},{Screen.height - p.y:F0}");
                 }
                 Debug.Log(sb.Append($" (screen {Screen.width}x{Screen.height})").ToString());
+                return;
+            }
+            // ("Dolly:-3": the wheel over his shoulder, as many notches in (+) or out (-); "Look:30:5": the view turned that
+            // many degrees round him and down, as a drag does; "Body:us_a": the first of the player's living men made from that body.)
+            if (what.StartsWith("Dolly:", StringComparison.Ordinal))
+            {
+                Root.CameraRig.Soldier.Dolly(float.Parse(what.Substring(6), System.Globalization.CultureInfo.InvariantCulture));
+                Debug.Log($"[LOV] trace dolly {what.Substring(6)}");
+                return;
+            }
+            if (what.StartsWith("Look:", StringComparison.Ordinal))
+            {
+                var yt = what.Substring(5).Split(':');
+                var inv = System.Globalization.CultureInfo.InvariantCulture;
+                Root.CameraRig.Soldier.Look(float.Parse(yt[0], inv), yt.Length > 1 ? float.Parse(yt[1], inv) : 0f);
+                Debug.Log($"[LOV] trace look {what.Substring(5)}");
+                return;
+            }
+            if (what.StartsWith("Body:", StringComparison.Ordinal))
+            {
+                string kind = "soldier_" + what.Substring(5);
+                foreach (var m in State.Men)
+                {
+                    if (!m.Alive || m.Side != Root.PlayerSide || Vantage.Up(m)) continue;
+                    var body = Root.ArmyView != null ? Root.ArmyView.FigureOf(m.Id) : null;
+                    if (body == null || body.Kind != kind) continue;
+                    bool took = TakeMan(m.Id);
+                    Debug.Log($"[LOV] trace take {what}: man {m.Id} {m.Weapon} {(took ? "taken" : "refused")}");
+                    return;
+                }
+                Debug.Log($"[LOV] trace take {what}: nobody");
                 return;
             }
             // ("Buy:us-mg": that card bought into the middle lane where the player's first living man stands.)
