@@ -44,7 +44,10 @@ namespace LanesOfVietnam.View
         /// held to the screen reads the same whether the graphics take a third of it or all of it, so AUTO cannot tell a
         /// machine with room for it from one without.
         /// </summary>
-        public static readonly Detail Sharp = new Detail(1.5f, 110f);
+        /// Without SMAA (PLAN §12.147): drawn at 2.25 times the pixels the edges are already smoothed, and SMAA over 3,888 by
+        /// 2,055 was what ran one frame in twenty past a 120 Hz screen's 8.3 ms (32 to 87 long frames in 10 s; without it
+        /// 0 to 52, and HIGH none).
+        public static readonly Detail Sharp = new Detail(1.5f, 110f, smaa: false);
         public static readonly Detail Medium = new Detail(0.86f, 80f);
         public static readonly Detail Low = new Detail(0.72f, 0f, smaa: false, thin: 0.45f, thrifty: true);
 

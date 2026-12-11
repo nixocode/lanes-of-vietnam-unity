@@ -12526,3 +12526,23 @@ thumbs at once (stick and look), FIRE held, AIM into a scope and FIRE there, BAC
 - HIGH holds the screen's 120 frames a second throughout. Every line reads the same, so it is held at the screen's rate with time to spare.
 - SHARP (3888 x 2055 drawn) keeps the mean at 120 Hz, but one frame in twenty takes 12 to 20 ms, so it misses a frame now and then. At the owner's size SHARP is usable; HIGH is the smooth one.
 - Over the sights, the pointer is gone with 19fad51: the canvas's cursor reads `none` (`captures/playtest-12-11/sights_no_arrow.jpg`).
+
+### 12.147 SHARP without SMAA (2026-12-11, on the Mac, `claude/project-thread-zlgdb3`)
+
+**Asked.** Find why SHARP ran about one frame in twenty long at 2592 x 1370 (§12.146) when HIGH ran none, and fix it.
+
+**Found.** The probe's switches, each run the same way as in §12.146 (`?perf=1&seed=3&scenario=firebase&soldier=30&quality=sharp&off=…`, the canvas at 2592 x 1370, 120 Hz), give per 10 s line:
+
+| SHARP | mean ms | p95 | long frames a line |
+|---|---|---|---|
+| as it was (§12.146) | 8.5 to 10.1 | 12 to 20 | 32 to 87 |
+| `off=post` (no post-processing) | 8.3 to 8.6 | 10 to 11 | 0 to 24 |
+| `off=aa` (no SMAA) | 8.3 to 8.8 | 9 to 16 | 0 to 52 |
+
+SMAA over 3,888 x 2,055 pixels was most of it. Drawn at 2.25 times the pixels and scaled down, the edges are already smoothed, so SMAA adds little to the picture there.
+
+**Built.** `Detail.Sharp` is `new Detail(1.5f, 110f, smaa: false)` (GameSettings.cs).
+
+**After**, the same run: mean 8.3 to 8.6 ms, p95 10 to 15, long frames 0 to 43 a line, 0 in eight of 15 lines. The ones left come with the fight's busy moments, as `off=post`'s do. HIGH, for comparison: 8.3, p95 10, 0.
+
+**Left.** The owner's eye on whether SHARP's edges still look as smooth without SMAA.
