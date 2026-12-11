@@ -125,6 +125,8 @@ namespace LanesOfVietnam.View
         [DllImport("__Internal")] private static extern float LovInput_Zoom();
         [DllImport("__Internal")] private static extern float LovInput_Pan();
         [DllImport("__Internal")] private static extern float LovInput_Drag();
+        [DllImport("__Internal")] private static extern float LovInput_DragY();
+        [DllImport("__Internal")] private static extern void LovInput_Pad(int on, float x0, float y0, float x1, float y1, float x2, float y2, float x3, float y3);
         [DllImport("__Internal")] private static extern float LovInput_PointerX();
         [DllImport("__Internal")] private static extern float LovInput_PointerY();
         [DllImport("__Internal")] private static extern int LovInput_Dragging();
@@ -168,7 +170,18 @@ namespace LanesOfVietnam.View
         /// <summary>The browser let the lock go while it was wanted (Escape, which a page with the pointer locked never sees); read once.</summary>
         public bool TakeLockLost() { bool v = _lockLost; _lockLost = false; return v; }
         private bool _lockLost, _wantLock;
-        private float _lookX, _lookY;
+        private float _lookX, _lookY, _dragY;
+
+        /// <summary>
+        /// The phone's soldier pad (SoldierPad) on, and where its stick and its buttons are, each a rectangle in the picture
+        /// (0..1 from the top left): a finger that lands in one is the pad's, and neither drags nor pinches the camera.
+        /// </summary>
+        public static void PadZones(bool on, Rect stick, Rect buttons)
+        {
+#if UNITY_WEBGL && !UNITY_EDITOR
+            LovInput_Pad(on ? 1 : 0, stick.xMin, stick.yMin, stick.xMax, stick.yMax, buttons.xMin, buttons.yMin, buttons.xMax, buttons.yMax);
+#endif
+        }
         private Vector2 _aimMouse;
         private bool _aimMouseHeld;
 
@@ -387,7 +400,7 @@ namespace LanesOfVietnam.View
             bool steering;
 #if UNITY_WEBGL && !UNITY_EDITOR
             if (!_browser) { LovInput_Init(); _browser = true; }
-            zoom = LovInput_Zoom(); sideways = LovInput_Pan(); drag = LovInput_Drag();
+            zoom = LovInput_Zoom(); sideways = LovInput_Pan(); drag = LovInput_Drag(); _dragY = LovInput_DragY();
             px = LovInput_PointerX(); py = LovInput_PointerY();
             BrowserDragging = LovInput_Dragging() != 0;
             Finger = LovInput_Touch() != 0;
@@ -492,12 +505,21 @@ namespace LanesOfVietnam.View
             if ((Input.GetMouseButtonDown(0) || Input.GetMouseButtonDown(1) || Input.GetMouseButtonDown(2)) && HudHasPointer()) _pressOnHud = true;
             else if (!(Input.GetMouseButton(0) || Input.GetMouseButton(1) || Input.GetMouseButton(2)) && !BrowserDragging) _pressOnHud = false;
             // (A drag takes hold of the world, as it does to pan: the finger to the right, the view turns to the left.)
-            if (drag != 0 && !_pressOnHud) Soldier.Look(-drag * cssToScreen * deg, 0f);
+            // (Walking a man on a phone the pad's thumbs never reach here, LovInput_Pad: a finger held on its stick is not a press on the
+            // HUD that stops the other from looking.)
+            bool padLook = Finger && Soldier.Controlling;
+            if (drag != 0 && (!_pressOnHud || padLook)) Soldier.Look(-drag * cssToScreen * deg, 0f);
             if (sideways != 0) Soldier.Look(sideways * cssToScreen * deg * 0.5f, 0f);
             if (steering) Soldier.Look(steerX * cssToScreen * deg, steerY * cssToScreen * deg);
             // (The pointer locked, the mouse already turns him, and the right button is the sights' alone: a drag begun with it
             // turned the camera a second time by wherever the browser left the pointer, PLAN §12.131.)
-            if ((Input.GetMouseButtonDown(1) || Input.GetMouseButtonDown(2)) && !_pressOnHud && !(Soldier.Controlling && MouseLocked)) BeginDrag(Input.mousePosition);
+            // Walking a man the right button is never a drag, locked or not: where the browser refused the lock (or a click let
+            // it go) the sights came up and the view swung with them as the hand moved (the owner, 2026-12-11). The middle
+            // button still turns him there.
+            if ((Input.GetMouseButtonDown(2) || Input.GetMouseButtonDown(1) && !Soldier.Controlling) && !_pressOnHud && !(Soldier.Controlling && MouseLocked)) BeginDrag(Input.mousePosition);
+            // A finger drawn up or down on a phone, walking a man: he looks down or up (the stick and the buttons are the HUD's).
+            if (_dragY != 0 && padLook) Soldier.Look(0f, -_dragY * cssToScreen * deg);
+            _dragY = 0f;
             if (_dragging && !(Input.GetMouseButton(0) || Input.GetMouseButton(1) || Input.GetMouseButton(2))) _dragging = false;
             if (_dragging) DragTo(Input.mousePosition);
         }

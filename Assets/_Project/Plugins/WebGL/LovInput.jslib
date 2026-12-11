@@ -20,7 +20,7 @@ mergeInto(LibraryManager.library, {
     if (typeof window === 'undefined' || window.LovInput) return;
     var I = window.LovInput = { zoom: 0, pan: 0, drag: 0, x: 0.5, y: 0.5, inside: 0, down: false, moved: 0, dragging: false, steerX: 0, steerY: 0, steering: false,
                                 touch: false, fingers: {}, count: 0, spread: 0, midX: 0,
-                                wantLock: false, lookX: 0, lookY: 0, lockLost: false, lockedAt: 0 };
+                                wantLock: false, lookX: 0, lookY: 0, lockLost: false, lockedAt: 0, dragY: 0, pad: null, padIds: {} };
     var canvas = Module.canvas;
     var isTouch = function (e) { return e.pointerType === 'touch' || e.pointerType === 'pen'; };
     // The fingers' spread and the point between them, in CSS pixels (two fingers, the first two down).
@@ -45,6 +45,11 @@ mergeInto(LibraryManager.library, {
     canvas.addEventListener('pointerdown', function (e) {
       if (isTouch(e)) {
         I.touch = true;
+        // (A thumb on the soldier pad's stick or buttons is the HUD's: it is not a finger on the field, LovInput_Pad.)
+        if (I.pad) {
+          var r0 = canvas.getBoundingClientRect(), fx = (e.clientX - r0.left) / r0.width, fy = (e.clientY - r0.top) / r0.height;
+          for (var z = 0; z < I.pad.length; z++) { var q = I.pad[z]; if (fx >= q[0] && fx <= q[2] && fy >= q[1] && fy <= q[3]) { I.padIds[e.pointerId] = 1; return; } }
+        }
         I.fingers[e.pointerId] = { x: e.clientX, y: e.clientY };
         I.count = Object.keys(I.fingers).length;
         try { canvas.setPointerCapture(e.pointerId); } catch (x) {}
@@ -72,7 +77,7 @@ mergeInto(LibraryManager.library, {
           at(e);
           I.moved += Math.abs(dx) + Math.abs(dy);
           if (I.moved > 10) I.dragging = true;
-          if (I.dragging) I.drag += dx;
+          if (I.dragging) { I.drag += dx; I.dragY += dy; }
         } else {
           var p = pair();
           if (!p) return;
@@ -96,6 +101,7 @@ mergeInto(LibraryManager.library, {
     });
     var up = function (e) {
       if (isTouch(e)) {
+        if (I.padIds[e.pointerId]) { delete I.padIds[e.pointerId]; return; }
         delete I.fingers[e.pointerId];
         I.count = Object.keys(I.fingers).length;
         var p = pair(); if (p) { I.spread = p.spread; I.midX = p.x; }
@@ -115,7 +121,9 @@ mergeInto(LibraryManager.library, {
       I.lockedAt = 0;
     });
     // (A long press would open the page's menu or a magnifier over the game.)
-    canvas.addEventListener('contextmenu', function (e) { if (I.touch) e.preventDefault(); });
+    // A right click on the game is the game's (the sights): the page's menu took the press, and the button's release with it
+    // (the owner's Mac, 2026-12-11: aiming down the sights failed). A Mac's Control and click is a right click too.
+    canvas.addEventListener('contextmenu', function (e) { e.preventDefault(); });
     // F11 is the game's (Controls, PLAN §12.132): the page full screen through FullScreen.cs, not the browser's own window
     // full screen, which leaves the page unable to ask for the keyboard. And full screen, Escape is asked for (the Keyboard
     // Lock API, Chrome's): a press reaches the game, which opens its menu and keeps the man walked; held, the browser leaves
@@ -141,6 +149,14 @@ mergeInto(LibraryManager.library, {
   LovInput_Zoom: function () { var I = window.LovInput; if (!I) return 0; var v = I.zoom; I.zoom = 0; return v; },
   LovInput_Pan: function () { var I = window.LovInput; if (!I) return 0; var v = I.pan; I.pan = 0; return v; },
   LovInput_Drag: function () { var I = window.LovInput; if (!I) return 0; var v = I.drag; I.drag = 0; return v; },
+  // One finger's travel up and down (CSS pixels, down), as the drag's sideways: a walked man looks up and down by it.
+  LovInput_DragY: function () { var I = window.LovInput; if (!I) return 0; var v = I.dragY; I.dragY = 0; return v; },
+  // The soldier pad on a phone (SoldierPad.cs): two rectangles of the canvas, 0..1 from its top left, where a finger is the pad's.
+  LovInput_Pad: function (on, x0, y0, x1, y1, x2, y2, x3, y3) {
+    var I = window.LovInput; if (!I) return;
+    I.pad = on ? [[x0, y0, x1, y1], [x2, y2, x3, y3]] : null;
+    if (!on) I.padIds = {};
+  },
   // Where the pointer is over the game, 0..1 from the left (and from the bottom); -1 when it is not over it.
   LovInput_PointerX: function () { var I = window.LovInput; return I && I.inside ? I.x : -1; },
   LovInput_PointerY: function () { var I = window.LovInput; return I && I.inside ? I.y : -1; },

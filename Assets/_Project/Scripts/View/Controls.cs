@@ -25,7 +25,7 @@ namespace LanesOfVietnam.View
             PanLeft, PanRight, NextView, Follow, FightCamera, NextSquad, PrevSquad, HoldHere, GoHere, LaneUp, LaneDown,
             Call1, Call2, Call3, Call4, Call5, Call6, Unit1, Unit2, Unit3, Unit4, Unit5, Unit6, Unit7,
             // Walking a man.
-            Forward, Back, Left, Right, TurnLeft, TurnRight, Sprint, Crouch, Prone, Reload, Grenade, OnMe,
+            Forward, Back, Left, Right, TurnLeft, TurnRight, Sprint, Crouch, Prone, Reload, Grenade, OnMe, Sights,
             // The mouse, said on the sheet but not a key (not rebound).
             Fire, Aim, Look, ScopePower, Drag, Zoom, Select,
         }
@@ -64,10 +64,13 @@ namespace LanesOfVietnam.View
             B(Act.TurnRight, Mode.Soldier, GroupSoldier, "TURN RIGHT", null, KeyCode.E, KeyCode.RightArrow),
             B(Act.Sprint, Mode.Soldier, GroupSoldier, "RUN (HELD); IN A SCOPE, HOLD HIS BREATH", "RUN", KeyCode.LeftShift, KeyCode.RightShift),
             B(Act.Crouch, Mode.Soldier, GroupSoldier, "ON A KNEE, AND UP", "KNEE", KeyCode.C),
-            B(Act.Prone, Mode.Soldier, GroupSoldier, "FLAT, AND UP", "FLAT", KeyCode.Z, KeyCode.LeftControl),
+            B(Act.Prone, Mode.Soldier, GroupSoldier, "FLAT, AND UP", "FLAT", KeyCode.Z),
             M(Act.Look, Mode.Soldier, GroupSoldier, "LOOK (CLICK IF THE POINTER IS FREE)", "MOUSE", "LOOK"),
             M(Act.Fire, Mode.Soldier, GroupSoldier, "FIRE", "LEFT BUTTON", "FIRE"),
             M(Act.Aim, Mode.Soldier, GroupSoldier, "UP TO THE SIGHTS; A SNIPER: THE SCOPE", "RIGHT BUTTON", "AIM"),
+            // (F, as the field glasses are commanding: look closer. Tapped, they stay up until F again; held, until let go. A
+            // trackpad's two-finger click is hard to hold and move with, and a Mac's browser has lost the right button.)
+            B(Act.Sights, Mode.Soldier, GroupSoldier, "UP TO THE SIGHTS BY KEY (TAP TO KEEP THEM UP)", "SIGHTS", KeyCode.F),
             M(Act.ScopePower, Mode.Soldier, GroupSoldier, "THE SCOPE'S POWER; THE CAMERA IN AND OUT", "WHEEL"),
             B(Act.Reload, Mode.Soldier, GroupSoldier, "CHANGE THE MAGAZINE", "RELOAD", KeyCode.R),
             B(Act.Grenade, Mode.Soldier, GroupSoldier, "THROW A GRENADE WHERE THE CROSSHAIR IS", "GRENADE", KeyCode.G),
@@ -79,7 +82,7 @@ namespace LanesOfVietnam.View
             M(Act.Zoom, Mode.Command, GroupCamera, "ZOOM TO THE POINTER (ALT AND MOVE: STEER IT)", "WHEEL"),
             B(Act.NextView, Mode.Command, GroupCamera, "THE NEXT VIEW (SHIFT: THE ONE BEFORE)", null, KeyCode.L),
             B(Act.FightCamera, Mode.Command, GroupCamera, "FOLLOW THE FIGHTING (A PAN LETS GO)", null, KeyCode.O),
-            B(Act.Glasses, Mode.Both, GroupCamera, "FIELD GLASSES (TAP TO KEEP THEM UP)", null, KeyCode.F),
+            B(Act.Glasses, Mode.Command, GroupCamera, "FIELD GLASSES (TAP TO KEEP THEM UP)", null, KeyCode.F),
 
             M(Act.Select, Mode.Command, GroupSquads, "SELECT ONE (TWICE ON ITS ROW: FOLLOW IT; TWICE ON A MAN: TAKE HIM)", "CLICK"),
             B(Act.NextSquad, Mode.Command, GroupSquads, "THE NEXT SQUAD ALONG THE LINE", null, KeyCode.RightBracket),
@@ -152,7 +155,8 @@ namespace LanesOfVietnam.View
         {
             // (Nor the frame a key was given on the sheet: whoever reads after the sheet would take the same press.)
             if (Rebinding.HasValue || _boundFrame == Time.frameCount || !Live(a)) return false;
-            if (PressedForTest.Contains(a)) return true;
+            if (PressedForTest.Contains(a) || Tapped(a)) return true;
+            if (Settling(a)) return false;
             foreach (var k in KeysOf(a)) if (Input.GetKeyDown(k)) return true;
             return false;
         }
@@ -164,6 +168,8 @@ namespace LanesOfVietnam.View
         public static bool Held(Act a)
         {
             if (Rebinding.HasValue || !Live(a)) return false;
+            if (HeldByTouch.Contains(a)) return true;
+            if (Settling(a)) return false;
             foreach (var k in KeysOf(a)) if (Input.GetKey(k)) return true;
             return false;
         }
@@ -173,6 +179,47 @@ namespace LanesOfVietnam.View
         {
             if (!Live(a)) return false;
             foreach (var k in KeysOf(a)) if (Input.GetKeyUp(k)) return true;
+            return false;
+        }
+
+        // --- the change of mode, and the phone's buttons ---------------------------------------------------------------------
+
+        /// <summary>Seconds after the mode changes in which a key of one mode alone means nothing.</summary>
+        public const float SettleSeconds = 0.4f;
+        private static Mode _lastMode = Mode.Command;
+        private static float _modeAt = -10f;
+
+        /// <summary>
+        /// The keys of one mode alone are let alone a moment after the mode changes (the owner, 2026-12-11: "keys change meaning
+        /// without warning"): C pressed to kneel as a man is given back is not the third unit bought, nor a call-in's Q a turn.
+        /// The actions of both modes (Tab, the orders, Escape) answer at once.
+        /// </summary>
+        private static bool Settling(Act a)
+        {
+            var now = Now;
+            if (now != _lastMode) { _lastMode = now; _modeAt = Time.unscaledTime; }
+            return _byAct[a].Mode != Mode.Both && Time.unscaledTime - _modeAt < SettleSeconds;
+        }
+
+        /// <summary>Actions the phone's buttons hold down (SoldierPad): Held answers them as a key held.</summary>
+        public static readonly HashSet<Act> HeldByTouch = new HashSet<Act>();
+        /// <summary>The phone's stick, x to the right and y ahead, each -1..1 (SoldierPad); zero with no thumb on it.</summary>
+        public static Vector2 Stick;
+        /// <summary>The phone's FIRE held.</summary>
+        public static bool FireByTouch;
+
+        private static readonly Dictionary<Act, int> _taps = new Dictionary<Act, int>();
+        private static readonly Dictionary<Act, float> _tappedAt = new Dictionary<Act, float>();
+
+        /// <summary>A button pressed for an action (SoldierPad): Down answers it, to every reader, in the first frame one asks.</summary>
+        public static void Tap(Act a) { _taps[a] = -1; _tappedAt[a] = Time.unscaledTime; }
+
+        private static bool Tapped(Act a)
+        {
+            if (!_taps.TryGetValue(a, out int f)) return false;
+            if (f < 0 && Time.unscaledTime - _tappedAt[a] < 1f) { _taps[a] = Time.frameCount; return true; }
+            if (f == Time.frameCount) return true;
+            _taps.Remove(a);
             return false;
         }
 
@@ -354,7 +401,7 @@ namespace LanesOfVietnam.View
             {
                 string move = string.Join(" ", new[] { Act.Forward, Act.Left, Act.Back, Act.Right }.Select(Short));
                 var parts = new List<string> { "YOU HAVE HIM", move };
-                foreach (var a in new[] { Act.Sprint, Act.Crouch, Act.Prone, Act.Look, Act.Aim, Act.Fire, Act.Reload, Act.Grenade, Act.OnMe, Act.Take, Act.Menu })
+                foreach (var a in new[] { Act.Sprint, Act.Crouch, Act.Prone, Act.Look, Act.Aim, Act.Sights, Act.Fire, Act.Reload, Act.Grenade, Act.OnMe, Act.Take, Act.Menu })
                 {
                     var b = _byAct[a];
                     string text = $"{Short(a)} {b.Hint}";

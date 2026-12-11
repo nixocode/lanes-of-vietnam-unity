@@ -12407,3 +12407,41 @@ the crosshair's `off` is measured from, where the simulation's is, or behind it 
 while the simulation was on 27 the tick 27 fell (the last send, or a stale `on` on the pull?), the camera inside the
 watchtower's planks for every squad up there with the selection rings drawn through them, the hints bar over the first
 squad's card at 787 px, and the per-frame trace lines behind `?camlog=1`. Then nine aimed rounds again in the browser.
+
+### 12.144 The controls for a Mac and a phone (2026-12-11, a cloud session, `claude/project-thread-yz35zx`)
+
+**Asked.** The owner: "fix the controls: design the most useful layout thinking mac and mobile". Escape doing three jobs
+that the browser takes first; three keys in and out of a soldier; keys changing meaning between commanding and walking a
+man with nothing on screen to say which; aiming down the sights failing on the Mac (the right button); R and T both
+call-ins and the soldier's. Then: rebinding in the settings, with a default most games use.
+
+**Already so on the branch before this** (§12.132, not yet on the demo the owner played): Tab takes a man and gives him back;
+G is the grenade; the COMMAND / SOLDIER badge; Escape walking a man opens the menu where Chrome lets the game have it (full
+screen, the Keyboard Lock API) and otherwise lets the pointer go and pauses, the man still his; every key changed by clicking
+it on the KEYS sheet (H, or the settings' KEYS), with RESET KEYS. So the rebinding the owner asked for is there.
+
+**Built.**
+- The right button on the Mac, three causes found in the code and each closed: the canvas's context menu was stopped only for
+  a finger, so a right click with a mouse opened the page's menu, which took the press and its release (`LovInput.jslib`,
+  now always stopped); with the pointer not locked, the right button also began a camera drag that swung the view as the
+  sights came up (`CameraRig`, never a drag walking a man; the middle button still turns him); and Control was a prone key,
+  where a Mac's Control and click is a right click (`Controls`, prone on Z alone).
+- F looks closer in both modes: the field glasses commanding, his sights walking a man (`Act.Sights`; tapped they stay up
+  until F again, held until let go, as the glasses). A trackpad's two-finger click no longer has to be held.
+- A key of one mode alone means nothing for 0.4 s after the mode changes (`Controls.Settling`): C to kneel as he is given
+  back is not the third unit bought. Tab, the orders and Escape answer at once.
+- On a phone a walked man had no controls: now `SoldierPad` (new file, `View/UI/SoldierPad.cs`, no `.meta`): a stick under
+  the left thumb (to its rim, he runs), FIRE, AIM, RELOAD, NADE, KNEE, FLAT and ON ME under the right, BACK at the left; a
+  finger anywhere else looks about, sideways and now up and down (`LovInput_DragY`). The thumbs on the pad are kept from the
+  camera's drag and pinch (`LovInput_Pad`). A tap on the field no longer fires on a phone. The deck is put away while a
+  finger walks a man, and the pad stays in sight down the sights and in a scope.
+- The settings' key list says Option and Return for full screen on a Mac, which keeps F11 for itself.
+
+**Measured.** `simcs determinism` ok and `simcs scenario hash 1` every operation as in CLAUDE.md (nothing in `Sim/` moved).
+`tools/viewcheck` against the WebGL build's stripped engine DLLs from the Mac: nothing in the files changed here; its only
+errors are attributes and `Mathf.Deg2Rad` the stripping removed, in files not touched.
+
+**For the Mac.** PlayMode `ControlsTests` (a new test: F both ways, no Control for the soldier, a pad press read by every
+reader in its frame). In Chrome: right button held and toggled, locked and with the lock refused; Control and click; F tap
+and hold; C pressed as Tab gives a man back buys nothing. On a phone (or `?phone=1` with touch emulation): the stick, two
+thumbs at once (stick and look), FIRE held, AIM into a scope and FIRE there, BACK.

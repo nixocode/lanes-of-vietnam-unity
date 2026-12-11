@@ -46,6 +46,7 @@ namespace LanesOfVietnam.View.UI
         /// <summary>The camera's line under the tutor's: the view it has just changed to, or the squad it is following.</summary>
         public Label CameraLine { get; private set; }
         public Label ModeBadge { get; private set; }
+        public SoldierPad Pad { get; private set; }
         public Label CarryOn { get; private set; }
         public Label ArmedHint { get; private set; }
         /// <summary>The tags over the squads: what each is, how many are left, what it is doing.</summary>
@@ -335,6 +336,9 @@ namespace LanesOfVietnam.View.UI
             CarryOn.AddToClassList("carry-on");
             ui.Add(CarryOn);
             Show(CarryOn, false);
+            // A man walked on a phone: his stick and buttons (SoldierPad).
+            Pad = new SoldierPad(() => Commander.TakeOrGive());
+            ui.Add(Pad);
 
             // --- the deck -------------------------------------------------------
             ArmedHint = new Label("") { name = "armed-hint", pickingMode = PickingMode.Ignore };
@@ -761,6 +765,10 @@ namespace LanesOfVietnam.View.UI
             var seen = walking && (rig.Soldier.Aim >= Sight.Scope || rig.Soldier.Aim == Sight.Sights && rig.Soldier.AdsWeight > 0.5f) ? Visibility.Hidden : Visibility.Visible;
             if (_root.style.visibility.value != seen) _root.style.visibility = seen;
             if (Buttons.TryGetValue("soldier", out var soldierButton) && soldierButton.ClassListContains("on") != soldier) soldierButton.EnableInClassList("on", soldier);
+            // (On a phone, walking a man: the pad, and the deck put away under it; the cards are commanding's.)
+            bool padOn = walking && rig.Finger;
+            Pad.Refresh(padOn);
+            if (_bottom != null && (_bottom.style.display.value == DisplayStyle.None) != padOn) Show(_bottom, !padOn);
             string mode = walking ? "SOLDIER" : "COMMAND";
             if (ModeBadge.text != mode) { ModeBadge.text = mode; ModeBadge.EnableInClassList("soldier", walking); }
             bool carryOn = Commander != null && Commander.AwaitingClick;

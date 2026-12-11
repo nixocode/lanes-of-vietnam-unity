@@ -327,7 +327,7 @@ namespace LanesOfVietnam.View
             // crouch's pace when W was pressed, and seemed not to move; the owner, 2026-12-08). C and Z put him down again.
             _stance = Posture.Standing;
             _sentAt = -1f;
-            _aimSent = Sight.Hip; _triggerSent = false; _aimAt = -1f; _firing = false; _aimToggled = false;
+            _aimSent = Sight.Hip; _triggerSent = false; _aimAt = -1f; _firing = false; _aimToggled = false; _sightsByKey = _sightsKept = false;
             if (_sights == null) _sights = gameObject.AddComponent<UI.SightsOverlay>();
             Root.CameraRig.SetMouseLock(true);
             SetSelected(State.Men[id].Squad, $"take man {id}");
@@ -419,13 +419,17 @@ namespace LanesOfVietnam.View
                 if (Root.Driver != null && _held < State.Men.Count && !State.Men[_held].Alive) { _heldLostAt = Time.unscaledTime; _retake = true; }
                 HandBack(); return;
             }
-            if (HudHasPointer() && Input.GetMouseButton(0)) return;
-            // The keys: ahead and back, to each side, relative to where the camera looks along the ground.
-            float ahead = (Controls.Held(Controls.Act.Forward) ? 1f : 0f) - (Controls.Held(Controls.Act.Back) ? 1f : 0f);
-            float aside = (Controls.Held(Controls.Act.Right) ? 1f : 0f) - (Controls.Held(Controls.Act.Left) ? 1f : 0f);
+            // (A thumb on the phone's stick is on the HUD, and is the walk itself.)
+            var stick = Controls.Stick;
+            if (HudHasPointer() && Input.GetMouseButton(0) && stick == Vector2.zero) return;
+            // The keys: ahead and back, to each side, relative to where the camera looks along the ground. On a phone, the
+            // stick (SoldierPad): pushed to its rim, he runs.
+            float ahead = (Controls.Held(Controls.Act.Forward) ? 1f : 0f) - (Controls.Held(Controls.Act.Back) ? 1f : 0f) + stick.y;
+            float aside = (Controls.Held(Controls.Act.Right) ? 1f : 0f) - (Controls.Held(Controls.Act.Left) ? 1f : 0f) + stick.x;
+            if (Mathf.Abs(ahead) < 0.2f && Mathf.Abs(aside) < 0.2f) ahead = aside = 0f;
             if (Controls.Down(Controls.Act.Crouch)) _stance = _stance == Posture.Crouched ? Posture.Standing : Posture.Crouched;
             if (Controls.Down(Controls.Act.Prone)) _stance = _stance == Posture.Prone ? Posture.Standing : Posture.Prone;
-            bool run = Controls.Held(Controls.Act.Sprint);
+            bool run = Controls.Held(Controls.Act.Sprint) || stick.magnitude > 0.92f;
             // (In a scope the run key holds his breath instead, SoldierView.HoldingBreath: a sniper on his glass does not run.)
             eye.HoldingBreath = run && eye.Aim >= Sight.Scope;
             if (eye.HoldingBreath) run = false;
@@ -455,7 +459,8 @@ namespace LanesOfVietnam.View
         /// <summary>Metres the aim must move before a new aim is sent for it (and no oftener than <see cref="SteerEvery"/>).</summary>
         public const float AimMove = 0.3f;
         private Sight _aimSent;
-        private bool _triggerSent, _firing, _aimToggled, _rightWas;
+        private bool _triggerSent, _firing, _aimToggled, _rightWas, _sightsByKey, _sightsKept;
+        private float _sightsFrom;
         /// <summary>The right button as a test holds it (null: the mouse's own).</summary>
         public static bool? RightButtonForTest;
         private int _onSent = -1;
@@ -493,14 +498,30 @@ namespace LanesOfVietnam.View
             _rightWas = right;
             bool up = Root.Settings != null && Root.Settings.AimToggle ? _aimToggled : right;
             if (!up) _aimToggled = false;
+            // F (and the phone's AIM): tapped, the sights stay up until F again; held past a tap, until it is let go. Either
+            // way of raising them raises them (the owner, 2026-12-11: the right button failed on the Mac).
+            if (Controls.Down(Controls.Act.Sights))
+            {
+                if (_sightsKept) _sightsKept = _sightsByKey = false;
+                else { _sightsByKey = true; _sightsFrom = Time.unscaledTime; }
+            }
+            if (_sightsByKey && !_sightsKept && !Controls.Held(Controls.Act.Sights))
+            {
+                if (Time.unscaledTime - _sightsFrom < GlassesTap) _sightsKept = true;
+                else _sightsByKey = false;
+            }
+            up |= _sightsByKey;
             // (A sniper works his bolt after each round with his eye off the scope, and it comes back up after: Possess.Working.)
             bool working = scoped && Possess.Working(State, me);
             eye.SetAim(up && !working ? (scoped ? Sight.Scope : Sight.Sights) : Sight.Hip);
             // (The pointer is not drawn over the sights: where the browser refused the lock it sat in the middle of the glass.)
             bool hide = up && !onHud;
             if (Cursor.visible == hide) Cursor.visible = !hide;
-            if (Input.GetMouseButtonDown(0) && !onHud && !AwaitingClick && Time.frameCount != _resumedFrame) _firing = true;
-            if (!Input.GetMouseButton(0)) _firing = false;
+            // (On a phone the field is for looking about: the HUD's FIRE is the trigger, SoldierPad.)
+            bool finger = Root.CameraRig.Finger;
+            if (!finger && Input.GetMouseButtonDown(0) && !onHud && !AwaitingClick && Time.frameCount != _resumedFrame) _firing = true;
+            if (finger || !Input.GetMouseButton(0)) _firing = false;
+            if (Controls.FireByTouch && !AwaitingClick) _firing = true;
             if (_traceShots > 0) TraceShoot(eye, me);
 
             // The man under the crosshair, or the ground. With a mouse, free aim (the owner, 2026-12-09: "no aim assist"):

@@ -316,7 +316,8 @@ namespace LanesOfVietnam.View.UI
                 $"{Controls.Short(Controls.Act.Sheet)}   EVERY KEY, AND CHANGE ONE\n" +
                 $"{Controls.Short(Controls.Act.Take)}   WALK A MAN, AND GIVE HIM BACK\n" +
                 "ESC   PUT AWAY · DESELECT · THIS MENU\n" +
-                "F11   FULL SCREEN",
+                // (A Mac keeps F11 for itself, the desktop: Option and Return is the game's there.)
+                (SystemInfo.operatingSystem.Contains("Mac") ? "⌥ RETURN   FULL SCREEN" : "F11   FULL SCREEN"),
                 "keys");
 
             // The credit its licence asks for, where its author asks for it: with the settings. And the rest
