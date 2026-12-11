@@ -501,6 +501,7 @@ namespace LanesOfVietnam.View
             if (Cursor.visible == hide) Cursor.visible = !hide;
             if (Input.GetMouseButtonDown(0) && !onHud && !AwaitingClick && Time.frameCount != _resumedFrame) _firing = true;
             if (!Input.GetMouseButton(0)) _firing = false;
+            if (_traceShots > 0) TraceShoot(eye, me);
 
             // The man under the crosshair, or the ground. With a mouse, free aim (the owner, 2026-12-09: "no aim assist"):
             // a man is under it only if the line through the middle of the picture passes his body, as he is drawn, within
@@ -623,6 +624,13 @@ namespace LanesOfVietnam.View
             }
             // ("Dolly:-3": the wheel over his shoulder, as many notches in (+) or out (-); "Look:30:5": the view turned that
             // many degrees round him and down, as a drag does; "Body:us_a": the first of the player's living men made from that body.)
+            if (what.StartsWith("Shoot:", StringComparison.Ordinal))
+            {
+                _traceShots = int.Parse(what.Substring(6), System.Globalization.CultureInfo.InvariantCulture);
+                _traceTarget = -1; _traceWait = 0;
+                Debug.Log($"[LOV] trace shoot {_traceShots}");
+                return;
+            }
             if (what.StartsWith("Dolly:", StringComparison.Ordinal))
             {
                 Root.CameraRig.Soldier.Dolly(float.Parse(what.Substring(6), System.Globalization.CultureInfo.InvariantCulture));
@@ -708,9 +716,54 @@ namespace LanesOfVietnam.View
                     miss = $" miss past {past:F1} side {side:F2} crosshair side {(aside >= 0 ? "+" : "-")}{Math.Abs(aside):F2}";
                 }
                 Debug.Log($"[LOV] shot{miss} tick {e.Tick} t{Time.unscaledTime:F2} {State.Men[_held].Weapon} rounds {e.Rounds} at {(e.Target.HasValue ? e.Target.Value.ToString() : "-")}{(fell ? " FELL" : "")} "
+                          + $"chance {(e.Target.HasValue ? Possess.Chance(State, State.Men[_held], State.Men[e.Target.Value], State.Men[_held].AimOff) : 0):F2} "
+                          + $"cover {(e.Target.HasValue && Combat.CoverOf(State, State.Men[e.Target.Value]) != null ? 1 : 0)} "
                           + $"crosshair on {on} off {off:F2} sim on {State.Men[_held].AimAt} off {State.Men[_held].AimOff:F2} aim {Root.CameraRig.Soldier.Aim}");
             }
             _eventsSeen = ev.Count;
+        }
+
+        private int _traceShots, _traceTarget = -1, _traceWait, _traceRounds;
+
+        /// <summary>
+        /// ?trace=1 only ("Shoot:9"): the sights up, the crosshair brought onto the chest of the enemy nearest 50 m and held
+        /// there, and a round fired each time it has been still a second, until that many are fired; the shots go to the log
+        /// as a player's do (TraceShots). For measuring a walked man's aimed fire in a browser without a hand on the mouse.
+        /// </summary>
+        private void TraceShoot(SoldierView eye, Man me)
+        {
+            RightButtonForTest = true;
+            if (_traceTarget < 0 || !State.Men[_traceTarget].Alive)
+            {
+                double best = double.MaxValue;
+                _traceTarget = -1;
+                foreach (var m in State.Men)
+                {
+                    if (!m.Alive || m.Side == Root.PlayerSide) continue;
+                    double d = Math.Abs(Math.Sqrt((m.X - me.X) * (m.X - me.X) + (m.Z - me.Z) * (m.Z - me.Z)) - 50);
+                    if (d < best) { best = d; _traceTarget = m.Id; }
+                }
+                if (_traceTarget < 0) { _traceShots = 0; RightButtonForTest = null; return; }
+                var t = State.Men[_traceTarget];
+                Debug.Log($"[LOV] trace shoot at {_traceTarget}, {Math.Sqrt((t.X - me.X) * (t.X - me.X) + (t.Z - me.Z) * (t.Z - me.Z)):F0} m");
+                _traceWait = 0;
+            }
+            // (On his body as it is drawn, as a player's eye finds it: two thirds of the way up the crosshair's line of him.)
+            var (foot, head) = BodyOf(_traceTarget);
+            var v = Cam.WorldToViewportPoint(Vector3.Lerp(foot, head, 0.62f));
+            float ox = v.x - 0.5f, oy = v.y - 0.5f;
+            if (v.z > 0)
+            {
+                float fov = Cam.fieldOfView, k = (float)SoldierShot.Lens / fov;
+                eye.Look(ox * fov * Cam.aspect * 0.5f * k, -oy * fov * 0.5f * k);
+            }
+            bool still = v.z > 0 && Mathf.Abs(ox) < 0.002f && Mathf.Abs(oy) < 0.002f && eye.AdsWeight > 0.95f;
+            _traceWait = still ? _traceWait + 1 : 0;
+            if (_firing)
+            {
+                if (me.Rounds < _traceRounds || _traceWait > 300) { _firing = false; _traceWait = 0; if (--_traceShots <= 0) RightButtonForTest = null; }
+            }
+            else if (_traceWait > 60) { _firing = true; _traceRounds = me.Rounds; }
         }
 
         /// <summary>The frame Escape took the camera out of the soldier's view, so the same press does not open the settings too (Screens).</summary>
