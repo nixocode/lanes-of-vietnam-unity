@@ -5,8 +5,9 @@ using UnityEngine.Rendering.Universal;
 
 namespace LanesOfVietnam.View
 {
-    /// <summary>The detail the game draws at. Auto (appended: a saved choice keeps its number) is chosen by the frame time.</summary>
-    public enum QualityTier { Low, Medium, High, Auto }
+    /// <summary>The detail the game draws at. Auto (appended: a saved choice keeps its number) is chosen by the frame time.
+    /// Sharp (appended too) draws half as many pixels again each way as the screen has, and scales them down (PLAN §12.142).</summary>
+    public enum QualityTier { Low, Medium, High, Auto, Sharp }
 
     /// <summary>
     /// What the player can set (PLAN §12.5): quality, volumes, subtitles,
@@ -35,6 +36,15 @@ namespace LanesOfVietnam.View
         public const float ThinFrom = 70f, ThinOver = 60f;
 
         public static readonly Detail High = new Detail(1f, 110f);
+        /// <summary>
+        /// SHARP (PLAN §12.142; the owner, 2026-12-09: "the max fps possible while keeping graphics sharp"): HIGH drawn at
+        /// 1.5 times the screen's resolution each way, 2.25 times the pixels, and scaled down to it, so edges, the far
+        /// plants and the wire are smoother than SMAA alone makes them. Measured free on the owner's M4 Pro at 75 Hz (13.4 ms
+        /// a frame at 1.0 and at 1.5, none long; at 2.0 one frame in ten went long). A choice, not a step of AUTO: a frame
+        /// held to the screen reads the same whether the graphics take a third of it or all of it, so AUTO cannot tell a
+        /// machine with room for it from one without.
+        /// </summary>
+        public static readonly Detail Sharp = new Detail(1.5f, 110f);
         public static readonly Detail Medium = new Detail(0.86f, 80f);
         public static readonly Detail Low = new Detail(0.72f, 0f, smaa: false, thin: 0.45f, thrifty: true);
 
@@ -115,6 +125,7 @@ namespace LanesOfVietnam.View
                     break;
                 case QualityTier.Low: Apply(Detail.Low); break;
                 case QualityTier.Medium: Apply(Detail.Medium); break;
+                case QualityTier.Sharp: Apply(Detail.Sharp); break;
                 default: Apply(Detail.High); break;
             }
         }

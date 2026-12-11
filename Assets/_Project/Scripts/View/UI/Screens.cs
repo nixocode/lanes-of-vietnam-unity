@@ -530,8 +530,10 @@ namespace LanesOfVietnam.View.UI
         /// </summary>
         private void QualityRow(VisualElement row, string prefix, bool chips = false)
         {
-            foreach (var t in new[] { QualityTier.Auto, QualityTier.Low, QualityTier.Medium, QualityTier.High })
+            foreach (var t in new[] { QualityTier.Auto, QualityTier.Low, QualityTier.Medium, QualityTier.High, QualityTier.Sharp })
             {
+                // (SHARP is for a computer's graphics: a phone starts below HIGH as it is, PLAN §12.105.)
+                if (t == QualityTier.Sharp && Page.Touch) continue;
                 var tier = t;
                 string label = t == QualityTier.Auto ? (chips ? "AUTO" : Two("AUTO", "BY THE FRAME RATE")) : t.ToString().ToUpperInvariant();
                 Btn(row, $"{prefix}{t.ToString().ToLowerInvariant()}", label, () => SetQuality(tier), chips ? "chip" : "seg");
@@ -635,6 +637,7 @@ namespace LanesOfVietnam.View.UI
                 On(prefix + "low", st.Quality == QualityTier.Low);
                 On(prefix + "medium", st.Quality == QualityTier.Medium);
                 On(prefix + "high", st.Quality == QualityTier.High);
+                On(prefix + "sharp", st.Quality == QualityTier.Sharp);
                 // AUTO says what it has settled on.
                 if (Buttons.TryGetValue(prefix + "auto", out var auto))
                 {
