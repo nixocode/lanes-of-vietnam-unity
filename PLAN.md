@@ -12378,3 +12378,32 @@ the headroom (a setting, on by default, or nothing); he said "carry on", and the
 each is a fifth); choose SHARP and play the soldier's view at the owner's screen, `?perf=1&seed=3&scenario=firebase&soldier=30`
 is the run that was measured with `&scale=1.5` (13.4 ms, none long). A look pair, HIGH and SHARP, of the far treeline and
 the wire, to say whether it reads sharper.
+
+### 12.143 An aimed rifle that never settled (2026-12-11, a cloud session, `claude/project-thread-6r3nfo`)
+
+**Asked.** The owner's playtest, 2026-12-11 (Rice Fields, seed 2147210443, the US): nine aimed M16 rounds at one man,
+the crosshair on him (`off` 0.01 to 0.43), nine misses, the misses spread about ±2 m across.
+
+**Found.** The view sends, with the man under the crosshair, the point where the crosshair's line meets the ground
+(`Commander.AimHeld`). On a man's chest from a man's shoulder that point is far behind him, tens or hundreds of metres,
+and a hair's movement of the mouse moves it metres. `Possess.Aim` began the rifle's settling again whenever that point
+moved more than `Tune.AimJump` (2 m), and the view sends the aim every 0.05 s it moves 0.3 m: so a rifle held on a man
+never settled, and its scatter carried `Tune.AimSettling` (0.03 m a metre down the sights) on every round. At 50 m that is
+a scatter of 2.0 m in place of 0.5 (sights 0.008 and standing 0.002 a metre), and a round with the crosshair 0.2 m off his
+line finds him about one time in ten in place of about one in three, before his cover.
+
+**Built.** `Possess.Turned(m, x, z)`: the rifle is brought onto somewhere new when the line from him through the aim turns
+more than `Tune.AimJumpTurn` (the sine of 2 degrees) from the line through his last, or back over his shoulder; only with
+a line too short to have a bearing is it the old 2 m. The sights raised still begin the settling, as before. A test,
+`His_rifle_settles_on_a_man_though_the_ground_behind_him_wanders` (the point 200 m past him wandering 3 m every tick for a
+second: settled; turned ten degrees: settling again).
+
+**Measured.** `simcs scenario hash 1`: unmoved, all eleven (nobody is walked in them). `simcs determinism`: ok.
+`PossessFirePin` 224730844u (2059759294u before; the scripted fight's aim wanders). `PossessWalkPin` unmoved. editrun:
+the whole suite, in the commit.
+
+**Left for the Mac.** The view's half of the report: the misses' mean 0.43 m to the right (is the drawn man, whose body
+the crosshair's `off` is measured from, where the simulation's is, or behind it on a moving man?), the crosshair on 26
+while the simulation was on 27 the tick 27 fell (the last send, or a stale `on` on the pull?), the camera inside the
+watchtower's planks for every squad up there with the selection rings drawn through them, the hints bar over the first
+squad's card at 787 px, and the per-frame trace lines behind `?camlog=1`. Then nine aimed rounds again in the browser.

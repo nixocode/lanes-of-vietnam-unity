@@ -6084,6 +6084,38 @@ namespace LanesOfVietnam.Tests
             Assert.AreEqual(-1, man.AimAt);
         }
 
+        /// <summary>
+        /// His rifle settles on a man though the point its line meets the ground wanders metres far behind him (the owner's
+        /// playtest, 2026-12-11: nine aimed rounds on a man, nine misses: every send of the aim began the settling again);
+        /// turned onto somewhere else, it settles again.
+        /// </summary>
+        [Test]
+        public void His_rifle_settles_on_a_man_though_the_ground_behind_him_wanders()
+        {
+            var (m, man, enemy) = Shooter();
+            var st = m.State;
+            double tx = enemy.X - man.X, tz = enemy.Z - man.Z, td = JsMath.Hypot(tx, tz);
+            double px = -tz / td, pz = tx / td;
+            // The crosshair on his chest, its line meeting the ground 200 m past him, a hair of the mouse moving it 3 m
+            // across there on every send, a send a tick for a second.
+            Possess.Aim(st, Side.Us, man.X + tx / td * (td + 200), man.Z + tz / td * (td + 200), Sight.Sights, false, enemy.Id, 0.1);
+            int from = man.AimFrom;
+            for (int k = 1; k <= 20; k++)
+            {
+                st.Tick++;
+                double w = (k % 2 == 0 ? 1 : -1) * 3.0;
+                Possess.Aim(st, Side.Us, man.X + tx / td * (td + 200) + px * w, man.Z + tz / td * (td + 200) + pz * w, Sight.Sights, false, enemy.Id, 0.1);
+            }
+            Assert.AreEqual(from, man.AimFrom, "the settling began again for a wander of the point far behind him");
+            Assert.GreaterOrEqual(st.Tick - man.AimFrom, Tune.AimSettle, "not settled after a second on him");
+            // Turned ten degrees onto somewhere else: settling again.
+            double c = Math.Cos(10 * Math.PI / 180), sn = Math.Sin(10 * Math.PI / 180);
+            double rx = tx * c - tz * sn, rz = tx * sn + tz * c;
+            st.Tick++;
+            Possess.Aim(st, Side.Us, man.X + rx, man.Z + rz, Sight.Sights, false, -1, 0);
+            Assert.AreEqual(st.Tick, man.AimFrom, "turned ten degrees and already settled");
+        }
+
         /// <summary>A round of his that misses comes down on the side of the man his crosshair was, past him, and never on him.</summary>
         [Test]
         public void His_miss_lands_where_his_crosshair_was()
@@ -6196,6 +6228,6 @@ namespace LanesOfVietnam.Tests
         }
 
         /// <summary>A_fight_with_his_rifle_replays_to_the_bit_and_is_pinned's final hash (PLAN §12.108).</summary>
-        private const uint PossessFirePin = 2059759294u; // (1046192963u before his misses came down where his crosshair was. 1594408262u before free aim. 3579983314u before the round went to the enemy under the crosshair, mucfl4 03f855e. 3028814823u before the rounds went where he aims, mucfl4 a527276. 1076413057u before the firebase's third lane, PLAN §12.124. 3411077258u on its own branch, PLAN §12.108, where the match is §12.109's without Spread; 231980846u before the rifle's own pace.)
+        private const uint PossessFirePin = 224730844u; // (2059759294u before his rifle settled on a man whatever the ground behind him did, PLAN §12.143. 1046192963u before his misses came down where his crosshair was. 1594408262u before free aim. 3579983314u before the round went to the enemy under the crosshair, mucfl4 03f855e. 3028814823u before the rounds went where he aims, mucfl4 a527276. 1076413057u before the firebase's third lane, PLAN §12.124. 3411077258u on its own branch, PLAN §12.108, where the match is §12.109's without Spread; 231980846u before the rifle's own pace.)
     }
 }

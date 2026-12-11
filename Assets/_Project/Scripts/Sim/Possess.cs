@@ -208,8 +208,12 @@ namespace LanesOfVietnam.Sim
             var m = st.Men[id];
             if (double.IsNaN(x) || double.IsNaN(z) || double.IsInfinity(x) || double.IsInfinity(z)) { x = m.X; z = m.Z; }
             if (sights >= Sight.Scope && !Scoped(st, m)) sights = Sight.Sights;
-            // (Onto somewhere new, or the sights just up: the rifle takes a moment to settle there.)
-            if (JsMath.Hypot(x - m.AimX, z - m.AimZ) > Tune.AimJump || (sights != Sight.Hip && m.Sights == Sight.Hip)) m.AimFrom = st.Tick;
+            // (Onto somewhere new, or the sights just up: the rifle takes a moment to settle there. Somewhere new is the rifle
+            // turned, not the point on the ground moved: with the crosshair on a man's chest its line meets the ground far
+            // behind him, where a hair's movement of the mouse moves it metres, and every such send began the settling again,
+            // so an aimed rifle never settled and scattered ±2 m at 50 (the owner's playtest, 2026-12-11: nine aimed rounds
+            // on a man, nine misses).)
+            if (Turned(m, x, z) || (sights != Sight.Hip && m.Sights == Sight.Hip)) m.AimFrom = st.Tick;
             m.AimX = x; m.AimZ = z;
             m.Sights = sights;
             // (A click is a round: the trigger pulled and let go between two ticks still fires once. Only the pull: the view
@@ -263,6 +267,20 @@ namespace LanesOfVietnam.Sim
             Frag.Throw(st, m, x, z, -1, st.FragRng);
             m.FragCooldown = Tune.HeldThrowGap;
             return true;
+        }
+
+        /// <summary>
+        /// Whether a new aim at (x, z) turns his rifle onto somewhere new: the line from him through it turned more than
+        /// <see cref="Tune.AimJumpTurn"/> (the sine of the angle) from the line through his last, or back over his shoulder.
+        /// With either line too short to have a bearing, the point moved more than <see cref="Tune.AimJump"/>.
+        /// </summary>
+        public static bool Turned(Man m, double x, double z)
+        {
+            double ox = m.AimX - m.X, oz = m.AimZ - m.Z, nx = x - m.X, nz = z - m.Z;
+            double lo = JsMath.Hypot(ox, oz), ln = JsMath.Hypot(nx, nz);
+            if (lo < 1e-6 || ln < 1e-6) return JsMath.Hypot(x - m.AimX, z - m.AimZ) > Tune.AimJump;
+            if (ox * nx + oz * nz <= 0) return true;
+            return Math.Abs(ox * nz - oz * nx) / (lo * ln) > Tune.AimJumpTurn;
         }
 
         /// <summary>

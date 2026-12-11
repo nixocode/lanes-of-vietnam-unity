@@ -348,6 +348,8 @@ namespace LanesOfVietnam.Sim
         /// scatter is the more by AimSettling at first, gone over AimSettle ticks (0.75 s).
         /// </summary>
         public const double AimJump = 2.0;
+        /// <summary>The sine of the turn (2 degrees) that brings his rifle onto somewhere new, from the line through his last aim.</summary>
+        public const double AimJumpTurn = 0.035;
         public static readonly double[] AimSettling = { 0.02, 0.03, 0.03, 0.03 };
         public const int AimSettle = 15;
         /// <summary>How far he may put a round, times his weapon's own distance (which is the drill's, measured for men firing on their own).</summary>

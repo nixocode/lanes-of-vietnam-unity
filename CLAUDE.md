@@ -212,7 +212,7 @@ and say so:
   `scenario hash 1` the firebase 3322 `325337560u`; The Wire 3050 `1387267203u`; First Light 8400 `2407942743u`; The Earth
   Fights 5144 `3114080040u`; the other six unmoved. Balance at 192: the firebase US 122 / VC 128; The Wire 120; First Light
   123; The Earth Fights 125. `simcs scenario <id> ... map=firebase-two` (an operation on the two-lane firebase); `simcs
-  follow ... scenario=<id> told=<tick>`. The Possess pins here: `PossessWalkPin` `2769385997u`, `PossessFirePin` `1046192963u` (since free aim with the mouse, PLAN §12.108's last addendum).
+  follow ... scenario=<id> told=<tick>`. The Possess pins here: `PossessWalkPin` `2769385997u`, `PossessFirePin` `224730844u` (since his rifle settles on a man whatever the ground behind him does, PLAN §12.143).
 - Also on `claude/project-thread-6r3nfo` (PLAN §12.125: an eleventh operation, The Sappers, `sappers`, a siege at night on
   the firebase; `Captain.Raise` raises cells for a VC deck without NVA squads, which moves no other operation): `scenario
   hash 1` sappers 7200 `2308789416u`. Balance at 192: 119 (the Americans' will 0.5).
