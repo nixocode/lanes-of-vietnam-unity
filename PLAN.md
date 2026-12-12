@@ -12600,3 +12600,12 @@ whom his rifle could not reach or see; worth a look if the owner reports shots t
   or smoke, which was drifting there. The crosshair now says which, from Aimed's own tests in its order, in grey beside it:
   OUT OF RANGE, NO LINE, SMOKE; COVER stays amber. A second run did not meet the case again in 20 s, so which tag it was is
   not yet seen on the screen.
+
+**A grey tag seen, and his round's flash down the sights** (2026-12-11 into 12). The Shoot hook takes a distance and can
+stop the game at the shot (`TraceTake("Shoot:1:100:freeze")`, then `"Go"`). On Broken Arrow, aimed at a man 53 m off with
+the crosshair and the simulation both on him (off 0.01), the crosshair said SMOKE in grey and the round went at nobody (`at
+-`): a smoke cloud by the shooter himself, out of the sights' picture, lies across the line. Frozen at a round down the sights,
+nothing showed of it: the view's flash at his muzzle is under the drawn rifle. `SightsOverlay` now draws it there, a warm
+glow round the muzzle under the front sight and behind it, the post black in it, 0.07 s of game time, fading; seen frozen at
+the shot. From the hip the view's own flash was already seen (the firebase, §12.148). Left: tracers and smoke at the hip in
+a frozen frame; OUT OF RANGE itself (no enemy past 60 m in reach of the hook on Broken Arrow's first minute).

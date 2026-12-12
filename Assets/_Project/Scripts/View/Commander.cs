@@ -633,6 +633,7 @@ namespace LanesOfVietnam.View
             }
             // ("Men": where each of the player's living men is on the screen (CSS pixels from the top left), and which leads.)
             // ("Where": the man walked, where the simulation has him, and whether the forward key reads held.)
+            if (what == "Go") { Time.timeScale = 1f; _traceFreeze = false; Debug.Log("[LOV] trace go"); return; }
             if (what == "Where")
             {
                 if (_held < 0 || _held >= State.Men.Count) { Debug.Log("[LOV] trace where: nobody held"); return; }
@@ -658,7 +659,12 @@ namespace LanesOfVietnam.View
             // many degrees round him and down, as a drag does; "Body:us_a": the first of the player's living men made from that body.)
             if (what.StartsWith("Shoot:", StringComparison.Ordinal))
             {
-                _traceShots = int.Parse(what.Substring(6), System.Globalization.CultureInfo.InvariantCulture);
+                // ("Shoot:3:80": at the enemy nearest 80 m instead; "Shoot:1:50:freeze": the game stopped (time scale 0) the
+                // frame his round is logged, for a picture of the shot; "Go" lets it run again.)
+                var parts = what.Substring(6).Split(':');
+                _traceShots = int.Parse(parts[0], System.Globalization.CultureInfo.InvariantCulture);
+                _traceAt = parts.Length > 1 ? double.Parse(parts[1], System.Globalization.CultureInfo.InvariantCulture) : 50;
+                _traceFreeze = parts.Length > 2 && parts[2] == "freeze";
                 _traceTarget = -1; _traceWait = 0;
                 Debug.Log($"[LOV] trace shoot {_traceShots}");
                 return;
@@ -755,11 +761,14 @@ namespace LanesOfVietnam.View
                           + $"chance {(e.Target.HasValue ? Possess.Chance(State, State.Men[_held], State.Men[e.Target.Value], State.Men[_held].AimOff) : 0):F2} "
                           + $"cover {(e.Target.HasValue && Combat.CoverOf(State, State.Men[e.Target.Value]) != null ? 1 : 0)} "
                           + $"crosshair on {on} off {off:F2} sim on {State.Men[_held].AimAt} off {State.Men[_held].AimOff:F2} aim {Root.CameraRig.Soldier.Aim}");
+                if (_traceFreeze) { Time.timeScale = 0f; _traceFreeze = false; Debug.Log("[LOV] trace frozen at the shot"); }
             }
             _eventsSeen = ev.Count;
         }
 
         private int _traceShots, _traceTarget = -1, _traceWait, _traceRounds;
+        private double _traceAt = 50;
+        private bool _traceFreeze;
 
         /// <summary>
         /// ?trace=1 only ("Shoot:9"): the sights up, the crosshair brought onto the chest of the enemy nearest 50 m and held
@@ -776,7 +785,7 @@ namespace LanesOfVietnam.View
                 foreach (var m in State.Men)
                 {
                     if (!m.Alive || m.Side == Root.PlayerSide) continue;
-                    double d = Math.Abs(Math.Sqrt((m.X - me.X) * (m.X - me.X) + (m.Z - me.Z) * (m.Z - me.Z)) - 50);
+                    double d = Math.Abs(Math.Sqrt((m.X - me.X) * (m.X - me.X) + (m.Z - me.Z) * (m.Z - me.Z)) - _traceAt);
                     if (d < best) { best = d; _traceTarget = m.Id; }
                 }
                 if (_traceTarget < 0) { _traceShots = 0; RightButtonForTest = null; return; }

@@ -103,6 +103,20 @@ namespace LanesOfVietnam.View.UI
                 if (_front == null || _frontFor != key) BuildFront(u, key);
                 // (It comes up from below as the rifle does.)
                 float rise = (1f - a) * 120f * u;
+                // His round's flash, round the muzzle under the front sight and behind it, so the post stands black in it
+                // (frozen at the shot on Broken Arrow, 2026-12-11: down the sights a round showed nothing at all; the
+                // flash the view draws at his muzzle is under this picture of the rifle). A few frames, fading.
+                float flash = Time.time - _firedAt; // (Game time: held still by a pause, as the shot is.)
+                if (flash < FlashShown)
+                {
+                    if (_glow == null) _glow = Glow(64);
+                    float k = 1f - flash / FlashShown, fr = (90f + 40f * (1f - k)) * u;
+                    GUI.color = new Color(1f, 0.78f, 0.42f, 0.9f * k * a);
+                    GUI.DrawTexture(new Rect(cx - fr, cy + 120f * u + rise - fr, fr * 2f, fr * 2f), _glow);
+                    GUI.color = new Color(1f, 0.95f, 0.8f, 0.8f * k * a);
+                    fr *= 0.45f;
+                    GUI.DrawTexture(new Rect(cx - fr, cy + 120f * u + rise - fr, fr * 2f, fr * 2f), _glow);
+                }
                 GUI.color = new Color(1f, 1f, 1f, a);
                 GUI.DrawTexture(new Rect(cx - FrontHalf * u, cy - FrontTop * u + rise, _front.width, _front.height), _front);
                 if (onMan)
@@ -172,7 +186,26 @@ namespace LanesOfVietnam.View.UI
             return Combat.CoverOf(st, b) != null ? "COVER" : null;
         }
 
-        private const float HitShown = 0.3f;
+        private const float HitShown = 0.3f, FlashShown = 0.07f;
+        private float _firedAt = -10f;
+        private Texture2D _glow;
+
+        /// <summary>A soft round glow, white, its alpha falling off from the middle as a square of the distance.</summary>
+        private static Texture2D Glow(int n)
+        {
+            var t = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+            var px = new Color32[n * n];
+            float c = (n - 1) * 0.5f;
+            for (int y = 0; y < n; y++)
+                for (int x = 0; x < n; x++)
+                {
+                    float d = Mathf.Clamp01(Mathf.Sqrt((x - c) * (x - c) + (y - c) * (y - c)) / c);
+                    px[y * n + x] = new Color32(255, 255, 255, (byte)((1f - d) * (1f - d) * 255));
+                }
+            t.SetPixels32(px);
+            t.Apply();
+            return t;
+        }
         private float _hitAt = -10f;
         private int _seen, _seenFor = -1;
 
@@ -187,6 +220,7 @@ namespace LanesOfVietnam.View.UI
             for (int i = _seen; i < ev.Count; i++)
             {
                 var e = ev[i];
+                if (e.Kind == EventKind.Fire && e.Id == held) _firedAt = Time.time;
                 if (e.Kind == EventKind.Fire && e.Id == held && e.Target.HasValue && i + 1 < ev.Count
                     && ev[i + 1].Kind == EventKind.Kill && ev[i + 1].Id == e.Target.Value) _hitAt = Time.unscaledTime;
             }
