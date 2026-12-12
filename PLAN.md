@@ -12616,3 +12616,11 @@ crosshair: three enemy squads' names (MARKSMAN · 1, RPG TEAM · 1, MARKSMAN · 
 because walking a man the pointer is his crosshair and a squad under the pointer shows its name. `SquadTags.cs`: walking,
 none is under the pointer (the plates had the same, §12.148). Seen after: no names on the crosshair. Left: one earlier frame
 had him crouched with the rifle held low at the shot, and no flash seen; a frame, not settled.
+
+**Three hip rounds frozen** (2026-12-12; `Shoot:1:50:freeze:hip` three times, then `Go`, on Broken Arrow, after the hook was
+damped at the hip: a whole step a frame overshot round his shoulder and swung the view into the sky). In all three the round
+went (logged, a miss each) with him on a knee and his rifle held upright at his side, not on the crosshair, and no flash seen
+at it; in the third he was going over onto his back. So the earlier frame was not one frame: a round from the hip, crouched,
+leaves with the rifle not up. The lying shot of §12.150 had it up and the flash at it. Not yet found: `ArmyView` has the
+walked man aiming from the hip whenever he is not running, crawling, climbing or reloading (§12.130), and points him at the
+crosshair, so the next step is a trace of his figure (`_aim`, posture, `aiming`, `held`) at the round, not a guess.

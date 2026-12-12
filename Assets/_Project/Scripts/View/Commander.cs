@@ -800,7 +800,9 @@ namespace LanesOfVietnam.View
             float ox = v.x - 0.5f, oy = v.y - 0.5f;
             if (v.z > 0)
             {
-                float fov = Cam.fieldOfView, k = (float)SoldierShot.Lens / fov;
+                // (From the hip half as much a frame: over his shoulder the camera turns round him, not round its own lens, and
+                // the whole step overshot and swung the view up into the sky, Broken Arrow, 2026-12-12.)
+                float fov = Cam.fieldOfView, k = (float)SoldierShot.Lens / fov * (_traceHip ? 0.5f : 1f);
                 eye.Look(ox * fov * Cam.aspect * 0.5f * k, -oy * fov * 0.5f * k);
             }
             bool still = v.z > 0 && Mathf.Abs(ox) < 0.002f && Mathf.Abs(oy) < 0.002f && (_traceHip || eye.AdsWeight > 0.95f);
