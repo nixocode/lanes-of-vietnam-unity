@@ -414,7 +414,26 @@ namespace LanesOfVietnam.Sim
             Us = new Means { Will = 0.65 },
         };
 
-        public static readonly Scenario[] All = { Firebase, TheWire, FirstLight, EarthFights, RiceFields, LzXRay, CreekBed, BrokenArrow, TheCrossing, TheDikes, TheSappers, Razorback };
+        /// <summary>
+        /// Up the Steps (PLAN §12.152): an assault, as the Marines, on The Razorback. Past the banyan and over the gully, take
+        /// the PAVN's second line (`LineBack = 1`: the log revetment on the paddy trail, the trench behind the step on the
+        /// terrace, the trench under the cliff) and hold all three at once, while their caves keep sending men down the slope
+        /// behind it. Its numbers are measured in §12.152.
+        /// </summary>
+        public static readonly Scenario UpTheSteps = new Scenario
+        {
+            Id = "up-the-steps", Title = "UP THE STEPS", DateLine = "QUANG TRI · SEPTEMBER 1966 · PLAYING: US MARINES",
+            Briefing = "Two days of air strikes on the ridge, and the PAVN are still in it. Their works are dug into the terraces above the gully, two lines of them, and the caves behind feed them men faster than the bombs take them away.\n\nGo up the steps. Take their second line, in all three lanes, and hold it: once it is yours, the caves are shut.",
+            Orders = new[] { "Take their second line: the logs on the paddy trail, the trench on the terrace, the trench under the cliff: hold ALL THREE at once", "Or break their will", "They come out of the caves while no Marine is near them: the closer you get, the fewer come" },
+            Map = Maps.Razorback,
+            Weather = "mist",
+            Mode = MatchMode.Assault, ClockSeconds = 360, Attacker = Side.Us, LineBack = 1, Plays = Side.Us, Length = MatchLength.Standard,
+            Cp = 2.0, MusterSeconds = 4, Cap = 32,
+            Us = new Means { Opening = 8, Income = 1.4, Will = 0.4 },
+            Vc = new Means { Opening = 12, Income = 1.1, Will = 0.3 },
+        };
+
+        public static readonly Scenario[] All = { Firebase, TheWire, FirstLight, EarthFights, RiceFields, LzXRay, CreekBed, BrokenArrow, TheCrossing, TheDikes, TheSappers, Razorback, UpTheSteps };
 
         /// <summary>The scenario of that name, or null.</summary>
         public static Scenario ById(string id)

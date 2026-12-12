@@ -3690,6 +3690,9 @@ namespace LanesOfVietnam.Tests
         // (The Razorback, PLAN §12.151: the terraced ridge, with Terraces, Screens, Mist and Rally.)
         [TestCase("razorback", 1, 3847, 3164238199u, 2373320533u, 1932251257u, "vc morale broke")]
         [TestCase("razorback", 7, 4901, 3248496543u, 775529984u, 1014548062u, "vc morale broke")]
+        // (Up the Steps, PLAN §12.152: an assault up The Razorback to the PAVN's second line.)
+        [TestCase("up-the-steps", 1, 5515, 2971566747u, 2396893092u, 3801606390u, "vc wiped out")]
+        [TestCase("up-the-steps", 2, 7200, 3569210922u, 1445253966u, 3710166386u, "vc held the line")]
         public void A_scenario_is_pinned_and_still_a_pure_function_of_its_seed(
             string id, int seed, int ticks, uint at100, uint at1000, uint final, string reason)
         {

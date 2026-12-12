@@ -12734,3 +12734,34 @@ Run here with `tools/editrun` (bash, `dotnet` from Ubuntu's `dotnet-sdk-8.0`): t
   own length in place of `Tune.HalfLength`, three lines; a merge with that thread's work should take both.)
 - In a playtest: whether the walls read as walls and the stairs as the way up; whether a squad coming on at a rally is
   seen to (it appears 21 m from the middle on average, not at the edge); the mist and the bamboo over a shoulder.
+
+### 12.152 Up the Steps: an assault on The Razorback, stage 2 of 4 (2026-12-12, a cloud session, `claude/project-thread-dnorzj`)
+
+**Asked**: stage 2 of the plan approved in §12.151, the operations: the standard match (balanced there) and an assault.
+
+**Built.** `Scenarios.UpTheSteps` ("up-the-steps", last in `Scenarios.All`): an assault as the Marines, six minutes, in the
+mist, to take the PAVN's second line (`LineBack = 1`: the log revetment at x 22 on the paddy trail, the trench at 22 behind
+the step on the terrace, the trench at 23 under the cliff) and hold all three at once. The Razorback's pace (2.0 points a
+second, a muster every 4 s, 32 men). No simulation rule changed: every pin of §12.151 holds.
+
+**Measured** (`simcs scenario up-the-steps 96 level=veteran [open=us,vc] [income=us,vc]`, the Americans' 8 men, income 1.4,
+will 0.4 throughout; the PAVN's will 0.3):
+
+| the PAVN open with, paid | the Marines' wins of 96 |
+|---|---|
+| 10 men, 0.95 | 90 (62 by wiping them out) |
+| 14, 1.2 | 43 |
+| 12, 1.2 | 48 |
+| 13, 1.1 | 59 |
+| **12, 1.1** | **60** (59 on the next 96, `from=97`: 119 of 192) |
+| 16, 1.4 | 9 |
+
+At 12 and 1.1: the line taken in 14 and 17, the PAVN wiped out in 42 and 38, held in 33 and 37. Recruit 30 of 48, Elite 19
+of 48: the curve is flat between Recruit and Veteran (in an assault the defender's musters are what the level prices,
+and the caves feed them either way). `simcs mirror 6 up-the-steps`: a mirror throughout 6/6.
+
+**Pins** (`simcs scenario up-the-steps hash 1`, `hash 2`): seed 1 5515 `3801606390u` (vc wiped out); seed 2 7200
+`3710166386u` (vc held the line), in `A_scenario_is_pinned...`. The suite through `tools/editrun`: 214 of 214.
+
+**Left**: a Recruit who is easier than a Veteran here (the PAVN's opening by level, if the owner wants the curve); the
+rest is §12.151's list for the Mac.
