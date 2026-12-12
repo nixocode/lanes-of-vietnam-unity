@@ -103,6 +103,8 @@ namespace LanesOfVietnam.Sim
         public static bool Sightline(SimState st, Man a, Man b)
         {
             if (!Sightline(st.BankZ, st.BankHeight, st.BankPhase, a, b)) return false;
+            // (Terraces: and over the walls between the terraces, but at their stairs.)
+            if (st.Walls.Count > 0 && !Terraces.Sightline(st, a, b)) return false;
             for (int i = 0; i < st.MoreBanks.Length; i++)
                 if (!Sightline(st.MoreBanks[i].Z, st.MoreBanks[i].Height, st.MoreBanks[i].Phase, a, b)) return false;
             return true;

@@ -61,7 +61,7 @@ namespace LanesOfVietnam.Sim
                     double step = Tune.VehicleSpeed * Tune.Dt;
                     double dx = want - v.X;
                     v.X += Math.Abs(dx) <= step ? dx : Math.Sign(dx) * step;
-                    v.X = Math.Max(-Tune.HalfLength, Math.Min(Tune.HalfLength, v.X));
+                    v.X = Math.Max(-st.HalfLength, Math.Min(st.HalfLength, v.X));
                 }
                 if (crewed)
                 {

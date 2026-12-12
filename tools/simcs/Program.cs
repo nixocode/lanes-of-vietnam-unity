@@ -62,6 +62,8 @@ namespace LanesOfVietnam.SimCs
                     "wander" => Wander(args),
                     "muddle" => Muddle(args),
                     "eyes" => Eyes(args),
+                    "sightlines" => Sightlines(args),
+                    "pace" => PaceTable(args),
                     "backturns" => BackTurns(args),
                     "advance" => AdvanceTable(args),
                     "together" => TogetherTable(args),
@@ -1590,7 +1592,139 @@ namespace LanesOfVietnam.SimCs
         }
 
         /// <summary>The rules after Soldiering, by word (and `no<word>` to take one away): `flank`, `mind`.</summary>
-        private static readonly string[] RuleWords = { "flank", "noflank", "shock", "noshock", "airframe", "noairframe", "mind", "nomind", "slopes", "noslopes", "noheights", "aircav", "noaircav", "armour", "noarmour", "formation", "noformation", "spread", "nospread", "possess", "nopossess", "eyesight", "noeyesight", "overwatch", "nooverwatch", "hulls", "nohulls", "night", "nonight" };
+        /// <summary>
+        /// `sightlines [map]` (PLAN §12.151): how far the ground lets a man see along his lane and across to the next, by the
+        /// map's walls, rocks, bamboo and hills alone (distance, posture and the weather left out). For each lane, a man on
+        /// his feet every metre along it looking each way: how far he sees before the first thing in the way, the longest
+        /// open stretch, and how often it is over 25 m. Across: men on their feet and on a knee on two neighbouring lanes,
+        /// up to 12 m apart along them, and how many of those pairs see each other.
+        /// </summary>
+        private static int Sightlines(string[] a)
+        {
+            var map = Maps.ById(a.Skip(1).FirstOrDefault(x => Maps.ById(x) != null) ?? "razorback");
+            var o = Scenarios.Firebase.Options(1, null, Difficulty.Veteran);
+            o.Map = map; o.Cover = map.Cover();
+            var st = new LiveMatch(o).State;
+            Man At(double x, double z, Posture p) => new Man { X = x, Z = z, Posture = p, Squad = -1, Alive = true };
+            bool Open(Man u, Man v) => Gunnery.Sightline(st, u, v) && !(st.Hills.Count > 0 && Slopes.Crest(st, u, v))
+                && !(st.Screens.Count > 0 && Screens.Bamboo(st, u.X, u.Z, v.X, v.Z)) && !(st.Screens.Count > 0 && Screens.Rock(st, u.X, u.Z, v.X, v.Z));
+            double half = st.HalfLength;
+            Console.WriteLine($"  {map.Id}: {2 * half:F0} m long, {st.Lanes.Length} lanes, {st.Walls.Count} walls, {st.Screens.Count} screens, {st.Hills.Count} hills");
+            for (int lane = 0; lane < st.Lanes.Length; lane++)
+            {
+                double z = st.Lanes[lane], sum = 0, longest = 0; int n = 0, over = 0;
+                for (double x = -half + 1; x <= half - 1; x += 1)
+                    for (int dir = -1; dir <= 1; dir += 2)
+                    {
+                        var u = At(x, z, Posture.Standing);
+                        double reach = 0;
+                        for (double d = 1; Math.Abs(x + dir * d) <= half; d += 1)
+                        {
+                            if (!Open(u, At(x + dir * d, z, Posture.Standing))) break;
+                            reach = d;
+                        }
+                        sum += reach; n++; if (reach > 25) over++; longest = Math.Max(longest, reach);
+                    }
+                Console.WriteLine($"    lane {lane} (z {z:F0}): sees along it {sum / n:F1} m on average, the longest {longest:F0} m, over 25 m from {100.0 * over / n:F0}% of places and ways");
+            }
+            // (`ground`: the view's ground against the simulation's along each lane, and a section across the lanes at x 0 and
+            // at the stair at x 2.)
+            if (a.Contains("ground"))
+            {
+                var g = map.Ground();
+                for (int lane = 0; lane < st.Lanes.Length; lane++)
+                {
+                    double worst = 0, sum = 0; int n = 0;
+                    for (double x = -half; x <= half; x += 0.5)
+                    {
+                        double d = g.HeightAt(x, st.Lanes[lane]) - Terraces.Ground(st, x, st.Lanes[lane]);
+                        sum += d; n++; if (Math.Abs(d) > Math.Abs(worst)) worst = d;
+                    }
+                    Console.WriteLine($"    lane {lane}: the view's ground less the simulation's, mean {sum / n:+0.00;-0.00} m, at worst {worst:+0.00;-0.00} m");
+                }
+                foreach (var sx in new[] { 0.0, 2.0 })
+                    Console.WriteLine($"    across at x {sx}: " + string.Join(" ", Enumerable.Range(0, 49).Select(i => 9 - i * 0.5).Select(z => $"{z:F1}:{g.HeightAt(sx, z):F1}")));
+            }
+            for (int lane = 0; lane + 1 < st.Lanes.Length; lane++)
+                foreach (var p in new[] { Posture.Standing, Posture.Crouched })
+                {
+                    int pairs = 0, seen = 0;
+                    for (double x = -half + 1; x <= half - 1; x += 1)
+                        for (double dx = -12; dx <= 12; dx += 2)
+                        {
+                            if (Math.Abs(x + dx) > half) continue;
+                            pairs++;
+                            if (Open(At(x, st.Lanes[lane], p), At(x + dx, st.Lanes[lane + 1], p))) seen++;
+                        }
+                    Console.WriteLine($"    lanes {lane} and {lane + 1}, {p.ToString().ToLower()}: {100.0 * seen / Math.Max(1, pairs):F0}% of pairs within 12 m see each other");
+                }
+            return 0;
+        }
+
+        /// <summary>
+        /// `pace [scenario ...] [seeds=N] [rules]` (PLAN §12.151): how fast a fight is, as the game plays a scenario against a
+        /// Veteran with nobody playing (the firebase and The Razorback unless named). A match's length; men killed and shots
+        /// a minute; how far apart a shooter and the man he fires at are; and for every squad raised after the opening, how
+        /// far from the middle it came on and how long until its first shot.
+        /// </summary>
+        private static int PaceTable(string[] a)
+        {
+            int seeds = a.Where(x => x.StartsWith("seeds=")).Select(x => int.Parse(x.Substring(6))).DefaultIfEmpty(24).First();
+            var ids = a.Skip(1).Where(x => Scenarios.ById(x) != null).ToList();
+            if (ids.Count == 0) ids = new List<string> { "firebase", "razorback" };
+            foreach (var id in ids)
+            {
+                var sc = Scenarios.ById(id);
+                double secs = 0, killed = 0, shots = 0, manTicks = 0, offTerrace = 0, inRock = 0;
+                var dist = new List<double>(); var toShot = new List<double>(); var cameOn = new List<double>(); int never = 0;
+                for (int seed = 1; seed <= seeds; seed++)
+                {
+                    var m = new LiveMatch(sc.Options(seed, null, Difficulty.Veteran).With(x => Rules(x, a)));
+                    var st = m.State;
+                    var raised = new Dictionary<int, int>();
+                    var first = new Dictionary<int, int>();
+                    while (!st.Over)
+                    {
+                        m.Step();
+                        foreach (var x in st.Men)
+                        {
+                            if (!x.Alive || x.Squad < 0) continue;
+                            manTicks++;
+                            if (Terraces.LaneAt(st, x.Z) != st.Squads[x.Squad].Lane) offTerrace++;
+                            foreach (var k in st.Screens) if (k.Rock && x.X > k.X0 && x.X < k.X1 && x.Z > k.Z0 && x.Z < k.Z1) inRock++;
+                        }
+                        for (int i = m.TickEventsFrom; i < st.Events.Count; i++)
+                        {
+                            var e = st.Events[i];
+                            if (e.Kind == EventKind.SquadSpawned && st.Tick > 1)
+                            {
+                                raised[e.Id] = st.Tick;
+                                var sq = st.Squads[e.Id];
+                                cameOn.Add(Math.Abs(sq.AnchorX));
+                            }
+                            if (e.Kind != EventKind.Fire || e.Target == null) continue;
+                            var shooter = st.Men[e.Id]; var at = st.Men[e.Target.Value];
+                            shots++;
+                            dist.Add(JsMath.Hypot(shooter.X - at.X, shooter.Z - at.Z));
+                            if (shooter.Squad >= 0 && raised.ContainsKey(shooter.Squad) && !first.ContainsKey(shooter.Squad)) first[shooter.Squad] = st.Tick;
+                        }
+                    }
+                    secs += st.Tick * Tune.Dt;
+                    killed += st.Men.Count(x => !x.Alive);
+                    foreach (var kv in raised)
+                        if (first.TryGetValue(kv.Key, out int t)) toShot.Add((t - kv.Value) * Tune.Dt); else never++;
+                }
+                double minutes = secs / 60;
+                double Pct(List<double> l, double q) { if (l.Count == 0) return double.NaN; var s = l.OrderBy(x => x).ToList(); return s[(int)Math.Min(s.Count - 1, Math.Floor(q * s.Count))]; }
+                Console.WriteLine($"  {id}, {seeds} seeds: a match {secs / seeds:F0} s; men killed {killed / minutes:F1} a minute, shots {shots / minutes:F0} a minute");
+                Console.WriteLine($"      shooter to target: mean {dist.DefaultIfEmpty(0).Average():F1} m, median {Pct(dist, 0.5):F1} m, nine in ten within {Pct(dist, 0.9):F1} m");
+                Console.WriteLine($"      a squad raised after the opening came on {cameOn.DefaultIfEmpty(0).Average():F1} m from the middle (median {Pct(cameOn, 0.5):F1}), its first shot after: median {Pct(toShot, 0.5):F1} s, a quarter within {Pct(toShot, 0.25):F1} s, three quarters within {Pct(toShot, 0.75):F1} s; {never} of {never + toShot.Count} never fired");
+                Console.WriteLine($"      of a man's time: on another lane's terrace than his squad's {100 * offTerrace / Math.Max(1, manTicks):F2}%, inside a rock {100 * inRock / Math.Max(1, manTicks):F2}%");
+            }
+            return 0;
+        }
+
+        private static readonly string[] RuleWords = { "flank", "noflank", "shock", "noshock", "airframe", "noairframe", "mind", "nomind", "slopes", "noslopes", "noheights", "aircav", "noaircav", "armour", "noarmour", "formation", "noformation", "spread", "nospread", "possess", "nopossess", "eyesight", "noeyesight", "overwatch", "nooverwatch", "hulls", "nohulls", "night", "nonight", "terraces", "noterraces", "screens", "noscreens", "mist", "nomist", "rally", "norally" };
 
         /// <summary>The rules after Soldiering, as the words on the command line ask: on with the word, off with `no` before it.</summary>
         private static void Rules(MatchOptions o, string[] a)
@@ -1623,6 +1757,15 @@ namespace LanesOfVietnam.SimCs
             if (a.Contains("nohulls")) o.Hulls = false;
             if (a.Contains("night")) o.Night = true;
             if (a.Contains("nonight")) o.Night = false;
+            // (PLAN §12.151: The Razorback's four, each on with its word and off with `no` before it.)
+            if (a.Contains("terraces")) o.Terraces = true;
+            if (a.Contains("noterraces")) o.Terraces = false;
+            if (a.Contains("screens")) o.Screens = true;
+            if (a.Contains("noscreens")) o.Screens = false;
+            if (a.Contains("mist")) o.Mist = true;
+            if (a.Contains("nomist")) o.Mist = false;
+            if (a.Contains("rally")) o.Rally = true;
+            if (a.Contains("norally")) o.Rally = false;
             // (`noheights`: a scenario without the higher ground's rule, to measure what it does there.)
             if (a.Contains("noheights")) o.Heights = false;
             // `usperks=<id>,<id>` and `vcperks=...`: each side's doctrine (Sim.Doctrine), as a campaign gives it.

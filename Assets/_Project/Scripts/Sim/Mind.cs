@@ -849,7 +849,7 @@ namespace LanesOfVietnam.Sim
             if (st.Soldiering) Soldiering.Bank(st, sq, live, dir);
             // Strike: and it does not go into the napalm.
             if (st.Strike) Strike.Hold(st, sq, live, dir);
-            sq.AnchorX = Math.Max(-Tune.HalfLength, Math.Min(Tune.HalfLength, sq.AnchorX));
+            sq.AnchorX = Math.Max(-st.HalfLength, Math.Min(st.HalfLength, sq.AnchorX));
             Squads.Reanchor(st, sq, live);
             Places(st, sq, live, to, dir, slots);
         }

@@ -70,6 +70,13 @@ namespace LanesOfVietnam.Sim
         /// </summary>
         public string Weather = "", TimeOfDay = "";
 
+        /// <summary>
+        /// The pace of its fight, where it is not the game's (The Razorback, PLAN §12.151): command points a second, seconds
+        /// between the computer's musters, and the most men a side may have alive. The game's: CpRate, 6 s, 40.
+        /// </summary>
+        public double Cp = CpRate, MusterSeconds = Tune.ReinforceEvery / (double)Tune.TickHz;
+        public int Cap = Tune.ForceCap;
+
         public bool Timed => Mode != MatchMode.Standard;
         public Side Defender => Combat.Other(Attacker);
 
@@ -103,7 +110,9 @@ namespace LanesOfVietnam.Sim
                 Frag = true, SquadSmoke = true, Drill = true, Fieldcraft = true, Arms = true, Senses = true,
                 Gunnery = true, Ammo = true, Tactics = true, Fortune = true, FireControl = true, Ballistics = true,
                 Vantage = true, Commander = true, Cohesion = true, Bearing = true, Inbound = true, FragCard = true, Emplace = true, Satchel = true, Destruction = true, Shootdown = true, Water = true, Heights = true, Strike = true, Soldiering = true, Flank = true, Shock = true, Airframe = true, Mind = true, Slopes = true, AirCav = true, Armour = Carriers, Formation = true, Spread = true, Possess = true, Eyes = true, Overwatch = true, Hulls = true, Night = TimeOfDay == "night",
-                CpRate = CpRate, StartCp = StartCp, OpeningStrength = OpeningStrength,
+                Terraces = true, Screens = true, Mist = Weather == "mist", Rally = true,
+                MusterEvery = (int)JsMath.Round(MusterSeconds * Tune.TickHz), ForceCap = Cap,
+                CpRate = Cp, StartCp = StartCp, OpeningStrength = OpeningStrength,
                 MusterCost = CostFor(level), MoraleRate = RateFor(len),
                 Player = player,
                 UsMeans = player == Side.Us && UsPlaying != null ? UsPlaying : Us, VcMeans = Vc, UsDeck = UsDeck, VcDeck = VcDeck,
@@ -388,7 +397,24 @@ namespace LanesOfVietnam.Sim
             Vc = new Means { Opening = 12, Income = 1.5, Will = 0.6 },
         };
 
-        public static readonly Scenario[] All = { Firebase, TheWire, FirstLight, EarthFights, RiceFields, LzXRay, CreekBed, BrokenArrow, TheCrossing, TheDikes, TheSappers };
+        /// <summary>
+        /// The Razorback (PLAN §12.151): a standard match on the terraced ridge, either side, built for the soldier's view:
+        /// short sight (the terraces, the rocks and bamboo, a morning mist), musters at the ground a side holds and the PAVN's
+        /// caves, points at 2.0 a second and a muster every 4 s, 32 men a side at most. Its numbers are measured in §12.151.
+        /// </summary>
+        public static readonly Scenario Razorback = new Scenario
+        {
+            Id = "razorback", Title = "THE RAZORBACK", DateLine = "QUANG TRI · SEPTEMBER 1966",
+            Briefing = "A ridge of grey rock over three valleys, its slope cut into terraces, and caves in its face that the PAVN have held since the summer. The mist lies on it until the sun is high.\n\nThree lanes up the steps: the paddy trail at the foot, the trench terrace, the cliff path under the rock. Hold the banyan in the middle and you come into the fight there. No clock but the men's own will.",
+            Orders = new[] { "Break the enemy's will to fight", "Your squads come in at the furthest position you hold with no enemy near it", "The PAVN come out of their caves: take the ground in front of a cave to shut it" },
+            Map = Maps.Razorback,
+            Weather = "mist",
+            Cp = 2.0, MusterSeconds = 4, Cap = 32,
+            UsPlaying = new Means { Opening = Means.None, Will = 0.9 },
+            Us = new Means { Will = 0.65 },
+        };
+
+        public static readonly Scenario[] All = { Firebase, TheWire, FirstLight, EarthFights, RiceFields, LzXRay, CreekBed, BrokenArrow, TheCrossing, TheDikes, TheSappers, Razorback };
 
         /// <summary>The scenario of that name, or null.</summary>
         public static Scenario ById(string id)

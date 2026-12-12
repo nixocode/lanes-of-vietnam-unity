@@ -216,6 +216,11 @@ and say so:
 - Also on `claude/project-thread-6r3nfo` (PLAN §12.125: an eleventh operation, The Sappers, `sappers`, a siege at night on
   the firebase; `Captain.Raise` raises cells for a VC deck without NVA squads, which moves no other operation): `scenario
   hash 1` sappers 7200 `2308789416u`. Balance at 192: 119 (the Americans' will 0.5).
+- On `claude/project-thread-dnorzj` (PLAN §12.151: The Razorback, a terraced karst ridge 68 m long for the soldier's view;
+  the rules `Terraces`, `Screens`, `Mist` and `Rally`, on in the game and doing nothing on a map without their data, so
+  **every line above is unmoved**; a map's own length, `MapDef.HalfLength`): `scenario hash 1` razorback 3847
+  `1932251257u` (seed 7: 4901 `1014548062u`). Balance at 192: as the US 119, as the PAVN 134. `simcs pace` (kills a minute,
+  range, muster to first shot), `simcs sightlines [map] [ground]`; words `terraces screens mist rally` and `no...`.
 - **To find out why a squad does something, use `simcs follow`, not the `turn=`/`why` sample lines.**
   `tools/simcs/run.sh follow <seed> <squad> <from> <to> <every> squad think ${=BASE} mind` prints the whole squad
   tick by tick — anchor, every man's X/Z, his place and cover, and the squad's line as the thinking view shows it.

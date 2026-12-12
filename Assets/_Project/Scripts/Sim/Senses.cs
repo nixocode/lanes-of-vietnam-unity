@@ -69,6 +69,8 @@ namespace LanesOfVietnam.Sim
             if (target.Cover >= 0 && target.Posture != Posture.Standing) r *= Tune.SightInCover;
             // Night: seen less far, but a muzzle flash as far as ever (the line below).
             if (st.Night) r *= Tune.NightSight;
+            // Mist: the same, by day.
+            if (st.Mist) r *= Tune.MistSight;
             if (st.Tick - target.FiredAt <= Tune.SightFiredTicks) r = Math.Max(r, st.Eyes ? Tune.EyesFired : Tune.SightFired);
             if (observer.Pin >= Tune.PinStop) r *= Tune.SightPinned;
             if (observer.Weapon == Weapon.Sniper) r *= Tune.SightScope;
@@ -93,6 +95,8 @@ namespace LanesOfVietnam.Sim
             if (st.Gunnery && !Gunnery.Sightline(st, observer, target)) return false;
             // Slopes: and not over a hill's crest.
             if (st.Slopes && st.Hills.Count > 0 && Slopes.Crest(st, observer, target)) return false;
+            // Screens: and not through a bamboo stand (a rock is in SmokeBlocks: it stops rounds as well).
+            if (st.Screens.Count > 0 && Sim.Screens.Bamboo(st, observer.X, observer.Z, target.X, target.Z)) return false;
             return !Combat.SmokeBlocks(st, observer.X, observer.Z, target.X, target.Z);
         }
 

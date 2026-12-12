@@ -143,7 +143,7 @@ namespace LanesOfVietnam.Sim
                 sq.AnchorX += dir * Tune.MarchSpeed * Tune.Dt;
             }
 
-            sq.AnchorX = Math.Max(-Tune.HalfLength, Math.Min(Tune.HalfLength, sq.AnchorX));
+            sq.AnchorX = Math.Max(-st.HalfLength, Math.Min(st.HalfLength, sq.AnchorX));
         }
 
         /// <summary>

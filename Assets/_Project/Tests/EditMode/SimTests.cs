@@ -3687,6 +3687,9 @@ namespace LanesOfVietnam.Tests
         [TestCase("sappers", 1, 7200, 216211184u, 2087402624u, 2308789416u, "us held out")]
         [TestCase("sappers", 2, 6731, 1658351160u, 925290258u, 434536931u, "us morale broke")]
         [TestCase("the-dikes", 1, 5982, 3979004758u, 1788885617u, 2001013511u, "us morale broke")]
+        // (The Razorback, PLAN §12.151: the terraced ridge, with Terraces, Screens, Mist and Rally.)
+        [TestCase("razorback", 1, 3847, 3164238199u, 2373320533u, 1932251257u, "vc morale broke")]
+        [TestCase("razorback", 7, 4901, 3248496543u, 775529984u, 1014548062u, "vc morale broke")]
         public void A_scenario_is_pinned_and_still_a_pure_function_of_its_seed(
             string id, int seed, int ticks, uint at100, uint at1000, uint final, string reason)
         {
@@ -6225,6 +6228,124 @@ namespace LanesOfVietnam.Tests
             var again = LiveMatch.Replay(m.Options, m.Log);
             Assert.AreEqual(Parity.Hash(st, 0), Parity.Hash(again.State, 0), "a replay of the fight is another match");
             Assert.AreEqual(PossessFirePin, Parity.Hash(st, 0), "the fight's pin moved: record it again only for a change meant to move it");
+        }
+
+        // --- The Razorback (PLAN §12.151): Terraces, Screens, Mist and Rally ------------------------------------------------
+
+        private static SimState RazorbackAtStart(int seed = 1) => new LiveMatch(Scenarios.Razorback.Options(seed, null, Difficulty.Veteran)).State;
+
+        private static Man Figure(double x, double z, Posture p) => new Man { X = x, Z = z, Posture = p, Squad = -1, Alive = true };
+
+        /// <summary>
+        /// The Razorback's four rules are on in the game, and do nothing on a map without terraces, screens or caves, or by
+        /// day without mist: every other operation is the match it was, to the bit.
+        /// </summary>
+        [TestCase("firebase", 3)]
+        [TestCase("rice-fields", 1)]
+        [TestCase("lz-x-ray", 2)]
+        public void The_razorbacks_rules_change_nothing_on_the_other_maps(string id, int seed)
+        {
+            var on = Scenarios.ById(id).Options(seed, null, Difficulty.Veteran);
+            Assert.IsTrue(on.Terraces && on.Screens && on.Rally, "the rules are on in the game");
+            var off = Scenarios.ById(id).Options(seed, null, Difficulty.Veteran);
+            off.Terraces = off.Screens = off.Mist = off.Rally = false;
+            var (a, _) = Played(on);
+            var (b, _) = Played(off);
+            CollectionAssert.AreEqual(b, a, $"{id}: the Razorback's rules moved a match on a map without terraces");
+        }
+
+        /// <summary>
+        /// Terraces: a wall between two terraces hides a man at its foot from the terrace above, and is seen through at its
+        /// stairs; a man stands as high as his terrace; and a walked man goes up a wall only at a stair.
+        /// </summary>
+        [Test]
+        public void A_terrace_wall_is_seen_over_and_climbed_only_at_its_stairs()
+        {
+            var st = RazorbackAtStart();
+            Assert.AreEqual(2, st.Walls.Count);
+            Assert.AreEqual(1.6, Terraces.Rise(st, -5), 1e-9, "the far lane's terrace");
+            Assert.AreEqual(0, Terraces.Rise(st, 6), 1e-9, "the near lane's");
+            // A man on a knee at the wall's foot on the near lane, and one on a knee on the far lane's terrace, 6 m back.
+            Assert.IsFalse(Gunnery.Sightline(st, Figure(-8, 2.0, Posture.Crouched), Figure(-8, -4, Posture.Crouched)), "seen through the wall");
+            Assert.IsTrue(Gunnery.Sightline(st, Figure(2, 2.0, Posture.Crouched), Figure(2, -4, Posture.Crouched)), "not seen up the stair");
+            // On his feet at the edge of the terrace above he sees down over it.
+            Assert.IsTrue(Gunnery.Sightline(st, Figure(-8, -0.2, Posture.Standing), Figure(-8, 4, Posture.Standing)), "not seen over the wall's lip");
+
+            var m = new LiveMatch(Scenarios.Razorback.Options(1, null, Difficulty.Veteran));
+            while (!m.State.Over && (m.State.Phase == Phase.Opening || !m.State.Men.Any(x => x.Alive && x.Side == Side.Us && x.Squad >= 0 && m.State.Squads[x.Squad].Lane == Map.Near))) m.Step();
+            var man = m.State.Men.First(x => x.Alive && x.Side == Side.Us && x.Squad >= 0 && m.State.Squads[x.Squad].Lane == Map.Near);
+            m.Issue(Command.Take(Side.Us, man.Id));
+            man.X = -9; man.Z = 3;
+            m.Issue(Command.Steer(Side.Us, 0, -1, false, Posture.Standing));
+            for (int i = 0; i < 80 && man.Alive; i++) m.Step();
+            if (!man.Alive) Assert.Inconclusive("he was killed");
+            Assert.Greater(man.Z, 0.5, "he went up the wall away from a stair");
+            man.X = -11; man.Z = 3;
+            for (int i = 0; i < 80 && man.Alive; i++) m.Step();
+            if (!man.Alive) Assert.Inconclusive("he was killed");
+            Assert.Less(man.Z, 0.5, "he did not go up the stair");
+        }
+
+        /// <summary>Screens: bamboo hides what is more than BambooSeen metres of it away; a rock stops sight and rounds.</summary>
+        [Test]
+        public void Bamboo_hides_and_a_rock_stops_rounds()
+        {
+            var st = RazorbackAtStart();
+            // The stand on the near lane from x -18.5 to -15.5.
+            Assert.IsTrue(Screens.Bamboo(st, -25, 6, -10, 6), "seen through three metres of bamboo");
+            Assert.IsFalse(Screens.Bamboo(st, -16.5, 6, -10, 6), "a man a metre inside a stand cannot see out of it");
+            Assert.IsFalse(Senses.Sees(st, Figure(-25, 6, Posture.Standing), Figure(-10, 6, Posture.Standing)), "Senses sees through the bamboo");
+            // The boulder beside the back lane at x -25.5 to -22.5, z -13.6 to -12.2.
+            Assert.IsTrue(Combat.SmokeBlocks(st, -24, -16, -24, -8), "a round through a rock");
+            Assert.IsFalse(Combat.SmokeBlocks(st, -20, -16, -20, -8), "a rock where there is none");
+        }
+
+        /// <summary>
+        /// Rally: a squad musters behind the furthest position its side holds with no enemy near it, the PAVN at their caves
+        /// while no American is near, else at the map's end; and on a map that does not muster forward, at its end always.
+        /// </summary>
+        [Test]
+        public void A_squad_musters_at_the_ground_its_side_holds_and_at_the_caves()
+        {
+            var st = RazorbackAtStart();
+            Assert.AreEqual(34, st.HalfLength, 1e-9);
+            foreach (var x in st.Men) x.Alive = false;
+            double edge = st.HalfLength * 0.92;
+            Assert.AreEqual(-edge, Rally.EntryX(st, Side.Us, Map.Far), 1e-9, "nothing held: the map's end");
+            // An American in the banyan bunker.
+            var banyan = st.Cover.First(c => c.Kind == CoverKind.Bunker && Math.Abs(c.X) < 1e-9);
+            var us = st.Men.First(x => x.Side == Side.Us);
+            us.Alive = true; us.X = banyan.X; us.Z = banyan.Z; us.Cover = banyan.Id;
+            Assert.AreEqual(banyan.X - Tune.RallyBack, Rally.EntryX(st, Side.Us, Map.Far), 1e-9, "not at the banyan");
+            // The PAVN's side cave on the back lane at x 17: open with the American at the banyan, 21 m off; shut with him
+            // on the back lane 12 m from it.
+            Assert.AreEqual(17, Rally.EntryX(st, Side.Vc, Map.Back), 1e-9, "not out of the side cave");
+            us.X = 5; us.Z = -16; us.Cover = -1;
+            Assert.AreEqual(31, Rally.EntryX(st, Side.Vc, Map.Back), 1e-9, "the side cave open with an American 12 m from it");
+            // A PAVN man near the banyan shuts it to the Americans.
+            us.X = banyan.X; us.Z = banyan.Z; us.Cover = banyan.Id;
+            var vc = st.Men.First(x => x.Side == Side.Vc);
+            vc.Alive = true; vc.X = 6; vc.Z = -5;
+            Assert.AreEqual(-edge, Rally.EntryX(st, Side.Us, Map.Far), 1e-9, "mustered with the enemy at hand");
+            // The firebase does not muster forward.
+            var fb = new LiveMatch(Scenarios.Firebase.Options(1, null, Difficulty.Veteran)).State;
+            Assert.IsFalse(fb.Rally);
+            Assert.AreEqual(-Tune.HalfLength * 0.92, Rally.EntryX(fb, Side.Us, 0), 1e-9);
+        }
+
+        /// <summary>Mist: a man is seen at MistSight of the way, but a muzzle flash as far as ever.</summary>
+        [Test]
+        public void In_the_mist_a_man_is_seen_less_far_but_not_his_flash()
+        {
+            var o = Scenarios.Razorback.Options(1, null, Difficulty.Veteran);
+            Assert.IsTrue(o.Mist, "The Razorback is fought in the mist");
+            var st = new LiveMatch(o).State;
+            var oc = Scenarios.Razorback.Options(1, null, Difficulty.Veteran); oc.Mist = false;
+            var clear = new LiveMatch(oc).State;
+            var a = Figure(0, 6, Posture.Standing); var b = Figure(20, 6, Posture.Standing);
+            Assert.AreEqual(Senses.Sight(clear, a, b) * Tune.MistSight, Senses.Sight(st, a, b), 1e-9);
+            b.FiredAt = st.Tick;
+            Assert.AreEqual(Senses.Sight(clear, a, b), Senses.Sight(st, a, b), 1e-9, "the flash seen less far in the mist");
         }
 
         /// <summary>A_fight_with_his_rifle_replays_to_the_bit_and_is_pinned's final hash (PLAN §12.108).</summary>

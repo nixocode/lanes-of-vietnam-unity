@@ -449,7 +449,7 @@ namespace LanesOfVietnam.Sim
             double dir = Combat.Advance(st, side), theirs = -dir;
             // A tunnel: a squad up behind a position of its own that is being gone in on, where it is short of men.
             var tunnel = Deck.Find(side, "vc-tunnel");
-            if (Affords(st, side, tunnel, Math.Max(Deck.PriceOf(st, tunnel), st.MusterCost)) && Match.AliveCount(st, side) < Tune.ForceCap)
+            if (Affords(st, side, tunnel, Math.Max(Deck.PriceOf(st, tunnel), st.MusterCost)) && Match.AliveCount(st, side) < st.ForceCap)
                 for (int si = 0; si < st.Squads.Count; si++)
                 {
                     var foe = st.Squads[si];
@@ -457,7 +457,7 @@ namespace LanesOfVietnam.Sim
                     if (st.Senses && foe.Task != SquadTask.Assault && foe.Task != SquadTask.Close) continue;
                     var mine = st.Squads[foe.Threat];
                     if (mine.Side != side || mine.Target < 0 || lanes[mine.Lane].Short < Tune.TunnelWhenShort || !Squads.AnyAlive(st, mine.Id)) continue;
-                    double at = Math.Max(-Tune.HalfLength + 2, Math.Min(Tune.HalfLength - 2, mine.AnchorX - dir * Tune.TunnelBehind));
+                    double at = Math.Max(-st.HalfLength + 2, Math.Min(st.HalfLength - 2, mine.AnchorX - dir * Tune.TunnelBehind));
                     // It costs the computer what its squads cost it, not a card's fifteen points.
                     double extra = Math.Max(0, st.MusterCost - Deck.PriceOf(st, tunnel));
                     if (!Deck.Buy(st, side, tunnel, mine.Lane, rng, at)) continue;
@@ -482,7 +482,7 @@ namespace LanesOfVietnam.Sim
                 }
                 if (men == 0) continue;
                 double at = lead * theirs + theirs * Tune.TrapAhead, z = st.Lanes[foe.Lane];
-                if (Math.Abs(at) > Tune.HalfLength - 4) continue;
+                if (Math.Abs(at) > st.HalfLength - 4) continue;
                 bool near = false;
                 for (int i = 0; i < st.Areas.Count && !near; i++)
                     near = st.Areas[i].Kind == AreaKind.Trap && st.Areas[i].Side == side && JsMath.Hypot(st.Areas[i].X - at, st.Areas[i].Z - z) < Tune.TrapApart;

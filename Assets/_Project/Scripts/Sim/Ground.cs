@@ -66,6 +66,15 @@ namespace LanesOfVietnam.Sim
         /// </summary>
         public double Wear;
         public double[] PathZ = new double[0];
+
+        /// <summary>
+        /// Terraces (The Razorback, PLAN §12.151; the simulation's are MapDef.LaneRise, Walls and Steps, which these copy): the
+        /// lanes' z and each one's height over the lowest; the walls between them, each with its stairs' x; and where along
+        /// the lanes the ground steps up, StepRise each. None: no terraces.
+        /// </summary>
+        public double[] TerraceLaneZ = new double[0], TerraceRise = new double[0], TerraceWallZ = new double[0], TerraceStepX = new double[0];
+        public double[][] TerraceStairs = new double[0][];
+        public double TerraceStepRise = 1.1;
     }
 
     /// <summary>A bridge's deck, for whoever walks on it: along x from X0 to X1, its middle at Z, Width across, level at Y.</summary>
@@ -374,6 +383,9 @@ namespace LanesOfVietnam.Sim
             h += Noise.Value2D(x * 0.55 + o[5], z * 0.55 + o[6]) * 0.045;
             h += Noise.Fbm2D(x * 0.17 + o[7], z * 0.17, 3, 2.1, 0.5) * 0.12;
 
+            // The Razorback: its terraces, the walls between them with their lips and stairs, and its steps along the lanes.
+            if (p.TerraceLaneZ.Length > 0) h += Terraced(x, z);
+
             // LZ X-Ray: its hills, under everything on them (the simulation's own heights: Slopes.At).
             if (p.Hills.Length > 0) h += Slopes.At(p.Hills, x, z);
 
@@ -381,6 +393,34 @@ namespace LanesOfVietnam.Sim
             if (!double.IsNaN(p.PaddyX0)) h = Paddies(x, z, h);
             if (!double.IsNaN(p.RiverX0)) h = River(x, z, h);
             if (_ramps) for (int i = 0; i < _decks.Length; i++) h = Ramp(_decks[i], x, z, h);
+            return h;
+        }
+
+        /// <summary>
+        /// The terraces' height at (x, z): each lane's terrace at its own height, a steep face of earth and logs where the wall
+        /// between two of them stands (0.35 m either side of it), a lip of WallLip along its top; at a stair, the face laid back
+        /// over a metre and a half and no lip. And the steps along the lanes, each a face 0.6 m across.
+        /// </summary>
+        private double Terraced(double x, double z)
+        {
+            var p = Params;
+            double h = p.TerraceRise.Length > 0 ? p.TerraceRise[0] : 0;
+            for (int i = 0; i < p.TerraceWallZ.Length && i + 1 < p.TerraceRise.Length; i++)
+            {
+                double wz = p.TerraceWallZ[i];
+                double stair = 0;
+                if (i < p.TerraceStairs.Length)
+                    foreach (var sx in p.TerraceStairs[i]) stair = Math.Max(stair, Smooth(Tune.StairHalf + 0.4, Tune.StairHalf - 0.2, Math.Abs(x - sx)));
+                double w = 0.35 + 1.1 * stair;
+                double up = p.TerraceRise[i + 1] - p.TerraceRise[i];
+                // (The lanes run from the lens back: z falls going up, so the step is taken as z passes below the wall.)
+                double t = p.TerraceLaneZ[i] > p.TerraceLaneZ[i + 1] ? Smooth(wz + w, wz - w, z) : Smooth(wz - w, wz + w, z);
+                h += up * t;
+                double side = p.TerraceLaneZ[i] > p.TerraceLaneZ[i + 1] ? -1 : 1;
+                double lz = (z - (wz + side * 0.65)) / 0.3;
+                h += Tune.WallLip * Math.Exp(-lz * lz) * (1 - stair);
+            }
+            for (int i = 0; i < p.TerraceStepX.Length; i++) h += p.TerraceStepRise * Smooth(p.TerraceStepX[i] - 0.3, p.TerraceStepX[i] + 0.3, x);
             return h;
         }
 

@@ -12624,3 +12624,113 @@ at it; in the third he was going over onto his back. So the earlier frame was no
 leaves with the rifle not up. The lying shot of §12.150 had it up and the flash at it. Not yet found: `ArmyView` has the
 walked man aiming from the hip whenever he is not running, crawling, climbing or reloading (§12.130), and points him at the
 crosshair, so the next step is a trace of his figure (`_aim`, posture, `aiming`, `held`) at the round, not a guess.
+
+### 12.151 The Razorback: a terraced hill for the soldier's view, stage 1 of 4 (2026-12-12, a cloud session, `claude/project-thread-dnorzj`)
+
+**Asked** (the owner, 2026-12-12): "design a new map with more hills (like the hill map from rising storm with the new 3d
+player view in mind) needs to be faster action. (cant see players from miles away, closer quarters combat etc, quicker
+respawns ... Really plan this well and wait for my approval". The plan (a Claude Doc, "Plan: a close-quarters hill map",
+with a top-down sketch) was approved as recommended the same day: The Razorback, Quang Tri, September 1966, 68 m long,
+forward rallies and caves, a muster every 4 s, a standard match first, art built from what the project has. Four stages:
+1 the rules and the map as data (this section), 2 the operations and balance, 3 the look (the Mac), 4 a playtest.
+
+**Built.** Four rules, each a `MatchOptions` flag, on in the game (`Scenario.Options`), and each with nothing to do on a map
+without its data: every pin above holds to the bit (`simcs hash` and `scenario hash`, seeds 1 and 7, compared line for line
+before and after: only The Razorback's own lines are new).
+- **A map's own length** (`MapDef.HalfLength`, `SimState.HalfLength`): 34 on The Razorback, 45 everywhere else. Every use
+  of `Tune.HalfLength` in Sim reads the match's now but the random cover layout (no map) and `Fieldcraft.SpawnX`'s default.
+- **Terraces** (`Sim/Terraces.cs`, new; `MatchOptions.Terraces`): each lane's terrace its own height (`MapDef.LaneRise`; a
+  man is as high as the terrace he stands on, `Heights.Level`), and a wall between two terraces (`MapDef.Walls`,
+  `TerraceWall`: its z and its stairs' x, `Tune.StairHalf` 1.2 m either side). The wall is not seen through: a line over it
+  must clear the higher terrace's ground and `Tune.WallLip` 0.5 m more (`Gunnery.Sightline`, as the bank between the
+  firebase's lanes); at a stair it is open. Nobody goes up or down it but at a stair (`Terraces.Keep`, for every man in
+  `Match.MoveMan` and for the walked man in `Possess.Move`). Measured: a man on a knee at the wall's foot is hidden from one
+  on a knee on the terrace above 6 m back; on his feet at the edge, the man above sees down.
+- **Screens** (`Sim/Screens.cs`, new; `MatchOptions.Screens`): boxes on the ground (`MapDef.Screens`). A rock stops sight
+  and rounds (`Combat.SmokeBlocks`, which every shot and every sight asks); bamboo stops sight past `Tune.BambooSeen` 1.5 m
+  of it (`Senses.Sees`), so a man at a stand's edge sees out and two inside it see each other. The plan had rocks standing
+  part way across a lane with men walking round them; nothing in the simulation walks a squad round an obstacle, so the
+  rocks stand beside the trails (cutting the oblique lines and the cross-lane ones) and the bamboo stands on them (cutting
+  the lines along them). Men are inside a rock 0.15% of the time (`simcs pace`), where the files pass its corner.
+- **Mist** (`MatchOptions.Mist`, a scenario's `Weather` "mist"; with Senses): a man is seen at `Tune.MistSight` 0.8 of the
+  way, a muzzle flash as far as ever. (Night's 0.6 was too dark a dial for day.)
+- **Rally** (`Sim/Rally.cs`, new; `MatchOptions.Rally`, on a map with `MapDef.Rally`): a squad raised now in a lane comes on
+  `Tune.RallyBack` 3 m behind the furthest position of its side that one of its men is in with no enemy within
+  `Tune.RallyClear` 18 m; or out of a cave of its side's (`MapDef.Caves`) with no enemy within 18 m; else at the map's end.
+  The computer's musters (`Match`) and the player's cards (`Deck.Play`) alike.
+- **The pace of a scenario** (`Scenario.Cp`, `MusterSeconds`, `Cap`, defaulting to the game's 1.6, 6 s and 40;
+  `MatchOptions.MusterEvery`, `ForceCap`): The Razorback 2.0 a second, every 4 s, 32 men.
+- **The map** (`Maps.Razorback`, "razorback"): three lanes at z 6, −5 and −16 on terraces 0, 1.6 and 3.2 m up; walls at
+  z 0.5 (stairs at x −24, −11, 2, 18) and −10.5 (−20, −6, 4, 24); four steps of 1.1 m along every lane at x −16, −5, 13.5
+  and 20; the gully across the near lane at x 9.5, a hill of −1.5 m (`Slopes.At` sums it: a man in it is lower, slower
+  climbing out and hidden from the flat); 24 positions, 8 a lane (the banyan bunker at the far lane's x 0 the middle); 4
+  rocks and 9 bamboo stands; the PAVN's three caves (the back lane at 31 and 17, the far lane at 26); their bamboo tower
+  (Rice Fields', 6.03 m) at x 27 under the cliff; the forest over the works and the caves for the napalm. No base.
+- **The operation** (`Scenarios.Razorback`, "razorback", last in `Scenarios.All`, so on the start screen): a standard
+  match, either side, in the mist; a player's Americans open with nobody (as on the firebase) and lose 0.9 of the will
+  they would; the computer's Americans 0.65.
+- **The view's ground** (`GroundParams.TerraceLaneZ`, `TerraceRise`, `TerraceWallZ`, `TerraceStairs`, `TerraceStepX`;
+  `Ground.Terraced`): the terraces, their walls as faces of earth 0.7 m across with a lip, laid back at the stairs, and the
+  steps, so the Mac draws the hillside without new view code. Along each lane it is within 0.08 to 0.28 m of the
+  simulation's on average (`simcs sightlines razorback ground`; at worst −1.6 m, in the dug trenches).
+
+**Measured** (the game's rules, a Veteran, nobody playing; `simcs pace seeds=48`):
+
+| | the firebase | The Razorback |
+|---|---|---|
+| a match | 178 s | 172 s |
+| men killed a minute | 11.1 | 16.1 |
+| shots a minute | 296 | 331 |
+| shooter to target, mean / median | 20.0 / 18.4 m | 17.0 / 15.9 m |
+| a squad raised after the opening came on, from the middle (mean) | 35.2 m | 21.2 m |
+| from its muster to its first shot, median (a quarter, three quarters) | 16.6 s (7.9, 25.9) | 5.8 s (2.1, 12.6) |
+
+Each rule's share (`simcs pace razorback seeds=24` with one rule off, before the wills were set): without Rally the first
+shot comes at 9.0 s (6.6 with); without Terraces, Screens or Mist the first shot comes sooner (4.6 to 5.2 s) and more
+shots are fired (332 to 344 a minute against 308) but fewer men are killed: the fight is at the same range, more of it
+blind. With all four off the map is a short firebase: 14.2 killed a minute, 18.1 m.
+
+The plan's target for the range was about 14 m; it is 17.0. The line of sight along a lane is cut short (`simcs
+sightlines razorback`: 10.5 to 11.4 m on average from a place along it, against 45 on the firebase; over 25 m from 4 to 10%
+of places and ways, against 72%), but a muzzle flash is seen at 55 m whatever the mist, and the walls hide a man on a knee
+(23 to 25% of pairs within 12 m across two lanes see each other on a knee, 59 to 61% on their feet). If the playtest wants
+it closer, the dials are the flash in the mist and more bamboo.
+
+**Balance** (`simcs scenario razorback 192 side=us|vc level=veteran`): as the Americans 119 of 192 (132 on the next 192,
+`from=193`; Recruit 82 of 96, Elite 37 of 96); as the PAVN 134. On the way: with both sides' will at 1, 105 and 170 (the
+PAVN, uphill and coming out of their caves, the stronger); the computer's Americans at 0.75, the PAVN player 145.
+`simcs mirror 12 razorback`: a mirror throughout 12/12. `simcs determinism`: ok.
+
+**Pins** (`simcs scenario razorback hash 1`, `hash 7`): seed 1 3847 ticks `1932251257u` (vc morale broke); seed 7 4901
+`1014548062u`. In `SimTests`: those two in `A_scenario_is_pinned...`, and five tests:
+`The_razorbacks_rules_change_nothing_on_the_other_maps` (the firebase, Rice Fields, LZ X-Ray with the four rules on and
+off, to the bit), `A_terrace_wall_is_seen_over_and_climbed_only_at_its_stairs`, `Bamboo_hides_and_a_rock_stops_rounds`,
+`A_squad_musters_at_the_ground_its_side_holds_and_at_the_caves`, `In_the_mist_a_man_is_seen_less_far_but_not_his_flash`.
+Run here with `tools/editrun` (bash, `dotnet` from Ubuntu's `dotnet-sdk-8.0`): the whole suite, 212 of 212.
+
+**New files** (no `.meta`: Unity makes them): `Assets/_Project/Scripts/Sim/Terraces.cs`, `Screens.cs`, `Rally.cs`.
+**simcs**: `sightlines [map] [ground]`, `pace [scenario ...] [seeds=N]`; the words `terraces screens mist rally` and
+`noterraces noscreens nomist norally`.
+
+**Left for the Mac** (stage 3, and what stage 1 could not see):
+- Compile the View against the changed Sim (`tools/viewcheck/run.sh`), run the EditMode suite, and HudTests' rule of the
+  lanes on The Razorback: its camera is a first guess (`CameraRides`, `CameraFits`, `CameraDrop` 5.8, `CameraLift` 6,
+  `CameraBack` 2). If the lanes will not fit, bring `LaneRise` from 0, 1.6, 3.2 down to 0, 1.1, 2.2 first.
+- The view still reads `Tune.HalfLength` in four places: `CameraRig.PanLimit`, `HudElements.Extent`, `LaneMarks` and
+  `Deployer` (its `TargetX` clamp and `EntryX`, the marker where a card's squad comes on). On The Razorback they should read
+  the map's 34, and `Deployer.EntryX` should be `Rally.EntryX(state, side, lane)`, or the marker shows the map's end while
+  the squad comes on at a rally.
+- To draw: the terrace walls as log and bamboo revetments along `MapDef.Walls` (the ground already has their faces), log
+  stairs at each stair; the gully cut under the far and back lanes too (the simulation has it on the near lane only), the
+  log footbridge on the far lane (x 8 to 11) and the rope bridge on the back lane (x 6 to 12); the karst cliff behind the
+  back lane (z −19 to −24) with the three cave mouths (`MapDef.Caves`); the rocks and the bamboo stands at
+  `MapDef.Screens` (the bamboo with the trail going through it); the banyan over the far lane's bunker at x 0; the
+  forest at the PAVN end; a fog for the mist (`Scenario.Weather` "mist"), thick enough that a lane fades at 45 to 50 m.
+  `CoverView` draws the positions as the highlands' (sandbags, logs, trenches); a sandbag in the karst could be drawn as a
+  rock shelf, as LZ X-Ray draws termite mounds.
+- The soldier's view: the walked man's death hold (`SoldierShot.DeadHold`) at 1.5 s on this map, not 2.5, and whether
+  the camera behaves at a terrace wall behind him (`SoldierView.Over`). Those files belong to the soldier's view thread
+  now, so this stage did not touch them. (It did touch `Sim/Possess.cs`: the walked man kept off the walls, and the map's
+  own length in place of `Tune.HalfLength`, three lines; a merge with that thread's work should take both.)
+- In a playtest: whether the walls read as walls and the stairs as the way up; whether a squad coming on at a rally is
+  seen to (it appears 21 m from the middle on average, not at the edge); the mist and the bamboo over a shoulder.

@@ -506,6 +506,26 @@ namespace LanesOfVietnam.Sim
         public const int EyesKeep = 100;
         /// <summary>Night (PLAN §12.117): of the way a man is seen by day, how far he is seen at night, unless he has just fired.</summary>
         public const double NightSight = 0.6;
+        /// <summary>
+        /// Mist (PLAN §12.151, The Razorback): of the way a man is seen on a clear day, how far he is seen in a morning mist,
+        /// unless he has just fired.
+        /// </summary>
+        public const double MistSight = 0.8;
+        /// <summary>
+        /// Screens (PLAN §12.151): a line of sight goes through at most BambooSeen metres of a bamboo stand; any more and the
+        /// stand hides what is past it. (A man at a stand's edge sees out of it, and two men inside one see each other.)
+        /// </summary>
+        public const double BambooSeen = 1.5;
+        /// <summary>
+        /// Terraces (PLAN §12.151): a stair through a terrace wall is StairHalf metres either side of its middle; the wall's
+        /// top stands WallLip over the ground above it (logs and earth along its edge).
+        /// </summary>
+        public const double StairHalf = 1.2, WallLip = 0.5;
+        /// <summary>
+        /// Rally (PLAN §12.151): a side musters at a position it holds, or at a cave mouth of its own, only with no enemy
+        /// within RallyClear metres of it; and RallyBack metres behind the position, not in it.
+        /// </summary>
+        public const double RallyClear = 18, RallyBack = 3;
         public static double EyesRange(Posture p) => p == Posture.Standing ? EyesStand : p == Posture.Crouched ? EyesCrouch : EyesProne;
         /// <summary>
         /// Overwatch (PLAN §12.109): a squad of LeapMen or more with the enemy in sight and in reach never moves all at once

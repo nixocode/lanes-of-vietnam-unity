@@ -138,9 +138,11 @@ namespace LanesOfVietnam.Sim
                 double step = speed * Tune.Dt;
                 double nx = m.X + ux * step, nz = m.Z + uz * step;
                 if (st.Fieldcraft && !swim) Fieldcraft.Clear(st, m, ref nx, ref nz, step);
-                m.X = Math.Max(-Tune.HalfLength, Math.Min(Tune.HalfLength, nx));
+                m.X = Math.Max(-st.HalfLength, Math.Min(st.HalfLength, nx));
                 m.Z = Math.Max(Near(st), Math.Min(Far(st), nz));
             }
+            // (Terraces: up or down a wall only at its stairs.)
+            if (st.Walls.Count > 0) Terraces.Keep(st, m, wasX, wasZ);
             if (st.Armour) Armour.Keep(st, m, wasX, wasZ);
             m.GoX = m.X + ux; m.GoZ = m.Z + uz;
             m.Still = false; m.Wait = 0;
@@ -192,7 +194,7 @@ namespace LanesOfVietnam.Sim
                 double x = me.X - dir * (Tune.OnMeBehind + row * Tune.OnMeGap);
                 double z = me.Z + side * (Tune.OnMeSide + row * 0.4);
                 z = Math.Max(Near(st), Math.Min(Far(st), z));
-                slots[i] = new Slot { X = Math.Max(-Tune.HalfLength, Math.Min(Tune.HalfLength, x)), Z = z };
+                slots[i] = new Slot { X = Math.Max(-st.HalfLength, Math.Min(st.HalfLength, x)), Z = z };
                 k++;
             }
         }

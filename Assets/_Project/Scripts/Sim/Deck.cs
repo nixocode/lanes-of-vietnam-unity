@@ -129,7 +129,7 @@ namespace LanesOfVietnam.Sim
             if (!Has(st, side, card)) return "not in this operation";
             if (st.Cp[(int)side] < CostOf(st, card)) return "not enough CP";
             if (CooldownLeft(st, side, card) > 0) return "cooling down";
-            if (card.Pips > 0 && Match.AliveCount(st, side) >= Tune.ForceCap) return "force cap";
+            if (card.Pips > 0 && Match.AliveCount(st, side) >= st.ForceCap) return "force cap";
             return null;
         }
 
@@ -168,7 +168,8 @@ namespace LanesOfVietnam.Sim
 
             if (card.Pips > 0)
             {
-                double x = Combat.Advance(st, side) == 1 ? -Tune.HalfLength * 0.92 : Tune.HalfLength * 0.92;
+                // (Rally: at the ground the side holds, or its caves, on a map that musters forward; else the map's end.)
+                double x = Rally.EntryX(st, side, lane);
                 // AirCav: by helicopter, to the LZ (a squad sent up a post walks to it).
                 if (post < 0 && AirCav.Flies(st, side) && card.Id != Armour.Card) { AirCav.Call(st, side, lane, card.Id); return true; }
                 var raised = Match.SpawnSquad(st, side, lane, x, rng, card: card.Id);
