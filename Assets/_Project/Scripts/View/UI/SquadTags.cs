@@ -201,6 +201,9 @@ namespace LanesOfVietnam.View.UI
                     var mid = new Vector2(p.x, (p.y + (1 - feet.y) * h) * 0.5f);
                     if (Vector2.Distance(mid, pointer) < HoverRadius) on = true;
                 }
+                // (Walking a man, the pointer is his crosshair: the squads he aimed at hung their names over the man in his
+                // sights, three of them stacked on the crosshair on Broken Arrow, 2026-12-12. There none is under the pointer.)
+                if (soldier && eye.Controlling) on = false;
                 // (Over the men in front of the lens only: over a man's shoulder some of a squad are behind it.)
                 if (inFront > 0) sx /= inFront;
                 bool contact = mine && _contactAt.TryGetValue(id, out int ct) && st.Tick - ct <= ContactTicks;

@@ -12609,3 +12609,10 @@ nothing showed of it: the view's flash at his muzzle is under the drawn rifle. `
 glow round the muzzle under the front sight and behind it, the post black in it, 0.07 s of game time, fading; seen frozen at
 the shot. From the hip the view's own flash was already seen (the firebase, §12.148). Left: tracers and smoke at the hip in
 a frozen frame; OUT OF RANGE itself (no enemy past 60 m in reach of the hook on Broken Arrow's first minute).
+
+**A round at the hip, frozen** (2026-12-12; the hook's `:hip`, `TraceTake("Shoot:1:50:freeze:hip")`). Over his shoulder on
+Broken Arrow: the flash at his muzzle and its smoke read well, the rifle up, lying down. What was wrong was round the
+crosshair: three enemy squads' names (MARKSMAN · 1, RPG TEAM · 1, MARKSMAN · 1) stacked on it, over the man aimed at,
+because walking a man the pointer is his crosshair and a squad under the pointer shows its name. `SquadTags.cs`: walking,
+none is under the pointer (the plates had the same, §12.148). Seen after: no names on the crosshair. Left: one earlier frame
+had him crouched with the rifle held low at the shot, and no flash seen; a frame, not settled.

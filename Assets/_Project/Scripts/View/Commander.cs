@@ -665,6 +665,7 @@ namespace LanesOfVietnam.View
                 _traceShots = int.Parse(parts[0], System.Globalization.CultureInfo.InvariantCulture);
                 _traceAt = parts.Length > 1 ? double.Parse(parts[1], System.Globalization.CultureInfo.InvariantCulture) : 50;
                 _traceFreeze = parts.Length > 2 && parts[2] == "freeze";
+                _traceHip = parts.Length > 3 && parts[3] == "hip"; // ("Shoot:1:50:freeze:hip": from the hip, the sights left down.)
                 _traceTarget = -1; _traceWait = 0;
                 Debug.Log($"[LOV] trace shoot {_traceShots}");
                 return;
@@ -768,7 +769,7 @@ namespace LanesOfVietnam.View
 
         private int _traceShots, _traceTarget = -1, _traceWait, _traceRounds;
         private double _traceAt = 50;
-        private bool _traceFreeze;
+        private bool _traceFreeze, _traceHip;
 
         /// <summary>
         /// ?trace=1 only ("Shoot:9"): the sights up, the crosshair brought onto the chest of the enemy nearest 50 m and held
@@ -777,7 +778,7 @@ namespace LanesOfVietnam.View
         /// </summary>
         private void TraceShoot(SoldierView eye, Man me)
         {
-            RightButtonForTest = true;
+            RightButtonForTest = _traceHip ? (bool?)null : true;
             if (_traceTarget < 0 || !State.Men[_traceTarget].Alive)
             {
                 double best = double.MaxValue;
@@ -802,7 +803,7 @@ namespace LanesOfVietnam.View
                 float fov = Cam.fieldOfView, k = (float)SoldierShot.Lens / fov;
                 eye.Look(ox * fov * Cam.aspect * 0.5f * k, -oy * fov * 0.5f * k);
             }
-            bool still = v.z > 0 && Mathf.Abs(ox) < 0.002f && Mathf.Abs(oy) < 0.002f && eye.AdsWeight > 0.95f;
+            bool still = v.z > 0 && Mathf.Abs(ox) < 0.002f && Mathf.Abs(oy) < 0.002f && (_traceHip || eye.AdsWeight > 0.95f);
             _traceWait = still ? _traceWait + 1 : 0;
             if (_firing)
             {
