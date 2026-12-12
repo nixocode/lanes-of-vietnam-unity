@@ -377,6 +377,20 @@ namespace LanesOfVietnam.View
         private int _reactLayer = -1;
 
         private float _recoil, _aim, _deadFor = -1f;
+        public float AimWeight => _aim;
+        /// <summary>(?trace=1) The React layer's state by name, for the Shoot hook's frozen round.</summary>
+        public string ReactNow
+        {
+            get
+            {
+                if (_reactLayer < 0) return "-";
+                var now = Animator.GetCurrentAnimatorStateInfo(_reactLayer);
+                foreach (var n in new[] { "Calm", "Hit 0", "Hit 1", "Hit 2", "Reload 0", "Reload 1", "Reload 2", "Throw 0", "Throw 1", "Throw 2" })
+                    if (now.IsName(n)) return n + (Animator.IsInTransition(_reactLayer) ? "~" : "");
+                foreach (var n in Acts) if (now.IsName(n)) return n;
+                return "?";
+            }
+        }
         /// <summary>The rounds of his burst still to kick, the seconds between them and until the next; and how far a long burst has climbed, 0 to 1.</summary>
         private int _kicks;
         private float _kickGap, _kickIn, _climb;

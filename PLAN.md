@@ -12624,3 +12624,11 @@ at it; in the third he was going over onto his back. So the earlier frame was no
 leaves with the rifle not up. The lying shot of §12.150 had it up and the flash at it. Not yet found: `ArmyView` has the
 walked man aiming from the hip whenever he is not running, crawling, climbing or reloading (§12.130), and points him at the
 crosshair, so the next step is a trace of his figure (`_aim`, posture, `aiming`, `held`) at the round, not a guess.
+
+**Why he went over: a burst, not his aim** (2026-12-12). A trace of his figure at the frozen round (`?trace=1`, printed with
+"trace frozen at the shot": posture, aiming, pin, the aim layer's weight, the React layer's state) gave aiming true, the aim
+at 1.00, on a knee, pinned 0.85 to 1.00, and once the React layer in `Knocked down`: a burst near him threw him over as his
+round went, and the flinch of a pinned man (`React`) took him the other times. The kneeling-throw pose mix (55c2161) already
+left him out. `ArmyView`: the man the player walks, his rifle up, neither flinches nor is thrown over by a burst (the camera's
+shake tells him); his rounds go from his shoulder. Three kneeling hip rounds frozen after: each `Calm`, no knock-down. Left: on
+a knee his muzzle looks low for a man 50 m off, and no flash was caught in these frames (it was lying, §12.150).
