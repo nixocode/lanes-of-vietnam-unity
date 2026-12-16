@@ -23,6 +23,30 @@ namespace LanesOfVietnam.View
 
         private Material _limestone, _caveDark;
 
+        /// <summary>How far either side of a lane's middle the bamboo is kept off its trail, metres (the files reach 1.9 m).</summary>
+        public const double TrailClear = 1.4;
+
+        private int NearestLane(double z)
+        {
+            int best = 0;
+            for (int i = 1; i < _map.Lanes.Length; i++) if (System.Math.Abs(z - _map.Lanes[i]) < System.Math.Abs(z - _map.Lanes[best])) best = i;
+            return best;
+        }
+
+        /// <summary>A plant of one of the species, rooted at a height of its own (on the cliff, not the ground); false if none is baked.</summary>
+        private bool PlantUp(double x, double z, float y, float height, params string[] choices)
+        {
+            var avail = new List<PlantSpecies>();
+            foreach (var c in choices) { var sp0 = Species(c); if (sp0 != null) avail.Add(sp0); }
+            if (avail.Count == 0) return false;
+            var sp = avail[_plantRng.Int(0, avail.Count)];
+            int vi = _plantRng.Int(0, sp.Variants.Length);
+            float scale = height / Mathf.Max(0.05f, sp.Variants[vi].Height);
+            float bright = (float)_plantRng.Range(0.8, 1.0);
+            _plants.Add(sp, vi, Coords.World(x, z, y), scale, _plantRng.Next() < 0.5, new Color(bright, bright, bright * 0.95f), (float)_plantRng.Next());
+            return true;
+        }
+
         private void Terraces(Ground g, IReadOnlyList<Cover> cover, Rng rng)
         {
             if (_map.Walls.Length == 0 && _map.Screens.Length == 0 && _map.Caves.Length == 0) return;
@@ -34,8 +58,10 @@ namespace LanesOfVietnam.View
             int screens = ScreensDrawn(g, rng.Fork("screens"));
             if (_map.Caves.Length > 0 || _map.Walls.Length > 0) Cliff(g, rng.Fork("cliff"));
             Cellars(g);
-            // The banyan: the great tree in the middle, its roots over the far lane's bunker (MapPiece at x 0), a little behind it.
-            Plant(g, 1.2, _map.Lanes.Length > 1 ? _map.Lanes[1] - 3.6 : -8.6, 17f, "ficus", "jungle_tree", "island_tree");
+            // The banyan: the great tree in the middle, over the far lane's bunker (MapPiece at x 0), its trunk against the wall
+            // behind it. A canopy tree, its crown high: the ficus's leaves hung to the ground, and at the eye of a man on the far
+            // lane (the second captures, 2026-12-16: the soldier's view under it was black, L* p50 3).
+            Plant(g, 1.2, _map.Lanes.Length > 1 && _map.Walls.Length > 1 ? _map.Walls[1].Z + 1.0 : -9.5, 19f, "jungle_tree", "island_tree");
             Debug.Log($"[LOV] terraces: {logs} logs and posts, {screens} screens, {_map.Caves.Length} caves");
         }
 
@@ -54,7 +80,8 @@ namespace LanesOfVietnam.View
                 return m;
             }
             // Karst limestone, weathered grey with the green-black of the wet on it (by eye, the owner's pictures of 2026-12-12).
-            _limestone = Plain("Limestone", new Color(0.40f, 0.41f, 0.37f), 0.08f);
+            // (0.40 grey at first: in the mist the east end was flat grey, its brightest L* 55. Darker and greener, with the moss.)
+            _limestone = Plain("Limestone", new Color(0.29f, 0.31f, 0.25f), 0.06f);
             _caveDark = Plain("Cave Dark", new Color(0.025f, 0.024f, 0.022f), 0f);
         }
 
@@ -259,9 +286,13 @@ namespace LanesOfVietnam.View
                 else
                 {
                     int clumps = Mathf.Max(3, Mathf.RoundToInt((float)(lx * lz / 2.2)));
+                    // (A stand on a trail is drawn either side of it: the trail goes through the stand, its culms close on
+                    // both hands. Clumps on the trail itself put a man's eye in the leaves in the soldier's view.)
+                    double lane = _map.Lanes[NearestLane(cz)];
                     for (int c = 0; c < clumps; c++)
                     {
                         double x = rng.Range(k.X0 + 0.3, k.X1 - 0.3), z = rng.Range(k.Z0 + 0.3, k.Z1 - 0.3);
+                        if (System.Math.Abs(z - lane) < TrailClear) z = lane + (z < lane ? -1 : 1) * (TrailClear + rng.Range(0, 0.5));
                         if (!Plant(g, x, z, (float)rng.Range(7.5, 11), "bamboo"))
                         {
                             // (No bamboo baked: culms of the foliage's green.)
@@ -392,6 +423,34 @@ namespace LanesOfVietnam.View
             var r = go.AddComponent<MeshRenderer>();
             r.sharedMaterial = _limestone;
             _built.Add(r);
+            // Life on it: shrubs and ferns on its ledges (where the face leans back most), trees along its top, so the karst
+            // reads as the jungle's, not a grey wall.
+            int grown = 0;
+            for (int i = 0; i < nx; i += 6)
+            {
+                double x = -CliffReach + i * dx;
+                if (System.Math.Abs(x) > CliffReach - 4) continue;
+                int col = i * row;
+                // The top: a tree a little back from the edge.
+                var top = verts[col + ny];
+                if (rng.Next() < 0.55 && PlantUp(x + rng.Range(-1, 1), Coords.SimZ(top.z) - rng.Range(1.5, 5), top.y - 0.3f, (float)rng.Range(9, 16), "jungle_tree", "island_tree", "pachira")) grown++;
+                // A ledge: the row at which the face steps back furthest between two rows.
+                for (int j = 4; j < ny - 3; j += 5)
+                {
+                    var a = verts[col + j]; var b = verts[col + j + 1];
+                    if (Mathf.Abs(a.z - b.z) < 0.22f || rng.Next() < 0.45) continue;
+                    if (PlantUp(x, Coords.SimZ(b.z) - 0.2, b.y - 0.15f, (float)rng.Range(1.2, 3.2), "fern", "understory", "aroid", "elephant_grass")) grown++;
+                }
+            }
+            // Ferns and understory along its foot.
+            for (double x = -CliffReach + 4; x < CliffReach - 4; x += rng.Range(2.5, 5))
+            {
+                bool cave = false;
+                foreach (var k in _map.Caves) cave |= k.Lane == back && System.Math.Abs(x - k.X) < 3.2;
+                if (cave) continue;
+                if (PlantUp(x, CliffFootZ + rng.Range(0.1, 0.8), (float)g.HeightAt(x, CliffFootZ + 0.5) - 0.05f, (float)rng.Range(1.0, 2.6), "fern", "understory", "calathea", "aroid")) grown++;
+            }
+            Debug.Log($"[LOV] cliff: {grown} plants on it");
             // The dark inside each mouth.
             foreach (var k in _map.Caves)
             {
