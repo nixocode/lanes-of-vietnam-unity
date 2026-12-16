@@ -12819,3 +12819,51 @@ pinned. The suite through `tools/editrun`: 214 of 214.
 **Left for the Mac**: `tools/viewcheck/run.sh`, then §12.151's list (walls, stairs, bridges, cliff, caves, rocks, bamboo,
 the banyan and the fog drawn; `HudTests`' camera fit; the soldier view's 1.5 s death hold here); and a look at the
 entry marker on The Razorback as the line moves up.
+
+### 12.154 The Razorback drawn, stage 3 of 4: its works, its cliff and its mist, seen on the Mac (2026-12-16, a cloud session and the Mac, `claude/project-thread-dnorzj`)
+
+**Asked** (the owner, 2026-12-16): "build the map now the plan is made", and "use the usage on Mac and test on Mac".
+
+**Built** (the view's alone; nothing the simulation reads moved, `scenario hash` razorback and up-the-steps as in §12.153):
+`View/WorldDressing.Terraces.cs` (new; `WorldDressing` is now `partial`), drawn from the map's data so it does nothing on a map
+without it: each wall between two lanes faced with logs (the bunker's beam and post meshes on the weathered timber), log treads
+at each stair; the steps along the lanes faced the same, with treads where a trail climbs them; a block of limestone filling each
+rock's box (`KarstBlock`, angular and flat-shaded, with a limestone face made in code: grey, moss and wet streaks); bamboo in
+each stand's box, kept 2.1 m off the trail's middle and 5.5 to 7.5 m tall; the karst cliff behind the back lane (foot at z
+-21.6, 14 to 24 m, leaning back, fluted), the back lane's cave mouths cut 3 m into it, dark inside, under log lintels, and the
+cellar cave as a framed dark opening in the wall behind the far lane; the banyan, a canopy tree against that wall; plants on the
+cliff's top and foot. `SkyLighting.Mist` (set by `GameRoot` from a scenario's `Weather`): the fog at 0.0052 in place of the
+scene's 0.0035, a little whiter. `GroundView.Worn`: no standing water on terraced ground. The termite mounds of a landing zone
+are not put on it. `Coords.HalfLength` (§12.153).
+
+**Renamed**: the simulation's `Screen` and `Screens` are `SightScreen` and `SightScreens` (`Sim/SightScreens.cs`): they clashed
+with `UnityEngine.Screen` and `View.UI.Screens`, 48 CS0104 errors on the Mac. `tools/viewcheck` now gives 0 errors.
+
+**Seen, and what each round changed** (`tools/capture.sh scenario=razorback,...,w=1600,h=900` in a worktree of the branch,
+LookMeter's L* p2 / p50 / p98 against the reference 8 / 40 / 93):
+
+| capture | round 1 | round 2 | round 3 |
+|---|---|---|---|
+| battle, x 0 (seed 1, tick 600) | 42.7 / 54.0 / -: washed pale | 22.6 / 39.1 / 86.2 | 14.2 / 41.3 / 87.3 |
+| battle, x -20 | | 24.7 / 49.8 / 83.7 | 18.7 / 53.0 / 87.4 |
+| battle, x 22 | | 19.7 / 39.9 / 55.3 | 11.3 / 35.5 / 51.4 |
+| soldier (seed 1, tick 900) | readable | 0 / 2.9 / 50.6 | 0 / 19.1 / 50.5 |
+| soldier (seed 7, tick 1500) | | - / 12.4 / - | 0 / 12.6 / 44.1 |
+
+Round 1: the mist at 0.011 washed everything pale; standing water shone along the foot of every wall (the ground's hollows);
+the logs, cylinders, were flat; the boulder, the photoscan drawn out, a grey egg. Round 2: the soldier's view black: the bamboo
+on the trails at his eye (with the bamboo hidden p50 went from 3.4 to 26.1; the banyan changed nothing). Round 3: the east
+end's flatness is a cloud's shadow at that moment (the same frame at time=40: p50 44, p98 66), not the cliff, which the battle
+camera does not frame there. Draw calls 224 to 400 (the soldier's view 400, 395 before).
+
+Round 4 (1dee807): ledge plants only where the face steps back 0.55 m, rooted 0.5 m into it (one hung in the air); the bamboo
+on the trail's far side only (the soldier's camera stands behind its man on the near side); the ground's Wear 1 to 0.6
+(`GroundShape`, the view's and the grass's alone: every hash as before); the limestone paler again. Soldier p50 / p98 at
+seed 1, tick 900: 18.7 / 56.3; on the firebase 32.5 / 79.3, LZ X-Ray 31.2 / 85.2, Rice Fields 10.7 / 79.2. The Razorback's
+is darker because its picture has no sky: the cliff, in its own shade, fills the back of it (hidden, p98 65.5). Left so:
+the karst is a dark place. Tests in the worktree: EditMode 232 of 232; PlayMode 77 passed, 1 failed, 1 skipped: the failure
+`ShotTests.Sharp_is_high_drawn_at_half_as_many_pixels_again_each_way`, expecting SMAA in SHARP, which §12.147 took out; the
+test brought in line (ShotTests 8 of 8). Nothing failed for The Razorback, the camera-fit tests included.
+
+**Left**: the footbridge and the rope bridge over the gully (the simulation has them as level ground; nothing is drawn); the
+soldier view's 1.5 s death hold here (`SoldierShot`, the soldier thread's); and the owner's playtest of both operations.
