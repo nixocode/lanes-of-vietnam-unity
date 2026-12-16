@@ -12895,3 +12895,13 @@ battle camera the back lane's caves are hidden behind the bunkers and bamboo at 
 **Measured again** (192, Veteran): The Razorback as the US 117, as the PAVN 131; Up the Steps 110, out of the band, so the
 PAVN open with 14 (15 before): 131 (Recruit 86/96, Elite 50/96; 14 measured 60/96 + 71/96, against pay 0.87 at 107).
 **Pins**: razorback 1 2918 `3463275914u`, 7 2677 `1155712183u`; up-the-steps 1 3826 `582552053u`, 2 2985 `1666366524u`.
+
+**The camera out of the Razorback's rock** (2026-12-16; asked from the hill map's thread: as the PAVN in the soldier's view,
+a man coming out of a cave mouth had the camera in the rock). `claude/project-thread-dnorzj` merged first (a fast-forward).
+The karst is a mesh (`WorldDressing.Cliff`), not the ground, so the over-the-shoulder camera's clearance (`SoldierShot.Place`,
+which pulls in along its line to him or lifts until clear, over what `SoldierView.Over` says stands at a point) never saw it.
+`SoldierView.Rock`: on a map with the cliff, the rock stands over a point as high as the face reaches there, from its foot at
+`CliffFootZ` leaning back by 0.18 y + 0.012 y², taken a metre and a half further out for its folds; a back-lane cave's mouth is
+open to a metre short of its dark back. So behind a man in a mouth the camera is pulled in, inside the mouth, and a take there
+starts clear (the first frame is placed, not eased). Built with 0 errors; not yet seen: Claude in Chrome was not connected.
+Left: the mouth's arch is not a roof to the camera (raised by the player's tilt it could go up through it).

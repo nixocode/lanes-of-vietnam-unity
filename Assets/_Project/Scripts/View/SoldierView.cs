@@ -255,7 +255,30 @@ namespace LanesOfVietnam.View
                     double half = System.Math.Max(0.6, c.Length * 0.5);
                     if (Near(x, z, c.X - half, c.Z, c.X + half, c.Z) < 0.6) top = System.Math.Max(top, g.HeightAt(x, z) + h);
                 }
+            var map = root.WorldMap;
+            if (map != null && (map.Caves.Length > 0 || map.Walls.Length > 0)) top = System.Math.Max(top, Rock(map, g, x, z));
             return top;
+        }
+
+        /// <summary>
+        /// The karst behind the back lane as the camera must find it (The Razorback, WorldDressing.Cliff): how high the rock
+        /// stands over (x, z). Its face leans back from its foot at CliffFootZ by 0.18 y + 0.012 y² and bulges toward the lane by
+        /// up to about a metre and a half where it is folded, so the rock here is taken as reaching that much further out; a
+        /// cave's mouth on the back lane, 4.4 m wide and cut 3 m back, is open to a metre short of its dark back. (A man coming out of a mouth had the camera behind
+        /// him in the rock, the hill map's thread, 2026-12-16.)
+        /// </summary>
+        private static double Rock(MapDef map, Ground g, double x, double z)
+        {
+            const double bulge = 1.5;
+            double reach = WorldDressing.CliffFootZ + bulge - z;
+            if (reach <= 0 || System.Math.Abs(x) > WorldDressing.CliffReach) return double.NegativeInfinity;
+            int back = map.Lanes.Length - 1;
+            foreach (var k in map.Caves)
+                if (k.Lane == back && System.Math.Abs(x - k.X) < 2.0 && reach < bulge + 1.4) return double.NegativeInfinity;
+            // The height whose face is this far back: 0.012 y² + 0.18 y = reach.
+            double y = (-0.18 + System.Math.Sqrt(0.0324 + 0.048 * reach)) / 0.024;
+            double foot = g.HeightAt(x, WorldDressing.CliffFootZ + 0.5) - 0.6;
+            return foot + System.Math.Min(y, 30);
         }
 
         /// <summary>How far (x, z) is from the segment (x0, z0) to (x1, z1).</summary>
