@@ -1110,7 +1110,7 @@ namespace LanesOfVietnam.SimCs
                         if (from == 0) from = 1;
                         string gunArg = a.Where(x => x.StartsWith("gunner=")).Select(x => x.Substring(7)).FirstOrDefault();
                         Sight? gunner = gunArg == null ? null : gunArg == "hip" ? Sight.Hip : gunArg == "scope" ? Sight.Scope : Sight.Sights;
-                        var gunStats = new int[8];
+                        var gunStats = new int[13];
                         for (int seed = from; seed < from + seeds; seed++)
                         {
                             // `card=<id>`: the player buys that squad instead of his first line squad; `nosatchel`, `noemplace`,
@@ -1195,7 +1195,7 @@ namespace LanesOfVietnam.SimCs
                         Console.WriteLine($"    as {Match.Name(side)}, {level,-7} wins {wins,2}/{seeds}  mean {secs / seeds,4:F0} s ({each.Min():F0} to {each.Max():F0})  {string.Join(", ", endings.Select(e => $"{e.Key} {e.Value}"))}"
                                           + (fell > 0 ? $"; the tower brought down in {fell}, {crushed} men killed by its fall" : "")
                                           + (a.Contains("flanks") ? $"; killed, a match: US {killed[0] / (double)seeds:F1} ({flanked[0] / (double)seeds:F1} from the flank), VC {killed[1] / (double)seeds:F1} ({flanked[1] / (double)seeds:F1}); lanes turned, a match: US {turned[0] / (double)seeds:F1} (will {turnedCost[0] / seeds:F2}), VC {turned[1] / (double)seeds:F1} (will {turnedCost[1] / seeds:F2}); leaders lost US {leaders[0] / (double)seeds:F1}, VC {leaders[1] / (double)seeds:F1}; radio men lost US {nets[0] / (double)seeds:F1}; satchels {satchels}, mortar rounds {mortars}, medevacs down {downs}" : "")
-                                          + (gunner != null ? $"; his man ({gunArg}): taken {gunStats[0] / (double)seeds:F1} a match, rounds at a man {gunStats[1] / (double)seeds:F0}, at nobody {gunStats[3] / (double)seeds:F0}, killed {gunStats[2] / (double)seeds:F1} ({100.0 * gunStats[2] / Math.Max(1, gunStats[1]):F1}% of his rounds at a man; his side's {(gunner >= Sight.Scope ? "snipers'" : "riflemen's")} {100.0 * gunStats[5] / Math.Max(1, gunStats[4]):F1}%); a man to shoot at {100.0 * gunStats[6] / Math.Max(1, gunStats[7]):F0}% of his time, kills a minute held {gunStats[2] / Math.Max(1e-9, gunStats[7] * 4 * Tune.Dt / 60):F2}" : "")
+                                          + (gunner != null ? $"; his man ({gunArg}): taken {gunStats[0] / (double)seeds:F1} a match, rounds at a man {gunStats[1] / (double)seeds:F0}, at nobody {gunStats[3] / (double)seeds:F0}, killed {gunStats[2] / (double)seeds:F1} ({100.0 * gunStats[2] / Math.Max(1, gunStats[1]):F1}% of his rounds at a man; his side's {(gunner >= Sight.Scope ? "snipers'" : "riflemen's")} {100.0 * gunStats[5] / Math.Max(1, gunStats[4]):F1}%); a man to shoot at {100.0 * gunStats[6] / Math.Max(1, gunStats[7]):F0}% of his time, kills a minute held {gunStats[2] / Math.Max(1e-9, gunStats[7] * 4 * Tune.Dt / 60):F2}" + (gunStats.Length > 12 && a.Contains("clear") ? $"; nobody to shoot at {100.0 * gunStats[8] / Math.Max(1, gunStats[7]):F0}% of his time, one behind a wall or bank {100.0 * gunStats[9] / Math.Max(1, gunStats[7]):F0}%, behind a rock or smoke {100.0 * gunStats[10] / Math.Max(1, gunStats[7]):F0}%, known but not seen from where he is {100.0 * gunStats[11] / Math.Max(1, gunStats[7]):F0}%" : "") : "")
                                           + (a.Contains("ground") ? $"; will lost to ground taken, a match: his {groundOwn / seeds:F2}, the computer's {groundTheirs / seeds:F2}" : ""));
                     }
                 }
@@ -1548,14 +1548,21 @@ namespace LanesOfVietnam.SimCs
             var sq = st.Squads[me.Squad];
             double reach = Arms.Of(st, me).Range * (sight >= Sight.Scope ? Tune.AimReachScope : Tune.AimReach) * 0.8;
             Man target = null; double best = reach * reach;
+            // (Why the nearest seen enemy in reach was not his: a wall or bank, a rock or smoke, his own eyes.)
+            int why = 0; double whyD = reach * reach;
             foreach (var b in st.Men)
             {
                 if (!b.Alive || b.Side == side || !b.Seen) continue;
                 double d2 = (b.X - me.X) * (b.X - me.X) + (b.Z - me.Z) * (b.Z - me.Z);
                 // (`clear`: as a man would, only at one he can see from where he is: nothing between them the round would meet.)
-                if (clear && d2 < best && ((st.Gunnery && !Gunnery.Sightline(st, me, b)) || Combat.SmokeBlocks(st, me.X, me.Z, b.X, b.Z) || (st.Senses && !Senses.Sees(st, me, b)))) continue;
+                if (clear && d2 < best)
+                {
+                    int r = st.Gunnery && !Gunnery.Sightline(st, me, b) ? 1 : Combat.SmokeBlocks(st, me.X, me.Z, b.X, b.Z) ? 2 : st.Senses && !Senses.Sees(st, me, b) ? 3 : 0;
+                    if (r != 0) { if (d2 < whyD) { whyD = d2; why = r; } continue; }
+                }
                 if (d2 < best) { best = d2; target = b; }
             }
+            if (stats.Length > 12 && target == null) stats[8 + why]++;
             var aim = sight >= Sight.Scope && !Possess.Scoped(st, me) ? Sight.Sights : sight;
             if (stats.Length > 7) { stats[7]++; if (target != null) stats[6]++; }
             if (target != null)

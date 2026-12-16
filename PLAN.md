@@ -12895,3 +12895,39 @@ battle camera the back lane's caves are hidden behind the bunkers and bamboo at 
 **Measured again** (192, Veteran): The Razorback as the US 117, as the PAVN 131; Up the Steps 110, out of the band, so the
 PAVN open with 14 (15 before): 131 (Recruit 86/96, Elite 50/96; 14 measured 60/96 + 71/96, against pay 0.87 at 107).
 **Pins**: razorback 1 2918 `3463275914u`, 7 2677 `1155712183u`; up-the-steps 1 3826 `582552053u`, 2 2985 `1666366524u`.
+
+### 12.156 The walked man's fight on The Razorback (2026-12-16, a cloud session, `claude/project-thread-dnorzj`)
+
+**Asked** (the owner, 2026-12-16): "focus on gameplay then we'll make it pretty"; the map is for the soldier's view and
+"needs to be faster action". **Measured first** (`simcs scenario <id> 48 side=us level=veteran gunner=sights clear`, a walked
+rifleman who shoots only at a man he can see and hit from where he is): on The Razorback he had a man to shoot at 17% of his
+time and killed 5.5 a minute held, against the firebase's 36% and 10.5. `clear` now says why he had none: on The Razorback
+50% of his time the nearest enemy in reach was known to his squad but not seen from where he stood, against 8% on the
+firebase. With `noscreens` 43% and 11.6: the bamboo. Its stands lay across the trails (4 m deep over each lane's middle), so
+every line along a lane went through one; the view draws them beside the trail, on its side away from the valley.
+
+**Built**:
+- The bamboo where the view draws it: each stand 1.5 m deep, 2 to 3.5 m off its lane's middle on the side away from the
+  valley (`Maps.Razorback`). The rocks are as they were. A man going off the trail into the stands is still hidden.
+- `Terraces.Keep`: a man whose step ends closer to a wall than its lip (0.05 m), away from its stairs, is put on the lip; a
+  man pressed along a wall had shivered 4 cm every tick, put back on the lip one tick and stepping off it the next (the Mac's
+  round 8).
+- `Possess.Move`: the player's man is not kept behind a friend he cannot go round (in a trench above all, where `Clear` has
+  no way round and changes places only with the man of a higher place number): he squeezes past at half his pace (the
+  Mac's round 8: 41 s stuck at (-18.2, -15.9), seed 3).
+- `simcs scenario ... gunner=... clear`: where he had nobody, why (nobody, a wall or bank, a rock or smoke, not seen).
+
+**Measured after** (the same command): The Razorback 43% of his time, 11.2 kills a minute held (nobody near 12%, behind a
+wall 17%, a rock 14%, not seen 14%); Up the Steps 64%, 11.0. `simcs pace razorback 24`: 15.7 killed a minute (as before),
+shooter to target median 16.8 m (15.7), a raised squad's first shot median 5.5 s (6.0). Balance (192, Veteran): The
+Razorback as the US 125 (117), as the PAVN 142 (131); Up the Steps 130 (131). All in the band. `pins.sh`: every line but
+the two operations' as before. **Pins**: razorback 1 6124 `823024119u`, 7 3150 `223349351u` ("us morale broke");
+up-the-steps 1 2794 `3505620870u`, 2 4828 `515067746u`; `PossessWalkPin` `1316189929u` (his walk squeezes past). Test:
+`Bamboo_hides_and_a_rock_stops_rounds` on the stand's new place, and a line along the trail is not hidden. Suite 215 of 215
+(`tools/editrun`).
+
+**For the Mac**: the view's stands already stand where the rules now have them (`ScreensDrawn` keeps culms at least
+`TrailClear` off the lane, on its far side, inside the box), so nothing new to draw; check in a capture that the culms fill
+the new, shallower boxes. Play: walk a Marine along each lane and look for a fight you can see; a man pressed to a wall
+should be still; walk into a trench full of your own squad. (C), the soldier's camera lost in the plants at a wall top, is
+the soldier thread's (`SoldierView`).

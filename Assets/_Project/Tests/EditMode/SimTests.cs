@@ -3688,11 +3688,11 @@ namespace LanesOfVietnam.Tests
         [TestCase("sappers", 2, 6731, 1658351160u, 925290258u, 434536931u, "us morale broke")]
         [TestCase("the-dikes", 1, 5982, 3979004758u, 1788885617u, 2001013511u, "us morale broke")]
         // (The Razorback, PLAN §12.151: the terraced ridge, with Terraces, Screens, Mist and Rally.)
-        [TestCase("razorback", 1, 2918, 3164238199u, 3187122260u, 3463275914u, "vc morale broke")]
-        [TestCase("razorback", 7, 2677, 3248496543u, 989337990u, 1155712183u, "vc morale broke")]
+        [TestCase("razorback", 1, 6124, 1201003555u, 1801188890u, 823024119u, "vc morale broke")]
+        [TestCase("razorback", 7, 3150, 2790591232u, 554469656u, 223349351u, "us morale broke")]
         // (Up the Steps, PLAN §12.152: an assault up The Razorback to the PAVN's second line.)
-        [TestCase("up-the-steps", 1, 3826, 833654511u, 1394475176u, 582552053u, "vc wiped out")]
-        [TestCase("up-the-steps", 2, 2985, 2265197998u, 2727657006u, 1666366524u, "vc wiped out")]
+        [TestCase("up-the-steps", 1, 2794, 2909267455u, 3816475939u, 3505620870u, "vc wiped out")]
+        [TestCase("up-the-steps", 2, 4828, 4192925665u, 2700111361u, 515067746u, "vc wiped out")]
         public void A_scenario_is_pinned_and_still_a_pure_function_of_its_seed(
             string id, int seed, int ticks, uint at100, uint at1000, uint final, string reason)
         {
@@ -5956,7 +5956,7 @@ namespace LanesOfVietnam.Tests
 
         /// <summary>A_walk_replays_to_the_bit_and_is_pinned's final hash (PLAN §12.107; recorded again in §12.108, when the man the player walks
         /// stopped firing of himself and fires only when the player does).</summary>
-        private const uint PossessWalkPin = 2769385997u; // (2799094737u before the round went to the enemy under the crosshair, mucfl4 03f855e. 796759969u before the rounds went where he aims and the M60 at ten a second, PLAN §12.108 on mucfl4 a527276. 1641197880u before the firebase's third lane, PLAN §12.124. 371394452u before Spread met Eyes and Overwatch, PLAN §12.110: the match he walks in is another.)
+        private const uint PossessWalkPin = 1316189929u; // (2769385997u before the player's man squeezed past a friend he could not go round, PLAN §12.156. 2799094737u before the round went to the enemy under the crosshair, mucfl4 03f855e. 796759969u before the rounds went where he aims and the M60 at ten a second, PLAN §12.108 on mucfl4 a527276. 1641197880u before the firebase's third lane, PLAN §12.124. 371394452u before Spread met Eyes and Overwatch, PLAN §12.110: the match he walks in is another.)
 
         // --- MatchOptions.Possess, stage 2: the player's rifle (PLAN §12.108) ------------------------------------------
 
@@ -6294,10 +6294,11 @@ namespace LanesOfVietnam.Tests
         public void Bamboo_hides_and_a_rock_stops_rounds()
         {
             var st = RazorbackAtStart();
-            // The stand on the near lane from x -18.5 to -15.5.
-            Assert.IsTrue(SightScreens.Bamboo(st, -25, 6, -10, 6), "seen through three metres of bamboo");
-            Assert.IsFalse(SightScreens.Bamboo(st, -16.5, 6, -10, 6), "a man a metre inside a stand cannot see out of it");
-            Assert.IsFalse(Senses.Sees(st, Figure(-25, 6, Posture.Standing), Figure(-10, 6, Posture.Standing)), "Senses sees through the bamboo");
+            // The stand beside the near lane from x -18.5 to -15.5, z 2.5 to 4 (beside the trail, where the view draws it).
+            Assert.IsTrue(SightScreens.Bamboo(st, -25, 3.25, -10, 3.25), "seen through three metres of bamboo");
+            Assert.IsFalse(SightScreens.Bamboo(st, -16.5, 3.25, -10, 3.25), "a man a metre inside a stand cannot see out of it");
+            Assert.IsFalse(Senses.Sees(st, Figure(-25, 3.25, Posture.Standing), Figure(-10, 3.25, Posture.Standing)), "Senses sees through the bamboo");
+            Assert.IsFalse(SightScreens.Bamboo(st, -25, 6, -10, 6), "a stand across the trail itself");
             // The boulder beside the back lane at x -25.5 to -22.5, z -13.6 to -12.2.
             Assert.IsTrue(Combat.SmokeBlocks(st, -24, -16, -24, -8), "a round through a rock");
             Assert.IsFalse(Combat.SmokeBlocks(st, -20, -16, -20, -8), "a rock where there is none");

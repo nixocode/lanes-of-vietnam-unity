@@ -106,7 +106,14 @@ namespace LanesOfVietnam.Sim
             {
                 var w = st.Walls[i];
                 double za = wasZ - w.Z, zb = m.Z - w.Z;
-                if (za * zb > 0 || za == 0) continue;
+                if (za == 0) continue;
+                if (za * zb > 0)
+                {
+                    // (Closer to it than the lip away from its stairs: on the lip, or a man pressed to a wall would be
+                    // put back on it every other tick and shiver 4 cm.)
+                    if (Math.Abs(zb) < 0.05 && Math.Abs(za) >= Math.Abs(zb) && !AtStair(w, m.X)) m.Z = w.Z + (za > 0 ? 0.05 : -0.05);
+                    continue;
+                }
                 // (Crossing it: where along it does he cross?)
                 double t = za / (za - zb);
                 double x = wasX + (m.X - wasX) * t;

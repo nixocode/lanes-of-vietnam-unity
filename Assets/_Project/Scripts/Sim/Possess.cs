@@ -137,7 +137,14 @@ namespace LanesOfVietnam.Sim
                 if (st.Slopes && !swim && st.Hills.Count > 0) speed *= Slopes.Pace(st.Hills, m.X, m.Z, ux, uz);
                 double step = speed * Tune.Dt;
                 double nx = m.X + ux * step, nz = m.Z + uz * step;
-                if (st.Fieldcraft && !swim) Fieldcraft.Clear(st, m, ref nx, ref nz, step);
+                if (st.Fieldcraft && !swim)
+                {
+                    double ox = nx, oz = nz;
+                    // (The player's man is not kept waiting behind his own: where there is no way round a friend, in a
+                    // trench above all, he squeezes past him at half his pace.)
+                    if (Fieldcraft.Clear(st, m, ref nx, ref nz, step) && nx == m.X && nz == m.Z)
+                    { nx = m.X + (ox - m.X) * 0.5; nz = m.Z + (oz - m.Z) * 0.5; }
+                }
                 m.X = Math.Max(-st.HalfLength, Math.Min(st.HalfLength, nx));
                 m.Z = Math.Max(Near(st), Math.Min(Far(st), nz));
             }
