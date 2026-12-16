@@ -64,6 +64,7 @@ namespace LanesOfVietnam.SimCs
                     "eyes" => Eyes(args),
                     "sightlines" => Sightlines(args),
                     "pace" => PaceTable(args),
+                    "climb" => Climb.Run(args),
                     "backturns" => BackTurns(args),
                     "advance" => AdvanceTable(args),
                     "together" => TogetherTable(args),
