@@ -300,6 +300,7 @@ namespace LanesOfVietnam.View
         public const float SeparateMost = 0.5f;
         /// <summary>The room two men on their feet keep between them as they are drawn, m (Separate).</summary>
         public const float KeepApart = 0.8f;
+        [System.NonSerialized] public string HeldTold = "";
         /// <summary>
         /// How fast a man on a knee is put aside, from the others or out of a wall, metres a second. He has no step for it, so
         /// it is a glide: at 0.15 it was half of all the gliding on LZ X-Ray's knoll (19 of 37 man-seconds, the simulation
@@ -1224,7 +1225,10 @@ namespace LanesOfVietnam.View
                 // hit walking with his rifle up, their travel left in the root so he runs on where he is).
                 if (_pinnedAt[i])
                 {
-                    if (!away && !jump) f.React();
+                    // (Not the man the player walks while his rifle is up: the flinch, on the layer over the aim, put him on a
+                    // knee with his rifle upright and threw him on his back as his rounds went, pinned at 1.0 on Broken Arrow,
+                    // 2026-12-12.)
+                    if (!away && !jump && !(held && aiming)) f.React();
                     else if (away && !jump && posture == 0 && m.Alive && m.Vault == 0 && f.Doing == null)
                         f.Act(pace > 2.2f ? SoldierFigure.HitRun : SoldierFigure.HitWalk, 0.1f);
                     _pinnedAt[i] = false;
@@ -1243,7 +1247,10 @@ namespace LanesOfVietnam.View
                     // A burst that did not kill him: over he goes, or he has the dirt out of his eyes (not flat
                     // already, not in the middle of a climb, and nobody rubs his eyes on the move).
                     // (Half the time knocked flat on his face and getting up again, 2026-12-07; the other half thrown over.)
-                    if (_shook[i] == 1 && posture != 2 && m.Vault == 0)
+                    // (Not the man the player walks with his rifle up: thrown over as his rounds went, the flash nowhere near
+                    // his muzzle, Broken Arrow 2026-12-12, PLAN §12.150. The camera's shake tells him of the burst.)
+                    if (held && aiming) { }
+                    else if (_shook[i] == 1 && posture != 2 && m.Vault == 0)
                     {
                         if (!(Hash(m.Id + st.Tick, 44) < 0.5f && f.Act(SoldierFigure.KnockDown))) f.Act(SoldierFigure.BlastFall);
                     }
@@ -1339,6 +1346,8 @@ namespace LanesOfVietnam.View
                 bool flying = tumbling >= 0f && _high[i] > 0.3f;
                 f.Hold(flying ? SoldierFigure.Held.Falling : SoldierFigure.Held.None);
                 bool dead = !m.Alive && !flying;
+                // (?trace=1: the walked man's figure as it is told, for the Shoot hook's frozen round, PLAN §12.150.)
+                if (held && SoldierLook.Trace) HeldTold = $"posture {posture} aiming {aiming} away {away} going {going} sights {m.Sights} pin {m.Pin:F2} reloading {m.Reloading} climb {m.Climb} vault {m.Vault} sim {m.Posture} aimW {f.AimWeight:F2} doing {f.Doing ?? "-"} tumbling {tumbling:F2} react {f.ReactNow}";
                 if (fresh || jump)
                 {
                     f.Settle(speed, posture, aiming, dead, death, _fall[i], _push[i]);

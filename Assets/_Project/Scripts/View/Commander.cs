@@ -762,7 +762,7 @@ namespace LanesOfVietnam.View
                           + $"chance {(e.Target.HasValue ? Possess.Chance(State, State.Men[_held], State.Men[e.Target.Value], State.Men[_held].AimOff) : 0):F2} "
                           + $"cover {(e.Target.HasValue && Combat.CoverOf(State, State.Men[e.Target.Value]) != null ? 1 : 0)} "
                           + $"crosshair on {on} off {off:F2} sim on {State.Men[_held].AimAt} off {State.Men[_held].AimOff:F2} aim {Root.CameraRig.Soldier.Aim}");
-                if (_traceFreeze) { Time.timeScale = 0f; _traceFreeze = false; Debug.Log("[LOV] trace frozen at the shot"); }
+                if (_traceFreeze) { Time.timeScale = 0f; _traceFreeze = false; Debug.Log("[LOV] trace frozen at the shot: " + (Root.ArmyView != null ? Root.ArmyView.HeldTold : "")); }
             }
             _eventsSeen = ev.Count;
         }
