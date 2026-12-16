@@ -144,7 +144,7 @@ namespace LanesOfVietnam.Sim
         public static bool SmokeBlocks(SimState st, double ax, double az, double bx, double bz)
         {
             // (Screens: a rock is in the way of the eye and the round alike, PLAN §12.151.)
-            if (st.Screens.Count > 0 && Screens.Rock(st, ax, az, bx, bz)) return true;
+            if (st.Screens.Count > 0 && SightScreens.Rock(st, ax, az, bx, bz)) return true;
             if (st.Areas.Count == 0) return false;
             double dx = bx - ax, dz = bz - az;
             double len2 = dx * dx + dz * dz;

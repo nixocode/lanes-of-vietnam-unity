@@ -58,11 +58,16 @@ namespace LanesOfVietnam.View
             _caveDark = Plain("Cave Dark", new Color(0.025f, 0.024f, 0.022f), 0f);
         }
 
-        /// <summary>A log lying along x from x0 to x1, its middle at (z, y): a cylinder of the timber.</summary>
+        /// <summary>
+        /// A log lying along x from x0 to x1, its middle at (z, y): the bunker's beam (a 2.4 m log 0.2 thick on the weathered
+        /// timber, tools/blender/firebase_mesh.py), drawn out to the length and the thickness; a cylinder of the timber
+        /// without it. (The first captures, 2026-12-16, had the cylinders: flat, untextured.)
+        /// </summary>
         private void LogAlongX(double x0, double x1, double z, float y, float thick, Rng rng)
         {
             float len = (float)(x1 - x0);
             if (len < 0.3f) return;
+            if (Beam(Coords.World(0.5 * (x0 + x1), z, y), 0f, len, thick, rng)) return;
             var t = Prim(PrimitiveType.Cylinder, Coords.World(0.5 * (x0 + x1), z, y), new Vector3(thick, len * 0.5f, thick), Timber, "revetment log");
             if (t != null) t.rotation = Quaternion.Euler((float)rng.Range(-2, 2), 0, 90f + (float)rng.Range(-1.5, 1.5));
         }
@@ -72,6 +77,7 @@ namespace LanesOfVietnam.View
         {
             float len = (float)System.Math.Abs(z1 - z0);
             if (len < 0.3f) return;
+            if (Beam(Coords.World(x, 0.5 * (z0 + z1), y), 90f, len, thick, rng)) return;
             var t = Prim(PrimitiveType.Cylinder, Coords.World(x, 0.5 * (z0 + z1), y), new Vector3(thick, len * 0.5f, thick), Timber, "step log");
             if (t != null) t.rotation = Quaternion.Euler(90f + (float)rng.Range(-1.5, 1.5), (float)rng.Range(-2, 2), 0);
         }
@@ -80,7 +86,24 @@ namespace LanesOfVietnam.View
         private void Upright(double x, double z, float y0, float y1, float thick)
         {
             if (y1 - y0 < 0.1f) return;
+            // The bunker's post: 2.45 m from its foot, 0.25 m of it under the ground, 0.22 thick.
+            if (Structures.Ready && Structures.Of("bunker_post") != null)
+            {
+                float sy = (y1 - y0) / 2.45f;
+                if (Structures.Place(transform, _built, "bunker_post", Coords.World(x, z, y0 + 0.25f * sy), (float)(x * 37 % 360),
+                                     new Vector3(thick / 0.22f, sy, thick / 0.22f)) != null) return;
+            }
             Prim(PrimitiveType.Cylinder, Coords.World(x, z, 0.5f * (y0 + y1)), new Vector3(thick, (y1 - y0) * 0.5f, thick), Timber, "revetment post");
+        }
+
+        /// <summary>The bunker's beam at a place, turned (0: along x), drawn out to a length and a thickness. False without it.</summary>
+        private bool Beam(Vector3 at, float yaw, float len, float thick, Rng rng)
+        {
+            if (!Structures.Ready || Structures.Of("bunker_beam") == null) return false;
+            float s = thick / 0.2f;
+            var tilt = Quaternion.Euler((float)rng.Range(-1.5, 1.5), 0, (float)rng.Range(-1.2, 1.2));
+            // (Turned end for end at random, so the same knot does not come round on every log.)
+            return Structures.Place(transform, _built, "bunker_beam", at, yaw + (rng.Next() < 0.5 ? 180f : 0f), new Vector3(len / 2.4f, s, s), tilt) != null;
         }
 
         /// <summary>The x where a wall's logs break: either side of each stair, and at each step along the lanes.</summary>
@@ -222,19 +245,14 @@ namespace LanesOfVietnam.View
                 double cx = 0.5 * (k.X0 + k.X1), cz = 0.5 * (k.Z0 + k.Z1), lx = k.X1 - k.X0, lz = k.Z1 - k.Z0;
                 if (k.Rock)
                 {
-                    float y = Mathf.Min((float)g.HeightAt(k.X0, cz), (float)g.HeightAt(k.X1, cz)) - 0.15f;
-                    // The boulder is 2.4 m across at its own size; this one as long as the box, as deep and 2 m high.
-                    var at = Coords.World(cx, cz, y);
-                    bool placed = Structures.Ready && Structures.Of("dress_boulder") != null
-                        && Structures.Place(transform, _built, "dress_boulder", at, (float)rng.Range(-8, 8),
-                                            new Vector3((float)(lx / 2.4 * 1.08), 1.45f, (float)(lz / 2.4 * 1.5))) != null;
-                    if (placed && lx > 2.6)
-                        Structures.Place(transform, _built, "dress_boulder", Coords.World(cx + lx * 0.3, cz + lz * 0.2, y), (float)rng.Range(0, 360),
-                                         new Vector3(0.6f, 0.8f, 0.55f));
-                    if (!placed && _limestone != null)
+                    float y = Mathf.Min((float)g.HeightAt(k.X0, cz), (float)g.HeightAt(k.X1, cz)) - 0.2f;
+                    // A block of the karst fallen from the cliff, the box's length and depth and 2.1 m high, angular and
+                    // fissured (KarstBlock); a smaller one leaning on it. (The first captures, 2026-12-16: the photoscanned
+                    // boulder drawn out to the box was a smooth grey egg.)
+                    if (_limestone != null)
                     {
-                        var t = Prim(PrimitiveType.Sphere, Coords.World(cx, cz, y + 0.9f), new Vector3((float)lx, 2.1f, (float)lz * 1.2f), _limestone, "rock");
-                        if (t != null) t.rotation = Quaternion.Euler(0, (float)rng.Range(-10, 10), (float)rng.Range(-6, 6));
+                        Block(KarstBlock(rng, (float)lx * 1.05f, 2.1f, (float)lz * 1.3f), Coords.World(cx, cz, y), (float)rng.Range(-6, 6));
+                        Block(KarstBlock(rng, 1.3f, 1.1f, 1.0f), Coords.World(cx + lx * 0.42, cz + lz * 0.35, y), (float)rng.Range(0, 360));
                     }
                     _strewn.Add((cx, cz, 0.5 * System.Math.Max(lx, lz)));
                 }
@@ -259,6 +277,56 @@ namespace LanesOfVietnam.View
                 n++;
             }
             return n;
+        }
+
+        /// <summary>A rock's mesh placed on the map, of the limestone.</summary>
+        private void Block(Mesh mesh, Vector3 at, float yaw)
+        {
+            var go = new GameObject(mesh.name);
+            go.transform.SetParent(transform, false);
+            go.transform.SetPositionAndRotation(at, Quaternion.Euler(0, yaw, 0));
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var r = go.AddComponent<MeshRenderer>();
+            r.sharedMaterial = _limestone;
+            _built.Add(r);
+        }
+
+        /// <summary>
+        /// A block of limestone, size x by y by z (metres), its foot at the origin: a sphere of 10 by 7 faces pushed into
+        /// a box's shape, its corners knocked off, its faces at random a little in or out, flat-shaded, so it reads as broken
+        /// rock and not a pebble.
+        /// </summary>
+        private static Mesh KarstBlock(Rng rng, float sx, float sy, float sz)
+        {
+            const int around = 10, up = 7;
+            var ring = new Vector3[(up + 1) * around];
+            for (int j = 0; j <= up; j++)
+            {
+                float v = j / (float)up, lat = Mathf.Lerp(-0.5f, 0.5f, v) * Mathf.PI;
+                for (int i = 0; i < around; i++)
+                {
+                    float lon = (i + (j % 2) * 0.5f) / around * Mathf.PI * 2;
+                    var d = new Vector3(Mathf.Cos(lat) * Mathf.Cos(lon), Mathf.Sin(lat), Mathf.Cos(lat) * Mathf.Sin(lon));
+                    // Toward a box (the larger of a direction's parts pushed out), then knocked about.
+                    float m = Mathf.Max(Mathf.Abs(d.x), Mathf.Max(Mathf.Abs(d.y), Mathf.Abs(d.z)));
+                    var b = Vector3.Lerp(d, d / Mathf.Max(0.35f, m), 0.55f) * (float)rng.Range(0.82, 1.08);
+                    ring[j * around + i] = new Vector3(b.x * sx * 0.5f, (Mathf.Max(-0.92f, b.y) + 0.92f) * sy * 0.52f, b.z * sz * 0.5f);
+                }
+            }
+            var verts = new List<Vector3>(); var tris = new List<int>();
+            void Tri(Vector3 a, Vector3 b, Vector3 c) { int n = verts.Count; verts.Add(a); verts.Add(b); verts.Add(c); tris.Add(n); tris.Add(n + 1); tris.Add(n + 2); }
+            for (int j = 0; j < up; j++)
+                for (int i = 0; i < around; i++)
+                {
+                    int i1 = (i + 1) % around;
+                    var a = ring[j * around + i]; var b = ring[j * around + i1];
+                    var c = ring[(j + 1) * around + i]; var d = ring[(j + 1) * around + i1];
+                    Tri(a, c, b); Tri(b, c, d);
+                }
+            var mesh = new Mesh { name = "karst block" };
+            mesh.SetVertices(verts); mesh.SetTriangles(tris, 0);
+            mesh.RecalculateNormals(); mesh.RecalculateBounds();
+            return mesh;
         }
 
         /// <summary>

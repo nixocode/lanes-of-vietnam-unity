@@ -7,11 +7,11 @@ namespace LanesOfVietnam.Sim
     /// lanes and z0 to z1 across them. A rock (karst boulders, Rock) stops sight and rounds; a bamboo stand stops sight
     /// alone, past BambooSeen metres of it.
     /// </summary>
-    public sealed class Screen
+    public sealed class SightScreen
     {
         public double X0, X1, Z0, Z1;
         public bool Rock;
-        public Screen Clone() => (Screen)MemberwiseClone();
+        public SightScreen Clone() => (SightScreen)MemberwiseClone();
     }
 
     /// <summary>
@@ -25,10 +25,10 @@ namespace LanesOfVietnam.Sim
     ///
     /// A map without screens has nothing for it to do: nothing moves, to the bit. No random draws; plain arithmetic.
     /// </summary>
-    public static class Screens
+    public static class SightScreens
     {
         /// <summary>How many metres of the segment from (ax, az) to (bx, bz) lie inside the box (the slab test).</summary>
-        public static double Through(Screen s, double ax, double az, double bx, double bz)
+        public static double Through(SightScreen s, double ax, double az, double bx, double bz)
         {
             double dx = bx - ax, dz = bz - az;
             double t0 = 0, t1 = 1;

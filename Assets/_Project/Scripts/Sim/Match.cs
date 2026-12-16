@@ -222,7 +222,7 @@ namespace LanesOfVietnam.Sim
         /// through (<see cref="Sim.Terraces"/>, PLAN §12.151). Nothing on a map without them: it is on in the game.
         /// </summary>
         public bool Terraces;
-        /// <summary>Part 2: rocks stop sight and rounds, bamboo stops sight (<see cref="Sim.Screens"/>, PLAN §12.151). Nothing on a map without them.</summary>
+        /// <summary>Part 2: rocks stop sight and rounds, bamboo stops sight (<see cref="SightScreens"/>, PLAN §12.151). Nothing on a map without them.</summary>
         public bool Screens;
         /// <summary>Part 2: a morning mist; men seen at MistSight of the way, a muzzle flash as far as ever (a scenario's Weather "mist"; with Senses).</summary>
         public bool Mist;

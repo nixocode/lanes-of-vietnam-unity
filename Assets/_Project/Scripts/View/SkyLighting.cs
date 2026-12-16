@@ -77,13 +77,13 @@ namespace LanesOfVietnam.View
         public bool Night;
         /// <summary>
         /// Mist (MatchOptions.Mist, PLAN §12.151): an operation fought in a morning mist (The Razorback's) has the fog at
-        /// MistDensity in place of the scene's, and whiter by MistWhite: at 37 m, the near lane from the battle view, 0.85 of a
-        /// thing's own colour is left, at 60 m two thirds, and the karst a hundred metres off is a shape. Set by GameRoot from the
-        /// operation's Weather, then Apply.
+        /// MistDensity in place of the scene's (0.0035), and whiter by MistWhite: at 60 m 0.86 of a thing's own colour is left,
+        /// at a hundred metres two thirds. (At 0.011 the first captures, 2026-12-16, were washed pale all over: LookMeter's
+        /// darkest tones at L* 43 against 8.) Set by GameRoot from the operation's Weather, then Apply.
         /// </summary>
         public bool Mist;
-        public float MistDensity = 0.011f;
-        [Range(0, 1)] public float MistWhite = 0.45f;
+        public float MistDensity = 0.0065f;
+        [Range(0, 1)] public float MistWhite = 0.3f;
         public Color MistColour = new Color(0.80f, 0.82f, 0.80f);
         private float _sceneFog = -1f;
         [Range(0, 1)] public float NightLight = 0.45f;

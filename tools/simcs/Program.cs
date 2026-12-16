@@ -1607,7 +1607,7 @@ namespace LanesOfVietnam.SimCs
             var st = new LiveMatch(o).State;
             Man At(double x, double z, Posture p) => new Man { X = x, Z = z, Posture = p, Squad = -1, Alive = true };
             bool Open(Man u, Man v) => Gunnery.Sightline(st, u, v) && !(st.Hills.Count > 0 && Slopes.Crest(st, u, v))
-                && !(st.Screens.Count > 0 && Screens.Bamboo(st, u.X, u.Z, v.X, v.Z)) && !(st.Screens.Count > 0 && Screens.Rock(st, u.X, u.Z, v.X, v.Z));
+                && !(st.Screens.Count > 0 && SightScreens.Bamboo(st, u.X, u.Z, v.X, v.Z)) && !(st.Screens.Count > 0 && SightScreens.Rock(st, u.X, u.Z, v.X, v.Z));
             double half = st.HalfLength;
             Console.WriteLine($"  {map.Id}: {2 * half:F0} m long, {st.Lanes.Length} lanes, {st.Walls.Count} walls, {st.Screens.Count} screens, {st.Hills.Count} hills");
             for (int lane = 0; lane < st.Lanes.Length; lane++)

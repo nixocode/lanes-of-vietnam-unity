@@ -6295,8 +6295,8 @@ namespace LanesOfVietnam.Tests
         {
             var st = RazorbackAtStart();
             // The stand on the near lane from x -18.5 to -15.5.
-            Assert.IsTrue(Screens.Bamboo(st, -25, 6, -10, 6), "seen through three metres of bamboo");
-            Assert.IsFalse(Screens.Bamboo(st, -16.5, 6, -10, 6), "a man a metre inside a stand cannot see out of it");
+            Assert.IsTrue(SightScreens.Bamboo(st, -25, 6, -10, 6), "seen through three metres of bamboo");
+            Assert.IsFalse(SightScreens.Bamboo(st, -16.5, 6, -10, 6), "a man a metre inside a stand cannot see out of it");
             Assert.IsFalse(Senses.Sees(st, Figure(-25, 6, Posture.Standing), Figure(-10, 6, Posture.Standing)), "Senses sees through the bamboo");
             // The boulder beside the back lane at x -25.5 to -22.5, z -13.6 to -12.2.
             Assert.IsTrue(Combat.SmokeBlocks(st, -24, -16, -24, -8), "a round through a rock");

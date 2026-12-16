@@ -238,6 +238,9 @@ namespace LanesOfVietnam.View
             double blob = Smooth(0.6, 0.72, Noise(x / 2.1 + 7.7, z / 2.1 + 3.3));
             double h = g.HeightAt(x, z);
             double hollow = (g.HeightAt(x + 1.5, z) + g.HeightAt(x - 1.5, z) + g.HeightAt(x, z + 1.5) + g.HeightAt(x, z - 1.5)) * 0.25 - h;
+            // (Not at the foot of a terrace's wall or step, which is a hollow by that sum and stood water all along every one
+            // of The Razorback's faces, shining like glass: a hillside's terraces drain down it.)
+            if (g.Params.TerraceLaneZ.Length > 0) hollow = 0;
             double pool = Math.Max(blob * Math.Max(mud, path * 0.8), Smooth(0.04, 0.12, hollow) * Math.Max(mud, 0.5));
             // (Not in a trench or its spoil: a fighting position is dug where it drains, and its floor is dry earth.)
             if (!trench) wet = Math.Max(wet, wear * pool);

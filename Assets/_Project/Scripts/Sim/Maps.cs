@@ -140,7 +140,7 @@ namespace LanesOfVietnam.Sim
         public double[] LaneRise;
         public TerraceWall[] Walls = new TerraceWall[0];
         /// <summary>MatchOptions.Screens: its rocks and bamboo stands.</summary>
-        public Screen[] Screens = new Screen[0];
+        public SightScreen[] Screens = new SightScreen[0];
         /// <summary>MatchOptions.Rally: squads muster at the ground their side holds (true: The Razorback), and at these caves.</summary>
         public bool Rally;
         public Cave[] Caves = new Cave[0];
@@ -642,19 +642,19 @@ namespace LanesOfVietnam.Sim
             // Boulders beside the trails (sight and rounds) and bamboo on them (sight): no lane open for more than about 20 m.
             Screens = new[]
             {
-                new Screen { Rock = true, X0 = -25.5, X1 = -22.5, Z0 = -13.6, Z1 = -12.2 },   // back lane, the paddy foot
-                new Screen { Rock = true, X0 = -15.5, X1 = -12.5, Z0 = -2.9, Z1 = -1.5 },     // far lane, the lower steps
-                new Screen { Rock = true, X0 = 17.5, X1 = 20.5, Z0 = -19.4, Z1 = -18.0 },     // back lane, under the side cave
-                new Screen { Rock = true, X0 = 22.5, X1 = 25.5, Z0 = 8.0, Z1 = 9.4 },         // near lane, the works
-                new Screen { X0 = -18.5, X1 = -15.5, Z0 = 4.0, Z1 = 8.0 },                    // near lane, the lower steps
-                new Screen { X0 = -7.5, X1 = -4.5, Z0 = 4.0, Z1 = 8.0 },                      // near lane, short of the banyan
-                new Screen { X0 = 2.5, X1 = 5.5, Z0 = 4.0, Z1 = 8.0 },                        // near lane, past the banyan
-                new Screen { X0 = -24.5, X1 = -21.5, Z0 = -7.0, Z1 = -3.0 },                  // far lane, the paddy foot
-                new Screen { X0 = 8.5, X1 = 11.0, Z0 = -7.0, Z1 = -3.0 },                     // far lane, over the footbridge's far end
-                new Screen { X0 = 18.0, X1 = 20.5, Z0 = -7.0, Z1 = -3.0 },                    // far lane, between the PAVN lines
-                new Screen { X0 = -14.0, X1 = -11.0, Z0 = -18.0, Z1 = -14.0 },                // back lane, the lower steps
-                new Screen { X0 = -3.0, X1 = -0.5, Z0 = -18.0, Z1 = -14.0 },                  // back lane, the banyan
-                new Screen { X0 = 25.5, X1 = 27.5, Z0 = -18.0, Z1 = -14.0 },                  // back lane, short of the cave HQ
+                new SightScreen { Rock = true, X0 = -25.5, X1 = -22.5, Z0 = -13.6, Z1 = -12.2 },   // back lane, the paddy foot
+                new SightScreen { Rock = true, X0 = -15.5, X1 = -12.5, Z0 = -2.9, Z1 = -1.5 },     // far lane, the lower steps
+                new SightScreen { Rock = true, X0 = 17.5, X1 = 20.5, Z0 = -19.4, Z1 = -18.0 },     // back lane, under the side cave
+                new SightScreen { Rock = true, X0 = 22.5, X1 = 25.5, Z0 = 8.0, Z1 = 9.4 },         // near lane, the works
+                new SightScreen { X0 = -18.5, X1 = -15.5, Z0 = 4.0, Z1 = 8.0 },                    // near lane, the lower steps
+                new SightScreen { X0 = -7.5, X1 = -4.5, Z0 = 4.0, Z1 = 8.0 },                      // near lane, short of the banyan
+                new SightScreen { X0 = 2.5, X1 = 5.5, Z0 = 4.0, Z1 = 8.0 },                        // near lane, past the banyan
+                new SightScreen { X0 = -24.5, X1 = -21.5, Z0 = -7.0, Z1 = -3.0 },                  // far lane, the paddy foot
+                new SightScreen { X0 = 8.5, X1 = 11.0, Z0 = -7.0, Z1 = -3.0 },                     // far lane, over the footbridge's far end
+                new SightScreen { X0 = 18.0, X1 = 20.5, Z0 = -7.0, Z1 = -3.0 },                    // far lane, between the PAVN lines
+                new SightScreen { X0 = -14.0, X1 = -11.0, Z0 = -18.0, Z1 = -14.0 },                // back lane, the lower steps
+                new SightScreen { X0 = -3.0, X1 = -0.5, Z0 = -18.0, Z1 = -14.0 },                  // back lane, the banyan
+                new SightScreen { X0 = 25.5, X1 = 27.5, Z0 = -18.0, Z1 = -14.0 },                  // back lane, short of the cave HQ
             },
             Rally = true,
             Caves = new[]
@@ -718,7 +718,7 @@ namespace LanesOfVietnam.Sim
             for (int i = 0; i < forests.Length; i++) forests[i] = new Forest { X0 = -m.Forests[i].X1, X1 = -m.Forests[i].X0, Z0 = m.Forests[i].Z0, Z1 = m.Forests[i].Z1 };
             var walls = new TerraceWall[m.Walls.Length];
             for (int i = 0; i < walls.Length; i++) { walls[i] = m.Walls[i].Clone(); for (int j = 0; j < walls[i].Stairs.Length; j++) walls[i].Stairs[j] = -walls[i].Stairs[j]; }
-            var screens = new Screen[m.Screens.Length];
+            var screens = new SightScreen[m.Screens.Length];
             for (int i = 0; i < screens.Length; i++) { screens[i] = m.Screens[i].Clone(); screens[i].X0 = -m.Screens[i].X1; screens[i].X1 = -m.Screens[i].X0; }
             var caves = new Cave[m.Caves.Length];
             for (int i = 0; i < caves.Length; i++) { caves[i] = m.Caves[i].Clone(); caves[i].X = -caves[i].X; }

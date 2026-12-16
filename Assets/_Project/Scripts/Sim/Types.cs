@@ -770,7 +770,7 @@ namespace LanesOfVietnam.Sim
         public double[] LaneRise;
         public List<TerraceWall> Walls = new List<TerraceWall>();
         /// <summary>MatchOptions.Screens: the map's rocks and bamboo.</summary>
-        public List<Screen> Screens = new List<Screen>();
+        public List<SightScreen> Screens = new List<SightScreen>();
         /// <summary>MatchOptions.Rally: the cave mouths each side musters from.</summary>
         public List<Cave> Caves = new List<Cave>();
         /// <summary>MatchOptions.Strike: the map's forests, and what of them has burned (the napalm on the forest).</summary>
