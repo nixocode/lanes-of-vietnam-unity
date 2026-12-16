@@ -674,7 +674,7 @@ namespace LanesOfVietnam.Sim
             GroundShape = new GroundParams
             {
                 Seed = 19660927, FoldHeight = 0.35, TrackCut = 0, TrackPaint = 0, RutDepth = 0, TrackWander = 1.0, BermHeight = 0,
-                FarRise = 0, Hills = RazorbackHills, Wear = 1, PathZ = new[] { 6.0, -5.0, -16.0 },
+                FarRise = 0, Hills = RazorbackHills, Wear = 0.6, PathZ = new[] { 6.0, -5.0, -16.0 },
                 // (The terraces as the view draws them: the same as LaneRise, Walls and Steps below.)
                 TerraceLaneZ = new[] { 6.0, -5.0, -16.0 }, TerraceRise = new[] { 0.0, 1.6, 3.2 }, TerraceWallZ = new[] { 0.5, -10.5 },
                 TerraceStairs = new[] { new[] { -24.0, -11.0, 2.0, 18.0 }, new[] { -20.0, -6.0, 4.0, 24.0 } },

@@ -89,7 +89,7 @@ namespace LanesOfVietnam.View
             if (face != null && _limestone.HasProperty("_BaseMap"))
             {
                 _limestone.SetTexture("_BaseMap", face);
-                _limestone.SetColor("_BaseColor", new Color(0.80f, 0.80f, 0.74f));
+                _limestone.SetColor("_BaseColor", new Color(0.92f, 0.92f, 0.86f));
             }
             _caveDark = Plain("Cave Dark", new Color(0.025f, 0.024f, 0.022f), 0f);
         }
@@ -112,7 +112,7 @@ namespace LanesOfVietnam.View
                 float c = Mathf.PerlinNoise(u * s * 8 + o, (v - 1) * s * 8 + o), d = Mathf.PerlinNoise((u - 1) * s * 8 + o, (v - 1) * s * 8 + o);
                 return Mathf.Lerp(Mathf.Lerp(a, b, u), Mathf.Lerp(c, d, u), v);
             }
-            var rock = new Color(0.40f, 0.40f, 0.35f); var pale = new Color(0.53f, 0.52f, 0.45f);
+            var rock = new Color(0.47f, 0.47f, 0.42f); var pale = new Color(0.62f, 0.61f, 0.55f);
             var moss = new Color(0.20f, 0.27f, 0.11f); var stain = new Color(0.13f, 0.14f, 0.12f);
             for (int y = 0; y < n; y++)
                 for (int x = 0; x < n; x++)
@@ -338,7 +338,9 @@ namespace LanesOfVietnam.View
                     for (int c = 0; c < clumps; c++)
                     {
                         double x = rng.Range(k.X0 + 0.3, k.X1 - 0.3), z = rng.Range(k.Z0 + 0.3, k.Z1 - 0.3);
-                        if (System.Math.Abs(z - lane) < TrailClear) z = lane + (z < lane ? -1 : 1) * (TrailClear + rng.Range(0, 0.5));
+                        // (And on its far side alone, the side away from the lens: the soldier's view sits behind its man on
+                        // the near side, and clumps there stood at the camera, the fourth captures, 2026-12-16.)
+                        if (z > lane - TrailClear) z = lane - TrailClear - rng.Range(0, 0.8);
                         if (!Plant(g, x, z, (float)rng.Range(5.5, 7.5), "bamboo"))
                         {
                             // (No bamboo baked: culms of the foliage's green.)
@@ -496,8 +498,10 @@ namespace LanesOfVietnam.View
                 for (int j = 4; j < ny - 3; j += 5)
                 {
                     var a = verts[col + j]; var b = verts[col + j + 1];
-                    if (Mathf.Abs(a.z - b.z) < 0.22f || rng.Next() < 0.45) continue;
-                    if (PlantUp(x, Coords.SimZ(b.z) - 0.2, b.y - 0.15f, (float)rng.Range(1.2, 3.2), "fern", "understory", "aroid", "elephant_grass")) grown++;
+                    // (Only where it truly steps back, and rooted half a metre into the rock: on a step of 0.22 m the third
+                    // captures, 2026-12-16, had a fern standing off the face in the air.)
+                    if (Mathf.Abs(a.z - b.z) < 0.55f || rng.Next() < 0.45) continue;
+                    if (PlantUp(x, Coords.SimZ(b.z) - 0.5, b.y - 0.3f, (float)rng.Range(1.2, 3.2), "fern", "understory", "aroid", "elephant_grass")) grown++;
                 }
             }
             // Ferns and understory along its foot.

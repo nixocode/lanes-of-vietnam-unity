@@ -112,7 +112,9 @@ namespace LanesOfVietnam.Tests
         {
             var s = Detail.Sharp; var h = Detail.High;
             Assert.AreEqual(1.5f, s.Scale, 1e-6f);
-            Assert.AreEqual(h.Shadows, s.Shadows); Assert.AreEqual(h.Smaa, s.Smaa); Assert.AreEqual(h.Thin, s.Thin); Assert.AreEqual(h.Thrifty, s.Thrifty);
+            Assert.AreEqual(h.Shadows, s.Shadows); Assert.AreEqual(h.Thin, s.Thin);
+            // (Without SMAA since PLAN §12.147: at 1.5 times the screen it ran long frames, and the downscale smooths the edges.)
+            Assert.IsFalse(s.Smaa, "SHARP draws with SMAA"); Assert.AreEqual(h.Thrifty, s.Thrifty);
             Assert.AreEqual(4, (int)QualityTier.Sharp, "SHARP moved a saved choice's number");
             foreach (var d in AutoQuality.Levels) Assert.LessOrEqual(d.Scale, 1f, "AUTO draws more pixels than the screen has");
         }
