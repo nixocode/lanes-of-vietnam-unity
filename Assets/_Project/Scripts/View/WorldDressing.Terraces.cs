@@ -21,7 +21,7 @@ namespace LanesOfVietnam.View
         /// <summary>The cliff behind the back lane: its foot's z (sim), and how far it runs along the line either way.</summary>
         public const double CliffFootZ = -21.6, CliffReach = 80;
 
-        private Material _limestone, _caveDark;
+        private Material _limestone, _boulder, _caveDark;
 
         /// <summary>How far either side of a lane's middle the bamboo is kept off its trail, metres (the files reach 1.9 m, so past them; the third captures, 2026-12-16: at 1.4 the culms filled a walking man's view).</summary>
         public const double TrailClear = 2.1;
@@ -89,8 +89,14 @@ namespace LanesOfVietnam.View
             if (face != null && _limestone.HasProperty("_BaseMap"))
             {
                 _limestone.SetTexture("_BaseMap", face);
-                _limestone.SetColor("_BaseColor", new Color(0.92f, 0.92f, 0.86f));
+                // (0.92 at first; 0.8 once the mist's ambient was doubled, MistAmbient: the face had gone pale as paper.)
+                _limestone.SetColor("_BaseColor", new Color(0.80f, 0.80f, 0.75f));
             }
+            // The fallen blocks: the same rock, darker and wetter where it lies in the leaves (the eighth captures, 2026-12-16:
+            // of the cliff's own tint, in the mist, a boulder was the brightest thing in the battle view, a white egg).
+            _boulder = new Material(_limestone) { name = "Limestone Boulder" };
+            if (_boulder.HasProperty("_BaseColor")) _boulder.SetColor("_BaseColor", new Color(0.58f, 0.60f, 0.54f));
+            if (_boulder.HasProperty("_Smoothness")) _boulder.SetFloat("_Smoothness", 0.14f);
             _caveDark = Plain("Cave Dark", new Color(0.025f, 0.024f, 0.022f), 0f);
         }
 
@@ -121,7 +127,7 @@ namespace LanesOfVietnam.View
                     var c = Color.Lerp(rock, pale, Mathf.Clamp01((g - 0.35f) * 2.2f));
                     // Streaks: noise drawn out up the rock (fine across it, coarse along it).
                     float st = Tile(x, y * 0.125f, 6, 11.9f) * Tile(x, y, 1, 5.5f);
-                    c = Color.Lerp(c, stain, Mathf.Clamp01((st - 0.30f) * 3.5f) * 0.8f);
+                    c = Color.Lerp(c, stain, Mathf.Clamp01((st - 0.32f) * 3f) * 0.6f);
                     float m = Tile(x, y, 1.5f, 19.4f) * 0.7f + Tile(x, y, 6, 23.1f) * 0.3f;
                     c = Color.Lerp(c, moss * (0.8f + 0.4f * g), Mathf.Clamp01((m - 0.50f) * 4f));
                     px[y * n + x] = c;
@@ -366,7 +372,7 @@ namespace LanesOfVietnam.View
             go.transform.SetPositionAndRotation(at, Quaternion.Euler(0, yaw, 0));
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
             var r = go.AddComponent<MeshRenderer>();
-            r.sharedMaterial = _limestone;
+            r.sharedMaterial = _boulder ?? _limestone;
             _built.Add(r);
         }
 
@@ -377,8 +383,11 @@ namespace LanesOfVietnam.View
         /// </summary>
         private static Mesh KarstBlock(Rng rng, float sx, float sy, float sz)
         {
-            const int around = 10, up = 7;
+            // (18 by 11 faces, knocked about by a smooth noise and a little at random: at 10 by 7, each face its own random,
+            // the boulders read as low-poly plastic in the battle view, the eighth captures, 2026-12-16.)
+            const int around = 18, up = 11;
             var ring = new Vector3[(up + 1) * around];
+            float n0 = (float)rng.Range(0, 100), n1 = (float)rng.Range(0, 100);
             for (int j = 0; j <= up; j++)
             {
                 float v = j / (float)up, lat = Mathf.Lerp(-0.5f, 0.5f, v) * Mathf.PI;
@@ -388,7 +397,9 @@ namespace LanesOfVietnam.View
                     var d = new Vector3(Mathf.Cos(lat) * Mathf.Cos(lon), Mathf.Sin(lat), Mathf.Cos(lat) * Mathf.Sin(lon));
                     // Toward a box (the larger of a direction's parts pushed out), then knocked about.
                     float m = Mathf.Max(Mathf.Abs(d.x), Mathf.Max(Mathf.Abs(d.y), Mathf.Abs(d.z)));
-                    var b = Vector3.Lerp(d, d / Mathf.Max(0.35f, m), 0.55f) * (float)rng.Range(0.82, 1.08);
+                    float lump = Mathf.PerlinNoise(d.x * 1.6f + d.y * 0.7f + n0, d.z * 1.6f - d.y * 0.9f + n1) - 0.5f;
+                    float crack = Mathf.PerlinNoise(d.x * 4.5f + n1, d.z * 4.5f + d.y * 3f + n0) - 0.5f;
+                    var b = Vector3.Lerp(d, d / Mathf.Max(0.35f, m), 0.6f) * (0.96f + 0.26f * lump + 0.09f * crack + (float)rng.Range(-0.025, 0.025));
                     ring[j * around + i] = new Vector3(b.x * sx * 0.5f, (Mathf.Max(-0.92f, b.y) + 0.92f) * sy * 0.52f, b.z * sz * 0.5f);
                 }
             }
@@ -411,7 +422,7 @@ namespace LanesOfVietnam.View
                 for (int q = 0; q < 3; q++)
                 {
                     var p = verts[t + q];
-                    uv.Add((ay > ax && ay > az ? new Vector2(p.x, p.z) : ax > az ? new Vector2(p.z, p.y) : new Vector2(p.x, p.y)) * 0.3f);
+                    uv.Add((ay > ax && ay > az ? new Vector2(p.x, p.z) : ax > az ? new Vector2(p.z, p.y) : new Vector2(p.x, p.y)) * 0.9f);
                 }
             }
             var mesh = new Mesh { name = "karst block" };
@@ -458,12 +469,13 @@ namespace LanesOfVietnam.View
                         if (inside > 0) z -= 3.0 * System.Math.Min(1, inside * 3);
                     }
                     verts.Add(Coords.World(x, z, (float)(foot + y)));
-                    uv.Add(new Vector2((float)x * 0.25f, (float)y * 0.25f));
+                    // (A tile to 8 m, not 4: at 4 its streaks stood in rows across the battle view, the eighth captures.)
+                    uv.Add(new Vector2((float)x * 0.125f, (float)y * 0.125f));
                 }
                 // The top, run back into the jungle on the ridge.
                 double topZ = CliffFootZ - 0.18 * height - 0.012 * height * height;
                 verts.Add(Coords.World(x, topZ - 14, (float)(foot + height + 3)));
-                uv.Add(new Vector2((float)x * 0.25f, (float)(height + 14) * 0.25f));
+                uv.Add(new Vector2((float)x * 0.125f, (float)(height + 14) * 0.125f));
             }
             int row = ny + 2;
             for (int i = 0; i + 1 < nx; i++)
@@ -486,21 +498,21 @@ namespace LanesOfVietnam.View
             // Life on it: shrubs and ferns on its ledges (where the face leans back most), trees along its top, so the karst
             // reads as the jungle's, not a grey wall.
             int grown = 0;
-            for (int i = 0; i < nx; i += 6)
+            for (int i = 0; i < nx; i += 3)
             {
                 double x = -CliffReach + i * dx;
                 if (System.Math.Abs(x) > CliffReach - 4) continue;
                 int col = i * row;
                 // The top: a tree a little back from the edge.
                 var top = verts[col + ny];
-                if (rng.Next() < 0.55 && PlantUp(x + rng.Range(-1, 1), Coords.SimZ(top.z) - rng.Range(1.5, 5), top.y - 0.3f, (float)rng.Range(9, 16), "jungle_tree", "island_tree", "pachira")) grown++;
+                if (i % 6 == 0 && rng.Next() < 0.55 && PlantUp(x + rng.Range(-1, 1), Coords.SimZ(top.z) - rng.Range(1.5, 5), top.y - 0.3f, (float)rng.Range(9, 16), "jungle_tree", "island_tree", "pachira")) grown++;
                 // A ledge: the row at which the face steps back furthest between two rows.
-                for (int j = 4; j < ny - 3; j += 5)
+                for (int j = 3; j < ny - 3; j += 3)
                 {
                     var a = verts[col + j]; var b = verts[col + j + 1];
                     // (Only where it truly steps back, and rooted half a metre into the rock: on a step of 0.22 m the third
                     // captures, 2026-12-16, had a fern standing off the face in the air.)
-                    if (Mathf.Abs(a.z - b.z) < 0.55f || rng.Next() < 0.45) continue;
+                    if (Mathf.Abs(a.z - b.z) < 0.45f || rng.Next() < 0.35) continue;
                     if (PlantUp(x, Coords.SimZ(b.z) - 0.5, b.y - 0.3f, (float)rng.Range(1.2, 3.2), "fern", "understory", "aroid", "elephant_grass")) grown++;
                 }
             }
