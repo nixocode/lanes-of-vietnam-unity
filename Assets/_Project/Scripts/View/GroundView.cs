@@ -243,9 +243,12 @@ namespace LanesOfVietnam.View
             if (g.Params.TerraceLaneZ.Length > 0) hollow = 0;
             double pool = Math.Max(blob * Math.Max(mud, path * 0.8), Smooth(0.04, 0.12, hollow) * Math.Max(mud, 0.5));
             // (Not in a trench or its spoil: a fighting position is dug where it drains, and its floor is dry earth.)
-            if (!trench) wet = Math.Max(wet, wear * pool);
+            // (On terraced ground none at all: a hillside's terraces drain down it, and the second captures, 2026-12-16, still
+            // had glossy water on the treads. Its mud only damp.)
+            bool terraced = g.Params.TerraceLaneZ.Length > 0;
+            if (!trench && !terraced) wet = Math.Max(wet, wear * pool);
             // The mud damp all through: darker, and a little of the sky's light on it.
-            wet = Math.Max(wet, wear * mud * 0.62);
+            wet = Math.Max(wet, wear * mud * (terraced ? 0.25 : 0.62));
         }
 
         private static double Smooth(double e0, double e1, double v)
