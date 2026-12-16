@@ -14,14 +14,14 @@ namespace LanesOfVietnam.View
     /// </summary>
     public sealed partial class WorldDressing
     {
-        /// <summary>A log of the revetments: how thick, and how far one log's middle is above the last's.</summary>
-        public const float LogThick = 0.26f, LogPitch = 0.25f;
+        /// <summary>A log of the revetments: how thick, and how far one log's middle is above the last's (less than its thickness, so the courses close: at 0.25 the earth showed between them, the owner's screenshots of 2026-12-16).</summary>
+        public const float LogThick = 0.26f, LogPitch = 0.22f;
         /// <summary>How far the revetments run along the lanes, either way past the middle (past it the ground is the outer world's).</summary>
         public const double WorksReach = 58;
         /// <summary>The cliff behind the back lane: its foot's z (sim), and how far it runs along the line either way.</summary>
         public const double CliffFootZ = -21.6, CliffReach = 80;
 
-        private Material _limestone, _boulder, _caveDark;
+        private Material _limestone, _boulder, _caveDark, _charred, _ash, _earth;
 
         /// <summary>How far either side of a lane's middle the bamboo is kept off its trail, metres (the files reach 1.9 m, so past them; the third captures, 2026-12-16: at 1.4 the culms filled a walking man's view).</summary>
         public const double TrailClear = 2.1;
@@ -58,6 +58,7 @@ namespace LanesOfVietnam.View
             int screens = ScreensDrawn(g, rng.Fork("screens"));
             if (_map.Caves.Length > 0 || _map.Walls.Length > 0) Cliff(g, rng.Fork("cliff"));
             Cellars(g);
+            BurntHut(g, rng.Fork("hut"));
             // The banyan: the great tree in the middle, over the far lane's bunker (MapPiece at x 0), its trunk against the wall
             // behind it. A canopy tree, its crown high: the ficus's leaves hung to the ground, and at the eye of a man on the far
             // lane (the second captures, 2026-12-16: the soldier's view under it was black, L* p50 3).
@@ -97,6 +98,11 @@ namespace LanesOfVietnam.View
             _boulder = new Material(_limestone) { name = "Limestone Boulder" };
             if (_boulder.HasProperty("_BaseColor")) _boulder.SetColor("_BaseColor", new Color(0.58f, 0.60f, 0.54f));
             if (_boulder.HasProperty("_Smoothness")) _boulder.SetFloat("_Smoothness", 0.14f);
+            // The burnt hamlet: timber charred black and split, and the ash and cinders where the roof came down.
+            _charred = Plain("Charred Timber", new Color(0.055f, 0.048f, 0.042f), 0.12f);
+            _ash = Plain("Ash", new Color(0.19f, 0.18f, 0.17f), 0.02f);
+            // The packed earth behind a revetment's logs, in their shadow: what shows between two courses.
+            _earth = Plain("Revetment Earth", new Color(0.075f, 0.062f, 0.05f), 0.04f);
             _caveDark = Plain("Cave Dark", new Color(0.025f, 0.024f, 0.022f), 0f);
         }
 
@@ -119,7 +125,7 @@ namespace LanesOfVietnam.View
                 return Mathf.Lerp(Mathf.Lerp(a, b, u), Mathf.Lerp(c, d, u), v);
             }
             var rock = new Color(0.47f, 0.47f, 0.42f); var pale = new Color(0.62f, 0.61f, 0.55f);
-            var moss = new Color(0.20f, 0.27f, 0.11f); var stain = new Color(0.13f, 0.14f, 0.12f);
+            var moss = new Color(0.20f, 0.27f, 0.11f); var stain = new Color(0.08f, 0.085f, 0.075f);
             for (int y = 0; y < n; y++)
                 for (int x = 0; x < n; x++)
                 {
@@ -127,9 +133,11 @@ namespace LanesOfVietnam.View
                     var c = Color.Lerp(rock, pale, Mathf.Clamp01((g - 0.35f) * 2.2f));
                     // Streaks: noise drawn out up the rock (fine across it, coarse along it).
                     float st = Tile(x, y * 0.125f, 6, 11.9f) * Tile(x, y, 1, 5.5f);
-                    c = Color.Lerp(c, stain, Mathf.Clamp01((st - 0.32f) * 3f) * 0.6f);
+                    c = Color.Lerp(c, stain, Mathf.Clamp01((st - 0.30f) * 2.6f) * 0.85f);
                     float m = Tile(x, y, 1.5f, 19.4f) * 0.7f + Tile(x, y, 6, 23.1f) * 0.3f;
-                    c = Color.Lerp(c, moss * (0.8f + 0.4f * g), Mathf.Clamp01((m - 0.50f) * 4f));
+                    // (A soft edge to the moss, and a third noise through it: at a hard edge it read as a stencil.)
+                    float m2 = m + 0.25f * (Tile(x, y, 12, 31.7f) - 0.5f);
+                    c = Color.Lerp(c, moss * (0.8f + 0.4f * g), Mathf.Clamp01((m2 - 0.48f) * 2.2f) * 0.9f);
                     px[y * n + x] = c;
                 }
             tex.SetPixels32(px);
@@ -234,10 +242,15 @@ namespace LanesOfVietnam.View
                             LogAlongX(System.Math.Max(a, x + j), System.Math.Min(b, x1 + j), faceZ + side * (k == 0 ? 0.04 : 0),
                                       lo + 0.08f + k * LogPitch, LogThick * (float)rng.Range(0.88, 1.08), rng);
                         }
-                        Upright(x, postZ, lo - 0.15f, hi + 0.22f, 0.16f);
+                        // The earth they hold back, dark behind them, so no gap shows the lit bank through.
+                        if (_earth != null)
+                            Prim(PrimitiveType.Cube, Coords.World(mid, faceZ - side * 0.16, 0.5f * (lo + lo + 0.08f + n * LogPitch)),
+                                 new Vector3((float)(x1 - x) + 0.05f, n * LogPitch + 0.08f, 0.12f), _earth, "revetment earth");
+                        float topLog = lo + 0.08f + (n - 1) * LogPitch + LogThick * 0.5f;
+                        Upright(x, postZ, lo - 0.15f, topLog + 0.06f, 0.16f);
                         x = x1;
                     }
-                    Upright(b, postZ, (float)g.HeightAt(b, wz + side * 1.3) - 0.15f, (float)g.HeightAt(b, wz - side * 1.5) + 0.22f, 0.16f);
+                    Upright(b, postZ, (float)g.HeightAt(b, wz + side * 1.3) - 0.15f, (float)g.HeightAt(b, wz - side * 1.5) + 0.08f, 0.16f);
                 }
                 foreach (var s in w.Stairs) Stair(g, rng, s, wz, side);
             }
@@ -252,7 +265,8 @@ namespace LanesOfVietnam.View
             for (int k = 0; k < treads; k++)
             {
                 double z = z0 + (z1 - z0) * (k + 0.5) / treads;
-                float y = (float)g.HeightAt(sx, z) - 0.02f;
+                // (Half sunk in the slope, as a tread is dug in: at 0.02 they stood in front of it, the owner's screenshots.)
+                float y = (float)g.HeightAt(sx, z) - 0.07f;
                 LogAlongX(sx - half, sx + half, z, y, 0.17f, rng);
             }
             // A post either side at the top, where a man coming up takes hold.
@@ -297,7 +311,10 @@ namespace LanesOfVietnam.View
                             int n = Mathf.Max(1, Mathf.RoundToInt((hi - lo + 0.15f) / LogPitch));
                             for (int k = 0; k < n; k++)
                                 LogAlongZ(z, zz, fx, lo + 0.08f + k * LogPitch, LogThick * (float)rng.Range(0.88, 1.08), rng);
-                            Upright(fx - 0.18, z, lo - 0.15f, hi + 0.2f, 0.16f);
+                            if (_earth != null)
+                                Prim(PrimitiveType.Cube, Coords.World(fx + 0.16, mid, 0.5f * (lo + lo + 0.08f + n * LogPitch)),
+                                     new Vector3(0.12f, n * LogPitch + 0.08f, (float)(zz - z) + 0.05f), _earth, "step earth");
+                            Upright(fx - 0.18, z, lo - 0.15f, lo + 0.08f + (n - 1) * LogPitch + LogThick * 0.5f + 0.06f, 0.16f);
                             z = zz;
                         }
                     }
@@ -306,7 +323,7 @@ namespace LanesOfVietnam.View
                         for (int k = 0; k < 4; k++)
                         {
                             double x = sx - 0.75 + 1.5 * (k + 0.5) / 4;
-                            LogAlongZ(lane - 1.2, lane + 1.2, x, (float)g.HeightAt(x, lane) - 0.02f, 0.17f, rng);
+                            LogAlongZ(lane - 1.2, lane + 1.2, x, (float)g.HeightAt(x, lane) - 0.07f, 0.17f, rng);
                         }
                 }
             }
@@ -324,7 +341,8 @@ namespace LanesOfVietnam.View
                 double cx = 0.5 * (k.X0 + k.X1), cz = 0.5 * (k.Z0 + k.Z1), lx = k.X1 - k.X0, lz = k.Z1 - k.Z0;
                 if (k.Rock)
                 {
-                    float y = Mathf.Min((float)g.HeightAt(k.X0, cz), (float)g.HeightAt(k.X1, cz)) - 0.2f;
+                    // (Sunk 0.45 m, bedded in the ground it fell on.)
+                    float y = Mathf.Min((float)g.HeightAt(k.X0, cz), (float)g.HeightAt(k.X1, cz)) - 0.45f;
                     // A block of the karst fallen from the cliff, the box's length and depth and 2.1 m high, angular and
                     // fissured (KarstBlock); a smaller one leaning on it. (The first captures, 2026-12-16: the photoscanned
                     // boulder drawn out to the box was a smooth grey egg.)
@@ -332,6 +350,15 @@ namespace LanesOfVietnam.View
                     {
                         Block(KarstBlock(rng, (float)lx * 1.05f, 2.1f, (float)lz * 1.3f), Coords.World(cx, cz, y), (float)rng.Range(-6, 6));
                         Block(KarstBlock(rng, 1.3f, 1.1f, 1.0f), Coords.World(cx + lx * 0.42, cz + lz * 0.35, y), (float)rng.Range(0, 360));
+                    }
+                    // Ferns and grass grown up round its foot.
+                    for (int f = 0; f < 9; f++)
+                    {
+                        double a = rng.Range(0, 2 * System.Math.PI);
+                        double fx = cx + System.Math.Cos(a) * (0.55 * lx + rng.Range(0, 0.4)), fz = cz + System.Math.Sin(a) * (0.6 * lz + rng.Range(0, 0.35));
+                        double laneZ = _map.Lanes[NearestLane(fz)];
+                        if (System.Math.Abs(fz - laneZ) < 1.3) continue;
+                        PlantUp(fx, fz, (float)g.HeightAt(fx, fz) - 0.05f, (float)rng.Range(0.5, 1.2), "fern", "understory", "calathea", "grass_tuft");
                     }
                     _strewn.Add((cx, cz, 0.5 * System.Math.Max(lx, lz)));
                 }
@@ -383,9 +410,9 @@ namespace LanesOfVietnam.View
         /// </summary>
         private static Mesh KarstBlock(Rng rng, float sx, float sy, float sz)
         {
-            // (18 by 11 faces, knocked about by a smooth noise and a little at random: at 10 by 7, each face its own random,
+            // (26 by 15 faces, knocked about by a smooth noise and a little at random: at 10 by 7, each face its own random,
             // the boulders read as low-poly plastic in the battle view, the eighth captures, 2026-12-16.)
-            const int around = 18, up = 11;
+            const int around = 26, up = 15;
             var ring = new Vector3[(up + 1) * around];
             float n0 = (float)rng.Range(0, 100), n1 = (float)rng.Range(0, 100);
             for (int j = 0; j <= up; j++)
@@ -399,7 +426,10 @@ namespace LanesOfVietnam.View
                     float m = Mathf.Max(Mathf.Abs(d.x), Mathf.Max(Mathf.Abs(d.y), Mathf.Abs(d.z)));
                     float lump = Mathf.PerlinNoise(d.x * 1.6f + d.y * 0.7f + n0, d.z * 1.6f - d.y * 0.9f + n1) - 0.5f;
                     float crack = Mathf.PerlinNoise(d.x * 4.5f + n1, d.z * 4.5f + d.y * 3f + n0) - 0.5f;
-                    var b = Vector3.Lerp(d, d / Mathf.Max(0.35f, m), 0.6f) * (0.96f + 0.26f * lump + 0.09f * crack + (float)rng.Range(-0.025, 0.025));
+                    // (Pushed most of the way to the box, for its edges; a crack noise quantised into ledges and joints, so its faces break
+                    // in planes, not as a blob.)
+                    float joint = Mathf.Round(crack * 5f) / 5f;
+                    var b = Vector3.Lerp(d, d / Mathf.Max(0.35f, m), 0.78f) * (0.95f + 0.24f * lump + 0.16f * joint + (float)rng.Range(-0.02, 0.02));
                     ring[j * around + i] = new Vector3(b.x * sx * 0.5f, (Mathf.Max(-0.92f, b.y) + 0.92f) * sy * 0.52f, b.z * sz * 0.5f);
                 }
             }
@@ -458,8 +488,14 @@ namespace LanesOfVietnam.View
                     double v = j / (double)ny;
                     double y = v * height;
                     // Leaning back, steeper at the foot; fluted down its face; a bulge here and there.
+                    // (And its beds: every 2.6 to 3.6 m up, a ledge where the rock steps back 0.6 m under the bed above, so the
+                    // face reads as strata and not a painted wall, the owner's screenshots of 2026-12-16; the folds deeper.)
+                    double bed = 3.1 + 0.5 * Noise(x, 3, 0.05);
+                    double inBed = y / bed - System.Math.Floor(y / bed);
+                    double ledge = 0.6 * Mathf.SmoothStep(0, 1, (float)((inBed - 0.72) / 0.28)) * (0.6 + 0.8 * (Noise(x, System.Math.Floor(y / bed), 0.15) + 0.5));
                     double z = CliffFootZ - 0.18 * y - 0.012 * y * y
-                               + 1.6 * Noise(x, y, 0.09) + 0.6 * Noise(x * 3, y * 0.5, 0.25) + 0.35 * System.Math.Sin(x * 1.7 + Noise(x, y, 0.2) * 4);
+                               + 2.3 * Noise(x, y, 0.09) + 0.8 * Noise(x * 3, y * 0.5, 0.25) + 0.45 * System.Math.Sin(x * 1.7 + Noise(x, y, 0.2) * 4)
+                               - (y > 1.5 ? ledge : 0);
                     foreach (var k in _map.Caves)
                     {
                         if (k.Lane != back) continue;
@@ -470,7 +506,8 @@ namespace LanesOfVietnam.View
                     }
                     verts.Add(Coords.World(x, z, (float)(foot + y)));
                     // (A tile to 8 m, not 4: at 4 its streaks stood in rows across the battle view, the eighth captures.)
-                    uv.Add(new Vector2((float)x * 0.125f, (float)y * 0.125f));
+                    // (Warped by a slow noise, so no two tiles of it lie alike.)
+                    uv.Add(new Vector2((float)(x * 0.125 + 0.9 * Noise(x, y, 0.04)), (float)(y * 0.125 + 0.6 * Noise(x + 50, y, 0.05))));
                 }
                 // The top, run back into the jungle on the ridge.
                 double topZ = CliffFootZ - 0.18 * height - 0.012 * height * height;
@@ -535,6 +572,62 @@ namespace LanesOfVietnam.View
                 LogAlongX(k.X - 2.4, k.X + 2.4, CliffFootZ - 0.6, y + 3.3f, 0.3f, rng);
                 Upright(k.X - 2.1, CliffFootZ - 0.4, y, y + 3.3f, 0.24f);
                 Upright(k.X + 2.1, CliffFootZ - 0.4, y, y + 3.3f, 0.24f);
+            }
+        }
+
+        /// <summary>
+        /// The burnt hamlet's hut on the far lane (the rice sacks at x -18, PLAN §12.151): behind its wall of sacks, what is
+        /// left of a hut of posts and thatch after the fire, its posts burnt off at every height, two of its roof's beams
+        /// fallen across the floor, and the ash and cinders of the roof on the ground. Off the trail, on its far side.
+        /// </summary>
+        private void BurntHut(Ground g, Rng rng)
+        {
+            if (_charred == null) return;
+            foreach (var piece in _map.Pieces)
+            {
+                if (piece.Kind != CoverKind.Sandbag || piece.Lane != Map.Far || System.Math.Abs(piece.X + 18) > 0.5) continue;
+                double lane = _map.Lanes[piece.Lane];
+                double cx = piece.X, cz = lane - 4.6;          // its middle, 4.6 m past the trail toward the wall
+                const double hx = 2.0, hz = 1.6;
+                // The floor of ash, a little proud of the ground, and the cinders round its edge.
+                float fy = (float)g.HeightAt(cx, cz);
+                var floor = Prim(PrimitiveType.Cylinder, Coords.World(cx, cz, fy + 0.015f), new Vector3(5.2f, 0.02f, 4.0f), _ash, "hut ash");
+                if (floor != null) floor.rotation = Quaternion.Euler(0, (float)rng.Range(-8, 8), 0);
+                for (int c = 0; c < 14; c++)
+                {
+                    double a = rng.Range(0, 2 * System.Math.PI), r = rng.Range(0.6, 1.0);
+                    double x = cx + System.Math.Cos(a) * hx * 1.25 * r, z = cz + System.Math.Sin(a) * hz * 1.25 * r;
+                    var t = Prim(PrimitiveType.Cube, Coords.World(x, z, (float)g.HeightAt(x, z) + 0.04f),
+                                 new Vector3((float)rng.Range(0.15, 0.5), 0.07f, (float)rng.Range(0.08, 0.2)), _charred, "hut cinder");
+                    if (t != null) t.rotation = Quaternion.Euler((float)rng.Range(-10, 10), (float)rng.Range(0, 180), (float)rng.Range(-10, 10));
+                }
+                // The posts: at the corners and the middle of each long side, burnt off between knee and roof height.
+                var posts = new[] { (-hx, -hz), (0.0, -hz), (hx, -hz), (-hx, hz), (0.0, hz), (hx, hz) };
+                foreach (var (px, pz) in posts)
+                {
+                    double x = cx + px + rng.Range(-0.1, 0.1), z = cz + pz + rng.Range(-0.1, 0.1);
+                    float y = (float)g.HeightAt(x, z), h = (float)rng.Range(0.5, 2.3);
+                    var t = Prim(PrimitiveType.Cylinder, Coords.World(x, z, y + h * 0.5f - 0.1f), new Vector3(0.15f, h * 0.5f + 0.1f, 0.15f), _charred, "hut post");
+                    if (t != null) t.rotation = Quaternion.Euler((float)rng.Range(-6, 6), 0, (float)rng.Range(-6, 6));
+                }
+                // The ridge beam and a rafter, come down across the floor, one end on a stump.
+                for (int b = 0; b < 2; b++)
+                {
+                    double x = cx + rng.Range(-0.6, 0.6), z = cz + (b == 0 ? -0.3 : 0.5);
+                    float y = (float)g.HeightAt(x, z) + 0.35f;
+                    float len = b == 0 ? 4.4f : 3.1f;
+                    var t = Prim(PrimitiveType.Cylinder, Coords.World(x, z, y), new Vector3(0.17f, len * 0.5f, 0.17f), _charred, "hut beam");
+                    if (t != null) t.rotation = Quaternion.Euler(0, (float)rng.Range(-25, 25) + (b == 0 ? 0 : 70), 90f - (b == 0 ? 8f : -11f));
+                }
+                // A cooking pot, and the stones of its hearth.
+                double hxp = cx + 0.9, hzp = cz - 0.4;
+                float hy = (float)g.HeightAt(hxp, hzp);
+                for (int k = 0; k < 4; k++)
+                {
+                    double a = k * System.Math.PI / 2 + 0.3;
+                    Block(KarstBlock(rng, 0.22f, 0.16f, 0.2f), Coords.World(hxp + System.Math.Cos(a) * 0.26, hzp + System.Math.Sin(a) * 0.26, hy - 0.02f), (float)rng.Range(0, 360));
+                }
+                Prim(PrimitiveType.Sphere, Coords.World(hxp, hzp, hy + 0.17f), new Vector3(0.34f, 0.24f, 0.34f), _charred, "hut pot");
             }
         }
 
