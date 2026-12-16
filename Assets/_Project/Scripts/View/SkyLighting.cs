@@ -75,6 +75,17 @@ namespace LanesOfVietnam.View
         /// operation's TimeOfDay, then Apply.
         /// </summary>
         public bool Night;
+        /// <summary>
+        /// Mist (MatchOptions.Mist, PLAN §12.151): an operation fought in a morning mist (The Razorback's) has the fog at
+        /// MistDensity in place of the scene's, and whiter by MistWhite: at 37 m, the near lane from the battle view, 0.85 of a
+        /// thing's own colour is left, at 60 m two thirds, and the karst a hundred metres off is a shape. Set by GameRoot from the
+        /// operation's Weather, then Apply.
+        /// </summary>
+        public bool Mist;
+        public float MistDensity = 0.011f;
+        [Range(0, 1)] public float MistWhite = 0.45f;
+        public Color MistColour = new Color(0.80f, 0.82f, 0.80f);
+        private float _sceneFog = -1f;
         [Range(0, 1)] public float NightLight = 0.45f;
         public float NightSkyStops = -2f;
         public Color NightTint = new Color(0.62f, 0.74f, 1f);
@@ -185,6 +196,9 @@ namespace LanesOfVietnam.View
             // Fog takes the colour of the horizon it is fading toward.
             HorizonLinear = Horizon(g, info.window) * Scale * moon * tint;
             RenderSettings.fogColor = HorizonLinear.gamma;
+            if (_sceneFog < 0f) _sceneFog = RenderSettings.fogDensity;
+            RenderSettings.fogDensity = Mist ? MistDensity : _sceneFog;
+            if (Mist) RenderSettings.fogColor = Color.Lerp(HorizonLinear.gamma, MistColour * Mathf.Max(0.2f, moon), MistWhite);
             Shader.SetGlobalVector("_LovHaze", new Vector4(HazeFrom, HazeDensity, HazeMost, HazeHigher));
             Shader.SetGlobalColor("_LovHazeColor", HorizonLinear);   // linear: the shader mixes in linear
 

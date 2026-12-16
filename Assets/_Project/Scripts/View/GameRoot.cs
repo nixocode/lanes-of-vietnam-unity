@@ -386,7 +386,9 @@ namespace LanesOfVietnam.View
             // An operation fought at night is drawn at night (PLAN §12.119); the next by day again.
             var sky = FindAnyObjectByType<SkyLighting>();
             bool night = Scenario.TimeOfDay == "night";
-            if (sky != null && sky.Night != night) { sky.Night = night; sky.Apply(); }
+            // And one fought in a mist (The Razorback's, PLAN §12.151), in the mist.
+            bool mist = Scenario.Weather == "mist";
+            if (sky != null && (sky.Night != night || sky.Mist != mist)) { sky.Night = night; sky.Mist = mist; sky.Apply(); }
             // A scenario that is one side's to play is played from that side.
             if (!Scenario.Offers(player)) player = Scenario.Plays.Value;
             PlayerSide = player;

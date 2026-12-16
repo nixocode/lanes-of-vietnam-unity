@@ -1,0 +1,358 @@
+using System.Collections.Generic;
+using LanesOfVietnam.Sim;
+using UnityEngine;
+
+namespace LanesOfVietnam.View
+{
+    /// <summary>
+    /// The Razorback's works, as the simulation has them (PLAN §12.151, stage 3): on a map with terraces, the log revetment
+    /// along each wall between two lanes and the log stairs through it; the same along the steps where the lanes climb, with
+    /// treads where a trail goes up; the boulders and the bamboo that break each lane's sight (MapDef.Screens), each where the
+    /// simulation's box is; the karst cliff behind the back lane with the PAVN's cave mouths in it, and the cellar cave in the
+    /// wall behind the far lane (MapDef.Caves); and the banyan over the bunker in the middle. Built from the map's data alone,
+    /// so it does nothing on a map without it. Every piece is the dressing's (merged by material with the rest).
+    /// </summary>
+    public sealed partial class WorldDressing
+    {
+        /// <summary>A log of the revetments: how thick, and how far one log's middle is above the last's.</summary>
+        public const float LogThick = 0.26f, LogPitch = 0.25f;
+        /// <summary>How far the revetments run along the lanes, either way past the middle (past it the ground is the outer world's).</summary>
+        public const double WorksReach = 58;
+        /// <summary>The cliff behind the back lane: its foot's z (sim), and how far it runs along the line either way.</summary>
+        public const double CliffFootZ = -21.6, CliffReach = 80;
+
+        private Material _limestone, _caveDark;
+
+        private void Terraces(Ground g, IReadOnlyList<Cover> cover, Rng rng)
+        {
+            if (_map.Walls.Length == 0 && _map.Screens.Length == 0 && _map.Caves.Length == 0) return;
+            RockMaterials();
+            int logs = _built.Count;
+            Revetments(g, rng.Fork("revetments"));
+            StepFaces(g, rng.Fork("steps"));
+            logs = _built.Count - logs;
+            int screens = ScreensDrawn(g, rng.Fork("screens"));
+            if (_map.Caves.Length > 0 || _map.Walls.Length > 0) Cliff(g, rng.Fork("cliff"));
+            Cellars(g);
+            // The banyan: the great tree in the middle, its roots over the far lane's bunker (MapPiece at x 0), a little behind it.
+            Plant(g, 1.2, _map.Lanes.Length > 1 ? _map.Lanes[1] - 3.6 : -8.6, 17f, "ficus", "jungle_tree", "island_tree");
+            Debug.Log($"[LOV] terraces: {logs} logs and posts, {screens} screens, {_map.Caves.Length} caves");
+        }
+
+        /// <summary>The cliff's grey limestone and the dark of a cave's inside: plain lit colours (a copy of URP's Lit).</summary>
+        private void RockMaterials()
+        {
+            if (_limestone != null) return;
+            var lit = Shader.Find("Universal Render Pipeline/Lit");
+            if (lit == null) return;
+            Material Plain(string name, Color c, float smooth)
+            {
+                var m = new Material(lit) { name = name };
+                if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", c);
+                if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", smooth);
+                if (m.HasProperty("_Metallic")) m.SetFloat("_Metallic", 0f);
+                return m;
+            }
+            // Karst limestone, weathered grey with the green-black of the wet on it (by eye, the owner's pictures of 2026-12-12).
+            _limestone = Plain("Limestone", new Color(0.40f, 0.41f, 0.37f), 0.08f);
+            _caveDark = Plain("Cave Dark", new Color(0.025f, 0.024f, 0.022f), 0f);
+        }
+
+        /// <summary>A log lying along x from x0 to x1, its middle at (z, y): a cylinder of the timber.</summary>
+        private void LogAlongX(double x0, double x1, double z, float y, float thick, Rng rng)
+        {
+            float len = (float)(x1 - x0);
+            if (len < 0.3f) return;
+            var t = Prim(PrimitiveType.Cylinder, Coords.World(0.5 * (x0 + x1), z, y), new Vector3(thick, len * 0.5f, thick), Timber, "revetment log");
+            if (t != null) t.rotation = Quaternion.Euler((float)rng.Range(-2, 2), 0, 90f + (float)rng.Range(-1.5, 1.5));
+        }
+
+        /// <summary>A log lying across the lanes (along z) from z0 to z1, its middle at (x, y).</summary>
+        private void LogAlongZ(double z0, double z1, double x, float y, float thick, Rng rng)
+        {
+            float len = (float)System.Math.Abs(z1 - z0);
+            if (len < 0.3f) return;
+            var t = Prim(PrimitiveType.Cylinder, Coords.World(x, 0.5 * (z0 + z1), y), new Vector3(thick, len * 0.5f, thick), Timber, "step log");
+            if (t != null) t.rotation = Quaternion.Euler(90f + (float)rng.Range(-1.5, 1.5), (float)rng.Range(-2, 2), 0);
+        }
+
+        /// <summary>A post standing from y0 to y1 at (x, z).</summary>
+        private void Upright(double x, double z, float y0, float y1, float thick)
+        {
+            if (y1 - y0 < 0.1f) return;
+            Prim(PrimitiveType.Cylinder, Coords.World(x, z, 0.5f * (y0 + y1)), new Vector3(thick, (y1 - y0) * 0.5f, thick), Timber, "revetment post");
+        }
+
+        /// <summary>The x where a wall's logs break: either side of each stair, and at each step along the lanes.</summary>
+        private List<(double a, double b)> Runs(double[] stairs, double gapHalf, double from, double to)
+        {
+            var cuts = new List<(double a, double b)>();
+            foreach (var s in stairs) cuts.Add((s - gapHalf, s + gapHalf));
+            foreach (var sx in _ground.Params.TerraceStepX) cuts.Add((sx - 0.35, sx + 0.35));
+            foreach (var k in _map.Caves) if (k.Lane < _map.Lanes.Length - 1) cuts.Add((k.X - 1.1, k.X + 1.1));
+            cuts.Sort((p, q) => p.a.CompareTo(q.a));
+            var runs = new List<(double a, double b)>();
+            double at = from;
+            foreach (var (a, b) in cuts)
+            {
+                if (a > at) runs.Add((at, System.Math.Min(a, to)));
+                at = System.Math.Max(at, b);
+                if (at >= to) break;
+            }
+            if (at < to) runs.Add((at, to));
+            return runs;
+        }
+
+        /// <summary>
+        /// Each wall between two lanes faced with logs on its lower side, laid along it in stacks to its top, with posts
+        /// holding them at every joint; and at each stair, log treads set into the slope where the face is laid back.
+        /// </summary>
+        private void Revetments(Ground g, Rng rng)
+        {
+            for (int i = 0; i < _map.Walls.Length && i + 1 < _map.Lanes.Length; i++)
+            {
+                var w = _map.Walls[i];
+                double wz = w.Z;
+                double side = _map.Lanes[i] > wz ? 1 : -1;     // toward the lower lane
+                double faceZ = wz + side * 0.2, postZ = wz + side * 0.38;
+                foreach (var (a, b) in Runs(w.Stairs, Tune.StairHalf + 0.5, -WorksReach, WorksReach))
+                {
+                    double x = a;
+                    while (x < b - 0.3)
+                    {
+                        double x1 = System.Math.Min(b, x + rng.Range(2.3, 3.4));
+                        if (b - x1 < 0.8) x1 = b;
+                        double mid = 0.5 * (x + x1);
+                        float lo = (float)g.HeightAt(mid, wz + side * 1.3), hi = (float)g.HeightAt(mid, wz - side * 1.5);
+                        int n = Mathf.Max(1, Mathf.RoundToInt((hi - lo + 0.15f) / LogPitch));
+                        for (int k = 0; k < n; k++)
+                        {
+                            // (Each course a little shorter or longer than the last, so the joints do not line up.)
+                            double j = k % 2 == 0 ? 0 : rng.Range(-0.25, 0.25);
+                            LogAlongX(System.Math.Max(a, x + j), System.Math.Min(b, x1 + j), faceZ + side * (k == 0 ? 0.04 : 0),
+                                      lo + 0.08f + k * LogPitch, LogThick * (float)rng.Range(0.88, 1.08), rng);
+                        }
+                        Upright(x, postZ, lo - 0.15f, hi + 0.22f, 0.16f);
+                        x = x1;
+                    }
+                    Upright(b, postZ, (float)g.HeightAt(b, wz + side * 1.3) - 0.15f, (float)g.HeightAt(b, wz - side * 1.5) + 0.22f, 0.16f);
+                }
+                foreach (var s in w.Stairs) Stair(g, rng, s, wz, side);
+            }
+        }
+
+        /// <summary>A stair through a wall: treads across it at the x of the stair, from the lower terrace to the upper.</summary>
+        private void Stair(Ground g, Rng rng, double sx, double wz, double side)
+        {
+            const int treads = 7;
+            double z0 = wz + side * 1.4, z1 = wz - side * 1.3;
+            double half = Tune.StairHalf - 0.15;
+            for (int k = 0; k < treads; k++)
+            {
+                double z = z0 + (z1 - z0) * (k + 0.5) / treads;
+                float y = (float)g.HeightAt(sx, z) - 0.02f;
+                LogAlongX(sx - half, sx + half, z, y, 0.17f, rng);
+            }
+            // A post either side at the top, where a man coming up takes hold.
+            float top = (float)g.HeightAt(sx, z1);
+            Upright(sx - half - 0.15, z1, top - 0.3f, top + 0.9f, 0.13f);
+            Upright(sx + half + 0.15, z1, top - 0.3f, top + 0.9f, 0.13f);
+        }
+
+        /// <summary>
+        /// The steps where the lanes climb toward the caves: each face a revetment of logs laid across the lanes, between the
+        /// walls; and where each trail goes up it, treads along it instead.
+        /// </summary>
+        private void StepFaces(Ground g, Rng rng)
+        {
+            var p = _ground.Params;
+            if (p.TerraceStepX.Length == 0) return;
+            // The terraces' edges across the lanes: from the front of the near one to the cliff, broken at each wall.
+            var edges = new List<double> { _map.Lanes[0] + 7 };
+            foreach (var w in _map.Walls) edges.Add(w.Z);
+            edges.Add(CliffFootZ);
+            foreach (var sx in p.TerraceStepX)
+            {
+                double fx = sx - 0.32;                       // the lower (west) side of the face
+                for (int t = 0; t + 1 < edges.Count; t++)
+                {
+                    double za = edges[t], zb = edges[t + 1];
+                    double hiZ = System.Math.Max(za, zb) - (t == 0 ? 0 : 0.9), loZ = System.Math.Min(za, zb) + (t + 1 == edges.Count - 1 ? 0.3 : 0.9);
+                    double lane = t < _map.Lanes.Length ? _map.Lanes[t] : double.NaN;
+                    var parts = new List<(double, double)>();
+                    if (!double.IsNaN(lane) && lane < hiZ && lane > loZ) { parts.Add((lane + 1.3, hiZ)); parts.Add((loZ, lane - 1.3)); }
+                    else parts.Add((loZ, hiZ));
+                    foreach (var (z0, z1) in parts)
+                    {
+                        if (z1 - z0 < 0.4) continue;
+                        double z = z0;
+                        while (z < z1 - 0.3)
+                        {
+                            double zz = System.Math.Min(z1, z + rng.Range(2.4, 3.4));
+                            if (z1 - zz < 0.8) zz = z1;
+                            double mid = 0.5 * (z + zz);
+                            float lo = (float)g.HeightAt(sx - 1.2, mid), hi = (float)g.HeightAt(sx + 1.2, mid);
+                            int n = Mathf.Max(1, Mathf.RoundToInt((hi - lo + 0.15f) / LogPitch));
+                            for (int k = 0; k < n; k++)
+                                LogAlongZ(z, zz, fx, lo + 0.08f + k * LogPitch, LogThick * (float)rng.Range(0.88, 1.08), rng);
+                            Upright(fx - 0.18, z, lo - 0.15f, hi + 0.2f, 0.16f);
+                            z = zz;
+                        }
+                    }
+                    // The trail's treads up the step.
+                    if (!double.IsNaN(lane) && lane < hiZ && lane > loZ)
+                        for (int k = 0; k < 4; k++)
+                        {
+                            double x = sx - 0.75 + 1.5 * (k + 0.5) / 4;
+                            LogAlongZ(lane - 1.2, lane + 1.2, x, (float)g.HeightAt(x, lane) - 0.02f, 0.17f, rng);
+                        }
+                }
+            }
+        }
+
+        /// <summary>
+        /// The screens where the simulation has them: a boulder (or two) filling each rock's box, standing higher than a man,
+        /// and bamboo clumps filling each stand's.
+        /// </summary>
+        private int ScreensDrawn(Ground g, Rng rng)
+        {
+            int n = 0;
+            foreach (var k in _map.Screens)
+            {
+                double cx = 0.5 * (k.X0 + k.X1), cz = 0.5 * (k.Z0 + k.Z1), lx = k.X1 - k.X0, lz = k.Z1 - k.Z0;
+                if (k.Rock)
+                {
+                    float y = Mathf.Min((float)g.HeightAt(k.X0, cz), (float)g.HeightAt(k.X1, cz)) - 0.15f;
+                    // The boulder is 2.4 m across at its own size; this one as long as the box, as deep and 2 m high.
+                    var at = Coords.World(cx, cz, y);
+                    bool placed = Structures.Ready && Structures.Of("dress_boulder") != null
+                        && Structures.Place(transform, _built, "dress_boulder", at, (float)rng.Range(-8, 8),
+                                            new Vector3((float)(lx / 2.4 * 1.08), 1.45f, (float)(lz / 2.4 * 1.5))) != null;
+                    if (placed && lx > 2.6)
+                        Structures.Place(transform, _built, "dress_boulder", Coords.World(cx + lx * 0.3, cz + lz * 0.2, y), (float)rng.Range(0, 360),
+                                         new Vector3(0.6f, 0.8f, 0.55f));
+                    if (!placed && _limestone != null)
+                    {
+                        var t = Prim(PrimitiveType.Sphere, Coords.World(cx, cz, y + 0.9f), new Vector3((float)lx, 2.1f, (float)lz * 1.2f), _limestone, "rock");
+                        if (t != null) t.rotation = Quaternion.Euler(0, (float)rng.Range(-10, 10), (float)rng.Range(-6, 6));
+                    }
+                    _strewn.Add((cx, cz, 0.5 * System.Math.Max(lx, lz)));
+                }
+                else
+                {
+                    int clumps = Mathf.Max(3, Mathf.RoundToInt((float)(lx * lz / 2.2)));
+                    for (int c = 0; c < clumps; c++)
+                    {
+                        double x = rng.Range(k.X0 + 0.3, k.X1 - 0.3), z = rng.Range(k.Z0 + 0.3, k.Z1 - 0.3);
+                        if (!Plant(g, x, z, (float)rng.Range(7.5, 11), "bamboo"))
+                        {
+                            // (No bamboo baked: culms of the foliage's green.)
+                            for (int s = 0; s < 6; s++)
+                            {
+                                double bx = x + rng.Range(-0.5, 0.5), bz = z + rng.Range(-0.5, 0.5);
+                                float bh = (float)rng.Range(5, 9), by = (float)g.HeightAt(bx, bz);
+                                Prim(PrimitiveType.Cylinder, Coords.World(bx, bz, by + bh * 0.5f), new Vector3(0.1f, bh * 0.5f, 0.1f), Foliage, "bamboo");
+                            }
+                        }
+                    }
+                }
+                n++;
+            }
+            return n;
+        }
+
+        /// <summary>
+        /// The karst behind the back lane: a face of grey limestone from its foot at CliffFootZ, leaning back as it climbs 14 to
+        /// 24 m, folded and fluted as limestone weathers, with a top running back into the jungle; and in it, at each cave on
+        /// the back lane, a mouth cut back into the rock and dark inside.
+        /// </summary>
+        private void Cliff(Ground g, Rng rng)
+        {
+            if (_limestone == null) return;
+            const double dx = 0.5, dy = 0.7;
+            int nx = (int)(2 * CliffReach / dx) + 1, ny = 34;
+            var verts = new List<Vector3>(nx * (ny + 2));
+            var tris = new List<int>();
+            var uv = new List<Vector2>();
+            int back = _map.Lanes.Length - 1;
+            // Its height along the line, and its folds, from the cliff's own seed (smooth noise of a few octaves).
+            double seedA = rng.Range(0, 1000), seedB = rng.Range(0, 1000);
+            double Noise(double x, double y, double s) => Mathf.PerlinNoise((float)(x * s + seedA), (float)(y * s + seedB)) - 0.5;
+            for (int i = 0; i < nx; i++)
+            {
+                double x = -CliffReach + i * dx;
+                double foot = g.HeightAt(x, CliffFootZ + 0.5) - 0.6;
+                double height = 19 + 9 * Noise(x, 0, 0.035) + 4 * Noise(x, 7, 0.11);
+                for (int j = 0; j <= ny; j++)
+                {
+                    double v = j / (double)ny;
+                    double y = v * height;
+                    // Leaning back, steeper at the foot; fluted down its face; a bulge here and there.
+                    double z = CliffFootZ - 0.18 * y - 0.012 * y * y
+                               + 1.6 * Noise(x, y, 0.09) + 0.6 * Noise(x * 3, y * 0.5, 0.25) + 0.35 * System.Math.Sin(x * 1.7 + Noise(x, y, 0.2) * 4);
+                    foreach (var k in _map.Caves)
+                    {
+                        if (k.Lane != back) continue;
+                        // The mouth: an arch 4.4 m wide and 3.6 m high, cut 3 m back into the rock.
+                        double ax = (x - k.X) / 2.2, ay = y / 3.6;
+                        double inside = 1 - (ax * ax + ay * ay * (ay > 0 ? 1 : 0));
+                        if (inside > 0) z -= 3.0 * System.Math.Min(1, inside * 3);
+                    }
+                    verts.Add(Coords.World(x, z, (float)(foot + y)));
+                    uv.Add(new Vector2((float)x * 0.25f, (float)y * 0.25f));
+                }
+                // The top, run back into the jungle on the ridge.
+                double topZ = CliffFootZ - 0.18 * height - 0.012 * height * height;
+                verts.Add(Coords.World(x, topZ - 14, (float)(foot + height + 3)));
+                uv.Add(new Vector2((float)x * 0.25f, (float)(height + 14) * 0.25f));
+            }
+            int row = ny + 2;
+            for (int i = 0; i + 1 < nx; i++)
+                for (int j = 0; j + 1 < row; j++)
+                {
+                    int a = i * row + j, b = a + 1, c = a + row, d = c + 1;
+                    // Facing the lens (toward +sim z, -world z).
+                    tris.Add(a); tris.Add(b); tris.Add(c);
+                    tris.Add(b); tris.Add(d); tris.Add(c);
+                }
+            var mesh = new Mesh { name = "karst cliff", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
+            mesh.SetVertices(verts); mesh.SetUVs(0, uv); mesh.SetTriangles(tris, 0);
+            mesh.RecalculateNormals(); mesh.RecalculateBounds();
+            var go = new GameObject("karst cliff");
+            go.transform.SetParent(transform, false);
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var r = go.AddComponent<MeshRenderer>();
+            r.sharedMaterial = _limestone;
+            _built.Add(r);
+            // The dark inside each mouth.
+            foreach (var k in _map.Caves)
+            {
+                if (k.Lane != back) continue;
+                float y = (float)g.HeightAt(k.X, CliffFootZ + 0.5) - 0.6f;
+                Prim(PrimitiveType.Cube, Coords.World(k.X, CliffFootZ - 3.1, y + 1.6f), new Vector3(4.2f, 3.4f, 0.3f), _caveDark, "cave dark");
+                // A lintel of logs over it, the way the PAVN shored their mouths.
+                LogAlongX(k.X - 2.4, k.X + 2.4, CliffFootZ - 0.6, y + 3.3f, 0.3f, rng);
+                Upright(k.X - 2.1, CliffFootZ - 0.4, y, y + 3.3f, 0.24f);
+                Upright(k.X + 2.1, CliffFootZ - 0.4, y, y + 3.3f, 0.24f);
+            }
+        }
+
+        /// <summary>A cave in a wall between two lanes (the cellar, behind the far lane): a dark mouth in the revetment, framed in logs.</summary>
+        private void Cellars(Ground g)
+        {
+            if (_caveDark == null) return;
+            var rng = new Rng(7).Fork("cellars");
+            foreach (var k in _map.Caves)
+            {
+                if (k.Lane >= _map.Lanes.Length - 1 || k.Lane >= _map.Walls.Length) continue;
+                double wz = _map.Walls[k.Lane].Z;
+                double side = _map.Lanes[k.Lane] > wz ? 1 : -1;
+                float lo = (float)g.HeightAt(k.X, wz + side * 1.3), hi = (float)g.HeightAt(k.X, wz - side * 1.5);
+                Prim(PrimitiveType.Cube, Coords.World(k.X, wz - side * 0.1, lo + 0.6f), new Vector3(1.8f, 1.3f, 0.7f), _caveDark, "cellar dark");
+                Upright(k.X - 1.0, wz + side * 0.3, lo - 0.1f, hi + 0.2f, 0.2f);
+                Upright(k.X + 1.0, wz + side * 0.3, lo - 0.1f, hi + 0.2f, 0.2f);
+                LogAlongX(k.X - 1.3, k.X + 1.3, wz + side * 0.3, lo + 1.35f, 0.24f, rng);
+            }
+        }
+    }
+}

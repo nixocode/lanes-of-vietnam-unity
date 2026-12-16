@@ -26,7 +26,7 @@ namespace LanesOfVietnam.View
     /// Placement is seeded (the view's own fork), so the dressing is the same
     /// on every load and never moves the simulation's stream.
     /// </summary>
-    public sealed class WorldDressing : MonoBehaviour
+    public sealed partial class WorldDressing : MonoBehaviour
     {
         public Material Foliage;
         public Material FoliageDark;
@@ -151,7 +151,9 @@ namespace LanesOfVietnam.View
                 WireLine(g, rng.Fork("wire"));
                 Firebase(g);
             }
-            else LandingZone(g, cover, rng.Fork("landing zone"));
+            // (The Razorback has no landing zone's termite mounds: its own works instead, WorldDressing.Terraces.cs.)
+            else if (_map.Walls.Length == 0) LandingZone(g, cover, rng.Fork("landing zone"));
+            Terraces(g, cover, rng.Fork("terraces"));
             CombineByMaterial();
             _built.AddRange(_plants.Build(transform));
             if (_plants.Count > 0) Debug.Log($"[LOV] plants: {_plants.Count:N0} of {_species.Count} species");
