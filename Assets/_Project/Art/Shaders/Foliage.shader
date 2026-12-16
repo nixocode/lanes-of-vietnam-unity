@@ -83,6 +83,8 @@ Shader "LOV/Foliage"
         // the treeline is 100 to 300 m off and fills the middle of the picture: blurred for a canopy seen from above, it
         // was a smear (the owner, 2026-12-08: "distance rendering is also an issue, substancial loss of quality").
         float _LovSharp;
+        // (The soldier's view, SoldierLook: how near the lens a plant is let in, metres; 0 everywhere else.)
+        float _LovLensNear;
         bool Thinned(float3 p, half number)
         {
             if (_LovThin <= 0 || number <= 0) return false;
@@ -132,6 +134,16 @@ Shader "LOV/Foliage"
             float d = length(positionWS - GetCameraPositionWS());
             float bias = lerp(_MipBias.x, _MipBias.y, saturate((d - _MipBias.z) / (_MipBias.w - _MipBias.z)));
             return bias * (1 - 0.85 * _LovSharp);
+        }
+        // Over a man's shoulder a plant at the lens filled the picture (the terrace tops on The Razorback, 2026-12-16): within
+        // _LovLensNear of it a plant is dithered out, all of it at half that, by the same per-pixel noise as the cutoff, so a
+        // merged bed of plants thins round the lens where taking out a whole renderer would empty a slope.
+        void LensFade(float3 positionWS, float4 positionCS)
+        {
+            if (_LovLensNear <= 0) return;
+            float d = length(positionWS - GetCameraPositionWS());
+            float n = frac(52.9829189 * frac(dot(positionCS.xy, float2(0.06711056, 0.00583715))));
+            clip(saturate((d - 0.5 * _LovLensNear) / (0.5 * _LovLensNear)) - n);
         }
         half4 AlbedoAt(float2 uv, float bias) { return SAMPLE_TEXTURE2D_BIAS(_Albedo, sampler_Albedo, uv, bias); }
         half4 SurfaceAt(float2 uv, float bias) { return SAMPLE_TEXTURE2D_BIAS(_Normal, sampler_Normal, uv, bias); }
@@ -246,6 +258,7 @@ Shader "LOV/Foliage"
                 float bias = MipBias(i.positionWS);
                 half4 a = AlbedoAt(i.uv, bias);
                 clip(a.a - Cutoff(i.positionCS));
+                LensFade(i.positionWS, i.positionCS);
                 half charred, burning;
                 LOV_Burn(i.positionWS, charred, burning);
                 // (Burned: the leaves gone, a little at a time and then all of them.)
@@ -330,6 +343,7 @@ Shader "LOV/Foliage"
             {
                 half4 a = AlbedoAt(i.uv, MipBias(i.positionWS));
                 clip(a.a - Cutoff(i.positionCS));
+                LensFade(i.positionWS, i.positionCS);
                 half charred, burning;
                 LOV_Burn(i.positionWS, charred, burning);
                 BurnClip(i.uv, a.rgb, charred, i.across, i.height);
@@ -352,6 +366,7 @@ Shader "LOV/Foliage"
                 float bias = MipBias(i.positionWS);
                 half4 a = AlbedoAt(i.uv, bias);
                 clip(a.a - Cutoff(i.positionCS));
+                LensFade(i.positionWS, i.positionCS);
                 half charred, burning;
                 LOV_Burn(i.positionWS, charred, burning);
                 BurnClip(i.uv, a.rgb, charred, i.across, i.height);

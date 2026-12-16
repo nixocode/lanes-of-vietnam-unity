@@ -12905,3 +12905,11 @@ which pulls in along its line to him or lifts until clear, over what `SoldierVie
 open to a metre short of its dark back. So behind a man in a mouth the camera is pulled in, inside the mouth, and a take there
 starts clear (the first frame is placed, not eased). Built with 0 errors; not yet seen: Claude in Chrome was not connected.
 Left: the mouth's arch is not a roof to the camera (raised by the player's tilt it could go up through it).
+
+**Plants at the lens** (2026-12-16; asked from the hill map's thread: on The Razorback the camera over a man's shoulder was lost
+in the plants on a terrace's top). The lens clearing (`SoldierLook.ClearLens`, §12.148) takes out small renderers within 1.5 m
+of the camera, but a bed of plants is one merged renderer metres across, so it was never a candidate (and taking it out would
+empty a slope). `Foliage.shader`: a global `_LovLensNear` (0 but in the soldier's view, where `SoldierLook` sets it to 1.6 m);
+within it a plant is dithered out by distance to the camera, gone at half that, in the drawn and depth passes, by the same
+pixel noise as the cutoff, so TAA softens the edge; its shadow stays. `WorldDressing.Terraces.cs` is untouched. Built with 0
+errors; not yet seen (Claude in Chrome not connected); to look at with the cave mouth above.

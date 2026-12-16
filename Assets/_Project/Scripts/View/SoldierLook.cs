@@ -185,6 +185,7 @@ namespace LanesOfVietnam.View
             HideNearMen(w > 0.5f);
             ClearTower(w > 0.5f);
             ClearLens(w > 0.5f);
+            Shader.SetGlobalFloat(LensNearId, w > 0.5f ? LensNear : 0f);
             Rings(w);
             if (w <= 0.001f && _root != null && _root.Outer != null && _root.Outer.Builds != _warmed && _sky != null) Warm(_root.Outer);
             var haze = HazeHere();
@@ -349,6 +350,10 @@ namespace LanesOfVietnam.View
         /// half of the lens, other than the man the camera is over, is not drawn while it is that close; its shadow stays. On
         /// Rice Fields a figure a metre before the lens filled the picture (the owner's Chrome, 2026-12-11).
         /// </summary>
+        /// <summary>How near the lens a plant of the foliage shader is drawn in the soldier's view, metres (Foliage.shader's LensFade).</summary>
+        public const float LensNear = 1.6f;
+        private static readonly int LensNearId = Shader.PropertyToID("_LovLensNear");
+
         private void ClearLens(bool on)
         {
             var cam = Rig != null ? Rig.Camera : null;
