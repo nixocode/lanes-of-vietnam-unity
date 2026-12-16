@@ -12886,3 +12886,12 @@ band. **Pins**: razorback 1 3909 `2768843460u`, 7 2656 `4235875713u`; up-the-ste
 
 **For the view**: nothing new to draw; the men are drawn where they are, so they now step out of the mouths. The Mac
 should look at a cave's muster in the soldier's view and the battle view (men coming out of the dark under the lintel).
+
+**Round 6 on the Mac** (`simcs follow 1 5 720 820 20 squad scenario=razorback`): only the first man or two came on in the
+mouth: along the lane the file was still 1.3 m apart, so the rest stood up to 3.9 m to one side, inside the cliff the view
+draws, for 2 s. `Rally.OutOfCave` now draws them in along the lane as well (x to `CaveFile` of their spread about the cave's
+x): a file of four within 1.2 m. The cellar's men read well (dark opening, log frame, men on the far lane's floor). From the
+battle camera the back lane's caves are hidden behind the bunkers and bamboo at x 17 to 28. EditMode 233 of 233 on the Mac.
+**Measured again** (192, Veteran): The Razorback as the US 117, as the PAVN 131; Up the Steps 110, out of the band, so the
+PAVN open with 14 (15 before): 131 (Recruit 86/96, Elite 50/96; 14 measured 60/96 + 71/96, against pay 0.87 at 107).
+**Pins**: razorback 1 2918 `3463275914u`, 7 2677 `1155712183u`; up-the-steps 1 3826 `582552053u`, 2 2985 `1666366524u`.

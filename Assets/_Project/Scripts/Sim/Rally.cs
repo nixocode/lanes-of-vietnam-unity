@@ -69,7 +69,12 @@ namespace LanesOfVietnam.Sim
                 var k = st.Caves[i];
                 if (k.Side != sq.Side || k.Lane != sq.Lane || k.X != x || double.IsNaN(k.Z)) continue;
                 double laneZ = st.Lanes[sq.Lane];
-                foreach (var m in Squads.Roster(st, sq.Id)) m.Z = k.Z + (m.Z - laneZ) * Tune.CaveFile;
+                foreach (var m in Squads.Roster(st, sq.Id))
+                {
+                    // (Along the lane too: a file 1.3 m apart came on trailing 4 m past a mouth 4.4 m wide, into the rock.)
+                    m.Z = k.Z + (m.Z - laneZ) * Tune.CaveFile;
+                    m.X = k.X + (m.X - k.X) * Tune.CaveFile;
+                }
                 return;
             }
         }

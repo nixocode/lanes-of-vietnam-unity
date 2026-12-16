@@ -3688,11 +3688,11 @@ namespace LanesOfVietnam.Tests
         [TestCase("sappers", 2, 6731, 1658351160u, 925290258u, 434536931u, "us morale broke")]
         [TestCase("the-dikes", 1, 5982, 3979004758u, 1788885617u, 2001013511u, "us morale broke")]
         // (The Razorback, PLAN §12.151: the terraced ridge, with Terraces, Screens, Mist and Rally.)
-        [TestCase("razorback", 1, 3909, 3164238199u, 2634428488u, 2768843460u, "vc morale broke")]
-        [TestCase("razorback", 7, 2656, 3248496543u, 1193986137u, 4235875713u, "vc morale broke")]
+        [TestCase("razorback", 1, 2918, 3164238199u, 3187122260u, 3463275914u, "vc morale broke")]
+        [TestCase("razorback", 7, 2677, 3248496543u, 989337990u, 1155712183u, "vc morale broke")]
         // (Up the Steps, PLAN §12.152: an assault up The Razorback to the PAVN's second line.)
-        [TestCase("up-the-steps", 1, 3542, 1797519911u, 2665888608u, 3529003935u, "vc wiped out")]
-        [TestCase("up-the-steps", 2, 7073, 1540584231u, 2017556937u, 234868770u, "vc wiped out")]
+        [TestCase("up-the-steps", 1, 3826, 833654511u, 1394475176u, 582552053u, "vc wiped out")]
+        [TestCase("up-the-steps", 2, 2985, 2265197998u, 2727657006u, 1666366524u, "vc wiped out")]
         public void A_scenario_is_pinned_and_still_a_pure_function_of_its_seed(
             string id, int seed, int ticks, uint at100, uint at1000, uint final, string reason)
         {
@@ -6350,7 +6350,11 @@ namespace LanesOfVietnam.Tests
             foreach (var m in Squads.Roster(st, sq.Id)) Assert.AreEqual(st.Lanes[Map.Back], m.Z, 1e-9, "moved though not at a cave");
             // At the main cave, in its mouth under the cliff.
             Rally.OutOfCave(st, sq, 31);
-            foreach (var m in Squads.Roster(st, sq.Id)) Assert.AreEqual(-22.0, m.Z, 1e-9, "not in the main cave's mouth");
+            foreach (var m in Squads.Roster(st, sq.Id))
+            {
+                Assert.AreEqual(-22.0, m.Z, 1e-9, "not in the main cave's mouth");
+                Assert.Less(Math.Abs(m.X - 31), 2.2, "past the edge of the mouth, in the rock");
+            }
         }
 
         /// <summary>Mist: a man is seen at MistSight of the way, but a muzzle flash as far as ever.</summary>

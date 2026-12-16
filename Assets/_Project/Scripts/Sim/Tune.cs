@@ -511,7 +511,7 @@ namespace LanesOfVietnam.Sim
         /// unless he has just fired.
         /// </summary>
         public const double MistSight = 0.8;
-        /// <summary>Rally (PLAN §12.155): how much of a squad's spread across its lane its men keep as they come on in a cave's mouth.</summary>
+        /// <summary>Rally (PLAN §12.155): how much of a squad's spread, across its lane and along it, its men keep as they come on in a cave's mouth.</summary>
         public const double CaveFile = 0.3;
         /// <summary>
         /// Screens (PLAN §12.151): a line of sight goes through at most BambooSeen metres of a bamboo stand; any more and the
