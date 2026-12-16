@@ -23,8 +23,8 @@ namespace LanesOfVietnam.View
 
         private Material _limestone, _caveDark;
 
-        /// <summary>How far either side of a lane's middle the bamboo is kept off its trail, metres (the files reach 1.9 m).</summary>
-        public const double TrailClear = 1.4;
+        /// <summary>How far either side of a lane's middle the bamboo is kept off its trail, metres (the files reach 1.9 m, so past them; the third captures, 2026-12-16: at 1.4 the culms filled a walking man's view).</summary>
+        public const double TrailClear = 2.1;
 
         private int NearestLane(double z)
         {
@@ -82,7 +82,53 @@ namespace LanesOfVietnam.View
             // Karst limestone, weathered grey with the green-black of the wet on it (by eye, the owner's pictures of 2026-12-12).
             // (0.40 grey at first: in the mist the east end was flat grey, its brightest L* 55. Darker and greener, with the moss.)
             _limestone = Plain("Limestone", new Color(0.29f, 0.31f, 0.25f), 0.06f);
+            // Its face: one made texture, the grey rock mottled with moss and streaked down with the wet (the third captures,
+            // 2026-12-16: a plain colour read as grey card, the blocks as low-poly plastic). Tinted white, so the texture's
+            // own colours are the rock's.
+            var face = LimestoneFace();
+            if (face != null && _limestone.HasProperty("_BaseMap"))
+            {
+                _limestone.SetTexture("_BaseMap", face);
+                _limestone.SetColor("_BaseColor", new Color(0.80f, 0.80f, 0.74f));
+            }
             _caveDark = Plain("Cave Dark", new Color(0.025f, 0.024f, 0.022f), 0f);
+        }
+
+        /// <summary>
+        /// The limestone's face, 256 square and tiling: a grey of a few octaves of noise, patches of moss where a second noise is
+        /// high, and dark streaks running down it (v is up the rock) where the wet has stained it. Made once, in code, from a
+        /// fixed seed: no download.
+        /// </summary>
+        private static Texture2D LimestoneFace()
+        {
+            const int n = 256;
+            var tex = new Texture2D(n, n, TextureFormat.RGBA32, true) { name = "limestone face", wrapMode = TextureWrapMode.Repeat };
+            var px = new Color32[n * n];
+            float Tile(float x, float y, float f, float o)
+            {
+                // Perlin noise made to tile over the square: four samples blended across it.
+                float u = x / n, v = y / n, s = n * f / n;
+                float a = Mathf.PerlinNoise(u * s * 8 + o, v * s * 8 + o), b = Mathf.PerlinNoise((u - 1) * s * 8 + o, v * s * 8 + o);
+                float c = Mathf.PerlinNoise(u * s * 8 + o, (v - 1) * s * 8 + o), d = Mathf.PerlinNoise((u - 1) * s * 8 + o, (v - 1) * s * 8 + o);
+                return Mathf.Lerp(Mathf.Lerp(a, b, u), Mathf.Lerp(c, d, u), v);
+            }
+            var rock = new Color(0.40f, 0.40f, 0.35f); var pale = new Color(0.53f, 0.52f, 0.45f);
+            var moss = new Color(0.20f, 0.27f, 0.11f); var stain = new Color(0.13f, 0.14f, 0.12f);
+            for (int y = 0; y < n; y++)
+                for (int x = 0; x < n; x++)
+                {
+                    float g = 0.55f * Tile(x, y, 1, 3.1f) + 0.3f * Tile(x, y, 2, 7.7f) + 0.15f * Tile(x, y, 4, 1.3f);
+                    var c = Color.Lerp(rock, pale, Mathf.Clamp01((g - 0.35f) * 2.2f));
+                    // Streaks: noise drawn out up the rock (fine across it, coarse along it).
+                    float st = Tile(x, y * 0.125f, 6, 11.9f) * Tile(x, y, 1, 5.5f);
+                    c = Color.Lerp(c, stain, Mathf.Clamp01((st - 0.30f) * 3.5f) * 0.8f);
+                    float m = Tile(x, y, 1.5f, 19.4f) * 0.7f + Tile(x, y, 6, 23.1f) * 0.3f;
+                    c = Color.Lerp(c, moss * (0.8f + 0.4f * g), Mathf.Clamp01((m - 0.50f) * 4f));
+                    px[y * n + x] = c;
+                }
+            tex.SetPixels32(px);
+            tex.Apply(true, true);
+            return tex;
         }
 
         /// <summary>
@@ -293,7 +339,7 @@ namespace LanesOfVietnam.View
                     {
                         double x = rng.Range(k.X0 + 0.3, k.X1 - 0.3), z = rng.Range(k.Z0 + 0.3, k.Z1 - 0.3);
                         if (System.Math.Abs(z - lane) < TrailClear) z = lane + (z < lane ? -1 : 1) * (TrailClear + rng.Range(0, 0.5));
-                        if (!Plant(g, x, z, (float)rng.Range(7.5, 11), "bamboo"))
+                        if (!Plant(g, x, z, (float)rng.Range(5.5, 7.5), "bamboo"))
                         {
                             // (No bamboo baked: culms of the foliage's green.)
                             for (int s = 0; s < 6; s++)
@@ -354,8 +400,20 @@ namespace LanesOfVietnam.View
                     var c = ring[(j + 1) * around + i]; var d = ring[(j + 1) * around + i1];
                     Tri(a, c, b); Tri(b, c, d);
                 }
+            // Its texture laid on each face from the side the face looks to most (a box's projection), up the rock as v.
+            var uv = new List<Vector2>(verts.Count);
+            for (int t = 0; t < verts.Count; t += 3)
+            {
+                var nrm = Vector3.Cross(verts[t + 1] - verts[t], verts[t + 2] - verts[t]);
+                float ax = Mathf.Abs(nrm.x), ay = Mathf.Abs(nrm.y), az = Mathf.Abs(nrm.z);
+                for (int q = 0; q < 3; q++)
+                {
+                    var p = verts[t + q];
+                    uv.Add((ay > ax && ay > az ? new Vector2(p.x, p.z) : ax > az ? new Vector2(p.z, p.y) : new Vector2(p.x, p.y)) * 0.3f);
+                }
+            }
             var mesh = new Mesh { name = "karst block" };
-            mesh.SetVertices(verts); mesh.SetTriangles(tris, 0);
+            mesh.SetVertices(verts); mesh.SetUVs(0, uv); mesh.SetTriangles(tris, 0);
             mesh.RecalculateNormals(); mesh.RecalculateBounds();
             return mesh;
         }
