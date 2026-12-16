@@ -97,7 +97,7 @@ namespace LanesOfVietnam.View
         public const float BlendSeconds = 0.8f;
 
         /// <summary>Pan limit: the playfield plus enough to see the firebase and the jungle edge whole.</summary>
-        public static float PanLimit => (float)Tune.HalfLength + 8f;
+        public static float PanLimit => (float)Coords.HalfLength + 8f;
 
         /// <summary>Metres a second the keys pan at the authored view; nearer in, slower, so the picture moves as fast.</summary>
         public float PanSpeed = 16f;

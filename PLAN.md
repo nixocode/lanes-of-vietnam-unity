@@ -12773,3 +12773,49 @@ and the caves feed them either way). `simcs mirror 6 up-the-steps`: a mirror thr
 
 **Left**: a Recruit who is easier than a Veteran here (the PAVN's opening by level, if the owner wants the curve); the
 rest is §12.151's list for the Mac.
+
+### 12.153 The Razorback, closer and easier to learn: what the range is, Up the Steps by level, and the view's map length (2026-12-16, a cloud session, `claude/project-thread-dnorzj`)
+
+**Asked** (the owner, 2026-12-16): "keep working on the new map". Three things left by §12.151-152 that a cloud session
+can do.
+
+**The range of a fight.** §12.151 measured a mean of 17.0 m against the plan's 14 and guessed the muzzle flash, seen at
+55 m, held it out. It does not. A flash in the mist seen at 0.7 of the way (38 m) gave a mean of 16.9 m, at 0.45 (25 m)
+17.1 m (`simcs pace razorback seeds=48`, with a trial `Tune.MistFlash`, taken out again: it moved nothing). `simcs pace`
+now takes `why`, which splits the shots: on The Razorback 79% are along a squad's own lane at a median 15.2 m (mean 16.2),
+21% across the lanes at 19.2 m, and no weapon fires much further than another (the AK 15.7 m median, the M16 16.0, the
+RPD 17.5; the firebase's mean is 20.0). So the fighting along a terrace is already at the plan's range, and what lifts the
+mean is the fire between terraces, which the plan wanted (the cliff lane over the paddy). Left as it is.
+
+**Up the Steps by level.** With the PAVN opening 12 and paid 1.1, a Recruit was no easier than a Veteran (30/48 and
+30/48): the caves kept them in men whatever the computer's cost of a squad, so the level, which is that cost, changed
+little. More men in the works at the start and fewer to follow them puts the weight on what the computer buys:
+`simcs scenario up-the-steps 96 side=us level=<l> [from=97] income=1.4,<i> open=8,<o>` (48 seeds where it says so):
+
+| PAVN open, paid | Recruit | Veteran (of 192) | Elite |
+|---|---|---|---|
+| 12, 1.1 (§12.152) | 30/48 | 119 | 19/48 |
+| 14, 0.8 | 47/48 | 44/48 | 38/48 |
+| 16, 0.8 | | 36/48 | |
+| 16, 0.85 | | 146 | |
+| 16, 0.9 | 44/48 | 106 | 21/48 |
+| **15, 0.9** | **86/96** | **129** | **40/96** |
+
+The Americans' pay hardly matters here (1.2 in place of 1.4: 44/48 as at 1.4), because a player who buys a line squad
+whenever he can is held by the caves, not his purse. 15 and 0.9 are the game's now.
+
+**The view's map length.** The view read `Tune.HalfLength` (50 m) in five places; on The Razorback, 34 m, the lane
+ribbons, the pan limit, the strip's extent and the card's aim ran 16 m past the ground. `Coords.HalfLength` is the
+world map's (`MapDef.HalfLength`), as `Coords.Lanes` is its lanes: `CameraRig.PanLimit`, `HudElements.Extent`,
+`LaneMarks.Ribbon`, `Deployer`'s aim. And `Deployer.EntryX`, where a squad bought now comes in, is `Rally.EntryX`, the
+place the simulation brings it in: the ground the side holds furthest forward in that lane, or its caves. On every map
+without Rally that is the end of the lane at 0.92 of the half length, as before. **Not compiled** (no Unity DLLs here:
+`tools/viewcheck/run.sh` on the Mac).
+
+**Checked.** `simcs determinism` ok; every `hash` and `scenario hash` line of §12.151's list unmoved but Up the Steps:
+seed 1 2345 `3274639436u` (vc wiped out), seed 2 7200 `3867163068u` (vc held the line), seed 7 3987 `3326759346u`,
+pinned. The suite through `tools/editrun`: 214 of 214.
+
+**Left for the Mac**: `tools/viewcheck/run.sh`, then §12.151's list (walls, stairs, bridges, cliff, caves, rocks, bamboo,
+the banyan and the fog drawn; `HudTests`' camera fit; the soldier view's 1.5 s death hold here); and a look at the
+entry marker on The Razorback as the line moves up.

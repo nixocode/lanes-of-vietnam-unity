@@ -418,7 +418,8 @@ namespace LanesOfVietnam.Sim
         /// Up the Steps (PLAN §12.152): an assault, as the Marines, on The Razorback. Past the banyan and over the gully, take
         /// the PAVN's second line (`LineBack = 1`: the log revetment on the paddy trail, the trench behind the step on the
         /// terrace, the trench under the cliff) and hold all three at once, while their caves keep sending men down the slope
-        /// behind it. Its numbers are measured in §12.152.
+        /// behind it. Its numbers are measured in §12.152; since §12.153 the PAVN open with 15 and are paid 0.9 (12 and 1.1 before,
+        /// when a Recruit was no easier than a Veteran): 86 of 96 against a Recruit, 129 of 192 a Veteran, 40 of 96 the Elite.
         /// </summary>
         public static readonly Scenario UpTheSteps = new Scenario
         {
@@ -430,7 +431,7 @@ namespace LanesOfVietnam.Sim
             Mode = MatchMode.Assault, ClockSeconds = 360, Attacker = Side.Us, LineBack = 1, Plays = Side.Us, Length = MatchLength.Standard,
             Cp = 2.0, MusterSeconds = 4, Cap = 32,
             Us = new Means { Opening = 8, Income = 1.4, Will = 0.4 },
-            Vc = new Means { Opening = 12, Income = 1.1, Will = 0.3 },
+            Vc = new Means { Opening = 15, Income = 0.9, Will = 0.3 },
         };
 
         public static readonly Scenario[] All = { Firebase, TheWire, FirstLight, EarthFights, RiceFields, LzXRay, CreekBed, BrokenArrow, TheCrossing, TheDikes, TheSappers, Razorback, UpTheSteps };

@@ -1677,6 +1677,8 @@ namespace LanesOfVietnam.SimCs
                 var sc = Scenarios.ById(id);
                 double secs = 0, killed = 0, shots = 0, manTicks = 0, offTerrace = 0, inRock = 0;
                 var dist = new List<double>(); var toShot = new List<double>(); var cameOn = new List<double>(); int never = 0;
+                var byKind = new Dictionary<string, List<double>>();
+                void Add(string k, double d) { if (!byKind.TryGetValue(k, out var l)) byKind[k] = l = new List<double>(); l.Add(d); }
                 for (int seed = 1; seed <= seeds; seed++)
                 {
                     var m = new LiveMatch(sc.Options(seed, null, Difficulty.Veteran).With(x => Rules(x, a)));
@@ -1705,7 +1707,10 @@ namespace LanesOfVietnam.SimCs
                             if (e.Kind != EventKind.Fire || e.Target == null) continue;
                             var shooter = st.Men[e.Id]; var at = st.Men[e.Target.Value];
                             shots++;
-                            dist.Add(JsMath.Hypot(shooter.X - at.X, shooter.Z - at.Z));
+                            double dd = JsMath.Hypot(shooter.X - at.X, shooter.Z - at.Z);
+                            dist.Add(dd);
+                            Add("weapon " + shooter.Weapon, dd);
+                            Add(shooter.Squad >= 0 && at.Squad >= 0 && st.Squads[shooter.Squad].Lane == st.Squads[at.Squad].Lane ? "same lane" : "across lanes", dd);
                             if (shooter.Squad >= 0 && raised.ContainsKey(shooter.Squad) && !first.ContainsKey(shooter.Squad)) first[shooter.Squad] = st.Tick;
                         }
                     }
@@ -1719,6 +1724,9 @@ namespace LanesOfVietnam.SimCs
                 Console.WriteLine($"  {id}, {seeds} seeds: a match {secs / seeds:F0} s; men killed {killed / minutes:F1} a minute, shots {shots / minutes:F0} a minute");
                 Console.WriteLine($"      shooter to target: mean {dist.DefaultIfEmpty(0).Average():F1} m, median {Pct(dist, 0.5):F1} m, nine in ten within {Pct(dist, 0.9):F1} m");
                 Console.WriteLine($"      a squad raised after the opening came on {cameOn.DefaultIfEmpty(0).Average():F1} m from the middle (median {Pct(cameOn, 0.5):F1}), its first shot after: median {Pct(toShot, 0.5):F1} s, a quarter within {Pct(toShot, 0.25):F1} s, three quarters within {Pct(toShot, 0.75):F1} s; {never} of {never + toShot.Count} never fired");
+                if (a.Contains("why"))
+                    foreach (var kv in byKind.OrderBy(k => k.Key))
+                        Console.WriteLine($"      {kv.Key}: {100.0 * kv.Value.Count / Math.Max(1, dist.Count):F0}% of shots, mean {kv.Value.Average():F1} m, median {Pct(kv.Value, 0.5):F1} m");
                 Console.WriteLine($"      of a man's time: on another lane's terrace than his squad's {100 * offTerrace / Math.Max(1, manTicks):F2}%, inside a rock {100 * inRock / Math.Max(1, manTicks):F2}%");
             }
             return 0;

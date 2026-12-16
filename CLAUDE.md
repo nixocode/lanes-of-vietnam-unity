@@ -221,7 +221,8 @@ and say so:
   **every line above is unmoved**; a map's own length, `MapDef.HalfLength`): `scenario hash 1` razorback 3847
   `1932251257u` (seed 7: 4901 `1014548062u`). Balance at 192: as the US 119, as the PAVN 134. `simcs pace` (kills a minute,
   range, muster to first shot), `simcs sightlines [map] [ground]`; words `terraces screens mist rally` and `no...`.
-  And (§12.152) the assault Up the Steps, `up-the-steps`: `scenario hash 1` 5515 `3801606390u`; 119 of 192.
+  And (§12.152) the assault Up the Steps, `up-the-steps`: since §12.153 `scenario hash 1` 2345 `3274639436u`; 129 of 192
+  (Recruit 86/96, Elite 40/96).
 - **To find out why a squad does something, use `simcs follow`, not the `turn=`/`why` sample lines.**
   `tools/simcs/run.sh follow <seed> <squad> <from> <to> <every> squad think ${=BASE} mind` prints the whole squad
   tick by tick — anchor, every man's X/Z, his place and cover, and the squad's line as the thinking view shows it.

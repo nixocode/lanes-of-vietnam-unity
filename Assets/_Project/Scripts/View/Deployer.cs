@@ -311,7 +311,7 @@ namespace LanesOfVietnam.View
                 }
             }
             HasTarget = true;
-            TargetX = Math.Max(-Tune.HalfLength, Math.Min(Tune.HalfLength, x));
+            TargetX = Math.Max(-Coords.HalfLength, Math.Min(Coords.HalfLength, x));
             return true;
         }
 
@@ -364,8 +364,18 @@ namespace LanesOfVietnam.View
             _ => 0f,
         };
 
-        /// <summary>Where a squad bought now would come in: its side's end of the lane.</summary>
-        public double EntryX => Combat.Advance(Root.Driver.State, Root.PlayerSide) > 0 ? -Tune.HalfLength * 0.92 : Tune.HalfLength * 0.92;
+        /// <summary>
+        /// Where a squad bought now would come in: its side's end of the lane, or on The Razorback the ground the side holds
+        /// furthest forward in it, or its caves (Rally, PLAN §12.151), as the simulation will bring it in.
+        /// </summary>
+        public double EntryX
+        {
+            get
+            {
+                var st = Root.Driver.State;
+                return Rally.EntryX(st, Root.PlayerSide, Math.Max(0, Math.Min(st.Lanes.Length - 1, TargetLane)));
+            }
+        }
 
         private void DrawMarker()
         {
