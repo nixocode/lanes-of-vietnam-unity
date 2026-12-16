@@ -659,9 +659,9 @@ namespace LanesOfVietnam.Sim
             Rally = true,
             Caves = new[]
             {
-                new Cave { Side = Side.Vc, Lane = Map.Back, X = 31 },     // the main cave
-                new Cave { Side = Side.Vc, Lane = Map.Far, X = 26 },      // the cellar, in the wall behind the far lane
-                new Cave { Side = Side.Vc, Lane = Map.Back, X = 17 },     // the side cave
+                new Cave { Side = Side.Vc, Lane = Map.Back, X = 31, Z = -22.0 },     // the main cave, its mouth in the cliff
+                new Cave { Side = Side.Vc, Lane = Map.Far, X = 26, Z = -10.2 },      // the cellar, in the wall behind the far lane
+                new Cave { Side = Side.Vc, Lane = Map.Back, X = 17, Z = -22.0 },     // the side cave
             },
             Posts = new[]
             {

@@ -173,6 +173,7 @@ namespace LanesOfVietnam.Sim
                 // AirCav: by helicopter, to the LZ (a squad sent up a post walks to it).
                 if (post < 0 && AirCav.Flies(st, side) && card.Id != Armour.Card) { AirCav.Call(st, side, lane, card.Id); return true; }
                 var raised = Match.SpawnSquad(st, side, lane, x, rng, card: card.Id);
+                Rally.OutOfCave(st, raised, x);
                 // Armour: and its carrier.
                 if (card.Id == Armour.Card) Armour.Raise(st, raised, x);
                 if (post >= 0) Vantage.Send(st, raised, post);

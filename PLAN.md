@@ -12867,3 +12867,22 @@ test brought in line (ShotTests 8 of 8). Nothing failed for The Razorback, the c
 
 **Left**: the footbridge and the rope bridge over the gully (the simulation has them as level ground; nothing is drawn); the
 soldier view's 1.5 s death hold here (`SoldierShot`, the soldier thread's); and the owner's playtest of both operations.
+
+### 12.155 Out of the caves (2026-12-16, a cloud session, `claude/project-thread-dnorzj`)
+
+**Seen** (the Mac's captures of Up the Steps): a PAVN squad raised at a cave came on on its lane's middle at the cave's x,
+5.5 m out on the trail in front of the mouth, not out of it. **Built**: `Cave.Z`, where its mouth is across the lanes (the
+main and the side cave in the cliff at z -22, the cellar in the wall behind the far lane at -10.2); `Rally.OutOfCave`, called
+after a squad is raised (`Match`'s musters and `Deck`'s cards): at such a cave its men come on in the mouth, drawn in to it
+(`Tune.CaveFile` 0.3 of their spread), and walk out to the lane. `simcs pace ... ` now prints how far they are off the
+lane's middle after: on The Razorback 5.6 m at once, 4.1 after 2 s, 2.4 after 5, 1.3 after 10 (12 seeds); Up the Steps
+the same. A map without a cave's mouth: nothing (`pins.sh` of §12.151: every line but the two operations' as before).
+Test: `A_squad_raised_at_a_cave_comes_out_of_its_mouth`. Suite 215 of 215 (`tools/editrun`).
+
+**Measured** (`simcs scenario <id> 192 side=<s> level=veteran`, Up the Steps in two blocks of 96): The Razorback as the US
+124 (119 before), as the PAVN 139 (134); Up the Steps 116 (129): the caves' men lose a few seconds walking out. All in the
+band. **Pins**: razorback 1 3909 `2768843460u`, 7 2656 `4235875713u`; up-the-steps 1 3542 `3529003935u`, 2 7073
+`234868770u` ("vc wiped out").
+
+**For the view**: nothing new to draw; the men are drawn where they are, so they now step out of the mouths. The Mac
+should look at a cave's muster in the soldier's view and the battle view (men coming out of the dark under the lintel).

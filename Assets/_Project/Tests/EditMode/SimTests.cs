@@ -3688,11 +3688,11 @@ namespace LanesOfVietnam.Tests
         [TestCase("sappers", 2, 6731, 1658351160u, 925290258u, 434536931u, "us morale broke")]
         [TestCase("the-dikes", 1, 5982, 3979004758u, 1788885617u, 2001013511u, "us morale broke")]
         // (The Razorback, PLAN §12.151: the terraced ridge, with Terraces, Screens, Mist and Rally.)
-        [TestCase("razorback", 1, 3847, 3164238199u, 2373320533u, 1932251257u, "vc morale broke")]
-        [TestCase("razorback", 7, 4901, 3248496543u, 775529984u, 1014548062u, "vc morale broke")]
+        [TestCase("razorback", 1, 3909, 3164238199u, 2634428488u, 2768843460u, "vc morale broke")]
+        [TestCase("razorback", 7, 2656, 3248496543u, 1193986137u, 4235875713u, "vc morale broke")]
         // (Up the Steps, PLAN §12.152: an assault up The Razorback to the PAVN's second line.)
-        [TestCase("up-the-steps", 1, 2345, 1797519911u, 83026592u, 3274639436u, "vc wiped out")]
-        [TestCase("up-the-steps", 2, 7200, 1540584231u, 598218468u, 3867163068u, "vc held the line")]
+        [TestCase("up-the-steps", 1, 3542, 1797519911u, 2665888608u, 3529003935u, "vc wiped out")]
+        [TestCase("up-the-steps", 2, 7073, 1540584231u, 2017556937u, 234868770u, "vc wiped out")]
         public void A_scenario_is_pinned_and_still_a_pure_function_of_its_seed(
             string id, int seed, int ticks, uint at100, uint at1000, uint final, string reason)
         {
@@ -6334,6 +6334,23 @@ namespace LanesOfVietnam.Tests
             var fb = new LiveMatch(Scenarios.Firebase.Options(1, null, Difficulty.Veteran)).State;
             Assert.IsFalse(fb.Rally);
             Assert.AreEqual(-Tune.HalfLength * 0.92, Rally.EntryX(fb, Side.Us, 0), 1e-9);
+        }
+
+        /// <summary>Rally (PLAN §12.155): a squad raised at a cave comes on in its mouth and walks out to its lane.</summary>
+        [Test]
+        public void A_squad_raised_at_a_cave_comes_out_of_its_mouth()
+        {
+            var st = RazorbackAtStart();
+            // A PAVN squad of the opening, put on the back lane's middle as if raised there.
+            var sq = st.Squads.First(q => q.Side == Side.Vc);
+            sq.Lane = Map.Back;
+            foreach (var m in Squads.Roster(st, sq.Id)) m.Z = st.Lanes[Map.Back];
+            // Raised anywhere but a cave, on the lane as ever.
+            Rally.OutOfCave(st, sq, 24);
+            foreach (var m in Squads.Roster(st, sq.Id)) Assert.AreEqual(st.Lanes[Map.Back], m.Z, 1e-9, "moved though not at a cave");
+            // At the main cave, in its mouth under the cliff.
+            Rally.OutOfCave(st, sq, 31);
+            foreach (var m in Squads.Roster(st, sq.Id)) Assert.AreEqual(-22.0, m.Z, 1e-9, "not in the main cave's mouth");
         }
 
         /// <summary>Mist: a man is seen at MistSight of the way, but a muzzle flash as far as ever.</summary>

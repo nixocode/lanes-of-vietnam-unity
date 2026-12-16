@@ -1678,12 +1678,15 @@ namespace LanesOfVietnam.SimCs
                 double secs = 0, killed = 0, shots = 0, manTicks = 0, offTerrace = 0, inRock = 0;
                 var dist = new List<double>(); var toShot = new List<double>(); var cameOn = new List<double>(); int never = 0;
                 var byKind = new Dictionary<string, List<double>>();
+                var caveSum = new Dictionary<int, List<double>>();
                 void Add(string k, double d) { if (!byKind.TryGetValue(k, out var l)) byKind[k] = l = new List<double>(); l.Add(d); }
                 for (int seed = 1; seed <= seeds; seed++)
                 {
                     var m = new LiveMatch(sc.Options(seed, null, Difficulty.Veteran).With(x => Rules(x, a)));
                     var st = m.State;
                     var raised = new Dictionary<int, int>();
+                    var caveOff = new Dictionary<int, List<double>>();
+                    var fromCave = new Dictionary<int, int>();
                     var first = new Dictionary<int, int>();
                     while (!st.Over)
                     {
@@ -1695,6 +1698,15 @@ namespace LanesOfVietnam.SimCs
                             if (Terraces.LaneAt(st, x.Z) != st.Squads[x.Squad].Lane) offTerrace++;
                             foreach (var k in st.Screens) if (k.Rock && x.X > k.X0 && x.X < k.X1 && x.Z > k.Z0 && x.Z < k.Z1) inRock++;
                         }
+                        foreach (var kv in fromCave)
+                        {
+                            int dt = st.Tick - kv.Value;
+                            if (dt != 1 && dt != 40 && dt != 100 && dt != 200) continue;
+                            var men = Squads.Roster(st, kv.Key).Where(x => x.Alive).ToList();
+                            if (men.Count == 0) continue;
+                            if (!caveOff.ContainsKey(dt)) caveOff[dt] = new List<double>();
+                            caveOff[dt].Add(men.Average(x => Math.Abs(x.Z - st.Lanes[st.Squads[kv.Key].Lane])));
+                        }
                         for (int i = m.TickEventsFrom; i < st.Events.Count; i++)
                         {
                             var e = st.Events[i];
@@ -1702,6 +1714,8 @@ namespace LanesOfVietnam.SimCs
                             {
                                 raised[e.Id] = st.Tick;
                                 var sq = st.Squads[e.Id];
+                                var r0 = Squads.Roster(st, e.Id);
+                                if (r0.Count > 0 && r0.Average(x => Math.Abs(x.Z - st.Lanes[sq.Lane])) > 2.5) fromCave[e.Id] = st.Tick;
                                 cameOn.Add(Math.Abs(sq.AnchorX));
                             }
                             if (e.Kind != EventKind.Fire || e.Target == null) continue;
@@ -1716,10 +1730,13 @@ namespace LanesOfVietnam.SimCs
                     }
                     secs += st.Tick * Tune.Dt;
                     killed += st.Men.Count(x => !x.Alive);
+                    foreach (var kv in caveOff) { if (!caveSum.ContainsKey(kv.Key)) caveSum[kv.Key] = new List<double>(); caveSum[kv.Key].AddRange(kv.Value); }
                     foreach (var kv in raised)
                         if (first.TryGetValue(kv.Key, out int t)) toShot.Add((t - kv.Value) * Tune.Dt); else never++;
                 }
                 double minutes = secs / 60;
+                if (caveSum.Count > 0)
+                    Console.WriteLine("      a squad out of a cave, its men off their lane's middle: " + string.Join(", ", caveSum.OrderBy(k => k.Key).Select(k => $"after {k.Key * Tune.Dt:F1} s {k.Value.Average():F1} m ({k.Value.Count})")));
                 double Pct(List<double> l, double q) { if (l.Count == 0) return double.NaN; var s = l.OrderBy(x => x).ToList(); return s[(int)Math.Min(s.Count - 1, Math.Floor(q * s.Count))]; }
                 Console.WriteLine($"  {id}, {seeds} seeds: a match {secs / seeds:F0} s; men killed {killed / minutes:F1} a minute, shots {shots / minutes:F0} a minute");
                 Console.WriteLine($"      shooter to target: mean {dist.DefaultIfEmpty(0).Average():F1} m, median {Pct(dist, 0.5):F1} m, nine in ten within {Pct(dist, 0.9):F1} m");

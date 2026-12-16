@@ -1163,6 +1163,7 @@ namespace LanesOfVietnam.Sim
                     // AirCav: by helicopter, to the LZ.
                     if (AirCav.Flies(st, side)) { AirCav.Call(st, side, lane, card); continue; }
                     var raised = SpawnSquad(st, side, lane, x, rng, card: card);
+                    Rally.OutOfCave(st, raised, x);
                     if (card == Armour.Card) Armour.Raise(st, raised, x);
                     // Vantage: against men up on a post, the squad brings a marksman of its own.
                     if (st.Vantage && st.Arms) Vantage.Answer(st, raised);

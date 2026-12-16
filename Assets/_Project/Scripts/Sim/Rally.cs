@@ -8,6 +8,12 @@ namespace LanesOfVietnam.Sim
         public Side Side;
         public int Lane;
         public double X;
+        /// <summary>
+        /// Across the lanes, where its mouth is (PLAN §12.155): a squad raised at it comes on there and walks out to its lane, as
+        /// a cave's men come out of it. NaN: on the lane's middle, as the first musters did (5.5 m out on the trail in front of the
+        /// mouth, the Mac's captures of 2026-12-16).
+        /// </summary>
+        public double Z = double.NaN;
         public Cave Clone() => (Cave)MemberwiseClone();
     }
 
@@ -49,6 +55,23 @@ namespace LanesOfVietnam.Sim
                 best = k.X;
             }
             return best;
+        }
+
+        /// <summary>
+        /// A squad just raised at the x where it came on: if that is one of its side's caves in its lane with a mouth (Cave.Z), its men
+        /// come on in the mouth, drawn in to it, and walk out to the lane from there. Nothing on a map without such a cave.
+        /// </summary>
+        public static void OutOfCave(SimState st, Squad sq, double x)
+        {
+            if (!st.Rally) return;
+            for (int i = 0; i < st.Caves.Count; i++)
+            {
+                var k = st.Caves[i];
+                if (k.Side != sq.Side || k.Lane != sq.Lane || k.X != x || double.IsNaN(k.Z)) continue;
+                double laneZ = st.Lanes[sq.Lane];
+                foreach (var m in Squads.Roster(st, sq.Id)) m.Z = k.Z + (m.Z - laneZ) * Tune.CaveFile;
+                return;
+            }
         }
 
         /// <summary>Is a man of the side in the position, alive?</summary>
