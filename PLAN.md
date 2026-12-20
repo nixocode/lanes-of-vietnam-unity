@@ -12968,7 +12968,16 @@ his rifle does, not how hard the game is; the game's balance (192 a side, nobody
 `Stride_he_runs_slows_down_the_sights_and_his_own_men_are_out_of_his_way`; the walk test reads the walked man's own walk.
 Suite 217 of 217 (`tools/editrun`).
 
-**For the Mac**: compile `ArmyView.cs` (`Separate`: the walked man fixed, `_aside`, `StepAside`), unverified here. Play The
+**The picture a tick behind the keys** (view only). The camera stands on the walked man's figure, and the figure followed
+his place by `ArmyView.Follow` 0.13 s (a SmoothDamp, whose lag at a steady pace is its smooth time), his place itself drawn
+between the last two ticks (a tick, 0.05 s, behind the latest), and a key reaches the simulation at its next tick (0 to 0.05 s
+more): about a fifth of a second from the key to the picture moving at his pace. With Stride, the walked man (not up a ladder
+or a post) is drawn at `MatchDriver.Ahead`, the latest tick and the last step carried on by the same share of a tick (where he
+will be if he goes on as he went), and follows it by `HeldFollow` 0.04 s (at up to `HeldMaxPace` 9 m/s): about 0.07 s in all.
+Stopping, he is drawn at most a share of one step (0.165 m at a run) past where he stops and is eased back by the same 0.04 s.
+
+**For the Mac**: compile `ArmyView.cs` (`Separate`: the walked man fixed, `_aside`, `StepAside`; the walked man at `Ahead`,
+`HeldFollow`) and `MatchDriver.cs` (`Ahead`), unverified here. Play The
 Razorback over a shoulder: a still, crouched man down the sights should kill a man in the open with his first or second
 round, and a head over a parapet within a few; walking, his rounds should scatter. Run with Shift (3.3 m/s): the run's clip at
 1.25 of its pace (`SoldierFigure.ScaleCeiling` 1.8 allows it); down the sights he walks. Run through your own squad: they

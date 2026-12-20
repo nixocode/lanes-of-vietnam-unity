@@ -266,6 +266,11 @@ namespace LanesOfVietnam.View
         /// moved anyway.
         /// </summary>
         public const float Follow = 0.13f, MaxPace = 6.5f, LetGo = 2.5f;
+        /// <summary>
+        /// The same for the man the player walks (MatchOptions.Stride): the camera is on his figure, and 0.13 s behind his
+        /// place was a fifth of a second from the key to the picture with the tick between (PLAN §12.157).
+        /// </summary>
+        public const float HeldFollow = 0.04f, HeldMaxPace = 9f;
         /// <summary>His legs go above this speed, and stop below the other (m/s).</summary>
         public const float GoAbove = 0.4f, StopBelow = 0.3f;
         /// <summary>Each man's height as drawn: it follows the ground, but over a parapet it takes a moment.</summary>
@@ -827,7 +832,9 @@ namespace LanesOfVietnam.View
                 // A dead man who has fallen and lies still is a mesh where he lies: there is nothing to do for him.
                 // (Unless he lay on the tower, and it is going over; or he is still settling onto the ground: Lie.)
                 if (!m.Alive && !jump && _figures[i] != null && _figures[i].Baked && _tumbleAt[i] < 0f && Settled(i)) { Drawn++; continue; }
-                var (x, z) = d.Position(i);
+                // (The man the player walks, a tick ahead: where the keys will have him; PLAN §12.157.)
+                bool walked = st.Stride && m.Held && m.Alive && m.Climb == 0 && m.High == 0;
+                var (x, z) = walked ? d.Ahead(i) : d.Position(i);
                 // Clear of the others (Separate, from where they were drawn the frame before).
                 if (m.Alive) { x += _sep[i].x; z += _sep[i].y; }
                 // Out of the walls: across the lane to the nearer side of any he would be drawn in. (Not moved lying down,
@@ -906,7 +913,7 @@ namespace LanesOfVietnam.View
                         // He follows his place. Told to be on his feet and not on them yet, he waits
                         // (unless it has got away from him): nobody is carried along while he gets up.
                         bool getting = m.Posture == Posture.Standing && !body.OnFeet && (place - _drawn[i]).sqrMagnitude < LetGo * LetGo;
-                        _drawn[i] = Vector2.SmoothDamp(_drawn[i], place, ref _pace[i], Follow, getting ? 0f : MaxPace, dt);
+                        _drawn[i] = Vector2.SmoothDamp(_drawn[i], place, ref _pace[i], walked ? HeldFollow : Follow, getting ? 0f : walked ? HeldMaxPace : MaxPace, dt);
                     }
                     x = _drawn[i].x; z = _drawn[i].y;
                 }
