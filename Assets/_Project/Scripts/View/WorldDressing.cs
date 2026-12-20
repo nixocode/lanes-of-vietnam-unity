@@ -220,13 +220,17 @@ namespace LanesOfVietnam.View
             float phase = (float)_plantRng.Next();
             // (Not up through a rock or a log, Strewn's; drawn for all the same, so every other plant stands where it stood.)
             if (OnStrewn(x, z)) return true;
-            // (Terraced ground, The Razorback, PLAN §12.158: nothing between knee and treetop within 3 m of a trail, nothing
-            // over 0.7 m within 2. The soldier's view looks along it, and a broadleaf or a clump of grass at his eye there hid
-            // men the rules have him see: the Mac's round 9, down the sights, all leaves. Bamboo and trees stand above it.)
-            if (_map != null && _map.Walls.Length > 0 && height < 4f)
+            // (Terraced ground, The Razorback, PLAN §12.158-159: the soldier's view looks along a trail, over a shoulder or
+            // down the sights at 1.6 m, and a broadleaf, a clump of grass or a trunk there hid men the rules have him see: the
+            // Mac's rounds 9 and 10, leaves and a trunk at the foresight. So nothing over 0.6 m within 2.4 m of a trail, nothing
+            // over 0.9 m within 3.4, and no tree, bamboo but the stands' own, within 3.6: their crowns and leaves hang wide.)
+            if (_map != null && _map.Walls.Length > 0)
             {
                 double lane = Coords.LaneDistance(z, Lanes);
-                if (lane < 3.0 && height > (lane < 2.0 ? 0.7f : 1.0f)) return true;
+                bool tree = height >= 4f, bamboo = System.Array.IndexOf(choices, "bamboo") >= 0;
+                if (lane < 2.4 && height > 0.6f) return true;
+                if (lane < 3.4 && height > 0.9f && !tree) return true;
+                if (lane < 3.6 && tree && !bamboo) return true;
             }
             _plants.Add(sp, vi, root, scale, mirror, tint, phase);
             return true;
@@ -1454,12 +1458,19 @@ namespace LanesOfVietnam.View
                  new Vector3((float)lenX, (float)h, (float)lenZ), Sandbag, "revetment");
         }
 
+        private static Mesh PrimMesh(PrimitiveType type) => Resources.GetBuiltinResource<Mesh>(type switch
+        {
+            PrimitiveType.Sphere => "Sphere.fbx", PrimitiveType.Capsule => "Capsule.fbx", PrimitiveType.Cylinder => "Cylinder.fbx",
+            PrimitiveType.Plane => "Plane.fbx", PrimitiveType.Quad => "Quad.fbx", _ => "Cube.fbx",
+        });
+
         private Transform Prim(PrimitiveType type, Vector3 pos, Vector3 scale, Material mat, string name)
         {
             if (Wet(pos.x, Coords.SimZ(pos.z))) return null;
-            var go = GameObject.CreatePrimitive(type);
-            Destroy(go.GetComponent<Collider>());
-            go.name = name;
+            // (Its mesh alone, not GameObject.CreatePrimitive: with physics stripped from the build a primitive's collider
+            // cannot be added and every one logs an error, eleven on The Razorback's load, PLAN §12.159.)
+            var go = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer));
+            go.GetComponent<MeshFilter>().sharedMesh = PrimMesh(type);
             go.transform.SetParent(transform, false);
             go.transform.position = pos;
             go.transform.localScale = scale;

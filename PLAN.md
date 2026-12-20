@@ -12965,3 +12965,16 @@ before and after). **Pins**: razorback 1 4070 `961311237u`, 7 2659 `3548426987u`
 knee height, the bamboo beside it); the new stairs drawn (x 28 on the near wall, x 14 on the back wall, all 3.6 m). Play as
 the US: lose a squad and see the match go on; check why only one of two rifle squads came on in round 9 (the card's
 cooldown, or both on one lane). Removed: Docs/shots/razorback-7 to 9.
+
+### 12.159 The trail open to the eye, and no colliders (2026-12-20, a cloud session, `claude/project-thread-dnorzj`)
+
+**Seen** (the Mac, 6rjy0g merged with 2dea818): viewcheck 0 errors, suite 218 of 218; but down the sights, standing, along
+a trail there were still leaves and a trunk at the foresight (open to the knee is not enough: the eye is at 1.6 m); eleven
+"Can't add component CapsuleCollider/SphereCollider/MeshCollider" errors on load (physics is stripped from the build); the
+second rifle squad of round 9 was the card's 8 s cool-down (a second buy 7 s after the first buys nothing). **Built** (the
+view alone, unverified until the Mac builds it; no rule moves, so no pin): `WorldDressing.Plant` on terraced ground keeps
+nothing over 0.6 m within 2.4 m of a trail, nothing over 0.9 m within 3.4 m, and no tree within 3.6 m but the bamboo stands'
+own; the stands' culms 2.9 to 3.4 m off the trail, inside their boxes (2 to 3.5 m); the ferns round a rock off the trail the
+same way. `WorldDressing.Prim` builds its piece from the built-in mesh, not `GameObject.CreatePrimitive`, so no collider is
+ever added. **For the Mac**: viewcheck; no collider errors on The Razorback's load; down the sights standing and kneeling
+along each trail, the way open at the eye to the next bend or stand.

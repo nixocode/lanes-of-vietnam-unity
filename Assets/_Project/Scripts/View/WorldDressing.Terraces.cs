@@ -357,8 +357,11 @@ namespace LanesOfVietnam.View
                         double a = rng.Range(0, 2 * System.Math.PI);
                         double fx = cx + System.Math.Cos(a) * (0.55 * lx + rng.Range(0, 0.4)), fz = cz + System.Math.Sin(a) * (0.6 * lz + rng.Range(0, 0.35));
                         double laneZ = _map.Lanes[NearestLane(fz)];
-                        if (System.Math.Abs(fz - laneZ) < 1.3) continue;
-                        PlantUp(fx, fz, (float)g.HeightAt(fx, fz) - 0.05f, (float)rng.Range(0.5, 1.2), "fern", "understory", "calathea", "grass_tuft");
+                        double off = System.Math.Abs(fz - laneZ);
+                        if (off < 2.4) continue;
+                        // (Off the trail as Plant keeps them, PLAN §12.159: knee-high within 3.4 m of it.)
+                        float fh = (float)rng.Range(0.5, 1.2);
+                        PlantUp(fx, fz, (float)g.HeightAt(fx, fz) - 0.05f, off < 3.4 ? System.Math.Min(fh, 0.9f) : fh, "fern", "understory", "calathea", "grass_tuft");
                     }
                     _strewn.Add((cx, cz, 0.5 * System.Math.Max(lx, lz)));
                 }
@@ -373,7 +376,7 @@ namespace LanesOfVietnam.View
                         double x = rng.Range(k.X0 + 0.3, k.X1 - 0.3), z = rng.Range(k.Z0 + 0.3, k.Z1 - 0.3);
                         // (And on its far side alone, the side away from the lens: the soldier's view sits behind its man on
                         // the near side, and clumps there stood at the camera, the fourth captures, 2026-12-16.)
-                        if (z > lane - TrailClear - 0.4) z = lane - TrailClear - 0.4 - rng.Range(0, 0.6);
+                        if (z > lane - TrailClear - 0.8) z = lane - TrailClear - 0.8 - rng.Range(0, 0.5);
                         if (!Plant(g, x, z, (float)rng.Range(5.5, 7.5), "bamboo"))
                         {
                             // (No bamboo baked: culms of the foliage's green.)
