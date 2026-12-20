@@ -160,7 +160,9 @@ namespace LanesOfVietnam.View
         /// <summary>How far his eye and the shoulder camera are raised to clear what is in front of him (m, eased): Parapet.</summary>
         private float _parapet;
         /// <summary>How far ahead of him a parapet or wall puts his eye up over it (m), and how far over its top.</summary>
-        public const float ParapetAhead = 1.8f, ParapetClear = 0.12f, ParapetRate = 2.5f;
+        public const float ParapetAhead = 1.8f, ParapetClear = 0.3f, ParapetRate = 2.5f;
+        /// <summary>A man new to the camera faced further than this from the enemy's end (degrees): it starts looking that way instead.</summary>
+        public const double FreshTurnMost = 100;
 
         // Kneeling in a trench, down the sights, his eye was 30 cm from the parapet's logs and every round went into them (the
         // Mac's playtest, 2026-12-20): a man in a trench comes up to fire over it. So, walking a man: the top of what stands
@@ -189,7 +191,7 @@ namespace LanesOfVietnam.View
                         }
                     top = System.Math.Max(top, h);
                 }
-                double most = Gunnery.Eyes(Posture.Standing) - Gunnery.Eyes(m.Posture) + 0.15;
+                double most = Gunnery.Eyes(Posture.Standing) - Gunnery.Eyes(m.Posture) + 0.3;
                 if (top > double.MinValue) want = (float)System.Math.Max(0, System.Math.Min(most, top + ParapetClear - eye));
             }
             return dt <= 0f ? want : Mathf.MoveTowards(_parapet, want, ParapetRate * dt);
@@ -457,7 +459,14 @@ namespace LanesOfVietnam.View
             // Turned after him slowly; the player's own turn settles back once he has let it be a while.
             double shoulder = SoldierShot.ShoulderOf(m.Alive ? m.Posture : Posture.Prone);
             // (A man new to the camera: it starts behind him, walked or not.)
-            if (_fresh) { _yaw = heading; _shoulder = shoulder; }
+            if (_fresh)
+            {
+                // (Not behind a man turned back toward his own end: the camera taking the next man after the walked man
+                // fell swung round to face its own side, and the keys walked him back; the Mac's playtest, 2026-12-20.)
+                double ahead = SoldierShot.TowardEnemy(_side, root.WorldMap != null && root.WorldMap.UsEast);
+                if (System.Math.Abs(SoldierShot.Wrap(heading - ahead)) > FreshTurnMost) heading = ahead;
+                _yaw = heading; _shoulder = shoulder;
+            }
             else
             {
                 // (Walking him, the camera keeps the way the player turned it.)

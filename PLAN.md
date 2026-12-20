@@ -13010,3 +13010,13 @@ the picture's, so under fire his aim is shaken too, as the simulation's scatter 
 man his own round drops (`AudioView`, the kill straight after his shot) is heard however far off, a little louder and at
 once, so he knows he hit without a mark on the screen (the owner, 2026-12-10, against hit markers). Unverified here: compile
 `SoldierView.cs`, `Commander.cs`, `AudioView.cs`; play: walk into fire and feel the flinch; drop a man at 60 m and hear him.
+
+**The Mac's second playtest** (b2e1c2a with the map thread's ae9a55d; viewcheck 0 errors, suite 218/218): pinned, Shift+W
+now runs at 3.30 m/s; running into a trench and through the squad the camera held 2.66 m, no jump. Kneeling in a trench the
+eye came up level with the parapet, but the foresight was still about 5% of the screen under its top edge: `ParapetClear`
+0.12 → 0.3 m (and the most he comes up, a standing eye and 0.3). New: the walked man killed, the camera took the next man
+and swung to face its own side, and W walked him back. A man new to the camera now starts looking toward the enemy's end
+when his figure faces more than `FreshTurnMost` 100 degrees from it. The one error left on load ("Can't add component ...
+MeshCollider") was `GameObject.CreatePrimitive(Quad)` in `SelectionRings.Awake` and `Portraiture` (the build has no
+physics): both take `Resources.GetBuiltinResource<Mesh>("Quad.fbx")`. Unverified here. Fire walking against standing still
+needs a real mouse (the headless browser cannot lock the pointer): the owner's own play.
