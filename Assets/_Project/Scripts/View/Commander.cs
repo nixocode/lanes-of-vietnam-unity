@@ -468,6 +468,7 @@ namespace LanesOfVietnam.View
         private double _aimX, _aimZ;
         private float _aimAt = -1f;
         private int _roundsSeen = int.MaxValue;
+        private double _pinSeen; private int _pinHeld = -1;
         private UI.SightsOverlay _sights;
 
         /// <summary>Where the crosshair is on the ground (sim x and z), as last sent; and whether the round is meant for a man.</summary>
@@ -486,6 +487,9 @@ namespace LanesOfVietnam.View
             // A round gone from his magazine since the last frame: the rifle climbs (SoldierView.Kick).
             if (State.Ammo && me.Rounds < _roundsSeen && me.Reloading <= 0) eye.Kick();
             _roundsSeen = me.Rounds;
+            // Fire come close to him since the last frame: he flinches (SoldierView.Flinch).
+            if (_held == _pinHeld && me.Pin > _pinSeen) eye.Flinch((float)(me.Pin - _pinSeen));
+            _pinSeen = me.Pin; _pinHeld = _held;
             // (The HUD is asked about the left button only: where the browser refused the mouse lock and the pointer was over
             // the squad list, the right button raised nothing (the Mac's browser run of 2026-12-08, PLAN §12.123). Nothing on the
             // HUD answers the right button, so it is the sights' alone. A left click over the HUD is the HUD's, as it should be.)

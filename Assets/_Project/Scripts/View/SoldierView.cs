@@ -36,7 +36,8 @@ namespace LanesOfVietnam.View
             _kickYaw *= System.Math.Exp(-dt * KickSettle);
             _swayT += dt;
             int stance = m.Posture == Posture.Prone ? 2 : m.Posture == Posture.Crouched ? 1 : 0;
-            float amp = Sway[stance] * (m.Pace > 0.2 ? 2f : 1f) * Mathf.Lerp(0.25f, 1f, _ads);
+            float amp = Sway[stance] * (m.Pace > 0.2 ? 2f : 1f) * Mathf.Lerp(0.25f, 1f, _ads) * (1f + _shiver);
+            _shiver = Mathf.MoveTowards(_shiver, 0f, dt * 1.5f);
             // (In the scope he can hold his breath, Shift: the glass steadies for a few seconds, then shakes worse until he
             // has breathed again. A sniper's trick, and the scope's magnification makes every tremor of his a big one.)
             bool scoped = Aim >= Sight.Scope;
@@ -214,6 +215,23 @@ namespace LanesOfVietnam.View
             _kick += up ? KickSights : KickHip;
             _kickYaw += (Random.value - 0.5f) * (up ? 0.6f : 1.0f);
         }
+        /// <summary>
+        /// Fire coming close to the walked man (his suppression rising, by <paramref name="amount"/> of it): the picture jolts
+        /// and his hands shake a moment, more the closer it came, so the player feels he is under fire and knows to get down
+        /// (the owner, 2026-12-20: hits and the feel of a fight; PLAN §12.157). The aim is the picture's, so the jolt is in
+        /// it as a flinch is in a rifleman's.
+        /// </summary>
+        public void Flinch(float amount)
+        {
+            if (!Controlling || amount <= 0f) return;
+            float k = Mathf.Clamp01(amount / FlinchFull);
+            _kick += (Random.value - 0.3f) * FlinchJolt * k;
+            _kickYaw += (Random.value - 0.5f) * FlinchJolt * k;
+            _shiver = Mathf.Min(FlinchShiverMost, _shiver + FlinchShiver * k);
+        }
+        /// <summary>The rise of suppression that is a full flinch; its jolt (degrees); how much more his hands shake after it, at most, gone in a second or so.</summary>
+        public const float FlinchFull = 0.25f, FlinchJolt = 1.6f, FlinchShiver = 1.2f, FlinchShiverMost = 2f;
+        private float _shiver;
         private bool _fresh, _cut;
         private Vector3 _pos;
 

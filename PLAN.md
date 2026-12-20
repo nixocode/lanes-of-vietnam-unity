@@ -13001,3 +13001,12 @@ back; down the sights he walked at 1.10 m/s and Shift did not make him run. Wron
 - Left: the crosshair once on one man (0.35 m off) and a nearer man (0.16 m off, in the simulation) killed; Tab once took a
   radioman as the squad's leader. Pins unmoved (`PossessWalkPin`, `PossessFirePin`): neither scripted man is pinned standing
   or fires walking. Suite 217/217 here.
+
+**Under fire, and a hit heard** (view only, the same day; the owner: "keep working", the coordinator: hit feedback and the
+feel of a fight). Nothing told the player rounds were coming close to him but a crack now and then. `SoldierView.Flinch`:
+each frame his suppression has risen since the last (`Commander.AimHeld`, `_pinSeen`), the picture jolts by up to 1.6
+degrees and his sway is up to three times wider, dying away in about a second; a rise of 0.25 is a full flinch. The aim is
+the picture's, so under fire his aim is shaken too, as the simulation's scatter already has it (`MarksScatterPinned`). And a
+man his own round drops (`AudioView`, the kill straight after his shot) is heard however far off, a little louder and at
+once, so he knows he hit without a mark on the screen (the owner, 2026-12-10, against hit markers). Unverified here: compile
+`SoldierView.cs`, `Commander.cs`, `AudioView.cs`; play: walk into fire and feel the flinch; drop a man at 60 m and hear him.
