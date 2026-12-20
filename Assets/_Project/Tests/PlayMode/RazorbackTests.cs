@@ -140,6 +140,99 @@ namespace LanesOfVietnam.Tests
             Assert.AreEqual(0, inWall, string.Join("\n", notes));
         }
 
+        /// <summary>
+        /// The Razorback's trails at the eye (PLAN §12.159): a taken Marine set on each trail at x -25, -10, 5 and 20, turned
+        /// east along it, and the picture down his sights standing and kneeling; the gully on the paddy trail from x 0 and x 8; then at the foot of a stair (x 28 on the near
+        /// wall), walked into it. The PAVN's rifles are held. Pictures into captures/sights/.
+        ///
+        /// <code>tools/unity.sh -runTests -testPlatform PlayMode -testFilter Down_the_sights -testResults "$PWD/Logs/sights.xml"</code>
+        /// </summary>
+        [UnityTest, Category("Walk")]
+        public IEnumerator Down_the_sights_along_each_trail_of_the_razorback()
+        {
+            yield return UIAuditInterfaceTests.LoadAndDeploy();
+            var screens = Object.FindAnyObjectByType<Screens>();
+            screens.ToMenu();
+            yield return null;
+            Press(screens.Buttons[$"op-{Scenarios.Razorback.Id}"]);
+            screens.Deploy(); screens.Skip();
+            yield return null;
+            yield return null;
+            var st = Root.Driver.State;
+            var cmd = Object.FindAnyObjectByType<Commander>();
+            st.Cp[(int)Side.Us] = 1000;
+            Root.Driver.Match.Issue(Command.Buy(Side.Us, "us-rifle", 0, 0));
+            Root.Driver.FastForward(120);
+            yield return null;
+            for (float w = Time.time; Time.time - w < 20 && !st.Men.Any(x => x.Alive && x.Side == Side.Us && x.Squad >= 0); ) yield return null;
+            var first = st.Men.FirstOrDefault(x => x.Alive && x.Side == Side.Us && x.Squad >= 0);
+            Assert.IsNotNull(first, "no Marine on the field in 20 s");
+            Assert.IsTrue(cmd.SelectSquad(first.Squad), "the Marine's squad could not be chosen");
+            Assert.IsTrue(cmd.ToggleControl(), "U took nobody");
+            yield return null;
+            var eye = Root.CameraRig.Soldier;
+            var man = st.Men[eye.Man];
+            var cam = Root.CameraRig.Camera;
+            Directory.CreateDirectory("captures/sights");
+            string[] laneName = { "near", "far", "back" };
+            IEnumerator Hold(float secs, double dx, double dz, Posture p)
+            {
+                for (float t0 = Time.time; Time.time - t0 < secs; )
+                {
+                    Root.Driver.Match.Issue(Command.Steer(Side.Us, dx, dz, false, p));
+                    foreach (var e in st.Men) if (e.Side == Side.Vc) e.Cooldown = 40;
+                    yield return null;
+                }
+            }
+            int shots = 0;
+            for (int lane = 0; lane < 3; lane++)
+                foreach (double x in new[] { -25.0, -10.0, 5.0, 20.0 })
+                {
+                    if (!man.Alive) break;
+                    man.X = x; man.Z = st.Lanes[lane];
+                    yield return Hold(0.6f, 1, 0, Posture.Standing);
+                    yield return Hold(0.4f, 0, 0, Posture.Standing);
+                    Commander.RightButtonForTest = true;
+                    yield return Hold(1.2f, 0, 0, Posture.Standing);
+                    Shoot(cam, $"captures/sights/{laneName[lane]}-{x:+00;-00}-standing.png"); shots++;
+                    yield return Hold(1.2f, 0, 0, Posture.Crouched);
+                    Shoot(cam, $"captures/sights/{laneName[lane]}-{x:+00;-00}-kneeling.png"); shots++;
+                    Commander.RightButtonForTest = null;
+                    yield return Hold(0.3f, 0, 0, Posture.Standing);
+                    Debug.Log($"[LOV] sights {laneName[lane]} x {x}: man at ({man.X:F2},{man.Z:F2}) ground {Terraces.Ground(st, man.X, man.Z):F2}, aim {eye.Aim}");
+                }
+            // (The gully on the paddy trail, PLAN §12.160: from x 0 and from its step at x 8, looking east, standing and kneeling.)
+            foreach (double x in new[] { 0.0, 8.0 })
+            {
+                if (!man.Alive) break;
+                man.X = x; man.Z = st.Lanes[0];
+                yield return Hold(0.6f, 1, 0, Posture.Standing);
+                yield return Hold(0.4f, 0, 0, Posture.Standing);
+                Commander.RightButtonForTest = true;
+                yield return Hold(1.2f, 0, 0, Posture.Standing);
+                Shoot(cam, $"captures/sights/gully-{x:+00;-00}-standing.png"); shots++;
+                yield return Hold(1.2f, 0, 0, Posture.Crouched);
+                Shoot(cam, $"captures/sights/gully-{x:+00;-00}-kneeling.png"); shots++;
+                Commander.RightButtonForTest = null;
+                yield return Hold(0.3f, 0, 0, Posture.Standing);
+                Debug.Log($"[LOV] sights gully x {x}: man at ({man.X:F2},{man.Z:F2}) ground {Terraces.Ground(st, man.X, man.Z):F2}");
+            }
+            // (The foot of a stair: x 28 on the near wall, walked into it from the paddy trail.)
+            if (man.Alive)
+            {
+                double sx = st.Walls[0].Stairs.OrderBy(s => System.Math.Abs(s - 28)).First();
+                man.X = sx; man.Z = st.Lanes[0];
+                yield return Hold(1.5f, 0, -1, Posture.Standing);
+                Shoot(cam, $"captures/sights/stair-{sx:F0}-climbing.png"); shots++;
+                yield return Hold(1.5f, 0, -1, Posture.Standing);
+                Shoot(cam, $"captures/sights/stair-{sx:F0}-up.png"); shots++;
+                Debug.Log($"[LOV] sights stair {sx:F1}: man at ({man.X:F2},{man.Z:F2}) ground {Terraces.Ground(st, man.X, man.Z):F2}");
+            }
+            Root.Driver.Match.Issue(Command.Steer(Side.Us, 0, 0, false, Posture.Standing));
+            Debug.Log($"[LOV] sights: {shots} pictures");
+            Assert.Greater(shots, 20);
+        }
+
         [UnityTest, Category("UIAudit")]
         public IEnumerator The_start_screen_offers_both_and_each_builds_the_razorback()
         {
