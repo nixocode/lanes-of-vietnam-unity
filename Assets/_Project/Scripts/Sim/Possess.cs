@@ -114,7 +114,9 @@ namespace LanesOfVietnam.Sim
 
             // How he carries himself: as the player says, but pinned he will not stand, and in the river he is upright.
             var want = m.Stance;
-            if (want == Posture.Standing && m.Pin >= Tune.PinDrop) want = Posture.Crouched;
+            // (Stride: the player's man gets up when the player says, pinned or not: the Mac's playtest, 2026-12-20, found
+            // the run key doing nothing in contact, for a reason nothing on the screen gave. Fear is in his aim instead.)
+            if (want == Posture.Standing && m.Pin >= Tune.PinDrop && !st.Stride) want = Posture.Crouched;
             if (swim) want = Posture.Standing;
             if (want != m.Posture && (m.Dwell >= Tune.HeldDwell || swim))
             {
@@ -381,7 +383,7 @@ namespace LanesOfVietnam.Sim
             int sights = (int)a.Sights;
             double d = Combat.Dist(a, target);
             double spread = (st.Marksman ? Tune.MarksScatter : Tune.AimScatter)[sights];
-            if (a.Rest == 0) spread += Tune.AimScatterWalking[sights];
+            if (a.Rest == 0) spread += (st.Marksman ? Tune.MarksScatterWalking : Tune.AimScatterWalking)[sights];
             if (a.Posture == Posture.Standing) spread += Tune.AimScatterStanding[sights];
             // (Fear shakes the aim too: the rules' suppression, steadied as it is for anyone by his veterancy.)
             spread += (st.Marksman ? Tune.MarksScatterPinned : Tune.AimScatterPinned) * Math.Min(1, a.Pin * (1 - Tune.VetPinResist * a.Veterancy));

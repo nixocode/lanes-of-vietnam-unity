@@ -5879,7 +5879,9 @@ namespace LanesOfVietnam.Tests
             m.Issue(Command.Steer(Side.Us, 0, 0, false, Posture.Standing));
             for (int i = 0; i <= Tune.HeldDwell + 1; i++) { man.Pin = 1.0; m.Step(); }
             if (!man.Alive) Assert.Inconclusive("he was killed");
-            Assert.AreNotEqual(Posture.Standing, man.Posture, "pinned, he stood up");
+            // (Stride, on in the game: the player's man gets up when told, pinned or not; PLAN §12.157.)
+            if (m.State.Stride) Assert.AreEqual(Posture.Standing, man.Posture, "with Stride, pinned, he did not get up when told");
+            else Assert.AreNotEqual(Posture.Standing, man.Posture, "pinned, he stood up");
         }
 
         [Test]

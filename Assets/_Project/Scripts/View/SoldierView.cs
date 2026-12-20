@@ -56,7 +56,8 @@ namespace LanesOfVietnam.View
             var flatRight = Quaternion.Euler(0f, yaw, 0f) * Vector3.right;
 
             // From the hip: behind his right shoulder, along the line he looks, brought in where the ground is in the way.
-            var pivot = feet + Vector3.up * (float)(_shoulder + AimOver) + flatRight * AimRight;
+            // (Over a parapet in front of him, both are up over it: Parapet.)
+            var pivot = feet + Vector3.up * (float)(_shoulder + AimOver + _parapet) + flatRight * AimRight;
             float back = Mathf.Min((float)_back, AimBack);
             var hip = pivot - fwd * back;
             for (int i = 1; i <= 10; i++)
@@ -65,7 +66,7 @@ namespace LanesOfVietnam.View
                 if (p.y < (float)g.HeightAt(p.x, Coords.SimZ(p.z)) + (float)SoldierShot.Clear * 0.6f) { hip = Vector3.Lerp(pivot, hip, (i - 1) / 10f); break; }
             }
             // Down the sights (or in the scope): his eye, a hand forward of his face, where the rifle's sights are.
-            var sights = feet + Vector3.up * (float)(Gunnery.Eyes(m.Posture) + 0.02) + fwd * 0.12f;
+            var sights = feet + Vector3.up * (float)(Gunnery.Eyes(m.Posture) + 0.02 + _parapet) + fwd * 0.12f;
             float k = Mathf.SmoothStep(0f, 1f, _ads);
             pos = Vector3.Lerp(hip, sights, k);
             rot = look;
@@ -155,6 +156,43 @@ namespace LanesOfVietnam.View
         // _kickYaw its throw to a side, both dying away; _ads how far the camera has come from his shoulder to his sights.
         private double _aimPitch, _kick, _kickYaw, _lastPitch;
         private float _ads, _swayT;
+        /// <summary>How far his eye and the shoulder camera are raised to clear what is in front of him (m, eased): Parapet.</summary>
+        private float _parapet;
+        /// <summary>How far ahead of him a parapet or wall puts his eye up over it (m), and how far over its top.</summary>
+        public const float ParapetAhead = 1.8f, ParapetClear = 0.12f, ParapetRate = 2.5f;
+
+        // Kneeling in a trench, down the sights, his eye was 30 cm from the parapet's logs and every round went into them (the
+        // Mac's playtest, 2026-12-20): a man in a trench comes up to fire over it. So, walking a man: the top of what stands
+        // in front of him within ParapetAhead along the way the camera faces (the ground, a terrace's higher ground, a wall,
+        // a trench's parapet), and his eye raised to ParapetClear over it, no higher than a standing man's. Lying, not at
+        // all: he fires round it or not at all. The simulation's own sight lines are its own (Gunnery.Sightline); this is the
+        // picture, so the crosshair can be put on what the simulation lets him shoot at (PLAN §12.157).
+        private float Parapet(GameRoot root, Ground g, Vector3 feet, Man m, float dt)
+        {
+            float want = 0f;
+            if (m.Posture != Posture.Prone && m.Climb == 0)
+            {
+                var flat = Quaternion.Euler(0f, (float)_yaw, 0f) * Vector3.forward;
+                double eye = feet.y + Gunnery.Eyes(m.Posture), top = double.MinValue;
+                var st = root.Driver != null ? root.Driver.State : null;
+                for (float t = 0.3f; t <= ParapetAhead; t += 0.15f)
+                {
+                    double x = feet.x + flat.x * t, z = Coords.SimZ(feet.z + flat.z * t);
+                    double h = Over(root, g, x, z);
+                    if (st != null)
+                        foreach (var c in st.Cover)
+                        {
+                            if (c.Kind != CoverKind.Trench) continue;
+                            double half = c.Length * 0.5;
+                            if (Near(x, z, c.X - half, c.Z - 1.05, c.X + half, c.Z - 1.05) < 0.3) h = System.Math.Max(h, g.HeightAt(x, z) + 0.6);
+                        }
+                    top = System.Math.Max(top, h);
+                }
+                double most = Gunnery.Eyes(Posture.Standing) - Gunnery.Eyes(m.Posture) + 0.15;
+                if (top > double.MinValue) want = (float)System.Math.Max(0, System.Math.Min(most, top + ParapetClear - eye));
+            }
+            return dt <= 0f ? want : Mathf.MoveTowards(_parapet, want, ParapetRate * dt);
+        }
         /// <summary>How far the player may look up (negative) and down while walking a man, degrees below level.</summary>
         public const double AimUp = -60, AimDown = 65;
         /// <summary>The camera's place behind a walked man's shoulder, metres: to his right, over it, and back at most.</summary>
@@ -424,7 +462,7 @@ namespace LanesOfVietnam.View
             pos = _pos;
             rot = Quaternion.Euler((float)eye.Pitch, (float)eye.Yaw, 0f);
             _lastPitch = eye.Pitch;
-            if (Controlling && m.Alive) AimPose(dt, feet, m, g, ref pos, ref rot, ref fov);
+            if (Controlling && m.Alive) { _parapet = Parapet(root, g, feet, m, dt); AimPose(dt, feet, m, g, ref pos, ref rot, ref fov); }
             else { _ads = 0; _kick = _kickYaw = 0; _lens = 0f; CurrentLens = (float)SoldierShot.Lens; Shake = Vector2.zero; }
             return true;
         }

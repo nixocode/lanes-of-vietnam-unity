@@ -391,6 +391,8 @@ namespace LanesOfVietnam.Sim
         public static readonly double[] MarksScatter = { 0.025, 0.004, 0.0015, 0.001 };
         public const double MarksScatterPinned = 0.012, MarksQuickHit = 0.85, MarksCoverShrink = 0.7, MarksCoverLeast = 0.4;
         public static readonly double[] MarksSettling = { 0.02, 0.015, 0.015, 0.015 };
+        /// <summary>Marksman: walking, the scatter is the more by this (in place of AimScatterWalking): a moving rifle is not a steady one.</summary>
+        public static readonly double[] MarksScatterWalking = { 0.02, 0.025, 0.03, 0.035 };
 
         /// <summary>
         /// MatchOptions.Stride (PLAN §12.157): the walked man's paces (m/s) on his feet at a walk and at a run (the run the

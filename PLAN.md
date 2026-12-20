@@ -12982,3 +12982,22 @@ Razorback over a shoulder: a still, crouched man down the sights should kill a m
 round, and a head over a parapet within a few; walking, his rounds should scatter. Run with Shift (3.3 m/s): the run's clip at
 1.25 of its pace (`SoldierFigure.ScaleCeiling` 1.8 allows it); down the sights he walks. Run through your own squad: they
 step aside, the camera does not shake.
+
+**The Mac's playtest of this, 2026-12-20** (a WebGL development build of this branch with the map thread's 2dea818 merged,
+The Razorback as the US, driven in headless Chrome at 2592x1370 with `?trace=1`; viewcheck 0 errors, suite 218/218):
+the run held 3.30 m/s and stopped in about 0.2 s; the camera stayed 2.66 m from him running and stopping, no lag and no snap
+back; down the sights he walked at 1.10 m/s and Shift did not make him run. Wrong, and done about here:
+- **Kneeling in a trench, down the sights, his eye was 30 cm from the parapet's logs**: 20 rounds into it, nobody under the
+  crosshair. `SoldierView.Parapet`: walking a man (not lying, not on a ladder), the top of what stands within 1.8 m in front
+  of him along the way the camera faces (the ground and a terrace's higher ground, a dressing wall, the cover the camera
+  already keeps out of, a trench's parapet) puts his eye and the shoulder camera up to 0.12 m over it, no higher than a
+  standing man's eye, eased at 2.5 m/s. The picture only: the simulation's sight lines are its own. Unverified here.
+- **The run key did nothing in contact**: pinned (0.35 or more) the walked man was held on a knee, and nothing said why. With
+  Stride he gets up when told, pinned or not; fear is in his aim (`MarksScatterPinned`). The test of the old rule reads Stride.
+- **Two kills walking down the sights at chances of 0.69 and 0.38**: with Marksman a moving rifle scatters by
+  `MarksScatterWalking` (0.025 of the range down the sights, was 0.012). The robot gunner (still) is unmoved: 46.6%.
+- Running into a trench pulled the shoulder camera in 2 m in a frame (the line behind him met the trench's back wall); with
+  his eye up over the parapet the camera there is up with it. Not otherwise changed.
+- Left: the crosshair once on one man (0.35 m off) and a nearer man (0.16 m off, in the simulation) killed; Tab once took a
+  radioman as the squad's leader. Pins unmoved (`PossessWalkPin`, `PossessFirePin`): neither scripted man is pinned standing
+  or fires walking. Suite 217/217 here.
