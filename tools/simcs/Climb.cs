@@ -25,6 +25,9 @@ namespace LanesOfVietnam.SimCs
             m.Issue(Command.Take(Side.Us, man.Id));
             m.Step();
             double near = st.Lanes[0], far = st.Lanes[1], back = st.Lanes.Length > 2 ? st.Lanes[2] : st.Lanes[1];
+            // (`from=<x>`: set him down on the paddy trail at that x first, to walk the stairs nearest it.)
+            var from = a.FirstOrDefault(x => x.StartsWith("from="));
+            if (from != null) { man.X = double.Parse(from.Substring(5), System.Globalization.CultureInfo.InvariantCulture); man.Z = near; }
             var w0 = st.Walls.Count > 0 ? st.Walls[0] : null;
             double s0 = w0 != null ? w0.Stairs.OrderBy(s => Math.Abs(s - man.X)).First() : man.X;
             var w1 = st.Walls.Count > 1 ? st.Walls[1] : null;

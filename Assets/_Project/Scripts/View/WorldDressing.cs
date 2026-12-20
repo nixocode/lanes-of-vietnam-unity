@@ -222,8 +222,8 @@ namespace LanesOfVietnam.View
             if (OnStrewn(x, z)) return true;
             // (Terraced ground, The Razorback, PLAN §12.158-159: the soldier's view looks along a trail, over a shoulder or
             // down the sights at 1.6 m, and a broadleaf, a clump of grass or a trunk there hid men the rules have him see: the
-            // Mac's rounds 9 and 10, leaves and a trunk at the foresight. So nothing over 0.6 m within 2.4 m of a trail, nothing
-            // over 0.9 m within 3.4, and no tree, bamboo but the stands' own, within 3.6: their crowns and leaves hang wide.)
+            // Mac's rounds 9 and 10, leaves and a trunk at the foresight, a broadleaf kneeling. So nothing over 0.6 m within 2.4 m of a trail, nothing
+            // over 0.75 m (under a kneeling man's eye) within 3.4, and no tree, bamboo but the stands' own, within 3.6: their crowns and leaves hang wide.)
             if (_map != null && _map.Walls.Length > 0)
             {
                 double lane = Coords.LaneDistance(z, Lanes);
@@ -234,7 +234,7 @@ namespace LanesOfVietnam.View
                     foreach (var k in _map.Screens)
                         if (!k.Rock && x >= k.X0 && x <= k.X1 && z >= k.Z0 && z <= k.Z1) { bamboo = true; break; }
                 if (lane < 2.4 && height > 0.6f) return true;
-                if (lane < 3.4 && height > 0.9f && !tree) return true;
+                if (lane < 3.4 && height > 0.75f && !tree) return true;
                 if (lane < 3.6 && tree && !bamboo) return true;
             }
             _plants.Add(sp, vi, root, scale, mirror, tint, phase);

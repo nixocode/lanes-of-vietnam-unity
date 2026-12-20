@@ -12978,3 +12978,19 @@ own; the stands' culms 2.9 to 3.4 m off the trail, inside their boxes (2 to 3.5 
 same way. `WorldDressing.Prim` builds its piece from the built-in mesh, not `GameObject.CreatePrimitive`, so no collider is
 ever added. **For the Mac**: viewcheck; no collider errors on The Razorback's load; down the sights standing and kneeling
 along each trail, the way open at the eye to the next bend or stand.
+
+### 12.160 The gully without a wall in it, and a kneeling man's eye (2026-12-20, a cloud session, `claude/project-thread-dnorzj`)
+
+**Seen** (the Mac's round 10): on the paddy trail at x 5 a mound filled the near half of the view; kneeling at the far
+trail's west end a broadleaf filled it; the near wall's new stair at x 28 seemed slow. **Found**: the step at x 13.5 (1.1 m,
+every lane) stood inside the gully, so from its floor the east bank rose 2.6 m, earth the rules do not count between two
+men. The stair is not slow: `simcs climb razorback 1 from=28` (new: `from=<x>` sets him down on the paddy trail there) has
+him at 0.058 m a tick up it, as at x 2 and -24 (10.6 m in 170 ticks): the walking pace, the same everywhere. **Built**: the
+third step at x 8, the gully's west edge, on every lane (`Maps.Razorback.Steps`, the view's `TerraceStepX`); the view keeps
+plants beside a trail under 0.75 m (a kneeling man's eye) within 3.4 m of it, 0.9 before. **Measured** (192, Veteran): The
+Razorback as the US 114 and 120 in two blocks (`from=192`), so 117; as the PAVN 132; Up the Steps 132. The walked rifleman
+37% of his time with a man to shoot at, 9.4 kills a minute held. `pins.sh`: only the two operations moved. **Pins**:
+razorback 1 4423 `3054109376u` ("vc morale broke"), 7 3673 `301078113u`; up-the-steps 1 5987 `3441202791u`, 2 6178
+`729984338u`. Suite 216 of 216. **For the Mac**: the gully from the paddy trail at x 0 to 13, standing and kneeling; the
+step drawn at x 8; kneeling along each trail. The last collider error was SelectionRings' and Portraiture's quads, fixed
+on `claude/project-thread-6rjy0g` (a18ea5f).

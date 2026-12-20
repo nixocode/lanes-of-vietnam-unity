@@ -3688,11 +3688,11 @@ namespace LanesOfVietnam.Tests
         [TestCase("sappers", 2, 6731, 1658351160u, 925290258u, 434536931u, "us morale broke")]
         [TestCase("the-dikes", 1, 5982, 3979004758u, 1788885617u, 2001013511u, "us morale broke")]
         // (The Razorback, PLAN §12.151: the terraced ridge, with Terraces, Screens, Mist and Rally.)
-        [TestCase("razorback", 1, 4070, 1201003555u, 3919428752u, 961311237u, "us morale broke")]
-        [TestCase("razorback", 7, 2659, 2790591232u, 703231985u, 3548426987u, "us morale broke")]
+        [TestCase("razorback", 1, 4423, 1201003555u, 2142352491u, 3054109376u, "vc morale broke")]
+        [TestCase("razorback", 7, 3673, 2790591232u, 3343434936u, 301078113u, "us morale broke")]
         // (Up the Steps, PLAN §12.152: an assault up The Razorback to the PAVN's second line.)
-        [TestCase("up-the-steps", 1, 4102, 2476492347u, 228829696u, 1643519672u, "vc wiped out")]
-        [TestCase("up-the-steps", 2, 3585, 4192925665u, 3957940596u, 3387014609u, "vc wiped out")]
+        [TestCase("up-the-steps", 1, 5987, 2476492347u, 2165325012u, 3441202791u, "vc wiped out")]
+        [TestCase("up-the-steps", 2, 6178, 4192925665u, 2593941506u, 729984338u, "vc wiped out")]
         public void A_scenario_is_pinned_and_still_a_pure_function_of_its_seed(
             string id, int seed, int ticks, uint at100, uint at1000, uint final, string reason)
         {

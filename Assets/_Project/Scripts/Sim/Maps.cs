@@ -634,9 +634,9 @@ namespace LanesOfVietnam.Sim
             // Four steps along every lane, 1.1 m each, toward the caves.
             Steps = new[]
             {
-                new Step { Lane = Map.Near, X = -16, Rise = 1.1 }, new Step { Lane = Map.Near, X = -5, Rise = 1.1 }, new Step { Lane = Map.Near, X = 13.5, Rise = 1.1 }, new Step { Lane = Map.Near, X = 20, Rise = 1.1 },
-                new Step { Lane = Map.Far, X = -16, Rise = 1.1 }, new Step { Lane = Map.Far, X = -5, Rise = 1.1 }, new Step { Lane = Map.Far, X = 13.5, Rise = 1.1 }, new Step { Lane = Map.Far, X = 20, Rise = 1.1 },
-                new Step { Lane = Map.Back, X = -16, Rise = 1.1 }, new Step { Lane = Map.Back, X = -5, Rise = 1.1 }, new Step { Lane = Map.Back, X = 13.5, Rise = 1.1 }, new Step { Lane = Map.Back, X = 20, Rise = 1.1 },
+                new Step { Lane = Map.Near, X = -16, Rise = 1.1 }, new Step { Lane = Map.Near, X = -5, Rise = 1.1 }, new Step { Lane = Map.Near, X = 8.0, Rise = 1.1 }, new Step { Lane = Map.Near, X = 20, Rise = 1.1 },
+                new Step { Lane = Map.Far, X = -16, Rise = 1.1 }, new Step { Lane = Map.Far, X = -5, Rise = 1.1 }, new Step { Lane = Map.Far, X = 8.0, Rise = 1.1 }, new Step { Lane = Map.Far, X = 20, Rise = 1.1 },
+                new Step { Lane = Map.Back, X = -16, Rise = 1.1 }, new Step { Lane = Map.Back, X = -5, Rise = 1.1 }, new Step { Lane = Map.Back, X = 8.0, Rise = 1.1 }, new Step { Lane = Map.Back, X = 20, Rise = 1.1 },
             },
             Hills = RazorbackHills,
             // Boulders beside the trails (sight and rounds), and bamboo beside them on the side away from the valley (sight), where
@@ -679,7 +679,7 @@ namespace LanesOfVietnam.Sim
                 // (The terraces as the view draws them: the same as LaneRise, Walls and Steps below.)
                 TerraceLaneZ = new[] { 6.0, -5.0, -16.0 }, TerraceRise = new[] { 0.0, 1.6, 3.2 }, TerraceWallZ = new[] { 0.5, -10.5 },
                 TerraceStairs = new[] { new[] { -24.0, -11.0, 2.0, 18.0, 28.0 }, new[] { -20.0, -6.0, 4.0, 14.0, 24.0 } },
-                TerraceStepX = new[] { -16.0, -5.0, 13.5, 20.0 },
+                TerraceStepX = new[] { -16.0, -5.0, 8.0, 20.0 },
             },
             OldCraters = 4, OldCraterBandsZ = new[] { 10.5, -20.5 },
         };
