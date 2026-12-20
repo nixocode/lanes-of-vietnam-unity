@@ -5960,7 +5960,7 @@ namespace LanesOfVietnam.Tests
 
         /// <summary>A_walk_replays_to_the_bit_and_is_pinned's final hash (PLAN §12.107; recorded again in §12.108, when the man the player walks
         /// stopped firing of himself and fires only when the player does).</summary>
-        private const uint PossessWalkPin = 3812648421u; // (1316189929u before Stride, PLAN §12.157: his own walk and run, his own men out of his way. 2769385997u before the player's man squeezed past a friend he could not go round, PLAN §12.156. 2799094737u before the round went to the enemy under the crosshair, mucfl4 03f855e. 796759969u before the rounds went where he aims and the M60 at ten a second, PLAN §12.108 on mucfl4 a527276. 1641197880u before the firebase's third lane, PLAN §12.124. 371394452u before Spread met Eyes and Overwatch, PLAN §12.110: the match he walks in is another.)
+        private const uint PossessWalkPin = 2260269183u; // (3812648421u before the walk at 1.8, PLAN §12.157. 1316189929u before Stride, PLAN §12.157: his own walk and run, his own men out of his way. 2769385997u before the player's man squeezed past a friend he could not go round, PLAN §12.156. 2799094737u before the round went to the enemy under the crosshair, mucfl4 03f855e. 796759969u before the rounds went where he aims and the M60 at ten a second, PLAN §12.108 on mucfl4 a527276. 1641197880u before the firebase's third lane, PLAN §12.124. 371394452u before Spread met Eyes and Overwatch, PLAN §12.110: the match he walks in is another.)
 
         // --- MatchOptions.Possess, stage 2: the player's rifle (PLAN §12.108) ------------------------------------------
 

@@ -225,9 +225,9 @@ and say so:
   And (§12.152) the assault Up the Steps, `up-the-steps`: since §12.156 `scenario hash 1` 2794 `3505620870u`; 130 of 192
   (Recruit 86/96, Elite 50/96; the PAVN open with 14).
 - On `claude/project-thread-6rjy0g` (PLAN §12.157: the rules `Marksman` (the walked man's steady rifle finds its man; cover a
-  smaller mark, not a coin) and `Stride` (his run 3.3 m/s, slower down the sights, up sooner, his own men out of his way),
+  smaller mark, not a coin) and `Stride` (his walk 1.8 and run 3.3 m/s, slower down the sights, up sooner, his own men out of his way),
   `MatchOptions.Marksman` and `.Stride`, on in the game, needing Possess; nobody walked, nothing moves, so every line above
-  holds, `scenario hash 1` included; simcs words `marksman`, `stride`): `PossessWalkPin` `3812648421u`, `PossessFirePin`
+  holds, `scenario hash 1` included; simcs words `marksman`, `stride`): `PossessWalkPin` `2260269183u` (the walk 1.8 m/s), `PossessFirePin`
   `3994774223u`. `simcs scenario razorback 48 side=us level=veteran gunner=sights clear`: 46.6% of his rounds at a man (16.4%
   with `nomarksman nostride`).
 - **To find out why a squad does something, use `simcs follow`, not the `turn=`/`why` sample lines.**

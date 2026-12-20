@@ -398,9 +398,12 @@ namespace LanesOfVietnam.Sim
         /// MatchOptions.Stride (PLAN §12.157): the walked man's paces (m/s) on his feet at a walk and at a run (the run the
         /// quickest of the doubles' clips, 2.65 m/s, at 1.25 of its cadence: a soldier with his kit at a jog), on a knee and
         /// flat; down the sights or in a scope he goes no faster than MarksAimPace, and does not run; getting up takes this
-        /// share of what it takes anyone (Gunnery.RiseTicks).
+        /// share of what it takes anyone (Gunnery.RiseTicks); up a hill, his pace is cut by StrideClimb a metre up a metre
+        /// along (anyone's, Tune.Climb, is 1.1), never under StrideClimbFloor (0.5). The walk was 1.6 until the map thread's
+        /// playtest of 2026-12-20 found the walk up The Razorback's stairs slow.
         /// </summary>
-        public const double StrideWalk = 1.6, StrideRun = 3.3, StrideCrouch = 1.35, StrideProne = 0.6, StrideAimPace = 1.1, StrideRise = 0.5;
+        public const double StrideClimb = 0.6, StrideClimbFloor = 0.7;
+        public const double StrideWalk = 1.8, StrideRun = 3.3, StrideCrouch = 1.35, StrideProne = 0.6, StrideAimPace = 1.1, StrideRise = 0.5;
 
         /// <summary>
         /// Hit multiplier on a man moving with no cover. 1.4 by sweep: at 2.2

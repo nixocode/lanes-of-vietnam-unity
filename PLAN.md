@@ -13020,3 +13020,9 @@ when his figure faces more than `FreshTurnMost` 100 degrees from it. The one err
 MeshCollider") was `GameObject.CreatePrimitive(Quad)` in `SelectionRings.Awake` and `Portraiture` (the build has no
 physics): both take `Resources.GetBuiltinResource<Mesh>("Quad.fbx")`. Unverified here. Fire walking against standing still
 needs a real mouse (the headless browser cannot lock the pointer): the owner's own play.
+
+**The walk, and up a slope** (the map thread's playtest the same day, without this branch: the walk up The Razorback's east
+stair felt slow, at the squads' 1.25 m/s). With Stride the walk was already 1.6; it is now 1.8 m/s (the march clip at 1.1 of
+its pace), and up a slope he is slowed by `StrideClimb` 0.6 a metre up a metre along, never under 0.7 of his pace (anyone's is
+`Tune.Climb` 1.1, floor 0.5: out of the gully's 1.5 m he went at half pace). The stairs themselves slow nobody in the
+simulation. `PossessWalkPin` `2260269183u`; `PossessFirePin` unmoved; suite as before.

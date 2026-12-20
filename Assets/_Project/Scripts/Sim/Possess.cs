@@ -139,7 +139,12 @@ namespace LanesOfVietnam.Sim
                              : m.SteerRun ? Tune.SpeedRush : Tune.SpeedWalk;
                 speed *= Doctrine.Pace(st, m.Side, sq);
                 if (swim) speed = Tune.SpeedWalk * Tune.SwimPace;
-                if (st.Slopes && !swim && st.Hills.Count > 0) speed *= Slopes.Pace(st.Hills, m.X, m.Z, ux, uz);
+                if (st.Slopes && !swim && st.Hills.Count > 0)
+                {
+                    // (Stride: the player's man is slowed less up a slope than a squad's: he is going where he chose.)
+                    if (st.Stride) { double g = Slopes.Grade(st.Hills, m.X, m.Z, ux, uz); if (g > 0) speed *= Math.Max(Tune.StrideClimbFloor, 1 - Tune.StrideClimb * g); }
+                    else speed *= Slopes.Pace(st.Hills, m.X, m.Z, ux, uz);
+                }
                 double step = speed * Tune.Dt;
                 double nx = m.X + ux * step, nz = m.Z + uz * step;
                 // (Stride: his own men are out of his way, not he round them: the view draws them stepping aside, ArmyView.Separate.)
