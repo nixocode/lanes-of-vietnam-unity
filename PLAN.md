@@ -12994,3 +12994,17 @@ razorback 1 4423 `3054109376u` ("vc morale broke"), 7 3673 `301078113u`; up-the-
 `729984338u`. Suite 216 of 216. **For the Mac**: the gully from the paddy trail at x 0 to 13, standing and kneeling; the
 step drawn at x 8; kneeling along each trail. The last collider error was SelectionRings' and Portraiture's quads, fixed
 on `claude/project-thread-6rjy0g` (a18ea5f).
+
+### 12.161 A shallow gully (2026-12-20, a cloud session, `claude/project-thread-dnorzj`)
+
+**Seen** (the Mac's round 11, `RazorbackTests.Down_the_sights_along_each_trail_of_the_razorback`, now committed): at the
+gully's floor on the paddy trail (x 8) the lens is all earth, kneeling, and most of the frame standing; at x 5 a mound fills
+the middle (the gully's east lip and its log berm). Still closed at the eye: the back trail at x -25 (bamboo culms, standing)
+and the far trail at x -25 kneeling (a broadleaf); every other spot of the 30 open. **Built**: the gully 0.8 m deep, not 1.5
+(`RazorbackHills`): from its floor a man kneeling sees out over its bank (the view's ground, `simcs ground razorback`, from
+x 6 to 12: 2.28, 2.10, 2.86, 3.65; it was 2.28, 1.46, 2.16, 3.31). **Measured** (192, Veteran): The Razorback as the US 121
+and 130 (`from=192`), as the PAVN 141; Up the Steps 125. `pins.sh`: only the two operations moved. **Pins**: razorback 1
+2623 `1715037469u`, 7 2767 `2900188934u` (both "vc morale broke"); up-the-steps 1 2835 `2609795156u`, 2 5316
+`1609089590u`. Suite 216 of 216. **Left**: what stands on the two closed spots at x -25: neither is a bamboo stand of the
+rules nor within the reach of `WorldDressing.Plant`'s trail rule as far as the cloud can tell, so the Mac is to name what is
+drawn there (a renderer or plant instance within 4 m of (-25, -16) and (-25, -5)).

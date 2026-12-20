@@ -561,13 +561,13 @@ namespace LanesOfVietnam.Sim
         };
 
         /// <summary>
-        /// The Razorback's gully: a dry cut across the near lane at x 9.5, 1.5 m deep and 7 m across, a hollow where a hill
+        /// The Razorback's gully: a dry cut across the near lane at x 9.5, 0.8 m deep (1.5 before PLAN §12.161: from its floor a man saw only its bank) and 7 m across, a hollow where a hill
         /// would be a rise (Slopes.At sums it). The far and back lanes cross it on bridges, the footbridge and the rope
         /// bridge, which the simulation has as level ground (the view draws the cut under them).
         /// </summary>
         private static readonly Hill[] RazorbackHills =
         {
-            new Hill { X = 9.5, Z = 6, Height = -1.5, HalfX = 3.5, HalfZ = 9 },
+            new Hill { X = 9.5, Z = 6, Height = -0.8, HalfX = 3.5, HalfZ = 9 },
         };
 
         /// <summary>
