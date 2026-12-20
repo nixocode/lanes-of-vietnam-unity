@@ -227,7 +227,12 @@ namespace LanesOfVietnam.View
             if (_map != null && _map.Walls.Length > 0)
             {
                 double lane = Coords.LaneDistance(z, Lanes);
-                bool tree = height >= 4f, bamboo = System.Array.IndexOf(choices, "bamboo") >= 0;
+                bool tree = height >= 4f, bamboo = false;
+                // (The bamboo the rules count, inside a stand's box; any other clump, the forest's, is a tree here: the Mac's
+                // round 10 had one across the back trail at x -25.)
+                if (System.Array.IndexOf(choices, "bamboo") >= 0)
+                    foreach (var k in _map.Screens)
+                        if (!k.Rock && x >= k.X0 && x <= k.X1 && z >= k.Z0 && z <= k.Z1) { bamboo = true; break; }
                 if (lane < 2.4 && height > 0.6f) return true;
                 if (lane < 3.4 && height > 0.9f && !tree) return true;
                 if (lane < 3.6 && tree && !bamboo) return true;
