@@ -127,17 +127,21 @@ namespace LanesOfVietnam.Sim
             double ux = m.SteerX, uz = m.SteerZ;
             bool going = ux != 0 || uz != 0;
             // (Getting to his feet takes its time, as it does for anyone: Gunnery.)
-            bool rising = st.Gunnery && m.Posture == Posture.Standing && m.Dwell < Gunnery.RiseTicks(m.Before);
+            // (Stride: and the player's man is up in half the time; he has chosen to get up.)
+            bool rising = st.Gunnery && m.Posture == Posture.Standing
+                && m.Dwell < (st.Stride ? (int)(Gunnery.RiseTicks(m.Before) * Tune.StrideRise) : Gunnery.RiseTicks(m.Before));
             if (going && !climbing && !rising)
             {
-                double speed = m.Posture != Posture.Standing ? Tune.Speed(m.Posture)
+                double speed = st.Stride ? Pace(m)
+                             : m.Posture != Posture.Standing ? Tune.Speed(m.Posture)
                              : m.SteerRun ? Tune.SpeedRush : Tune.SpeedWalk;
                 speed *= Doctrine.Pace(st, m.Side, sq);
                 if (swim) speed = Tune.SpeedWalk * Tune.SwimPace;
                 if (st.Slopes && !swim && st.Hills.Count > 0) speed *= Slopes.Pace(st.Hills, m.X, m.Z, ux, uz);
                 double step = speed * Tune.Dt;
                 double nx = m.X + ux * step, nz = m.Z + uz * step;
-                if (st.Fieldcraft && !swim)
+                // (Stride: his own men are out of his way, not he round them: the view draws them stepping aside, ArmyView.Separate.)
+                if (st.Fieldcraft && !swim && !st.Stride)
                 {
                     double ox = nx, oz = nz;
                     // (The player's man is not kept waiting behind his own: where there is no way round a friend, in a
@@ -158,6 +162,17 @@ namespace LanesOfVietnam.Sim
             if (m.Rest > 0) m.Idle = climbing ? Idle.Climbing : rising ? Idle.Rising : going ? Idle.Blocked : Idle.AtPlace;
             Squads.PushTrail(m);
             Match.TakeCover(st, m, plan, swim);
+        }
+
+        /// <summary>
+        /// Stride: his pace (m/s) as he carries himself and holds his rifle: a walk or a run on his feet, on a knee, flat; down
+        /// the sights or in a scope no faster than <see cref="Tune.StrideAimPace"/>, and no run.
+        /// </summary>
+        public static double Pace(Man m)
+        {
+            double pace = m.Posture == Posture.Standing ? (m.SteerRun && m.Sights == Sight.Hip ? Tune.StrideRun : Tune.StrideWalk)
+                        : m.Posture == Posture.Crouched ? Tune.StrideCrouch : Tune.StrideProne;
+            return m.Sights != Sight.Hip ? Math.Min(pace, Tune.StrideAimPace) : pace;
         }
 
         /// <summary>
@@ -343,7 +358,16 @@ namespace LanesOfVietnam.Sim
                 double worth = Combat.CoverValue(st, c);
                 if (st.Doctrine != null) worth = Math.Min(0.95, worth * Doctrine.M(st, target.Side, Effect.CoverWorth));
                 if (st.Flank) { worth *= Flank.Facing(st, a, target, c); if (Flank.Exposed(st, target)) worth *= Tune.OutflankCover; }
-                p *= 1 - worth * (1 - arm.Pierce);
+                if (st.Marksman)
+                {
+                    // Marksman: what the cover leaves of him is a smaller mark (his head and shoulders over a parapet), which a
+                    // steady rifle still finds, and a round that pierces finds him through it as before; never a worse chance
+                    // than the rules' old throw.
+                    double rc = r * Math.Max(Tune.MarksCoverLeast, 1 - worth * Tune.MarksCoverShrink);
+                    double shown = Within((rc - off) / scatter) - Within((-rc - off) / scatter);
+                    p = Math.Max(p * (1 - worth * (1 - arm.Pierce)), shown + (p - shown) * arm.Pierce);
+                }
+                else p *= 1 - worth * (1 - arm.Pierce);
             }
             if (st.Armour) p *= Sim.Armour.Shelter(st, a, target, arm.Pierce);
             if (st.Vantage && Vantage.Up(target)) p *= 1 - Tune.PostCover * (1 - arm.Pierce);
@@ -356,14 +380,14 @@ namespace LanesOfVietnam.Sim
         {
             int sights = (int)a.Sights;
             double d = Combat.Dist(a, target);
-            double spread = Tune.AimScatter[sights];
+            double spread = (st.Marksman ? Tune.MarksScatter : Tune.AimScatter)[sights];
             if (a.Rest == 0) spread += Tune.AimScatterWalking[sights];
             if (a.Posture == Posture.Standing) spread += Tune.AimScatterStanding[sights];
             // (Fear shakes the aim too: the rules' suppression, steadied as it is for anyone by his veterancy.)
-            spread += Tune.AimScatterPinned * Math.Min(1, a.Pin * (1 - Tune.VetPinResist * a.Veterancy));
+            spread += (st.Marksman ? Tune.MarksScatterPinned : Tune.AimScatterPinned) * Math.Min(1, a.Pin * (1 - Tune.VetPinResist * a.Veterancy));
             // (Brought onto him only now, it has not settled.)
             int settling = st.Tick - a.AimFrom;
-            if (settling < Tune.AimSettle) spread += Tune.AimSettling[sights] * (1 - settling / (double)Tune.AimSettle);
+            if (settling < Tune.AimSettle) spread += (st.Marksman ? Tune.MarksSettling : Tune.AimSettling)[sights] * (1 - settling / (double)Tune.AimSettle);
             // (A gun held on climbs off its man: every round of a burst after the first.)
             if (Gap(a) == Tune.HeldAutoGap && st.Tick - a.FiredAt < Tune.HeldSettle) spread += Tune.AimScatterHeld;
             return Math.Max(1e-6, spread * d);
@@ -426,7 +450,8 @@ namespace LanesOfVietnam.Sim
         {
             int since = st.Tick - a.FiredAt;
             if (a.FiredAt < 0 || since >= Tune.HeldSettle) return 1;
-            return Tune.HeldQuickHit + (1 - Tune.HeldQuickHit) * since / (double)Tune.HeldSettle;
+            double quick = st.Marksman ? Tune.MarksQuickHit : Tune.HeldQuickHit;
+            return quick + (1 - quick) * since / (double)Tune.HeldSettle;
         }
 
         /// <summary>The ticks between two rounds of his rifle when the player works it (not an automatic weapon's bursts).</summary>

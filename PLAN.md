@@ -12931,3 +12931,45 @@ up-the-steps 1 2794 `3505620870u`, 2 4828 `515067746u`; `PossessWalkPin` `131618
 the new, shallower boxes. Play: walk a Marine along each lane and look for a fight you can see; a man pressed to a wall
 should be still; walk into a trench full of your own squad. (C), the soldier's camera lost in the plants at a wall top, is
 the soldier thread's (`SoldierView`).
+
+### 12.157 The walked man's rifle and his feet: the rules `Marksman` and `Stride` (2026-12-20, a cloud session, `claude/project-thread-6rjy0g`)
+
+**Asked** (the owner, 2026-12-20, of The Razorback): "new map absolutely sucks gameplay wise, we really need to improve
+movement, shooting, (hits) and gameplay in general." The layout is the map thread's (§12.158 on); this is the man he walks.
+
+**Measured first** (`simcs scenario razorback 48 side=us level=veteran gunner=sights clear nomarksman nostride`, a walked
+rifleman crouched, still and down his sights with the crosshair dead on the nearest man he can see): **16.4%** of his rounds
+at a man found him, 11.2 kills a minute held. Where his rounds went (a line per round, taken once and not kept): the median
+man was 32 m off and 69% of them were in cover, its worth a median 0.79. So with the crosshair on a man's head over a parapet
+four rounds in five were thrown away by the cover, as a die, whatever the crosshair was on; and in the open the scatter down
+the sights (0.008 of the range, a third of a metre at 32 m) left a still, settled rifle about an even chance. His pace was
+the squads' own: 1.25 m/s walking and 1.9 running (a walk at the double, set for the battle view in playtest 8), up off the
+ground in 1.2 s before he could take a step, and stopped or turned aside by every man of his squad in his way.
+
+**Built** (each a `MatchOptions` flag, needing `Possess`; on in the game; nobody walked, nothing moves):
+- **`Marksman`** (`Possess.Chance`, `Scatter`, `Settled`; `Tune.Marks*`): down the sights the scatter is 0.004 of the range
+  (0.0015 and 0.001 in the scope, 0.025 from the hip); fear shakes it by 0.012 at the most (was 0.02), a first sight picture
+  by 0.015 (0.03); a round at once after the last keeps 0.85 of the chance (0.6). A man in cover is a **smaller mark**, not a
+  coin: the width of him the round may find is `AimHitRadius` less 0.7 of it for each whole of the cover's worth, but never
+  under 0.4 of it (head and shoulders); a round that pierces still finds him through it, and the chance is never under the
+  old rule's.
+- **`Stride`** (`Possess.Move`, `Possess.Pace`; `Tune.Stride*`): on his feet 1.6 m/s walking and 3.3 running (the quickest of
+  the doubles' clips, 2.65 m/s, at 1.25 of its cadence), 1.35 on a knee, 0.6 flat; down the sights or in a scope no faster
+  than 1.1 and no run; up off the ground in half the time anyone takes; and his own men are out of his way, not he round
+  them (in the view they step aside: `ArmyView.Separate` keeps the walked man where he is and moves the friend, at 3.5 m/s).
+
+**Measured after** (the same command without `nomarksman nostride`): **46.6%** of his rounds at a man found him, 15.6 kills a
+minute held. From the hip 8.4% → 15.4%. The firebase down the sights 18.5% → 39.4%. Each rule alone: `nostride` 46.7%,
+`nomarksman` 15.4%. The robot gunner wins 48 of 48 either way (it aims perfectly at every man it can see), so this says how
+his rifle does, not how hard the game is; the game's balance (192 a side, nobody walked) is untouched. `determinism` ok;
+`scenario hash 1` all thirteen unmoved. **Pins**: `PossessWalkPin` `3812648421u`, `PossessFirePin` `3994774223u`; with
+`Marksman` and `Stride` off both are the old pins to the bit (checked by setting them off in `Scenario.Options`). Tests:
+`Marksman_a_steady_rifle_on_a_man_finds_him_and_cover_is_a_smaller_mark`,
+`Stride_he_runs_slows_down_the_sights_and_his_own_men_are_out_of_his_way`; the walk test reads the walked man's own walk.
+Suite 217 of 217 (`tools/editrun`).
+
+**For the Mac**: compile `ArmyView.cs` (`Separate`: the walked man fixed, `_aside`, `StepAside`), unverified here. Play The
+Razorback over a shoulder: a still, crouched man down the sights should kill a man in the open with his first or second
+round, and a head over a parapet within a few; walking, his rounds should scatter. Run with Shift (3.3 m/s): the run's clip at
+1.25 of its pace (`SoldierFigure.ScaleCeiling` 1.8 allows it); down the sights he walks. Run through your own squad: they
+step aside, the camera does not shake.

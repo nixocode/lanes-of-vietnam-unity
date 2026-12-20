@@ -224,6 +224,12 @@ and say so:
   range, muster to first shot), `simcs sightlines [map] [ground]`; words `terraces screens mist rally` and `no...`.
   And (§12.152) the assault Up the Steps, `up-the-steps`: since §12.156 `scenario hash 1` 2794 `3505620870u`; 130 of 192
   (Recruit 86/96, Elite 50/96; the PAVN open with 14).
+- On `claude/project-thread-6rjy0g` (PLAN §12.157: the rules `Marksman` (the walked man's steady rifle finds its man; cover a
+  smaller mark, not a coin) and `Stride` (his run 3.3 m/s, slower down the sights, up sooner, his own men out of his way),
+  `MatchOptions.Marksman` and `.Stride`, on in the game, needing Possess; nobody walked, nothing moves, so every line above
+  holds, `scenario hash 1` included; simcs words `marksman`, `stride`): `PossessWalkPin` `3812648421u`, `PossessFirePin`
+  `3994774223u`. `simcs scenario razorback 48 side=us level=veteran gunner=sights clear`: 46.6% of his rounds at a man (16.4%
+  with `nomarksman nostride`).
 - **To find out why a squad does something, use `simcs follow`, not the `turn=`/`why` sample lines.**
   `tools/simcs/run.sh follow <seed> <squad> <from> <to> <every> squad think ${=BASE} mind` prints the whole squad
   tick by tick — anchor, every man's X/Z, his place and cover, and the squad's line as the thinking view shows it.
@@ -239,7 +245,7 @@ and say so:
 - **Every Part 2 rule sits behind a `MatchOptions` flag** (Frag, SquadSmoke,
   Drill, Fieldcraft, Arms, Senses, Gunnery, Ammo, Tactics, Fortune, FireControl, Ballistics,
   Vantage, Commander, Cohesion, Bearing, Inbound, FragCard, Emplace, Satchel, Destruction, Shootdown, Water, Heights, Strike, Soldiering,
-  Flank, Shock, Airframe, Mind, Slopes, AirCav, Armour, Formation, Eyes, Overwatch, Spread, Possess, Hulls, Night: all on in the game, Night where a scenario is at night: The Dikes and The Sappers). With a
+  Flank, Shock, Airframe, Mind, Slopes, AirCav, Armour, Formation, Eyes, Overwatch, Spread, Possess, Marksman, Stride, Hulls, Night: all on in the game, Night where a scenario is at night: The Dikes and The Sappers). With a
   flag off the match is what it was to the bit: check with `simcs hash` that
   only the layers you meant to change have moved.
 - **A scenario is data** (`Sim/Scenario.cs`, on a map from `Sim/Maps.cs`), and

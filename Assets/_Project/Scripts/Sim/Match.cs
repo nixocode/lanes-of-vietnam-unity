@@ -218,6 +218,18 @@ namespace LanesOfVietnam.Sim
         /// </summary>
         public bool Possess;
         /// <summary>
+        /// Part 2: the walked man's rifle as a shooter has it (<see cref="Sim.Possess.Chance"/>, PLAN §12.157): with the
+        /// crosshair steady on a man he is hit nearly always; a man in cover shows less of himself, which is a smaller mark,
+        /// not a coin thrown. With Possess. Nobody walked, nothing moves: it is on in the game.
+        /// </summary>
+        public bool Marksman;
+        /// <summary>
+        /// Part 2: the walked man moves as a player wants (<see cref="Sim.Possess.Move"/>, PLAN §12.157): a run that is a run,
+        /// slower down the sights, up off the ground sooner, and his own men out of his way rather than he round them. With
+        /// Possess. Nobody walked, nothing moves: it is on in the game.
+        /// </summary>
+        public bool Stride;
+        /// <summary>
         /// Part 2: a hillside in terraces, a lane on each, the walls between them climbed only at their stairs and not seen
         /// through (<see cref="Sim.Terraces"/>, PLAN §12.151). Nothing on a map without them: it is on in the game.
         /// </summary>
@@ -432,6 +444,8 @@ namespace LanesOfVietnam.Sim
                 Hulls = opts.Hulls && opts.Armour && opts.Arms,
                 Night = opts.Night && opts.Senses,
                 Possess = opts.Possess,
+                Marksman = opts.Marksman && opts.Possess,
+                Stride = opts.Stride && opts.Possess,
                 Mist = opts.Mist && opts.Senses,
                 Rally = opts.Rally && (opts.Map ?? Maps.FirebaseTwoLanes).Rally,
                 MusterEvery = opts.MusterEvery, ForceCap = opts.ForceCap,

@@ -1380,6 +1380,9 @@ namespace LanesOfVietnam.View
 
         private readonly List<(int id, Vector2 a, Vector2 b, float r, bool fixedPlace)> _bodies = new List<(int, Vector2, Vector2, float, bool)>();
         private Vector2[] _sepWant = new Vector2[0];
+        /// <summary>Who is stepping out of the walked man's way this frame (MatchOptions.Stride), and how quick (m/s, drawn).</summary>
+        private bool[] _aside = new bool[0];
+        public const float StepAside = 3.5f;
 
         /// <summary>Each man's body on the ground as drawn last frame, and how far aside each living man goes to be clear of the rest.</summary>
         private void Separate(SimState st, float dt)
@@ -1406,7 +1409,9 @@ namespace LanesOfVietnam.View
                     Dead(i, f, true);
                     if (_bodies.Count > before) _bodies[before] = (i, _bodies[before].a, _bodies[before].b, _bodies[before].r, false);
                 }
-                else _bodies.Add((i, at, at, m.Posture == Posture.Crouched ? 0.3f : 0.26f, false));
+                // (The man the player walks is not pressed: the camera is over his shoulder and he goes where the keys say,
+                // MatchOptions.Stride. The others step out of his way; PLAN §12.157.)
+                else _bodies.Add((i, at, at, m.Posture == Posture.Crouched ? 0.3f : 0.26f, st.Stride && m.Held));
             }
             for (int j = 0; j < _bodies.Count; j++)
                 for (int k = j + 1; k < _bodies.Count; k++)
@@ -1420,13 +1425,15 @@ namespace LanesOfVietnam.View
                     // (Two men up on their feet or a knee keep a little room between them, not only clear of each other: a
                     // squad drawn shoulder to shoulder read as a crowd over a man's shoulder (the owner, 2026-12-11). Drawn only;
                     // the simulation's places are its own, and the crosshair finds a man where he is drawn.)
-                    bool upright = p.a == p.b && q.a == q.b && !p.fixedPlace && !q.fixedPlace;
-                    if (upright) over = Mathf.Max(over, (KeepApart - d) * 0.5f);
+                    bool walked = st.Stride && (p.fixedPlace && st.Men[p.id].Held || q.fixedPlace && st.Men[q.id].Held);
+                    bool upright = p.a == p.b && q.a == q.b && (walked || !p.fixedPlace && !q.fixedPlace);
+                    if (upright) over = Mathf.Max(over, (KeepApart - d) * (walked ? 1f : 0.5f));
                     if (over <= 0f) continue;
                     var away = d > 1e-4f ? gap / d : new Vector2(0f, p.id < q.id ? 1f : -1f);
                     float shareP = q.fixedPlace ? 1f : p.fixedPlace ? 0f : 0.5f;
                     if (!p.fixedPlace) _sepWant[p.id] += away * over * shareP;
                     if (!q.fixedPlace) _sepWant[q.id] -= away * over * (1f - shareP);
+                    if (walked) { if (_aside.Length < n) System.Array.Resize(ref _aside, n); _aside[p.fixedPlace ? q.id : p.id] = true; }
                 }
             for (int i = 0; i < n; i++)
             {
@@ -1436,6 +1443,8 @@ namespace LanesOfVietnam.View
                 bool crawling = m.Posture == Posture.Prone && i < _moving.Length && _moving[i];
                 if (!m.Alive || (m.Posture == Posture.Prone && !crawling)) continue;
                 float rate = crawling ? 0.25f : m.Posture == Posture.Crouched ? KneelAside : 1.2f;
+                // (Out of the walked man's way as quick as he comes on: he runs at 3.3 m/s.)
+                if (i < _aside.Length && _aside[i]) { rate = Mathf.Max(rate, StepAside); _aside[i] = false; }
                 var want = _sep[i] + _sepWant[i];
                 if (want.magnitude > SeparateMost) want = want.normalized * SeparateMost;
                 // (Back to where the simulation has him when there is room.)

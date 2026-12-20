@@ -1760,7 +1760,7 @@ namespace LanesOfVietnam.SimCs
             return 0;
         }
 
-        private static readonly string[] RuleWords = { "flank", "noflank", "shock", "noshock", "airframe", "noairframe", "mind", "nomind", "slopes", "noslopes", "noheights", "aircav", "noaircav", "armour", "noarmour", "formation", "noformation", "spread", "nospread", "possess", "nopossess", "eyesight", "noeyesight", "overwatch", "nooverwatch", "hulls", "nohulls", "night", "nonight", "terraces", "noterraces", "screens", "noscreens", "mist", "nomist", "rally", "norally" };
+        private static readonly string[] RuleWords = { "flank", "noflank", "shock", "noshock", "airframe", "noairframe", "mind", "nomind", "slopes", "noslopes", "noheights", "aircav", "noaircav", "armour", "noarmour", "formation", "noformation", "spread", "nospread", "possess", "nopossess", "eyesight", "noeyesight", "overwatch", "nooverwatch", "hulls", "nohulls", "night", "nonight", "terraces", "noterraces", "screens", "noscreens", "mist", "nomist", "rally", "norally", "marksman", "nomarksman", "stride", "nostride" };
 
         /// <summary>The rules after Soldiering, as the words on the command line ask: on with the word, off with `no` before it.</summary>
         private static void Rules(MatchOptions o, string[] a)
@@ -1802,6 +1802,11 @@ namespace LanesOfVietnam.SimCs
             if (a.Contains("nomist")) o.Mist = false;
             if (a.Contains("rally")) o.Rally = true;
             if (a.Contains("norally")) o.Rally = false;
+            // (PLAN §12.157: the walked man's rifle and his feet.)
+            if (a.Contains("marksman")) o.Marksman = true;
+            if (a.Contains("nomarksman")) o.Marksman = false;
+            if (a.Contains("stride")) o.Stride = true;
+            if (a.Contains("nostride")) o.Stride = false;
             // (`noheights`: a scenario without the higher ground's rule, to measure what it does there.)
             if (a.Contains("noheights")) o.Heights = false;
             // `usperks=<id>,<id>` and `vcperks=...`: each side's doctrine (Sim.Doctrine), as a campaign gives it.

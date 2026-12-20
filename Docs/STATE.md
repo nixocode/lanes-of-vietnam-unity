@@ -98,6 +98,7 @@ download, the 192-seed balance (last numbers below).
 | Armour (the M113 and its .50; nobody in its hull) | §12.102, §12.103 |
 | Spread (nobody piled at a trench's end); Formation (on line in contact) | §12.104, §12.105 |
 | Possess (take a man and walk him, aim and fire his rifle) | §12.106 to §12.108 |
+| Marksman (his steady rifle finds its man), Stride (his run, his own men out of his way) | §12.157 |
 | Eyes (seen from further), Overwatch (half covers while half goes) | §12.109 |
 | Hulls (rockets reach a carrier from further; carriers on the firebase's four) | §12.111 |
 

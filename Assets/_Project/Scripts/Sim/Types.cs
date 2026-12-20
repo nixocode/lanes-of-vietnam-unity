@@ -764,6 +764,8 @@ namespace LanesOfVietnam.Sim
         public bool Night;
         /// <summary>Part 2: the player may take one of his men and walk him himself (MatchOptions.Possess).</summary>
         public bool Possess;
+        /// <summary>Part 2: the walked man's rounds go where his crosshair is (MatchOptions.Marksman), and he moves as a player wants him to (MatchOptions.Stride).</summary>
+        public bool Marksman, Stride;
         /// <summary>Part 2: a morning mist, and forward musters (MatchOptions.Mist, Rally; PLAN §12.151). Terraces and Screens are their lists below.</summary>
         public bool Mist, Rally;
         /// <summary>MatchOptions.Terraces: each lane's height over the lowest (null: all level), and the walls between them.</summary>
