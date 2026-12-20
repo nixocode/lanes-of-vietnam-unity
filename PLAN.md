@@ -13008,3 +13008,17 @@ and 130 (`from=192`), as the PAVN 141; Up the Steps 125. `pins.sh`: only the two
 `1609089590u`. Suite 216 of 216. **Left**: what stands on the two closed spots at x -25: neither is a bamboo stand of the
 rules nor within the reach of `WorldDressing.Plant`'s trail rule as far as the cloud can tell, so the Mac is to name what is
 drawn there (a renderer or plant instance within 4 m of (-25, -16) and (-25, -5)).
+
+### 12.162 Berms beside the trails, not on them (2026-12-20, a cloud session, `claude/project-thread-dnorzj`)
+
+**Seen** (the Mac's round 12, the sights test fixed to wait for the lens to settle, `cb83f4c`): the two x -25 spots of
+round 11 were the test's (its lens still craning over from the banyan); with it waiting, both are open, and the plant rule
+holds (nothing over 0.6 m within 2 m of either). What closes views now is the view's own ground: each berm's mound
+(`MapDef.Mounds`, 0.75 m, 1.1 m off the piece toward the lane's middle, so on the trail) about a metre over the rules'
+ground, at x 5 to 12 on the paddy trail (the gully's east lip) and at x 20 (the step's treads, laid on the mound at x 22,
+at the eye). **Built**: on terraced ground a berm's mound lies 2.3 m off its lane's middle, beside the trail, and 0.5 m
+high (`Maps.Mounds`); the view's ground alone, which the rules never read, so no pin moves (`pins.sh`, every line as at
+§12.161). The paddy trail's ground (`simcs ground razorback`) at x 10, 12, 20, 22: 2.56, 3.05, 3.94, 4.47 (2.86, 3.65,
+4.59, 5.11 before; the rules' 2.5, 2.9, 4.4, 4.4). The trenches stay dug in the trails: a man walking one is in it. Suite
+216 of 216. **For the Mac**: viewcheck; the sights test again (near trail x 5 and x 20); the berms drawn beside the trail
+(`CoverView`'s log faces should follow the mound: if they are drawn at the piece's own z, say so).

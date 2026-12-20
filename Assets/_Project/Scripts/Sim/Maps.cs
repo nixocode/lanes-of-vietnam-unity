@@ -232,6 +232,16 @@ namespace LanesOfVietnam.Sim
             foreach (var c in Cover())
             {
                 if (c.Kind != CoverKind.Berm) continue;
+                // (On terraces, The Razorback, PLAN §12.162: beside the trail, not on it, and lower. On the trail a mound stood
+                // a metre over the ground the rules have, and filled the soldier's view where they have him see: the Mac's
+                // round 12, x 5 and x 20 on the paddy trail. The view's ground alone; nothing in the rules reads it.)
+                if (Walls.Length > 0)
+                {
+                    double lane = Lanes[0];
+                    foreach (var l in Lanes) if (Math.Abs(c.Z - l) < Math.Abs(c.Z - lane)) lane = l;
+                    outv.Add(new Mound { X = c.X, Z = lane - 2.3, Length = c.Length, Height = 0.5, Width = 1.2 });
+                    continue;
+                }
                 outv.Add(new Mound { X = c.X, Z = c.Z - 1.1, Length = c.Length, Height = 0.75, Width = 1.4 });
             }
             return outv;
