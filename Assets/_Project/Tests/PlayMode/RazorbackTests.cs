@@ -184,18 +184,55 @@ namespace LanesOfVietnam.Tests
                     yield return null;
                 }
             }
+            // (Set down somewhere new, the man's camera is craned there from where it was, 30 m away from one trail's east end
+            // to the next one's west: round 11's pictures at x -25 were taken from the crane, inside the banyan. So each
+            // picture waits for the lens to be over him and still.)
+            IEnumerator Settle()
+            {
+                Vector3 last = cam.transform.position; int still = 0;
+                for (float t0 = Time.time; Time.time - t0 < 10 && still < 15; )
+                {
+                    Root.Driver.Match.Issue(Command.Steer(Side.Us, 0, 0, false, man.Posture));
+                    foreach (var e in st.Men) if (e.Side == Side.Vc) e.Cooldown = 40;
+                    yield return null;
+                    var c = cam.transform.position;
+                    double off = System.Math.Sqrt((c.x - man.X) * (c.x - man.X) + (Coords.SimZ(c.z) - man.Z) * (Coords.SimZ(c.z) - man.Z));
+                    still = (c - last).magnitude < 0.01f && off < 2.5 ? still + 1 : 0;
+                    last = c;
+                }
+            }
+            // (Held rifles do not hold a mortar or a grenade: when he falls, another Marine is taken, a squad bought if none is left.)
+            int fell = 0;
+            IEnumerator Retake()
+            {
+                if (man.Alive && eye.Controlling) yield break;
+                if (!man.Alive) fell++;
+                for (float t0 = Time.time; Time.time - t0 < 20; )
+                {
+                    var live = st.Men.FirstOrDefault(m => m.Alive && m.Side == Side.Us && m.Squad >= 0);
+                    if (live == null) { Root.Driver.Match.Issue(Command.Buy(Side.Us, "us-rifle", 0, 0)); Root.Driver.FastForward(120); yield return null; continue; }
+                    if (eye.Controlling) cmd.ToggleControl();
+                    yield return null;
+                    if (cmd.SelectSquad(live.Squad) && cmd.ToggleControl()) { yield return null; man = st.Men[eye.Man]; if (man.Alive) yield break; }
+                    yield return null;
+                }
+            }
             int shots = 0;
             for (int lane = 0; lane < 3; lane++)
                 foreach (double x in new[] { -25.0, -10.0, 5.0, 20.0 })
                 {
-                    if (!man.Alive) break;
+                    yield return Retake();
                     man.X = x; man.Z = st.Lanes[lane];
                     yield return Hold(0.6f, 1, 0, Posture.Standing);
                     yield return Hold(0.4f, 0, 0, Posture.Standing);
                     Commander.RightButtonForTest = true;
                     yield return Hold(1.2f, 0, 0, Posture.Standing);
+                    yield return Settle();
+                    var f0 = cam.transform.forward; var c0 = cam.transform.position;
+                    Debug.Log($"[LOV] sights {laneName[lane]} x {x} standing: lens at sim ({c0.x:F2},{Coords.SimZ(c0.z):F2}) y {c0.y:F2}, looking {Mathf.Atan2(f0.x, -f0.z) * Mathf.Rad2Deg:F0} degrees from north (90 east), {Mathf.Asin(f0.y) * Mathf.Rad2Deg:F0} up, lens {cam.fieldOfView:F0}");
                     Shoot(cam, $"captures/sights/{laneName[lane]}-{x:+00;-00}-standing.png"); shots++;
                     yield return Hold(1.2f, 0, 0, Posture.Crouched);
+                    yield return Settle();
                     Shoot(cam, $"captures/sights/{laneName[lane]}-{x:+00;-00}-kneeling.png"); shots++;
                     Commander.RightButtonForTest = null;
                     yield return Hold(0.3f, 0, 0, Posture.Standing);
@@ -204,21 +241,25 @@ namespace LanesOfVietnam.Tests
             // (The gully on the paddy trail, PLAN §12.160: from x 0 and from its step at x 8, looking east, standing and kneeling.)
             foreach (double x in new[] { 0.0, 8.0 })
             {
-                if (!man.Alive) break;
+                yield return Retake();
                 man.X = x; man.Z = st.Lanes[0];
                 yield return Hold(0.6f, 1, 0, Posture.Standing);
                 yield return Hold(0.4f, 0, 0, Posture.Standing);
                 Commander.RightButtonForTest = true;
                 yield return Hold(1.2f, 0, 0, Posture.Standing);
+                yield return Settle();
+                var g0 = cam.transform.position;
+                Debug.Log($"[LOV] sights gully x {x} standing: lens at sim ({g0.x:F2},{Coords.SimZ(g0.z):F2}) y {g0.y:F2}");
                 Shoot(cam, $"captures/sights/gully-{x:+00;-00}-standing.png"); shots++;
                 yield return Hold(1.2f, 0, 0, Posture.Crouched);
+                yield return Settle();
                 Shoot(cam, $"captures/sights/gully-{x:+00;-00}-kneeling.png"); shots++;
                 Commander.RightButtonForTest = null;
                 yield return Hold(0.3f, 0, 0, Posture.Standing);
                 Debug.Log($"[LOV] sights gully x {x}: man at ({man.X:F2},{man.Z:F2}) ground {Terraces.Ground(st, man.X, man.Z):F2}");
             }
             // (The foot of a stair: x 28 on the near wall, walked into it from the paddy trail.)
-            if (man.Alive)
+            yield return Retake();
             {
                 double sx = st.Walls[0].Stairs.OrderBy(s => System.Math.Abs(s - 28)).First();
                 man.X = sx; man.Z = st.Lanes[0];
@@ -229,8 +270,8 @@ namespace LanesOfVietnam.Tests
                 Debug.Log($"[LOV] sights stair {sx:F1}: man at ({man.X:F2},{man.Z:F2}) ground {Terraces.Ground(st, man.X, man.Z):F2}");
             }
             Root.Driver.Match.Issue(Command.Steer(Side.Us, 0, 0, false, Posture.Standing));
-            Debug.Log($"[LOV] sights: {shots} pictures");
-            Assert.Greater(shots, 20);
+            Debug.Log($"[LOV] sights: {shots} pictures; {fell} Marines fell and another was taken");
+            Assert.AreEqual(30, shots);
         }
 
         [UnityTest, Category("UIAudit")]
