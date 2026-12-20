@@ -522,7 +522,7 @@ namespace LanesOfVietnam.Sim
         /// Terraces (PLAN §12.151): a stair through a terrace wall is StairHalf metres either side of its middle; the wall's
         /// top stands WallLip over the ground above it (logs and earth along its edge).
         /// </summary>
-        public const double StairHalf = 1.2, WallLip = 0.5;
+        public const double StairHalf = 1.8, WallLip = 0.5;
         /// <summary>
         /// Rally (PLAN §12.151): a side musters at a position it holds, or at a cave mouth of its own, only with no enemy
         /// within RallyClear metres of it; and RallyBack metres behind the position, not in it.

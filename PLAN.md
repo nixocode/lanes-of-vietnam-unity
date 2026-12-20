@@ -12931,3 +12931,37 @@ up-the-steps 1 2794 `3505620870u`, 2 4828 `515067746u`; `PossessWalkPin` `131618
 the new, shallower boxes. Play: walk a Marine along each lane and look for a fight you can see; a man pressed to a wall
 should be still; walk into a trench full of your own squad. (C), the soldier's camera lost in the plants at a wall top, is
 the soldier thread's (`SoldierView`).
+
+### 12.158 The Razorback's layout, for play (2026-12-20, a cloud session, `claude/project-thread-dnorzj`)
+
+**Asked** (the owner, 2026-12-20): "new map absolutely sucks gameplay wise, we really need to improve movement, shooting,
+(hits) and gameplay in general". Movement, shooting and hits are another thread's (§12.157, `claude/project-thread-6rjy0g`);
+this one is the map. **Seen** (the Mac's round 9, the WebGL build at 632fce8, seed 3 as the US): the one squad that came on
+was killed and the match ended at 1:04, "US WIPED OUT, DEFEAT", with 131 points unspent; down the sights the view was all
+leaves (broadleaves and grass at the eye beside the trail, which the rules do not count); and the walls between the lanes
+let a man through at four stairs 2.4 m wide, up to 10 m along a wall from him.
+
+**Built**:
+- `Match.CheckOver`: with Rally, in a standard match, a side with nobody on the field has not lost; its men come back at the
+  next muster, every 4 s, at the ground it holds. Its will and the line decide. An assault (Up the Steps) is still lost on
+  a wipe-out. Only The Razorback musters forward, so no other operation moves.
+- The stairs 3.6 m wide (`Tune.StairHalf` 1.2 to 1.8) and five through each wall, not four: the near wall's at x 28 (the
+  works), the back wall's at x 14 (the gully). (`MapDef.Walls` and the view's `TerraceStairs` the same.)
+- The view (`WorldDressing.Plant`, unverified until the Mac builds it): on terraced ground nothing between 0.7 m and 4 m
+  tall within 2 m of a trail, nor over 1 m within 3 m; bamboo culms 2.5 m off the trail at least (2.1), so their leaves do
+  not hang over it.
+- Test: `On_the_razorback_losing_every_man_on_the_field_is_not_defeat` (and an assault still ends on one).
+
+**Measured** (balance `simcs scenario <id> 192 side=<s> level=veteran`): The Razorback as the US 122 (125), as the PAVN 139
+(142); Up the Steps 127 (130). The walked rifleman (`... 48 side=us level=veteran gunner=sights clear`, two blocks of 48):
+a man to shoot at 36 and 37% of his time, 10.1 and 9.7 kills a minute held (43%, 11.2 at §12.156: with no end on a
+wipe-out a match runs on through the lulls between musters, 29 to 31% of his time with no enemy near, 12% before); Up the
+Steps 69%, 11.9. `simcs pace razorback 24`: 15.6 killed a minute, shooter to target median 17.1 m, a raised squad's first
+shot median 5.7 s. `pins.sh`: every line but the two operations' as before; the audit as before (one ending unreached
+before and after). **Pins**: razorback 1 4070 `961311237u`, 7 2659 `3548426987u` (both "us morale broke"); up-the-steps 1
+4102 `1643519672u`, 2 3585 `3387014609u`. Suite 216 of 216 (`tools/editrun`).
+
+**For the Mac**: viewcheck and both suites; a capture down the sights along each trail (the corridor should be open to
+knee height, the bamboo beside it); the new stairs drawn (x 28 on the near wall, x 14 on the back wall, all 3.6 m). Play as
+the US: lose a squad and see the match go on; check why only one of two rifle squads came on in round 9 (the card's
+cooldown, or both on one lane). Removed: Docs/shots/razorback-7 to 9.

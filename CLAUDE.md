@@ -219,10 +219,10 @@ and say so:
 - On `claude/project-thread-dnorzj` (PLAN §12.151: The Razorback, a terraced karst ridge 68 m long for the soldier's view;
   the rules `Terraces`, `Screens`, `Mist` and `Rally`, on in the game and doing nothing on a map without their data, so
   **every line above is unmoved**; a map's own length, `MapDef.HalfLength`; since §12.155 a cave's squad comes on in its
-  mouth, `Cave.Z`): `scenario hash 1` razorback 6124 `823024119u` (seed 7: 3150 `223349351u`; since §12.156, the bamboo beside the trails). Balance at 192: as the US
-  125, as the PAVN 142. `simcs pace` (kills a minute,
+  mouth, `Cave.Z`): `scenario hash 1` razorback 4070 `961311237u` (seed 7: 2659 `3548426987u`; since §12.158, no defeat on a wipe-out and wider stairs). Balance at 192: as the US
+  122, as the PAVN 139. `simcs pace` (kills a minute,
   range, muster to first shot), `simcs sightlines [map] [ground]`; words `terraces screens mist rally` and `no...`.
-  And (§12.152) the assault Up the Steps, `up-the-steps`: since §12.156 `scenario hash 1` 2794 `3505620870u`; 130 of 192
+  And (§12.152) the assault Up the Steps, `up-the-steps`: since §12.158 `scenario hash 1` 4102 `1643519672u`; 127 of 192
   (Recruit 86/96, Elite 50/96; the PAVN open with 14).
 - **To find out why a squad does something, use `simcs follow`, not the `turn=`/`why` sample lines.**
   `tools/simcs/run.sh follow <seed> <squad> <from> <to> <every> squad think ${=BASE} mind` prints the whole squad

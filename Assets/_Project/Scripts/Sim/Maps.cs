@@ -596,8 +596,8 @@ namespace LanesOfVietnam.Sim
             LaneRise = new[] { 0.0, 1.6, 3.2 },
             Walls = new[]
             {
-                new TerraceWall { Z = 0.5, Stairs = new[] { -24.0, -11.0, 2.0, 18.0 } },
-                new TerraceWall { Z = -10.5, Stairs = new[] { -20.0, -6.0, 4.0, 24.0 } },
+                new TerraceWall { Z = 0.5, Stairs = new[] { -24.0, -11.0, 2.0, 18.0, 28.0 } },
+                new TerraceWall { Z = -10.5, Stairs = new[] { -20.0, -6.0, 4.0, 14.0, 24.0 } },
             },
             Pieces = new[]
             {
@@ -678,7 +678,7 @@ namespace LanesOfVietnam.Sim
                 FarRise = 0, Hills = RazorbackHills, Wear = 0.6, PathZ = new[] { 6.0, -5.0, -16.0 },
                 // (The terraces as the view draws them: the same as LaneRise, Walls and Steps below.)
                 TerraceLaneZ = new[] { 6.0, -5.0, -16.0 }, TerraceRise = new[] { 0.0, 1.6, 3.2 }, TerraceWallZ = new[] { 0.5, -10.5 },
-                TerraceStairs = new[] { new[] { -24.0, -11.0, 2.0, 18.0 }, new[] { -20.0, -6.0, 4.0, 24.0 } },
+                TerraceStairs = new[] { new[] { -24.0, -11.0, 2.0, 18.0, 28.0 }, new[] { -20.0, -6.0, 4.0, 14.0, 24.0 } },
                 TerraceStepX = new[] { -16.0, -5.0, 13.5, 20.0 },
             },
             OldCraters = 4, OldCraterBandsZ = new[] { 10.5, -20.5 },

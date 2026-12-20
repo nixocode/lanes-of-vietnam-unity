@@ -373,7 +373,7 @@ namespace LanesOfVietnam.View
                         double x = rng.Range(k.X0 + 0.3, k.X1 - 0.3), z = rng.Range(k.Z0 + 0.3, k.Z1 - 0.3);
                         // (And on its far side alone, the side away from the lens: the soldier's view sits behind its man on
                         // the near side, and clumps there stood at the camera, the fourth captures, 2026-12-16.)
-                        if (z > lane - TrailClear) z = lane - TrailClear - rng.Range(0, 0.8);
+                        if (z > lane - TrailClear - 0.4) z = lane - TrailClear - 0.4 - rng.Range(0, 0.6);
                         if (!Plant(g, x, z, (float)rng.Range(5.5, 7.5), "bamboo"))
                         {
                             // (No bamboo baked: culms of the foliage's green.)

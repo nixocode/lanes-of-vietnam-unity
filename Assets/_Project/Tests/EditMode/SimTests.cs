@@ -3688,11 +3688,11 @@ namespace LanesOfVietnam.Tests
         [TestCase("sappers", 2, 6731, 1658351160u, 925290258u, 434536931u, "us morale broke")]
         [TestCase("the-dikes", 1, 5982, 3979004758u, 1788885617u, 2001013511u, "us morale broke")]
         // (The Razorback, PLAN §12.151: the terraced ridge, with Terraces, Screens, Mist and Rally.)
-        [TestCase("razorback", 1, 6124, 1201003555u, 1801188890u, 823024119u, "vc morale broke")]
-        [TestCase("razorback", 7, 3150, 2790591232u, 554469656u, 223349351u, "us morale broke")]
+        [TestCase("razorback", 1, 4070, 1201003555u, 3919428752u, 961311237u, "us morale broke")]
+        [TestCase("razorback", 7, 2659, 2790591232u, 703231985u, 3548426987u, "us morale broke")]
         // (Up the Steps, PLAN §12.152: an assault up The Razorback to the PAVN's second line.)
-        [TestCase("up-the-steps", 1, 2794, 2909267455u, 3816475939u, 3505620870u, "vc wiped out")]
-        [TestCase("up-the-steps", 2, 4828, 4192925665u, 2700111361u, 515067746u, "vc wiped out")]
+        [TestCase("up-the-steps", 1, 4102, 2476492347u, 228829696u, 1643519672u, "vc wiped out")]
+        [TestCase("up-the-steps", 2, 3585, 4192925665u, 3957940596u, 3387014609u, "vc wiped out")]
         public void A_scenario_is_pinned_and_still_a_pure_function_of_its_seed(
             string id, int seed, int ticks, uint at100, uint at1000, uint final, string reason)
         {
@@ -6287,6 +6287,27 @@ namespace LanesOfVietnam.Tests
             for (int i = 0; i < 80 && man.Alive; i++) m.Step();
             if (!man.Alive) Assert.Inconclusive("he was killed");
             Assert.Less(man.Z, 0.5, "he did not go up the stair");
+        }
+
+        /// <summary>
+        /// Rally, a standard match (PLAN §12.158): a side with nobody left on the field has not lost, since its men come back at
+        /// the next muster; its will and the line decide. An assault on the same ground is still lost on a wipe-out.
+        /// </summary>
+        [Test]
+        public void On_the_razorback_losing_every_man_on_the_field_is_not_defeat()
+        {
+            var m = new LiveMatch(Scenarios.Razorback.Options(1, null, Difficulty.Veteran));
+            while (!m.State.Over && m.State.Phase == Phase.Opening) m.Step();
+            Assert.IsFalse(m.State.Over);
+            foreach (var x in m.State.Men) if (x.Side == Side.Us) x.Alive = false;
+            m.Step();
+            Assert.IsFalse(m.State.Over, "over on a wipe-out: " + m.State.Reason);
+
+            var a = new LiveMatch(Scenarios.UpTheSteps.Options(1, null, Difficulty.Veteran));
+            while (!a.State.Over && a.State.Phase == Phase.Opening) a.Step();
+            foreach (var x in a.State.Men) if (x.Side == Side.Us) x.Alive = false;
+            a.Step();
+            Assert.IsTrue(a.State.Over, "an assault goes on after a wipe-out");
         }
 
         /// <summary>Screens: bamboo hides what is more than BambooSeen metres of it away; a rock stops sight and rounds.</summary>

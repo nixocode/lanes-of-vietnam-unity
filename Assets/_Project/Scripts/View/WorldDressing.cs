@@ -220,6 +220,14 @@ namespace LanesOfVietnam.View
             float phase = (float)_plantRng.Next();
             // (Not up through a rock or a log, Strewn's; drawn for all the same, so every other plant stands where it stood.)
             if (OnStrewn(x, z)) return true;
+            // (Terraced ground, The Razorback, PLAN §12.158: nothing between knee and treetop within 3 m of a trail, nothing
+            // over 0.7 m within 2. The soldier's view looks along it, and a broadleaf or a clump of grass at his eye there hid
+            // men the rules have him see: the Mac's round 9, down the sights, all leaves. Bamboo and trees stand above it.)
+            if (_map != null && _map.Walls.Length > 0 && height < 4f)
+            {
+                double lane = Coords.LaneDistance(z, Lanes);
+                if (lane < 3.0 && height > (lane < 2.0 ? 0.7f : 1.0f)) return true;
+            }
             _plants.Add(sp, vi, root, scale, mirror, tint, phase);
             return true;
         }

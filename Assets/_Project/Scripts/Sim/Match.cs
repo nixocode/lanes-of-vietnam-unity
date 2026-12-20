@@ -1206,7 +1206,9 @@ namespace LanesOfVietnam.Sim
                     return;
                 }
                 // (Once it has had men: a side that opens with none is not wiped out before it has raised any.)
-                if (AliveCount(st, side) == 0 && st.Men.Exists(m => m.Side == side))
+                // (Rally, a standard match: men come back every few seconds at the ground their side holds, so losing the
+                // men on the field is not the end; their will and the line are. The Razorback, PLAN §12.158.)
+                if (AliveCount(st, side) == 0 && st.Men.Exists(m => m.Side == side) && !(st.Rally && st.Mode == MatchMode.Standard))
                 {
                     End(st, Combat.Other(side), $"{Name(side)} wiped out");
                     return;
