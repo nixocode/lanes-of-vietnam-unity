@@ -12954,3 +12954,34 @@ past the flash's 0.06 s. Left: a freeze timed to the view's own round, for a pic
 
 Built: WebGL with `-lovNoPhone` into `Builds/x8o3r8`, 0 errors; `tools/viewcheck` 0 errors. No simulation file changed, so no
 hash moved. Not run: the EditMode suite (nothing it tests changed).
+
+### 12.157 An even picture: the ground's walls read from the side (2026-12-21, on the Mac, `claude/project-thread-x8o3r8`)
+
+**Asked** (from the project thread): the picture's quality should be even, not some things very sharp and others
+pixelated; on HIGH, in the soldier's view and the battle view, find what is pixelated and bring it in line, frame times about
+the same. (The Razorback's cliff and bamboo were being re-textured in the hill map's thread, so they were left alone.)
+
+**Looked at** (the owner's Chrome, a 2560 x 1233 canvas at a device pixel ratio of 1, HIGH: render scale 1, SMAA, shadows to
+110 m on a 2048 map in two cascades; screenshots taken at the canvas's own pixels):
+- Import settings, all 110 textures: trilinear with mipmaps, anisotropy 2 to 8 (the ground 8, structures 4, plants and
+  soldiers 2); the weapons palette is point-filtered on purpose, the sky has no mipmaps on purpose. Nothing to change.
+- The canvas is drawn at the window's own pixels, so the HUD and the 3D picture are at one resolution.
+- The battle view: plants sharp, earth and revetments soft but even; nothing pixelated.
+- Over a man's shoulder in a trench (`captures/x8o3r8/wall_before.jpg`, `_zoom.png`): the trench's cut was the noisiest
+  thing in the picture, the ground's texels drawn out in streaks down it, beside logs that were soft and plain. The ground
+  shader read its textures from above everywhere (world x and z), so on a wall each texel ran its whole height.
+
+**Built.** `Ground.shader`: where the ground is steeper than 60 degrees (its normal's y under 0.5) its textures, the near
+detail among them, are read from the side the wall faces (world z and y, or x and y), with the normal map in that side's
+frame; where the layers lie (grass, track, earth) is still worked out from above, so no wall changes what it is made of. The
+same number of texture reads, so the frame should cost the same: not timed against the build before (that build was
+overwritten). Seen after (`wall_after.jpg`, `_zoom.png`): earth and leaf litter on a trench's parapet at the same grain as
+the floor. Where a wall meets the floor the mip level jumps in one row of pixels.
+
+**Seen and left** (for the thread they belong to, or later):
+- The logs of the Razorback's revetments and caves (`WorldDressing.Terraces.cs`, the hill map's): plain and soft close to,
+  their texture stretched along logs several metres long (`logs_wall_before_zoom.png`).
+- The karst cliff and its boulders: smooth and grey close to (being re-textured in the hill map's thread).
+- Sandbags close to: soft next to the earth now.
+- Plant edges: alpha-tested, aliased in a frame that SMAA only partly softens; their dither (`_Dither`) is off in every
+  material, so that is not the cause.

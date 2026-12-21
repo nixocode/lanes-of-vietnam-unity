@@ -149,6 +149,13 @@ Shader "LOV/Ground"
                 float2 w = i.positionWS.xz;
                 float3 N = normalize(i.normalWS);
                 float dist = length(i.positionWS - GetCameraPositionWS());
+                // Where the textures are read: across the ground from above, but on a wall (a trench's cut, a terrace's
+                // bank) from the side it faces, so a wall has earth on it and not the ground's texels drawn out into streaks
+                // down it, which over a man's shoulder were the sharpest, noisiest thing in the picture next to soft logs
+                // (2026-12-21, PLAN §12.157). Where the layers lie (w) is still read from above.
+                bool wall = abs(N.y) < 0.5;
+                bool alongX = abs(N.x) > abs(N.z);
+                float2 r = wall ? (alongX ? i.positionWS.zy : i.positionWS.xy) : w;
 
                 // --- where each layer is ---------------------------------------
                 float macro = ValueNoise(w * _Macro.x) * 0.6 + ValueNoise(w * _Macro.x * 3.7 + 17.3) * 0.4;
@@ -175,11 +182,11 @@ Shader "LOV/Ground"
 
                 // --- the layers ------------------------------------------------
                 float4 invTile = 1 / _Tile;
-                float2 dx = ddx(w) * _GradScale, dy = ddy(w) * _GradScale;
+                float2 dx = ddx(r) * _GradScale, dy = ddy(r) * _GradScale;
                 // The second read: rotated about 37 degrees, at 0.8 of the
                 // frequency, so its repeats land nowhere near the first's.
                 const float2x2 rot = float2x2(0.7986, -0.6018, 0.6018, 0.7986);
-                float2 wf = mul(rot, w) * 0.8 + 0.37;
+                float2 wf = mul(rot, r) * 0.8 + 0.37;
                 float2 dxf = mul(rot, dx) * 0.8, dyf = mul(rot, dy) * 0.8;
                 half pick = smoothstep(0.3, 0.7, ValueNoise(w * 0.19 + 3.7));
                 half far = lerp(pick, 0.5, saturate((dist - 25) / 45) * _Macro.w * 2);
@@ -198,9 +205,9 @@ Shader "LOV/Ground"
                 #define LOV_LAYER(k, A, NM) \
                     UNITY_BRANCH if (wt[k] >= 0.001) \
                     { \
-                        a[k] = lerp(SAMPLE_TEXTURE2D_GRAD(A, sampler_Albedo0, w * invTile[k], dx * invTile[k], dy * invTile[k]), \
+                        a[k] = lerp(SAMPLE_TEXTURE2D_GRAD(A, sampler_Albedo0, r * invTile[k], dx * invTile[k], dy * invTile[k]), \
                                     SAMPLE_TEXTURE2D_GRAD(A, sampler_Albedo0, wf * invTile[k], dxf * invTile[k], dyf * invTile[k]), far); \
-                        nt[k] = UnpackNormalScale(SAMPLE_TEXTURE2D_GRAD(NM, sampler_Normal0, w * invTile[k], dx * invTile[k], dy * invTile[k]), _NormalScale); \
+                        nt[k] = UnpackNormalScale(SAMPLE_TEXTURE2D_GRAD(NM, sampler_Normal0, r * invTile[k], dx * invTile[k], dy * invTile[k]), _NormalScale); \
                     } \
                     else { a[k] = 0; nt[k] = half3(0, 0, 1); }
                 half4 a[4];
@@ -214,10 +221,10 @@ Shader "LOV/Ground"
                 UNITY_BRANCH if (wt4 >= 0.001)
                 {
                     float it4 = 1 / _Tile4;
-                    a4 = lerp(SAMPLE_TEXTURE2D_GRAD(_Albedo4, sampler_Albedo0, w * it4, dx * it4, dy * it4),
+                    a4 = lerp(SAMPLE_TEXTURE2D_GRAD(_Albedo4, sampler_Albedo0, r * it4, dx * it4, dy * it4),
                               SAMPLE_TEXTURE2D_GRAD(_Albedo4, sampler_Albedo0, wf * it4, dxf * it4, dyf * it4), far);
                     a4.rgb *= _DryTint.rgb;
-                    nt4 = UnpackNormalScale(SAMPLE_TEXTURE2D_GRAD(_Normal4, sampler_Normal0, w * it4, dx * it4, dy * it4), _NormalScale);
+                    nt4 = UnpackNormalScale(SAMPLE_TEXTURE2D_GRAD(_Normal4, sampler_Normal0, r * it4, dx * it4, dy * it4), _NormalScale);
                 }
 
                 // Height blend: each layer's height plus its mask weight; whatever
@@ -240,7 +247,7 @@ Shader "LOV/Ground"
                 UNITY_BRANCH if (nearW > 0.001)
                 {
                     float invN = 1 / _Near.z;
-                    float2 un = w * invN, dxn = ddx(w) * invN, dyn = ddy(w) * invN;
+                    float2 un = r * invN, dxn = ddx(r) * invN, dyn = ddy(r) * invN;
                     // The slope taken across a step of a texel, or of the footprint where a texel is under a pixel.
                     float e = max(1 / _Near.w, max(length(dxn), length(dyn)));
                     half4 d0 = SAMPLE_TEXTURE2D_GRAD(_NearDetail, sampler_Albedo0, un, dxn, dyn);
@@ -289,6 +296,13 @@ Shader "LOV/Ground"
                 // frame follows from the geometric normal alone.
                 float3 T = normalize(float3(N.y, -N.x, 0));
                 float3 B = normalize(float3(0, -N.z, N.y));
+                // (On a wall, the frame of the side its textures are read from: along the wall and up it.)
+                if (wall)
+                {
+                    float3 du = alongX ? float3(0, 0, 1) : float3(1, 0, 0), dv = float3(0, 1, 0);
+                    T = normalize(du - N * dot(N, du));
+                    B = normalize(dv - N * dot(N, dv));
+                }
                 float3 nWS = normalize(T * n.x + B * n.y + N * n.z);
 
                 half occlusion = lerp(1 - _Cavity, 1, height);
