@@ -12913,3 +12913,44 @@ empty a slope). `Foliage.shader`: a global `_LovLensNear` (0 but in the soldier'
 within it a plant is dithered out by distance to the camera, gone at half that, in the drawn and depth passes, by the same
 pixel noise as the cutoff, so TAA softens the edge; its shadow stays. `WorldDressing.Terraces.cs` is untouched. Built with 0
 errors; not yet seen (Claude in Chrome not connected); to look at with the cave mouth above.
+
+### 12.156 The Razorback's two camera fixes seen, and the kneeling shot (2026-12-21, on the Mac, `claude/project-thread-x8o3r8`)
+
+**Asked** (from the project thread): as the PAVN on The Razorback, in the owner's Chrome, look at a man coming out of a cave
+mouth (§12.155's camera out of the rock) and a man on a terrace top among the plants (the lens fade); then the item left in
+§12.150: on a knee the muzzle sits low for a man 50 m off and no flash was caught.
+
+**Page hooks** (`?trace=1`, `TraceTake`): `Buy:<card>:<lane>` (into a lane, 0 near, 1 far, 2 back); `Man:<id>` and
+`Man:last` (a man taken by id, or the player's man raised last); `Cam` (where the lens is and what is drawn within 2.5 m of
+it); `Fx` (the flashes and tracers drawn last frame, and the walked man's barrel). A frozen shot now also logs his barrel:
+its pitch, the pitch wanted, how far off, the muzzle's, the butt's and the shoulder's height over his feet
+(`SoldierFigure.AimTold`).
+
+**The cave mouth: seen.** A cell bought into the back lane comes on at the side cave (man 13 at x 18.2, z -22.3). The camera
+is behind him inside the mouth (lens at sim z -24.9, 0.05 m short of the dark at its back), not in the rock: the mouth's
+log jamb on one side, its roof on the other, the valley out ahead. But he could not be seen: the grass between the lens and
+him (2.6 m) filled the picture, and the lens fade let only the first 0.8 m of it go. `SoldierLook.LensNearNow`: the fade
+now reaches as far as the man the camera is over, plus 0.3 m (1.6 m at least, 4.5 at most). Seen after: he is there, dark in
+the mouth's shade, the grass beyond him (`captures/x8o3r8/cave_mouth_before.jpg`, `_after.jpg`; the captures folder is
+not in the repository).
+
+**The terrace top: seen, and the fade narrowed.** Walked onto a terrace top, a bamboo at the lens was faded, as built, but
+across half the reach as a coarse screen door (`terrace_lens_wide_dither.jpg`): the dither is fixed in screen space and the
+game is drawn with SMAA, not TAA, so nothing averages it. `Foliage.shader`'s `LensFade` takes a plant out to within 0.3 m
+of the reach and dithers only over that last 0.3 m. Seen after: one narrow band at the edge of what goes.
+
+**Kneeling: measured, not changed.** Frozen at a kneeling round on the middle lane (man 5, an AK): the barrel 2 degrees off
+the line to his man, 3.7 degrees up against 2.4 wanted; muzzle 0.55 m, butt 0.50, shoulder 0.54 over his feet, at four fifths
+of a man's size (standing, 1.00 / 1.01 / 0.99). Seen from the side (`kneel_side.jpg`): on one knee, his back upright (15
+degrees from his hips to his chest), the rifle in his shoulder, his cheek on it. So the muzzle is where a kneeling man's
+shoulder is, in grass that comes to it; the rifle is not held low. Two straightenings were built and measured (his back to
+22 degrees, his stock lifted to his shoulder): neither had anything to do in these frames, so neither is kept. The flash:
+drawn on a knee (`Fx` counted 1 in a running frame with him kneeling); the frozen frames miss it because the hook stops the
+game when the simulation logs the round, and by the frame the view draws it its cases were already a metre out (0.2 s in),
+past the flash's 0.06 s. Left: a freeze timed to the view's own round, for a picture of the flash.
+
+**Seen in passing** (not changed): in a trench on the middle lane, at its end, a hole in the ground showed the sky under it
+(`trench_sky_hole.jpg`, the camera low over the trench, man 6); and inside a cave's mouth the walked man is very dark.
+
+Built: WebGL with `-lovNoPhone` into `Builds/x8o3r8`, 0 errors; `tools/viewcheck` 0 errors. No simulation file changed, so no
+hash moved. Not run: the EditMode suite (nothing it tests changed).

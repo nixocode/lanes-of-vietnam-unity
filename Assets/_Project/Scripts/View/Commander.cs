@@ -633,6 +633,29 @@ namespace LanesOfVietnam.View
             }
             // ("Men": where each of the player's living men is on the screen (CSS pixels from the top left), and which leads.)
             // ("Where": the man walked, where the simulation has him, and whether the forward key reads held.)
+            // ("Fx": what the combat view drew last frame, and the walked man's barrel; for a frozen shot.)
+            if (what == "Fx")
+            {
+                if (_combat == null) _combat = FindAnyObjectByType<CombatView>();
+                Debug.Log($"[LOV] trace fx flashes {(_combat != null ? _combat.Flashes : -1)} tracers {(_combat != null ? _combat.Tracers : -1)} | {(Root.ArmyView != null ? Root.ArmyView.FigureOf(_held)?.AimTold() ?? "-" : "-")}");
+                return;
+            }
+            // ("Cam": where the lens is, and what is drawn within 2.5 m of it: name, shader, how near its bounds come.)
+            if (what == "Cam")
+            {
+                var c = Cam.transform.position;
+                var sb = new System.Text.StringBuilder($"[LOV] trace cam at {c.x:F2} {c.y:F2} {c.z:F2} looking {Cam.transform.forward.x:F2} {Cam.transform.forward.y:F2} {Cam.transform.forward.z:F2} near");
+                foreach (var r in FindObjectsByType<Renderer>(FindObjectsSortMode.None))
+                {
+                    if (!r.enabled || !r.gameObject.activeInHierarchy) continue;
+                    float d = Mathf.Sqrt(r.bounds.SqrDistance(c));
+                    if (d > 2.5f) continue;
+                    var sh = r.sharedMaterial != null && r.sharedMaterial.shader != null ? r.sharedMaterial.shader.name : "-";
+                    sb.Append($" | {r.name} [{sh}] {d:F2} m size {r.bounds.size.magnitude:F1}");
+                }
+                Debug.Log(sb.ToString());
+                return;
+            }
             if (what == "Go") { Time.timeScale = 1f; _traceFreeze = false; Debug.Log("[LOV] trace go"); return; }
             if (what == "Where")
             {
@@ -700,12 +723,26 @@ namespace LanesOfVietnam.View
                 return;
             }
             // ("Buy:us-mg": that card bought into the middle lane where the player's first living man stands.)
+            // ("Buy:vc-cell:2": into that lane instead, 0 near, 1 far, 2 back.)
             if (what.StartsWith("Buy:", StringComparison.Ordinal))
             {
                 double bx = 0;
                 foreach (var o in State.Men) if (o.Alive && o.Side == Root.PlayerSide) { bx = o.X; break; }
-                Root.Driver.Match.Issue(Command.Buy(Root.PlayerSide, what.Substring(4), 1, bx));
-                Debug.Log($"[LOV] trace buy {what.Substring(4)} at x {bx:F1}");
+                var bp = what.Substring(4).Split(':');
+                int lane = bp.Length > 1 ? int.Parse(bp[1], System.Globalization.CultureInfo.InvariantCulture) : 1;
+                Root.Driver.Match.Issue(Command.Buy(Root.PlayerSide, bp[0], lane, bx));
+                Debug.Log($"[LOV] trace buy {bp[0]} lane {lane} at x {bx:F1}");
+                return;
+            }
+            // ("Man:<id>": that man taken; "Man:last": the player's living man raised last.)
+            if (what.StartsWith("Man:", StringComparison.Ordinal))
+            {
+                int id = -1;
+                if (what == "Man:last") { foreach (var o in State.Men) if (o.Alive && o.Side == Root.PlayerSide) id = o.Id; }
+                else id = int.Parse(what.Substring(4), System.Globalization.CultureInfo.InvariantCulture);
+                bool took = id >= 0 && id < State.Men.Count && TakeMan(id);
+                var tm = id >= 0 && id < State.Men.Count ? State.Men[id] : null;
+                Debug.Log($"[LOV] trace take man {id} {(tm != null ? $"{tm.Weapon} x {tm.X:F1} z {tm.Z:F1} high {tm.High:F1}" : "-")} {(took ? "taken" : "refused")}");
                 return;
             }
             // ("Post:us-sniper": that card bought and sent up the first post, as its tag clicked does.)
@@ -762,7 +799,7 @@ namespace LanesOfVietnam.View
                           + $"chance {(e.Target.HasValue ? Possess.Chance(State, State.Men[_held], State.Men[e.Target.Value], State.Men[_held].AimOff) : 0):F2} "
                           + $"cover {(e.Target.HasValue && Combat.CoverOf(State, State.Men[e.Target.Value]) != null ? 1 : 0)} "
                           + $"crosshair on {on} off {off:F2} sim on {State.Men[_held].AimAt} off {State.Men[_held].AimOff:F2} aim {Root.CameraRig.Soldier.Aim}");
-                if (_traceFreeze) { Time.timeScale = 0f; _traceFreeze = false; Debug.Log("[LOV] trace frozen at the shot: " + (Root.ArmyView != null ? Root.ArmyView.HeldTold : "")); }
+                if (_traceFreeze) { Time.timeScale = 0f; _traceFreeze = false; Debug.Log("[LOV] trace frozen at the shot: " + (Root.ArmyView != null ? Root.ArmyView.HeldTold + " | " + (Root.ArmyView.FigureOf(_held)?.AimTold() ?? "-") : "")); }
             }
             _eventsSeen = ev.Count;
         }

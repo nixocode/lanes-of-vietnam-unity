@@ -185,7 +185,7 @@ namespace LanesOfVietnam.View
             HideNearMen(w > 0.5f);
             ClearTower(w > 0.5f);
             ClearLens(w > 0.5f);
-            Shader.SetGlobalFloat(LensNearId, w > 0.5f ? LensNear : 0f);
+            Shader.SetGlobalFloat(LensNearId, w > 0.5f ? LensNearNow() : 0f);
             Rings(w);
             if (w <= 0.001f && _root != null && _root.Outer != null && _root.Outer.Builds != _warmed && _sky != null) Warm(_root.Outer);
             var haze = HazeHere();
@@ -353,6 +353,22 @@ namespace LanesOfVietnam.View
         /// <summary>How near the lens a plant of the foliage shader is drawn in the soldier's view, metres (Foliage.shader's LensFade).</summary>
         public const float LensNear = 1.6f;
         private static readonly int LensNearId = Shader.PropertyToID("_LovLensNear");
+
+        /// <summary>
+        /// How near the lens plants are thinned now: LensNear, or as far as the man the camera is over, to LensNearMost. In a
+        /// cave's mouth on The Razorback the camera sat 2.5 m behind him and the grass between filled the picture, him unseen
+        /// (2026-12-21, PLAN §12.156); at 1.6 m only the first metre of it was let go.
+        /// </summary>
+        private float LensNearNow()
+        {
+            var cam = Rig != null ? Rig.Camera : null;
+            int man = Rig != null && Rig.Soldier != null ? Rig.Soldier.Man : -1;
+            var f = cam != null && _root != null && _root.ArmyView != null ? _root.ArmyView.FigureOf(man) : null;
+            if (f == null) return LensNear;
+            float d = Vector3.Distance(cam.transform.position, f.transform.position + Vector3.up * 1.0f);
+            return Mathf.Clamp(d + 0.3f, LensNear, LensNearMost);
+        }
+        public const float LensNearMost = 4.5f;
 
         private void ClearLens(bool on)
         {

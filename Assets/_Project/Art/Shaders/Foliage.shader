@@ -136,14 +136,18 @@ Shader "LOV/Foliage"
             return bias * (1 - 0.85 * _LovSharp);
         }
         // Over a man's shoulder a plant at the lens filled the picture (the terrace tops on The Razorback, 2026-12-16): within
-        // _LovLensNear of it a plant is dithered out, all of it at half that, by the same per-pixel noise as the cutoff, so a
-        // merged bed of plants thins round the lens where taking out a whole renderer would empty a slope.
+        // _LovLensNear of it a plant is taken out, dithered over its last 0.3 m by the same per-pixel noise as the cutoff, so a
+        // merged bed of plants opens round the lens where taking out a whole renderer would empty a slope.
         void LensFade(float3 positionWS, float4 positionCS)
         {
             if (_LovLensNear <= 0) return;
             float d = length(positionWS - GetCameraPositionWS());
             float n = frac(52.9829189 * frac(dot(positionCS.xy, float2(0.06711056, 0.00583715))));
-            clip(saturate((d - 0.5 * _LovLensNear) / (0.5 * _LovLensNear)) - n);
+            // (Gone to within 0.3 m of the reach, dithered over that last 0.3 m only. Over half the reach the dither was a
+            // screen door across a bamboo at the lens, the game being drawn with SMAA, not TAA, so nothing averages it; and with
+            // the camera 2.6 m behind a man in a cave's mouth the half-thinned grass between still hid him. PLAN §12.156.)
+            float inner = max(0.5 * _LovLensNear, _LovLensNear - 0.3);
+            clip(saturate((d - inner) / max(0.01, _LovLensNear - inner)) - n);
         }
         half4 AlbedoAt(float2 uv, float bias) { return SAMPLE_TEXTURE2D_BIAS(_Albedo, sampler_Albedo, uv, bias); }
         half4 SurfaceAt(float2 uv, float bias) { return SAMPLE_TEXTURE2D_BIAS(_Normal, sampler_Normal, uv, bias); }

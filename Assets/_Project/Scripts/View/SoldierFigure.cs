@@ -378,6 +378,17 @@ namespace LanesOfVietnam.View
 
         private float _recoil, _aim, _deadFor = -1f;
         public float AimWeight => _aim;
+        /// <summary>For the trace (?trace=1): his barrel's pitch and the pitch it was to be brought to, degrees, and the muzzle's height over his feet.</summary>
+        public string AimTold()
+        {
+            var b = Bore;
+            float want = _aimOn && Chest != null ? Mathf.Asin(Mathf.Clamp((_aimAt - Chest.position).normalized.y, -1f, 1f)) * Mathf.Rad2Deg : float.NaN;
+            float high = Muzzle != null ? Muzzle.position.y - transform.position.y : float.NaN;
+            float off = _aimOn && Muzzle != null ? Vector3.Angle(b, _aimAt - Muzzle.position) : float.NaN;
+            float sh = LowerArmR != null && LowerArmR.parent != null ? LowerArmR.parent.position.y - transform.position.y : float.NaN;
+            float heel = Rifle != null ? Rifle.transform.TransformPoint(HeelLocal).y - transform.position.y : float.NaN;
+            return $"bore pitch {Mathf.Asin(Mathf.Clamp(b.y, -1f, 1f)) * Mathf.Rad2Deg:F1} want {want:F1} off {off:F1} muzzle {high:F2} m up, heel {heel:F2} shoulder {sh:F2} scale {transform.lossyScale.x:F2} posture {_posture} rifle on {(Rifle != null && Rifle.transform.parent != null ? Rifle.transform.parent.name : "-")}";
+        }
         /// <summary>(?trace=1) The React layer's state by name, for the Shoot hook's frozen round.</summary>
         public string ReactNow
         {
@@ -1726,6 +1737,13 @@ namespace LanesOfVietnam.View
         private Vector3 _heel;
 
         /// <summary>The rifle in his hands as the clip and his aim have them: slung on a ladder, along his forearm crawling, laid along his hands to aim, kicked by each round.</summary>
+        /// <summary>
+        /// On a knee, aiming, the stock is brought up to his shoulder. The aim clip on a knee ("rifle_crouch_aim") holds the
+        /// rifle at his hip, its muzzle 0.58 m off the ground: over the walked man's shoulder on The Razorback a man 50 m off
+        /// was fired at from his belt, and in a trench the flash was under its lip (2026-12-21, PLAN §12.156). The rifle is
+        /// lifted until its butt is KneelStock under the shoulder, by KneelLiftMost at most, and his firing hand goes with it;
+        /// the support hand is put back on its grip. Its pitch is not touched: the barrel stays on the man.
+        /// </summary>
         private void HoldRifle(float aimed, Vector3 wantBore)
         {
             if (Rifle == null || HandR == null || HandL == null || Rifle.transform.parent == transform) return;
