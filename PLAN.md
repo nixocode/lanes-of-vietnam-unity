@@ -13029,3 +13029,9 @@ Both hold the screen's rate. The walls read from the side and the finer weave co
 **Seen.** Grass against the sky, the same view a moment apart (`captures/x8o3r8/grass_smaa.png`, `grass_msaa4.png`): with 4x the blades are thin and their edges soft, the seed heads whole; with SMAA the blades are thicker and stepped where SMAA did not find them. The battle view's wire and sandbags read smooth.
 
 **Left.** The owner's eye on HIGH in play; the timing on the 120 Hz screen; whether AUTO's top step should take 4x too (it is the same as HIGH but for this).
+
+### 12.160 AUTO's top step is HIGH (2026-12-21, on the Mac, `claude/project-thread-x8o3r8`)
+
+**Built.** `AutoQuality.Levels[0]` is `Detail.High` itself, so AUTO at its top draws with HIGH's 4x MSAA and the plants by coverage (§12.159); the step below it goes back to SMAA with 90 m shadows. The picture is the same whether the player chose HIGH or AUTO landed there.
+
+**Not measured.** HIGH on the 120 Hz screen: the owner's Chrome is on the 75 Hz one, and moving his window is not mine to do. §12.159's figures stand for 75 Hz.

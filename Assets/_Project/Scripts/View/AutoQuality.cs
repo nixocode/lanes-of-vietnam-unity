@@ -30,11 +30,12 @@ namespace LanesOfVietnam.View
         /// The steps, step 0 the top: each gives up one thing more (PLAN §12.82). What is not seen first, at the full
         /// resolution (PLAN §12.142): the shadows' reach, the far plants, the thrifty smoke and far men. Then the resolution
         /// and SMAA, the shadows, and the resolution again. Steps 5 to 8 are §12.82's (a phone starts at 5; the soldier's
-        /// view keeps its depth of field to 5, SoldierLook.DepthStep).
+        /// view keeps its depth of field to 5, SoldierLook.DepthStep). The top is HIGH itself, with its 4x MSAA (PLAN §12.160),
+        /// so the picture is the same whichever the player lands on; the step below goes back to SMAA.
         /// </summary>
         public static readonly Detail[] Levels =
         {
-            new Detail(1.00f, 110f),
+            Detail.High,
             new Detail(1.00f, 90f),
             new Detail(1.00f, 90f, thin: 0.45f),
             new Detail(1.00f, 75f, thin: 0.45f, thrifty: true),
