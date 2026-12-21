@@ -12985,3 +12985,22 @@ the floor. Where a wall meets the floor the mip level jumps in one row of pixels
 - Sandbags close to: soft next to the earth now.
 - Plant edges: alpha-tested, aliased in a frame that SMAA only partly softens; their dither (`_Dither`) is off in every
   material, so that is not the cause.
+
+### 12.158 The sandbags' cloth, the plants' edges, and HIGH timed (2026-12-21, on the Mac, `claude/project-thread-x8o3r8`)
+
+**Asked.** After §12.157 the sandbags looked soft next to the earth. Give them the same grain from what the repository has, try alpha-to-coverage or a sharper cutoff on the plants' edges, and time HIGH at the owner's size.
+
+**Built.**
+- The sandbags' weave (`sandbags_weave.png`, the cloth's unevenness) goes twice over each bag, not once, and a little stronger (detail albedo 1.3, from 1.0): `SceneBuilder.BagWeave`, and `Sandbags.mat` as the build writes it. No new texture.
+- The plants: nothing changed. Alpha-to-coverage needs MSAA, and the game draws without it (URP-Web `m_MSAA: 1`, SMAA after), so it would do nothing. The plants' textures already keep their coverage down the mips (`ArtImport`, `mipMapsPreserveCoverage`), so they do not thin at a distance. A sharper cutoff does not smooth a hard edge. The one real fix is MSAA, a cost at 2592 x 1370 that this pass did not take on.
+
+**Measured.** `?perf=1&seed=3&scenario=firebase&soldier=30&quality=high`, the canvas given 2592 x 1370 in the page, in the owner's Chrome, muted. The window was on a 75 Hz screen, so a frame there has 13.3 ms; this is not a figure to set beside §12.146's 8.3 ms on the 120 Hz screen, but it compares the two builds. The build before §12.157 (220a4c3's ground, the old sandbags) was built again for it into `Builds/x8o3r8-old`.
+
+| HIGH, 11 lines of 5 s | mean ms | p95 | long frames a line |
+|---|---|---|---|
+| before §12.157-158 | 13.4 to 15.0 | 15 to 21 | 3 to 19 |
+| after | 13.4 to 14.0 | 15 to 17 | 0 to 6 |
+
+Both hold the screen's rate. The walls read from the side and the finer weave cost nothing that this run shows.
+
+**Left.** The owner's eye on the sandbags near; the timing on the 120 Hz screen if it is wanted against §12.146.

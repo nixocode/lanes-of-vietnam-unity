@@ -460,6 +460,9 @@ namespace LanesOfVietnam.Tools
         [System.Serializable]
         private class BagAtlas { public int cols = 1, rows = 1; }
 
+        /// <summary>How many times the sandbags' weave goes over one bag.</summary>
+        public const int BagWeave = 2;
+
         /// <summary>
         /// The sandbag walls (Art/Structures, from sandbag_mesh.py): the meshes
         /// by name, and their material: the atlas, a cell a bag, with the
@@ -488,8 +491,10 @@ namespace LanesOfVietnam.Tools
             m.SetFloat("_OcclusionStrength", 0.9f);
             m.SetFloat("_SmoothnessTextureChannel", 0f);
             m.SetTexture("_DetailAlbedoMap", Tex("weave"));
-            m.SetTextureScale("_DetailAlbedoMap", new Vector2(atlas.cols, atlas.rows));
-            m.SetFloat("_DetailAlbedoMapScale", 1f);
+            // (Twice over a bag, and a little stronger: once over a bag the cloth was soft next to the earth over a man's
+            // shoulder, its finest yarn 40 texels of the weave's 1024, a bag across 300 pixels; 2026-12-21, PLAN §12.158.)
+            m.SetTextureScale("_DetailAlbedoMap", new Vector2(atlas.cols * BagWeave, atlas.rows * BagWeave));
+            m.SetFloat("_DetailAlbedoMapScale", 1.3f);
             m.EnableKeyword("_NORMALMAP");
             m.EnableKeyword("_METALLICSPECGLOSSMAP");
             m.EnableKeyword("_OCCLUSIONMAP");
