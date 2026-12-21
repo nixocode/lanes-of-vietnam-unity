@@ -6135,6 +6135,26 @@ namespace LanesOfVietnam.Tests
         }
 
         [Test]
+        public void God_mode_the_walked_man_is_not_killed_and_nobody_else_is_spared()
+        {
+            // PLAN §12.170: for testing. With it on, the man the side walks lives through what kills anyone; off, he dies.
+            var (m, man, enemy) = Shooter();
+            var st = m.State;
+            m.Issue(Command.God(Side.Us, true));
+            m.Step();
+            Assert.IsTrue(m.Log.Last().Accepted);
+            Combat.Kill(st, man);
+            Assert.IsTrue(man.Alive, "with god mode on, the walked man was killed");
+            Combat.Kill(st, enemy);
+            Assert.IsFalse(enemy.Alive, "god mode spared an enemy");
+            m.Issue(Command.God(Side.Us, false));
+            m.Step();
+            if (!man.Alive) Assert.Inconclusive("he was killed");
+            Combat.Kill(st, man);
+            Assert.IsFalse(man.Alive, "with god mode off, the walked man lived");
+        }
+
+        [Test]
         public void A_round_at_nobody_comes_down_where_he_aims_and_the_scope_is_a_snipers()
         {
             var (m, man, enemy) = Shooter();

@@ -257,6 +257,19 @@ namespace LanesOfVietnam.Sim
             return true;
         }
 
+        /// <summary>
+        /// God mode, for testing (the owner, 2026-12-21: "maybe a god mode for testing might come in handy"): while it is on,
+        /// the man the side walks is not killed, by a round, a blade, a grenade or a bomb (Combat.Kill lets him be); he is
+        /// still shot at and pinned, so he flinches. A command like any, so a match with it replays to the bit, and nothing
+        /// moves in a match that never sends it. False without Possess.
+        /// </summary>
+        public static bool SetGod(SimState st, Side side, bool on)
+        {
+            if (!st.Possess) return false;
+            st.God[(int)side] = on;
+            return true;
+        }
+
         /// <summary>Has he a scope? A sniper's rifle (with Arms off every man has the baseline's rifle, and none has).</summary>
         public static bool Scoped(SimState st, Man m) => st.Arms && m.Weapon == Weapon.Sniper;
 

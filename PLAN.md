@@ -13026,3 +13026,30 @@ stair felt slow, at the squads' 1.25 m/s). With Stride the walk was already 1.6;
 its pace), and up a slope he is slowed by `StrideClimb` 0.6 a metre up a metre along, never under 0.7 of his pace (anyone's is
 `Tune.Climb` 1.1, floor 0.5: out of the gully's 1.5 m he went at half pace). The stairs themselves slow nobody in the
 simulation. `PossessWalkPin` `2260269183u`; `PossessFirePin` unmoved; suite as before.
+
+### 12.170 Squads that deploy themselves in the soldier's view, and god mode for testing (2026-12-21, a cloud session, `claude/project-thread-6rjy0g`)
+
+(Numbered past the map thread's §12.158 to §12.16x on `claude/project-thread-dnorzj`, so the two branches merge without
+two sections of one number.)
+
+**Asked** (the owner, 2026-12-21): "you should have an option that squads auto select and deploy when in third person mode
+(helps gameplay)", and "maybe a god mode for testing might come in handy".
+
+**Built**:
+- **AUTO DEPLOY** (`GameSettings.AutoDeploy`, on unless turned off; a toggle in the settings' GAME switches;
+  `Commander.AutoDeploy`). While the player walks a man he cannot play his cards, so every 2 s the first of his side's line
+  squads (a rifle squad, then a weapons squad) he can buy now (`Deck.Has`, `Deck.Blocked` null) is bought into the lane his man
+  is in, at his man's place along it. A buy is the same command a click on a card sends, so balance and replays are as for a
+  player who buys as fast as he can. View only.
+- **GOD MODE** (`CommandKind.God`, at the end of the enum; `Possess.SetGod`, `SimState.God`; `Combat.Kill` lets the man
+  be): while on, the man the side walks is not killed by a round, a blade, a grenade or a bomb; he is still shot at and pinned,
+  so he flinches. A toggle in the settings (not kept between visits) or `?god=1` in the address; `Commander.Testing` sends the
+  command when it changes and for each new match. With nobody sending it, nothing moves: `determinism` ok, `scenario hash 1` all
+  thirteen unmoved, both Possess pins unmoved. Test: `God_mode_the_walked_man_is_not_killed_and_nobody_else_is_spared`.
+
+"Auto select" is read as the squads being chosen for him (which card, which lane); the squad the HUD has selected is not
+changed. If the owner meant the new squad selected, or "on me", that is one line in `AutoDeploy`.
+
+**For the Mac**: compile `Commander.cs` (Testing, AutoDeploy), `GameSettings.cs`, `Screens.cs` (two toggles: the toggle
+grid now holds nine); unverified here. Play: walk a man with AUTO DEPLOY on and see squads come on in his lane as the
+points come in; turn GOD MODE on in the settings and walk into fire.

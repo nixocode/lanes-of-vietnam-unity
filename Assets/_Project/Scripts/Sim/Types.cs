@@ -750,6 +750,8 @@ namespace LanesOfVietnam.Sim
         public List<Veteran>[] Veterans;
         /// <summary>MatchOptions.Shock: the tick until which each side's calls are slow, its radio man dead.</summary>
         public readonly int[] NetDown = { 0, 0 };
+        /// <summary>God mode, for testing (CommandKind.God, PLAN §12.170): each side's walked man cannot be killed while it is on.</summary>
+        public readonly bool[] God = { false, false };
         /// <summary>Part 2: one mind decides, for a squad and its men, where to be and how to get there (MatchOptions.Mind).</summary>
         public bool Mind;
         /// <summary>Part 2: on line in contact, the file opened on the march, no fire through a friend (MatchOptions.Formation).</summary>
