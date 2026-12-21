@@ -85,6 +85,7 @@ Shader "LOV/Foliage"
         float _LovSharp;
         // (The soldier's view, SoldierLook: how near the lens a plant is let in, metres; 0 everywhere else.)
         float _LovLensNear;
+        float _LovCoverage;
         bool Thinned(float3 p, half number)
         {
             if (_LovThin <= 0 || number <= 0) return false;
@@ -247,6 +248,10 @@ Shader "LOV/Foliage"
         {
             Name "ForwardLit"
             Tags { "LightMode" = "UniversalForward" }
+            // With MSAA on (_LovCoverage 1) a leaf's edge is its alpha turned into the samples it covers, sharpened to a
+            // pixel's width, so the edge is smoothed where SMAA only finds it; without MSAA the alpha out is 1 and the cut
+            // is the hard one (PLAN §12.159).
+            AlphaToMask On
             HLSLPROGRAM
             #pragma vertex Vert
             #pragma fragment Frag
@@ -261,7 +266,13 @@ Shader "LOV/Foliage"
             {
                 float bias = MipBias(i.positionWS);
                 half4 a = AlbedoAt(i.uv, bias);
-                clip(a.a - Cutoff(i.positionCS));
+                half cover = 1;
+                if (_LovCoverage > 0.5)
+                {
+                    cover = saturate((a.a - _Cutoff) / max(fwidth(a.a), 0.0001) + 0.5);
+                    clip(cover - 0.01);
+                }
+                else clip(a.a - Cutoff(i.positionCS));
                 LensFade(i.positionWS, i.positionCS);
                 half charred, burning;
                 LOV_Burn(i.positionWS, charred, burning);
@@ -296,7 +307,7 @@ Shader "LOV/Foliage"
                 c += half3(0.75, 0.26, 0.05) * burning * flick * (1.0 - 0.75 * i.height) * (0.15 + 1.8 * lum * lum);
                 c = MixFog(c, i.fog);
                 c = LOV_Haze(c, i.positionWS);
-                return half4(c, 1);
+                return half4(c, cover);
             }
             ENDHLSL
         }

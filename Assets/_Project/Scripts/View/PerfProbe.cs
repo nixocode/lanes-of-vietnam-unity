@@ -857,6 +857,13 @@ namespace LanesOfVietnam.View
                     case "high": GameSettings.Apply(Detail.High); Debug.Log("[LOV] perf: detail HIGH"); break;
                     case "sharp": GameSettings.Apply(Detail.Sharp); Debug.Log("[LOV] perf: detail SHARP"); break;
                 }
+            // msaa=2|4: HIGH with that many samples and no SMAA, the plants' edges by alpha-to-coverage (PLAN §12.159).
+            if (Param("stress") == null && (Param("msaa") == "2" || Param("msaa") == "4"))
+            {
+                int m = Param("msaa") == "4" ? 4 : 2;
+                GameSettings.Apply(new Detail(1f, 110f, smaa: false, msaa: m));
+                Debug.Log($"[LOV] perf: detail HIGH, MSAA {m}x, no SMAA");
+            }
             yield return null;
             var screens = FindAnyObjectByType<Screens>();
             // stress=1 (PLAN §12.80, Day 1): the heavy moments of a match on a timetable, each measured on its own, from

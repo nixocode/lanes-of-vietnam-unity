@@ -13004,3 +13004,28 @@ the floor. Where a wall meets the floor the mip level jumps in one row of pixels
 Both hold the screen's rate. The walls read from the side and the finer weave cost nothing that this run shows.
 
 **Left.** The owner's eye on the sandbags near; the timing on the 120 Hz screen if it is wanted against §12.146.
+
+### 12.159 HIGH with 4x MSAA, the plants' edges by their coverage (2026-12-21, on the Mac, `claude/project-thread-x8o3r8`)
+
+**Asked.** Try 2x and 4x MSAA on HIGH with alpha-to-coverage on the plants and SMAA off; keep 4x if it holds the screen's rate with few slow frames, 2x if only that does, otherwise neither.
+
+**Built.**
+- `Detail` has `Msaa` (samples a pixel). `GameSettings.Apply` sets the pipeline's `msaaSampleCount` and the camera's `allowMSAA` from it (the scene's camera is built with MSAA refused, `SceneBuilder`, which is why the first timing measured nothing: no multisampled buffer was made), and the global `_LovCoverage`.
+- `Foliage.shader`'s lit pass: `AlphaToMask On`. With `_LovCoverage` 1 the alpha out is the texture's alpha past the cutoff, sharpened to a pixel's width (`(a - cutoff) / fwidth(a) + 0.5`), so a leaf's edge covers the samples it really covers; with it 0 the alpha out is 1 and the cut is the hard one as before (MEDIUM, LOW, SHARP). The shadow and depth passes keep the hard cut.
+- **HIGH is `new Detail(1f, 110f, smaa: false, msaa: 4)`.** AUTO's steps are unchanged (SMAA); its log says MSAA where a step has it, and `GivenUp` does not read HIGH as having given SMAA up.
+- The probe: `?perf=1&msaa=2|4` (HIGH with that many samples, no SMAA).
+
+**Measured.** `?perf=1&seed=3&scenario=firebase&soldier=30&quality=high[&msaa=2|4]`, the canvas given 2592 x 1370, the owner's Chrome on its 75 Hz screen (13.3 ms a frame), muted, 11 lines of 5 s each. That MSAA was on was checked by counting the page's `renderbufferStorageMultisample` calls: three 2592 x 1370 buffers at 4 samples.
+
+| soldier's view | mean ms | p95 | long frames a line |
+|---|---|---|---|
+| HIGH with SMAA (as it was) | 13.4 to 15.9 | 15 to 22 | 0 to 19 |
+| 4x MSAA, no SMAA (the probe's switch) | 13.3 to 13.4 | 14 | 0 |
+| HIGH as now built (4x) | 13.4 | 14 | 0 |
+| HIGH as now built, the battle view (`soldier` left out) | 13.3 to 13.4 | 14 | 0 to 2 |
+
+(A 2x run before the camera allowed MSAA read the same as SMAA off, which is what it was; it was not taken again, since 4x held.) SMAA was the dearer of the two here: the long frames went with it.
+
+**Seen.** Grass against the sky, the same view a moment apart (`captures/x8o3r8/grass_smaa.png`, `grass_msaa4.png`): with 4x the blades are thin and their edges soft, the seed heads whole; with SMAA the blades are thicker and stepped where SMAA did not find them. The battle view's wire and sandbags read smooth.
+
+**Left.** The owner's eye on HIGH in play; the timing on the 120 Hz screen; whether AUTO's top step should take 4x too (it is the same as HIGH but for this).

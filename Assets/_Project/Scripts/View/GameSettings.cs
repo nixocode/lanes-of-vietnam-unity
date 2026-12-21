@@ -28,14 +28,21 @@ namespace LanesOfVietnam.View
         public readonly bool Smaa;
         public readonly float Thin;
         public readonly bool Thrifty;
+        /// <summary>MSAA's samples a pixel (1: none). With more than one the plants' edges are drawn by alpha-to-coverage (PLAN §12.159).</summary>
+        public readonly int Msaa;
 
-        public Detail(float scale, float shadows, bool smaa = true, float thin = 0f, bool thrifty = false)
-        { Scale = scale; Shadows = shadows; Smaa = smaa; Thin = thin; Thrifty = thrifty; }
+        public Detail(float scale, float shadows, bool smaa = true, float thin = 0f, bool thrifty = false, int msaa = 1)
+        { Scale = scale; Shadows = shadows; Smaa = smaa; Thin = thin; Thrifty = thrifty; Msaa = msaa; }
 
         /// <summary>Metres of depth from the camera beyond which plants begin to be left out, and over which the share grows to all of <see cref="Thin"/>.</summary>
         public const float ThinFrom = 70f, ThinOver = 60f;
 
-        public static readonly Detail High = new Detail(1f, 110f);
+        /// <summary>
+        /// HIGH: the full resolution, shadows to 110 m, and 4x MSAA in place of SMAA (PLAN §12.159), so the plants' edges are
+        /// smoothed by their coverage, as the rest of the picture's are. Measured at 2592 x 1370 on the owner's M4 Pro at
+        /// 75 Hz: 13.4 ms a frame and no long frames in a minute, against 13.4 to 15.9 and up to 19 a line with SMAA.
+        /// </summary>
+        public static readonly Detail High = new Detail(1f, 110f, smaa: false, msaa: 4);
         /// <summary>
         /// SHARP (PLAN §12.142; the owner, 2026-12-09: "the max fps possible while keeping graphics sharp"): HIGH drawn at
         /// 1.5 times the screen's resolution each way, 2.25 times the pixels, and scaled down to it, so edges, the far
@@ -53,7 +60,7 @@ namespace LanesOfVietnam.View
 
         /// <summary>What it has given up, for the settings' AUTO button: the last thing it turned off, or nothing.</summary>
         public string GivenUp()
-            => Shadows <= 0f ? "NO SHADOWS" : Thrifty ? "LESS SMOKE" : Thin > 0f ? "FEWER FAR PLANTS" : !Smaa ? "NO SMAA"
+            => Shadows <= 0f ? "NO SHADOWS" : Thrifty ? "LESS SMOKE" : Thin > 0f ? "FEWER FAR PLANTS" : !Smaa && Msaa <= 1 ? "NO SMAA"
                : Shadows < High.Shadows ? "SHORTER SHADOWS" : "";
     }
 
@@ -150,17 +157,22 @@ namespace LanesOfVietnam.View
             {
                 _runtimePipeline.renderScale = d.Scale;
                 _runtimePipeline.shadowDistance = d.Shadows;
+                _runtimePipeline.msaaSampleCount = Mathf.Max(1, d.Msaa);
             }
             var cam = Camera.main;
+            // (The scene's camera is built with MSAA refused, SceneBuilder; a detail with samples allows it.)
+            if (cam != null) cam.allowMSAA = d.Msaa > 1;
             var data = cam != null ? cam.GetComponent<UniversalAdditionalCameraData>() : null;
             // (Not under a capture, which sets its own.)
             if (data != null && CaptureSettings.Active == null)
                 data.antialiasing = d.Smaa ? AntialiasingMode.SubpixelMorphologicalAntiAliasing : AntialiasingMode.None;
             Shader.SetGlobalFloat(ThinId, d.Thin);
+            Shader.SetGlobalFloat(CoverageId, d.Msaa > 1 ? 1f : 0f);
             Shader.SetGlobalVector(ThinAtId, new Vector4(Detail.ThinFrom, Detail.ThinOver));
         }
 
-        private static readonly int ThinId = Shader.PropertyToID("_LovThin"), ThinAtId = Shader.PropertyToID("_LovThinAt");
+        private static readonly int ThinId = Shader.PropertyToID("_LovThin"), ThinAtId = Shader.PropertyToID("_LovThinAt"),
+            CoverageId = Shader.PropertyToID("_LovCoverage");
 
         /// <summary>The render scale the current tier asks for, for the audit.</summary>
         public static float RuntimeRenderScale => _runtimePipeline != null ? _runtimePipeline.renderScale : 1f;

@@ -130,7 +130,7 @@ namespace LanesOfVietnam.View
             _ema = 1000f / Mathf.Max(ScreenHz, 30);
             var d = Levels[to];
             Debug.Log($"[LOV] auto quality: step {to}, {d.Scale * 100:F0}% of the screen's resolution, shadows {d.Shadows:F0} m, "
-                      + $"SMAA {(d.Smaa ? "on" : "off")}, aiming at {ScreenHz} Hz, far plants {(1f - d.Thin) * 100:F0}%, {(d.Thrifty ? "thrifty" : "full")} smoke and men");
+                      + $"{(d.Msaa > 1 ? $"MSAA {d.Msaa}x" : $"SMAA {(d.Smaa ? "on" : "off")}")}, aiming at {ScreenHz} Hz, far plants {(1f - d.Thin) * 100:F0}%, {(d.Thrifty ? "thrifty" : "full")} smoke and men");
         }
     }
 }
