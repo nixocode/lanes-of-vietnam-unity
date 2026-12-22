@@ -42,14 +42,21 @@ namespace LanesOfVietnam.View
         /// how many metres it takes to come in, and the most it reaches, at the hip, down the sights and in a scope.</summary>
         public Vector4 HipBlur = new Vector4(0.6f, 40f, 300f, 0.55f), SightsBlur = new Vector4(0.15f, 10f, 150f, 1.0f), ScopeBlur = new Vector4(0.08f, 6f, 90f, 1.5f);
 
-        /// <summary>A man other than the one it is over, nearer the lens than this (m, from his chest), is not drawn while the view is on.</summary>
+        /// <summary>A man of his own side other than the one it is over, nearer the lens than this (m, from his chest), is not drawn
+        /// while the view is on.</summary>
         public float NearestMan = 2.0f;
+        /// <summary>An enemy is not drawn only this near the lens (m, from his chest), where he would be cut by its near plane: further,
+        /// he is the man the player is facing (PLAN §12.163).</summary>
+        public float NearestEnemy = 0.8f;
 
         private GameRoot _root;
         private readonly System.Collections.Generic.Dictionary<int, Renderer[]> _hidden = new System.Collections.Generic.Dictionary<int, Renderer[]>();
         private readonly System.Collections.Generic.List<int> _gone = new System.Collections.Generic.List<int>();
         private SkyLighting _sky;
         private Volume _volume;
+        private ColorAdjustments _grade;
+        private float _mouth;
+        private Light _fill;
         private DepthOfField _dof;
         private float _shown = -1f;
         /// <summary>?trace=1: every frame of a change of view logged (the flicker going in, PLAN §12.138).</summary>
@@ -145,6 +152,8 @@ namespace LanesOfVietnam.View
             var grade = profile.Add<ColorAdjustments>(true);
             grade.contrast.Override(16f);
             grade.saturation.Override(-2f);
+            grade.postExposure.Override(0f);
+            _grade = grade;
             var edge = profile.Add<Vignette>(true);
             edge.intensity.Override(0.3f);
             edge.smoothness.Override(0.5f);
@@ -185,6 +194,8 @@ namespace LanesOfVietnam.View
             HideNearMen(w > 0.5f);
             ClearTower(w > 0.5f);
             ClearLens(w > 0.5f);
+            Shader.SetGlobalFloat(LensNearId, w > 0.5f ? LensNearNow() : 0f);
+            Adapt(w);
             Rings(w);
             if (w <= 0.001f && _root != null && _root.Outer != null && _root.Outer.Builds != _warmed && _sky != null) Warm(_root.Outer);
             var haze = HazeHere();
@@ -349,6 +360,86 @@ namespace LanesOfVietnam.View
         /// half of the lens, other than the man the camera is over, is not drawn while it is that close; its shadow stays. On
         /// Rice Fields a figure a metre before the lens filled the picture (the owner's Chrome, 2026-12-11).
         /// </summary>
+        /// <summary>How near the lens a plant of the foliage shader is drawn in the soldier's view, metres (Foliage.shader's LensFade).</summary>
+        public const float LensNear = 1.6f;
+        private static readonly int LensNearId = Shader.PropertyToID("_LovLensNear");
+
+        /// <summary>
+        /// How near the lens plants are thinned now: LensNear, or as far as the man the camera is over, to LensNearMost. In a
+        /// cave's mouth on The Razorback the camera sat 2.5 m behind him and the grass between filled the picture, him unseen
+        /// (2026-12-21, PLAN §12.156); at 1.6 m only the first metre of it was let go.
+        /// </summary>
+        /// <summary>
+        /// A cave's mouth (The Razorback): a man walked in under the karst was lit by the little sky that reaches round the
+        /// rock, black against the bright opening (PLAN §12.162). As far as he or the lens is in the mouth, the picture is
+        /// opened a little (<see cref="MouthStops"/>) and a soft light without shadows is put between him and the lens, a
+        /// reflector's worth, that reaches him and the mouth's sides and not the country outside; both ease in over a second or so, as an eye
+        /// takes to the dark, and out again as he comes out.
+        /// </summary>
+        private void Adapt(float w)
+        {
+            float want = w > 0.5f ? MouthDepth() : 0f;
+            _mouth = Mathf.MoveTowards(_mouth, want, Time.unscaledDeltaTime * (want > _mouth ? 0.8f : 1.5f));
+            float k = Mathf.SmoothStep(0f, 1f, _mouth);
+            if (_grade != null) _grade.postExposure.value = MouthStops * k;
+            var cam = Rig != null ? Rig.Camera : null;
+            if (k > 0.01f && cam != null)
+            {
+                if (_fill == null)
+                {
+                    var go = new GameObject("cave fill");
+                    _fill = go.AddComponent<Light>();
+                    _fill.type = LightType.Point;
+                    _fill.shadows = LightShadows.None;
+                    _fill.color = new Color(1f, 0.93f, 0.82f);
+                    _fill.range = MouthFillRange;
+                }
+                // (A metre and a half from him toward the lens, over his chest: by the lens it lit the grass before it and
+                // hardly him, the light falling off with the square of its reach.)
+                int man = Rig.Soldier != null ? Rig.Soldier.Man : -1;
+                var f = _root != null && _root.ArmyView != null ? _root.ArmyView.FigureOf(man) : null;
+                Vector3 chest = f != null ? f.transform.position + Vector3.up * 1.2f : cam.transform.position;
+                Vector3 toLens = cam.transform.position - chest;
+                _fill.transform.position = chest + (toLens.sqrMagnitude > 1e-4f ? toLens.normalized * Mathf.Min(1.5f, toLens.magnitude) : Vector3.zero);
+                _fill.intensity = MouthFill * k;
+                _fill.enabled = true;
+            }
+            else if (_fill != null) _fill.enabled = false;
+        }
+        public const float MouthStops = 0.5f, MouthFill = 2.5f, MouthFillRange = 4f;
+
+        /// <summary>How far the man the camera is on, or the lens, is in a cave's mouth on the back lane, 0 (out in the open) to 1 (at its back).</summary>
+        private float MouthDepth()
+        {
+            var map = _root != null ? _root.WorldMap : null;
+            var st = _root != null && _root.Driver != null ? _root.Driver.State : null;
+            int man = Rig != null && Rig.Soldier != null ? Rig.Soldier.Man : -1;
+            if (map == null || map.Caves.Length == 0 || st == null || man < 0 || man >= st.Men.Count) return 0f;
+            var m = st.Men[man];
+            var cam = Rig.Camera;
+            double camX = cam != null ? cam.transform.position.x : m.X, camZ = cam != null ? Coords.SimZ(cam.transform.position.z) : m.Z;
+            int back = map.Lanes.Length - 1;
+            float most = 0f;
+            foreach (var k in map.Caves)
+            {
+                if (k.Lane != back) continue;
+                if (System.Math.Abs(m.X - k.X) < 2.2) most = Mathf.Max(most, Mathf.Clamp01((float)((WorldDressing.CliffFootZ + 1.0 - m.Z) / 2.5)));
+                if (System.Math.Abs(camX - k.X) < 2.2) most = Mathf.Max(most, Mathf.Clamp01((float)((WorldDressing.CliffFootZ + 1.0 - camZ) / 2.5)));
+            }
+            return most;
+        }
+
+        private float LensNearNow()
+        {
+            var cam = Rig != null ? Rig.Camera : null;
+            int man = Rig != null && Rig.Soldier != null ? Rig.Soldier.Man : -1;
+            var f = cam != null && _root != null && _root.ArmyView != null ? _root.ArmyView.FigureOf(man) : null;
+            if (f == null) return LensNear;
+            float d = Vector3.Distance(cam.transform.position, f.transform.position + Vector3.up * 1.0f);
+            return Mathf.Clamp(d + 0.3f, LensNear, LensNearMost);
+        }
+        public const float LensNearMost = 4.5f;
+
         private void ClearLens(bool on)
         {
             var cam = Rig != null ? Rig.Camera : null;
@@ -416,7 +507,12 @@ namespace LanesOfVietnam.View
             if (st != null && cam != null)
             {
                 var eye = cam.transform.position;
-                float near2 = NearestMan * NearestMan;
+                float near2 = NearestMan * NearestMan, enemy2 = NearestEnemy * NearestEnemy;
+                // (His own side's men crowd round him and are hidden at two metres; the enemy are not, or a PAVN at arm's length
+                // in front of the sights was not there: the Razorback's sights test, 2026-12-22, two live men 0.8 to 2.2 m before
+                // the lens drawn as nobody.)
+                int held = Rig.Soldier.Man;
+                var side = held >= 0 && held < st.Men.Count ? (int)st.Men[held].Side : -1;
                 for (int i = 0; i < st.Men.Count; i++)
                 {
                     var m = st.Men[i];
@@ -429,7 +525,7 @@ namespace LanesOfVietnam.View
                     {
                         var (x, z) = _root.ArmyView.Where(_root.Driver, m.Id);
                         var at = Coords.World(x, z, (float)_root.Ground.HeightAt(x, z) + (float)m.High + 1.0f);
-                        close = (at - eye).sqrMagnitude < near2;
+                        close = (at - eye).sqrMagnitude < ((int)m.Side == side ? near2 : enemy2);
                     }
                     if (close && !_hidden.ContainsKey(m.Id))
                     {
