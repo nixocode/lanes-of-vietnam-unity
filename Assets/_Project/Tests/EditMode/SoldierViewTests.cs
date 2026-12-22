@@ -93,6 +93,20 @@ namespace LanesOfVietnam.Tests
         }
 
         [Test]
+        public void In_a_trench_the_lens_goes_down_its_middle_and_its_near_plane_meets_no_side()
+        {
+            // A trench 1.3 m wide and 1.05 deep along x, as the maps cut them; a man down in its bottom (his shoulder 0.45 up), facing +x.
+            Func<double, double, double> trench = (x, z) => Math.Abs(z) < 0.65 ? -1.05 : 0.0;
+            var e = SoldierShot.Place(0, -1.05 + SoldierShot.ShoulderOf(Posture.Prone), 0, 90, 0, SoldierShot.Back, trench);
+            Assert.Less(e.Y, 0.0, "under the lip, not lifted over it");
+            Assert.LessOrEqual(Math.Abs(e.Z) + SoldierShot.NearSide, 0.65 + 1e-9, "the near plane is clear of the sides");
+            Assert.Less(e.Lifted, 0.05);
+            // On open ground it is to his right as ever.
+            var open = SoldierShot.Place(0, 1.45, 0, 90, 0, SoldierShot.Back, Flat);
+            Assert.AreEqual(-SoldierShot.Right, open.Z, 1e-6);
+        }
+
+        [Test]
         public void Raised_over_him_it_looks_down_more_and_keeps_him_in_the_picture()
         {
             var level = SoldierShot.Place(0, 1.45, 0, 90, 0, 6, Flat);

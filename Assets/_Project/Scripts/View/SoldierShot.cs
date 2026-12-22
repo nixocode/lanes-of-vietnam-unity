@@ -27,6 +27,14 @@ namespace LanesOfVietnam.View
         public const double MaxTilt = 40, MinTilt = -8;
         /// <summary>The camera is never nearer the ground than this, metres; nor is any point on its line to his shoulder.</summary>
         public const double Clear = 0.45;
+        /// <summary>
+        /// The camera's near plane, metres (CameraRig), and how far it reaches to each side at the owner's screen (50 degrees
+        /// high, 2592 x 1370: 0.5 tan 25 x 1.89). Ground within that, ahead of the lens, is cut away by the plane and shows the
+        /// sky under it (a trench's side, 2026-12-20, PLAN §12.161).
+        /// </summary>
+        public const double NearPlane = 0.5, NearSide = 0.45;
+        /// <summary>The ways to his right the camera is tried at, the first first: in a trench 1.3 m wide his own 0.6 put the lens against its side.</summary>
+        private static readonly double[] Rights = { Right, Right * 0.5, 0.0 };
         /// <summary>The lens, vertical degrees: a man's eye, more or less, where the battle view's is a long lens from far back.</summary>
         public const double Lens = 50;
         /// <summary>How quickly the camera turns after him (per second, of what is left of the turn): he twitches between threats, it does not.</summary>
@@ -74,6 +82,8 @@ namespace LanesOfVietnam.View
             public double Yaw, Pitch;
             /// <summary>How far back it stands in the end, metres: less than asked where the ground behind him is in the way.</summary>
             public double Back;
+            /// <summary>How far it was raised for the ground just ahead of the lens (<see cref="NearPlane"/>), metres.</summary>
+            public double Lifted;
         }
 
         /// <summary>
@@ -90,16 +100,26 @@ namespace LanesOfVietnam.View
             // (Where the line back to the camera is stopped close behind him (a wall, a bank, the side of his hole), the camera
             // goes up rather than in: brought in, his back was the whole picture (the owner's Chrome, 2026-12-11). Raised a step
             // at a time, to the first height whose line is clear far enough back, or as high as it goes.)
+            // (At each height, nearer his shoulder where the ground just ahead of the lens would have to raise it: in a trench
+            // the lens goes down its middle, under its lip, rather than up over it; on a slope, where every way is raised
+            // alike, it stays to his right.)
             double asked = back;
             for (double up = tilt; up < MaxTilt; up += 8)
             {
-                var tried = PlaceAt(px, py, pz, yaw, up, asked, ground);
-                if (tried.Back >= Math.Min(asked, NearBack) - 1e-6) return tried;
+                Eye? first = null;
+                foreach (double right in Rights)
+                {
+                    var tried = PlaceAt(px, py, pz, yaw, up, asked, ground, right);
+                    if (tried.Back < Math.Min(asked, NearBack) - 1e-6) continue;
+                    if (tried.Lifted < 0.05) return tried;
+                    if (first == null) first = tried;
+                }
+                if (first != null) return first.Value;
             }
-            return PlaceAt(px, py, pz, yaw, MaxTilt, asked, ground);
+            return PlaceAt(px, py, pz, yaw, MaxTilt, asked, ground, Right);
         }
 
-        private static Eye PlaceAt(double px, double py, double pz, double yaw, double tilt, double back, Func<double, double, double> ground)
+        private static Eye PlaceAt(double px, double py, double pz, double yaw, double tilt, double back, Func<double, double, double> ground, double right)
         {
             back = Math.Max(NearBack, Math.Min(FarBack, back));
             double r = yaw * Math.PI / 180, t = tilt * Math.PI / 180;
@@ -112,9 +132,9 @@ namespace LanesOfVietnam.View
             double cx = 0, cy = 0, cz = 0;
             void At(double b)
             {
-                cx = px + ox * b + rx * Right;
+                cx = px + ox * b + rx * right;
                 cy = py + oy * b + Over;
-                cz = pz + oz * b + rz * Right;
+                cz = pz + oz * b + rz * right;
             }
             At(back);
             // The line from his shoulder to the camera, walked out: the first point under the ground brings the camera in to
@@ -132,6 +152,15 @@ namespace LanesOfVietnam.View
                 }
             }
             cy = Math.Max(cy, ground(cx, cz) + Clear);
+            // The near plane: no ground ahead of the lens within it, across its width, or the plane cuts the ground away.
+            double plane = double.NegativeInfinity;
+            for (int a = -1; a <= 1; a++)
+            {
+                plane = Math.Max(plane, ground(cx + fx * NearPlane + rx * NearSide * a, cz + fz * NearPlane + rz * NearSide * a));
+                plane = Math.Max(plane, ground(cx + fx * NearPlane * 0.5 + rx * NearSide * a, cz + fz * NearPlane * 0.5 + rz * NearSide * a));
+            }
+            double lifted = Math.Max(0, plane + 0.1 - cy);
+            cy += lifted;
 
             // What it looks at: ahead of him, a little below level from his shoulder; nearer him as the camera is raised.
             double ahead = Ahead * (1 - 0.75 * Math.Max(0, tilt) / MaxTilt);
@@ -140,7 +169,7 @@ namespace LanesOfVietnam.View
             double dx = tx - cx, dy = ty - cy, dz = tz - cz;
             return new Eye
             {
-                X = cx, Y = cy, Z = cz, Back = back,
+                X = cx, Y = cy, Z = cz, Back = back, Lifted = lifted,
                 Yaw = YawOf(dx, dz),
                 Pitch = -Math.Atan2(dy, Math.Sqrt(dx * dx + dz * dz)) * 180 / Math.PI,
             };

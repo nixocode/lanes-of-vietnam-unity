@@ -13035,3 +13035,13 @@ Both hold the screen's rate. The walls read from the side and the finer weave co
 **Built.** `AutoQuality.Levels[0]` is `Detail.High` itself, so AUTO at its top draws with HIGH's 4x MSAA and the plants by coverage (§12.159); the step below it goes back to SMAA with 90 m shadows. The picture is the same whether the player chose HIGH or AUTO landed there.
 
 **Not measured.** HIGH on the 120 Hz screen: the owner's Chrome is on the 75 Hz one, and moving his window is not mine to do. §12.159's figures stand for 75 Hz.
+
+### 12.161 The lens in a trench keeps its near plane off the sides (2026-12-22, on the Mac, `claude/project-thread-x8o3r8`; not yet built)
+
+**Seen.** §12.156's sky under the ground at a trench's end (`captures/x8o3r8/trench_sky_hole.jpg`): the camera's near plane is 0.5 m (CameraRig), and over a man low in a trench 1.3 m wide the lens stood 0.6 m to his right, a few centimetres from the side. The plane, 0.45 m to each side at the owner's screen, cut into the earth, and what was behind it was the ground's underside: the sky.
+
+**Built.** `SoldierShot.Place`: the ground just ahead of the lens, across the near plane's width (six points at 0.25 and 0.5 m ahead), must be 0.1 m under it, or the lens is raised that much (`Eye.Lifted`). At each height the lens is tried at his right's 0.6 m, then 0.3, then straight behind him, and the first that needs no raising is taken; where every one is raised alike (a slope), the 0.6. So in a trench the lens goes down its middle under the lip, and on open ground nothing moves. A test beside the others (`SoldierViewTests.In_a_trench_the_lens_goes_down_its_middle_and_its_near_plane_meets_no_side`).
+
+**Checked** headless (SoldierShot is plain C#; the scratch build compiled it with the Sim): a man with his shoulder 0.45 m up in a 1.05 m trench, the lens at z 0.00 (was 0.60 off the middle), 0.3 m under the lip, not raised; crouched there, over the lip already and to his right as before; flat ground, a bank behind him and a slope as before. `tools/viewcheck` 0 errors. Not built or played: the Mac's builds are the owner's play-test's this morning.
+
+**Left for a build.** The view over a man in the firebase's and the Razorback's trenches; the lens easing (CameraRig's 12 a second) from his right to the middle as he steps down into one.
