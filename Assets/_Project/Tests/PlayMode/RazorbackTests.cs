@@ -218,6 +218,25 @@ namespace LanesOfVietnam.Tests
                 }
             }
             int shots = 0;
+            // (What stands nearest in front of the lens: each renderer whose bounds the picture's middle rays meet within
+            // 4 m, by name and distance, so a closed view says what closed it. Bounds are boxes, so this over-reports; the
+            // nearest name is the one to look at.)
+            void Ahead(string what)
+            {
+                var hits = new List<(float d, string n)>();
+                foreach (var r in Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None))
+                {
+                    if (!r.enabled || !r.gameObject.activeInHierarchy) continue;
+                    foreach (var vy in new[] { 0f, -0.12f, 0.12f })
+                    {
+                        var dir = (cam.transform.forward + cam.transform.up * vy).normalized;
+                        if (r.bounds.Contains(cam.transform.position)) continue;
+                        if (r.bounds.IntersectRay(new Ray(cam.transform.position, dir), out float d) && d < 4f)
+                        { hits.Add((d, $"{r.name} ({(r.transform.parent ? r.transform.parent.name : "-")}) at {r.bounds.center.x:F1},{Coords.SimZ(r.bounds.center.z):F1} y {r.bounds.min.y:F2}-{r.bounds.max.y:F2}")); break; }
+                    }
+                }
+                Debug.Log($"[LOV] sights ahead {what}: " + (hits.Count == 0 ? "nothing within 4 m" : string.Join("; ", hits.OrderBy(h => h.d).Take(4).Select(h => $"{h.d:F1} m {h.n}"))));
+            }
             for (int lane = 0; lane < 3; lane++)
                 foreach (double x in new[] { -25.0, -10.0, 5.0, 20.0 })
                 {
@@ -230,10 +249,10 @@ namespace LanesOfVietnam.Tests
                     yield return Settle();
                     var f0 = cam.transform.forward; var c0 = cam.transform.position;
                     Debug.Log($"[LOV] sights {laneName[lane]} x {x} standing: lens at sim ({c0.x:F2},{Coords.SimZ(c0.z):F2}) y {c0.y:F2}, looking {Mathf.Atan2(f0.x, -f0.z) * Mathf.Rad2Deg:F0} degrees from north (90 east), {Mathf.Asin(f0.y) * Mathf.Rad2Deg:F0} up, lens {cam.fieldOfView:F0}");
-                    Shoot(cam, $"captures/sights/{laneName[lane]}-{x:+00;-00}-standing.png"); shots++;
+                    Shoot(cam, $"captures/sights/{laneName[lane]}-{x:+00;-00}-standing.png"); shots++; Ahead($"{laneName[lane]} x {x} standing");
                     yield return Hold(1.2f, 0, 0, Posture.Crouched);
                     yield return Settle();
-                    Shoot(cam, $"captures/sights/{laneName[lane]}-{x:+00;-00}-kneeling.png"); shots++;
+                    Shoot(cam, $"captures/sights/{laneName[lane]}-{x:+00;-00}-kneeling.png"); shots++; Ahead($"{laneName[lane]} x {x} kneeling");
                     Commander.RightButtonForTest = null;
                     yield return Hold(0.3f, 0, 0, Posture.Standing);
                     Debug.Log($"[LOV] sights {laneName[lane]} x {x}: man at ({man.X:F2},{man.Z:F2}) ground {Terraces.Ground(st, man.X, man.Z):F2}, aim {eye.Aim}");
