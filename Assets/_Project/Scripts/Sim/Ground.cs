@@ -369,7 +369,16 @@ namespace LanesOfVietnam.Sim
             for (int i = 0; i < _trenches.Length; i++)
             {
                 var t = _trenches[i];
-                double along = Span(x, t.X, t.Length * 0.5, 0.9);
+                // (The Razorback, PLAN §12.163: a trench that runs over a terrace step stops short of it, on the side its
+                // middle is on. Dug through the step, its end fell 1.1 m into a pit on the lower terrace, walled 2 m high by
+                // the step's face, and a soldier's lens behind a man there was in the earth: sky through the ground.)
+                double tx0 = t.X - t.Length * 0.5, tx1 = t.X + t.Length * 0.5;
+                foreach (var sx in Params.TerraceStepX)
+                {
+                    if (sx <= tx0 || sx >= tx1) continue;
+                    if (sx < t.X) tx0 = sx + 1.0; else tx1 = sx - 1.0;
+                }
+                double along = Span(x, 0.5 * (tx0 + tx1), 0.5 * (tx1 - tx0), 0.9);
                 if (along <= 0) continue;
                 double across = Math.Abs(z - t.Z) / (t.Width * 0.5);
                 double dig = across < 0.75 ? 1 : across > 1.25 ? 0 : 1 - (across - 0.75) / 0.5;

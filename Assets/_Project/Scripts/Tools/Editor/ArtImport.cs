@@ -177,6 +177,24 @@ namespace LanesOfVietnam.Tools
                 ti.crunchedCompression = true;
                 ti.compressionQuality = CrunchQuality;
             }
+            else if (p.StartsWith("Assets/_Project/Resources/Rock/") && p.EndsWith(".png"))
+            {
+                // The Razorback's limestone (tools/art/cliff_pack.py, PLAN §12.163): an albedo and a normal map, tiled over
+                // the cliff and the blocks every 3 m. 1024, as the ground's layers: 341 texels a metre.
+                bool normal = p.EndsWith("_normal.png");
+                ti.textureShape = TextureImporterShape.Texture2D;
+                ti.textureType = normal ? TextureImporterType.NormalMap : TextureImporterType.Default;
+                ti.sRGBTexture = !normal;
+                ti.alphaSource = TextureImporterAlphaSource.None;
+                ti.maxTextureSize = 1024;
+                ti.mipmapEnabled = true;
+                ti.wrapMode = TextureWrapMode.Repeat;
+                ti.filterMode = FilterMode.Trilinear;
+                ti.anisoLevel = 8;
+                ti.textureCompression = TextureImporterCompression.Compressed;
+                ti.crunchedCompression = true;
+                ti.compressionQuality = CrunchQuality;
+            }
             else if (p.StartsWith("Assets/_Project/Art/Terrain/ground_") && p.EndsWith(".png"))
             {
                 // One albedo (+ height in alpha) and one normal per layer

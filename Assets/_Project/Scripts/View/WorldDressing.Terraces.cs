@@ -86,17 +86,32 @@ namespace LanesOfVietnam.View
             // Its face: one made texture, the grey rock mottled with moss and streaked down with the wet (the third captures,
             // 2026-12-16: a plain colour read as grey card, the blocks as low-poly plastic). Tinted white, so the texture's
             // own colours are the rock's.
-            var face = LimestoneFace();
+            // Its face: the scanned limestone, ambientCG's Rock051 with Rock057's moss laid over it in patches (CC0;
+            // tools/art/cliff_pack.py, PLAN §12.163), 1024 texels tiled every 3 m, 341 a metre: the ground's verge and the
+            // sandbags' density (the owner, 2026-12-21: "add textures", and "keep it all the same"). The cliff's own
+            // coordinates run 0.125 a metre, so the material's tiling is 8/3. Without the scan, the face made in code.
+            var scan = Resources.Load<Texture2D>("Rock/cliff_limestone_albedo");
+            var scanNormal = Resources.Load<Texture2D>("Rock/cliff_limestone_normal");
+            var face = scan != null ? scan : LimestoneFace();
             if (face != null && _limestone.HasProperty("_BaseMap"))
             {
                 _limestone.SetTexture("_BaseMap", face);
                 // (0.92 at first; 0.8 once the mist's ambient was doubled, MistAmbient: the face had gone pale as paper.)
-                _limestone.SetColor("_BaseColor", new Color(0.80f, 0.80f, 0.75f));
+                _limestone.SetColor("_BaseColor", scan != null ? ScanTint : new Color(0.80f, 0.80f, 0.75f));
+                if (scan != null) _limestone.SetTextureScale("_BaseMap", new Vector2(8f / 3f, 8f / 3f));
+                if (scan != null && scanNormal != null && _limestone.HasProperty("_BumpMap"))
+                {
+                    _limestone.SetTexture("_BumpMap", scanNormal);
+                    _limestone.SetFloat("_BumpScale", 1f);
+                    _limestone.EnableKeyword("_NORMALMAP");
+                }
             }
             // The fallen blocks: the same rock, darker and wetter where it lies in the leaves (the eighth captures, 2026-12-16:
             // of the cliff's own tint, in the mist, a boulder was the brightest thing in the battle view, a white egg).
             _boulder = new Material(_limestone) { name = "Limestone Boulder" };
-            if (_boulder.HasProperty("_BaseColor")) _boulder.SetColor("_BaseColor", new Color(0.58f, 0.60f, 0.54f));
+            if (_boulder.HasProperty("_BaseColor")) _boulder.SetColor("_BaseColor", scan != null ? ScanTint * 0.73f : new Color(0.58f, 0.60f, 0.54f));
+            // (A block's coordinates run 0.9 over its own size, a metre or two: 0.7 of that, a tile of about 3 m, as on the cliff.)
+            if (scan != null) _boulder.SetTextureScale("_BaseMap", new Vector2(0.7f, 0.7f));
             if (_boulder.HasProperty("_Smoothness")) _boulder.SetFloat("_Smoothness", 0.14f);
             // The burnt hamlet: timber charred black and split, and the ash and cinders where the roof came down.
             _charred = Plain("Charred Timber", new Color(0.055f, 0.048f, 0.042f), 0.12f);
@@ -111,6 +126,9 @@ namespace LanesOfVietnam.View
         /// high, and dark streaks running down it (v is up the rock) where the wet has stained it. Made once, in code, from a
         /// fixed seed: no download.
         /// </summary>
+        /// <summary>The scanned limestone's tint: what brings it to the made face's grey-green and brightness in the mist (LookMeter, PLAN §12.163).</summary>
+        public static Color ScanTint = new Color(0.92f, 0.94f, 0.99f);
+
         private static Texture2D LimestoneFace()
         {
             const int n = 256;
@@ -189,8 +207,20 @@ namespace LanesOfVietnam.View
             if (!Structures.Ready || Structures.Of("bunker_beam") == null) return false;
             float s = thick / 0.2f;
             var tilt = Quaternion.Euler((float)rng.Range(-1.5, 1.5), 0, (float)rng.Range(-1.2, 1.2));
-            // (Turned end for end at random, so the same knot does not come round on every log.)
-            return Structures.Place(transform, _built, "bunker_beam", at, yaw + (rng.Next() < 0.5 ? 180f : 0f), new Vector3(len / 2.4f, s, s), tilt) != null;
+            // A long log in lengths of the beam's own 2.4 m or less, end to end, so its bark is not drawn out (PLAN §12.163:
+            // drawn to 6 m in one, the bark was 2.5 times coarser than on the bunkers and plain and blurred close to). The
+            // lengths lie a hair over each other at their ends.
+            int n = Mathf.Max(1, Mathf.CeilToInt(len / 2.4f - 0.15f));
+            float piece = len / n;
+            var along = Quaternion.Euler(0, yaw, 0) * Vector3.right;
+            bool any = false;
+            for (int i = 0; i < n; i++)
+            {
+                var c = at + along * ((i + 0.5f) * piece - 0.5f * len);
+                // (Turned end for end at random, so the same knot does not come round on every log.)
+                any |= Structures.Place(transform, _built, "bunker_beam", c, yaw + (rng.Next() < 0.5 ? 180f : 0f), new Vector3((piece + 0.03f) / 2.4f, s, s), tilt) != null;
+            }
+            return any;
         }
 
         /// <summary>The x where a wall's logs break: either side of each stair, and at each step along the lanes.</summary>

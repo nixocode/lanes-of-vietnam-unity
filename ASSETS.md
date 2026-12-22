@@ -234,6 +234,23 @@ they are used.
 | `island_tree_02` | `aa2928da4f9c5b12cb51631ef10fe7546648cfe628d34f4947e5f873a0c74945` |
 | `jacaranda_tree` | `c34c3711074f3348f740425ddd4c944326835d5ed9291c760229eb9ca5529539` |
 
+Re-baked 2026-12-21 at 112 texels a metre (56 before): the owner, on the Razorback's battle view, "looks very low
+quality", and "keep it all the same" (PLAN §12.163). Same sources, same seeds; 4096 atlas.
+
+### The Razorback's limestone — `Assets/_Project/Resources/Rock/`
+
+The cliff and the fallen blocks, in place of the face made in code (PLAN §12.163). ambientCG **CC0**, fetched
+2026-12-21 (the owner: "add textures", on the soldier's view of the cliff; and the yes to CC assets of 2026-12-16).
+Packed by `tools/art/cliff_pack.py` into one 1024 albedo and one normal map, tiled every 3 m (341 texels a metre, the
+ground's verge):
+- **Rock051**, grey bedded cliff rock: the limestone.
+- **Rock057**, the same rock under moss: laid over Rock051 in soft patches, about a fifth of the face.
+
+| source | URL | sha256 |
+|---|---|---|
+| `Rock051_2K-PNG.zip` | `https://ambientcg.com/get?file=Rock051_2K-PNG.zip` | `251b3c43a21671b6b033c1a1d3a662806a0e5fc983f24a87bf1b5a76024d0e98` |
+| `Rock057_2K-PNG.zip` | `https://ambientcg.com/get?file=Rock057_2K-PNG.zip` | `35951e1c6117db30399493484b45d5de374a488db7e1597d6856cc1ad68cc0f7` |
+
 ### Mountains — `Assets/_Project/Art/Mountains/`
 
 **The real Chu Pong massif**, from **SRTM elevation data (public domain,

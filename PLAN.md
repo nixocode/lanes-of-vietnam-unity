@@ -13022,3 +13022,42 @@ high (`Maps.Mounds`); the view's ground alone, which the rules never read, so no
 4.59, 5.11 before; the rules' 2.5, 2.9, 4.4, 4.4). The trenches stay dug in the trails: a man walking one is in it. Suite
 216 of 216. **For the Mac**: viewcheck; the sights test again (near trail x 5 and x 20); the berms drawn beside the trail
 (`CoverView`'s log faces should follow the mound: if they are drawn at the piece's own z, say so).
+
+### 12.163 One sharpness: the bamboo, the limestone, the logs, and a pit at a trench's end (2026-12-21, the Mac, `claude/project-thread-dnorzj`)
+
+**Asked**: the owner on the battle view's bamboo, "looks very low quality"; on the soldier's view of the cliff, "add
+textures"; and, relayed, "keep a balance of quality ... keep it all the same". And from the soldier's-view work, a hole
+with sky in it at the end of a far-lane trench, and the logs plain and blurred close to.
+
+**Measured first** (texels a metre as shipped, from each atlas's `ppm` in `Art/Plants/*.json` and each ground layer's
+1024 over its tile in `Art/Terrain/ground_layers.json`): the ground 341 (Ground047, 3 m) to 683 (disturbed earth,
+1.5 m), Grass003 640; the small plants 240 to 320, banana 130, island tree 128, understory 170; the sandbags' 2048 atlas
+about 370 a bag; the bamboo **56**; the palm and the big tree 20 (seen far off only); the cliff's face made in code,
+256 over 8 m, **32**.
+
+**Built**:
+- The bamboo re-baked at 112 texels a metre (`plant_bake.py`, the most four variants fill in the importer's 4096 cap),
+  same sources and seeds: 4096 atlas (2048 before), the same polygons (66,192 / 45,136 / 44,808 / 42,638). Seen close it
+  is a little sharper; at the battle camera's distance the mip chain decides and little changes.
+- The cliff and the fallen blocks: ambientCG Rock051 (grey bedded rock) with Rock057's moss in patches over a fifth of
+  it (CC0, fetched 2026-12-21, ASSETS.md), packed by `tools/art/cliff_pack.py` into a 1024 albedo and normal in
+  `Resources/Rock/`, tiled every 3 m: 341 a metre, the ground's verge. Tinted (`ScanTint`) to the old face's brightness:
+  the cliff in the soldier's view, median luminance 0.41 before and 0.41 after, its fine detail (mean step between
+  neighbouring pixels) 0.012 to 0.042. The made face stays as the fallback.
+- The logs: a log longer than the bunker's 2.4 m beam is laid in lengths of 2.4 m or less end to end, so its bark is not
+  drawn out (`Beam`). Close to, the bark is still plain: the timber texture itself is what limits it.
+- The pit: the far lane's trench at x 22 (7 m) ran over the step at x 20, its west 1.5 m dug into the lower terrace, a
+  floor 1.1 m below the rest, walled 2 m high by the step: a soldier's lens behind a man there was in the earth. A trench
+  over a step now stops 1 m short of it on its middle's side (`Ground`, the view's ground; the rules never read it).
+  A scan of every lane (x -33 to 33, three eye heights, three bearings, the background magenta) and of every trench
+  found no hole in the ground anywhere a lens is clear of it. Before and after: `Docs/shots/razorback-29.jpg`, `-30`.
+
+**Measured after**: every pin as before (`simcs determinism`, `scenario hash 1` for all thirteen). EditMode 234/234,
+PlayMode 81 + 1 skipped (`MeshCollider` error not seen). The WebGL build: initial 34.86 MB, total 91.13 MB (35.01 /
+91.83 before: the build before was older). The Razorback's stress at 1728 x 1000: p50 7.0, p95 15, p99 18, max 64 ms
+(round 9's 7.0 / 14 / 16 / 30; a run before the change, with Chrome busy, gave 12 / 31 / 40 / 107 and is not a fair
+baseline). Pictures: `razorback-26` (the cliff in the soldier's view), `-27` (the banyan from the battle camera), `-28`
+(the bamboo close).
+
+**For the Mac**: the stress run again on a quiet machine; the max 64 ms frame was artillery at 34. Look at the cliff in
+the mist at the east end; the bamboo close in the soldier's view.

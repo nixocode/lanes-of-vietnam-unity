@@ -225,7 +225,10 @@ def camera_frame(co):
     return right.normalized(), up.normalized(), back.normalized()
 
 
-RECIPES["bamboo"] = dict(build="bamboo", variants=4, ppm=56, ground="zero",
+# (ppm 56 at first: the owner, 2026-12-21, on the Razorback's battle view, "looks very low quality", the leaves a smear
+# beside a banana at 130 and the small plants at 240-320; and "keep it all the same". 112 is the most four variants fill
+# in the importer's 4096 cap, beside the banana and the island tree, PLAN §12.163.)
+RECIPES["bamboo"] = dict(build="bamboo", variants=4, ppm=112, ground="zero",
                          culms=(26, 42), height=(8.0, 12.0), spread=0.8, culm="Bamboo001A", leaves="LeafSet013")
 
 
