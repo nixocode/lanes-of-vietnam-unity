@@ -13080,3 +13080,19 @@ head) and the helmet's seat do not hold for a bowed head: most likely the helmet
 bone or its attach point). Apart from that, his front hand is not on his rifle. The picture is to go in as
 Docs/shots/helmet-off-head-2026-12-22.png; it is in the project's files (soldier-view/helmet-off-head-2026-12-22.png), which I
 could not reach from the Mac. Not fixed: saved, as asked.
+
+**Later the same day.** Animator culling is not the cause: every soldier's Animator has `AlwaysAnimate`
+(SoldierBuilder), is switched off in `SoldierFigure.Awake` and is stepped by hand by ArmyView. Every figure is stepped
+whether it is seen or not: a man off the screen every fourth frame (every sixth on Thrifty), a new one posed four times
+over (`Settle`) before his first frame. So no PAVN goes unanimated until he is first seen. To catch the man next time:
+`Assets/_Project/Tests/PlayMode/NearLens.cs`, a new file (its `.meta` comes from Unity), whose `NearLens.Log(cam, what)`
+logs up to four soldier figures within 4 m of the lens. It looks at every figure in the scene, the army's and anyone else's,
+because a man a metre away has the lens inside his box and the test's box probe skips him. Each line gives his name, kind
+and parent, which man he is (side, squad, alive, held, weapon, posture, climb), drawn or hidden, where he is from the lens,
+the body layer's state, `Doing`, `Held` and aim, and where his hands are against his shoulders. The Razorback thread's sights
+test is to call it beside each `Shoot`; that test is on `claude/project-thread-dnorzj`, so I have left the call to that
+thread, which owns the test. Compiled with the View against Unity's DLLs; not yet run in Unity. And `tools/viewcheck/run.sh`
+found no `dotnet` on this Mac's PATH and no DLLs in /tmp/unityref, said nothing and returned 0: a clean check that had
+compiled nothing. It now uses the editor's own dotnet when the PATH has none, and fails, saying why, when there is no
+dotnet, no DLLs or no "0 Error(s)". So the checks this branch reported as viewcheck-clean before this day may have compiled nothing;
+the whole View compiles now (`UnityRef=<a folder with the DLLs> tools/viewcheck/run.sh`: 0 errors).
