@@ -13061,3 +13061,26 @@ baseline). Pictures: `razorback-26` (the cliff in the soldier's view), `-27` (th
 
 **For the Mac**: the stress run again on a quiet machine; the max 64 ms frame was artillery at 34. Look at the cliff in
 the mist at the east end; the bamboo close in the soldier's view.
+
+### 12.164 The bamboo's leaves cut to their shape (2026-12-22, the Mac, `claude/project-thread-dnorzj`)
+
+**Asked** (relayed): rebuild the bamboo's leaves as real shapes, fewer and larger, in fans with gaps, so from the battle
+camera a clump reads as leaves and twigs with sky between rather than a smear; the culms as they are; polygons at or
+under about 1.5 times §12.163's.
+
+**Built**: `plant_bake.py`, `BAMBOO_LEAVES`: "blades" (new) or "cards" (§12.163 and before, the same random draws, so
+the old bamboo bakes again to the bit; or `git checkout f773156 -- Assets/_Project/Art/Plants/bamboo*`). A leaf is
+`lanceolate_leaf`: a stalk, widest a third out, a point, folded a little along its midrib and bending down, four faces
+(eight triangles), 15 to 25 cm, a fifth to a quarter as wide, its UVs a small island in the middle of one of
+LeafSet013's leaves (its colour and veins, not its edge or alpha). Fans of 5 to 8, two to four a twig (at its end and
+along its outer two thirds), 20 to 34 twigs a culm. A first bake had 1.4 fans a twig and read as bare twigs.
+
+**Measured** (`[plants]` lines of the bake): polygons per variant 93,354 / 76,244 / 92,438 / 67,988 against 66,192 /
+45,136 / 44,808 / 42,638: 1.66 times in all, over the 1.5 asked. These are the bake's own; the game draws the bamboo
+from its atlas, so its triangles in the game do not change. Coverage of the atlas 0.14 to 0.18 (0.19 before). EditMode
+234/234; viewcheck clean.
+
+**Seen** (`razorback-31` the banyan from the battle camera, `-32` the bamboo close, `-33` the soldier's view; each
+before on the left and after on the right): the clumps now show culms, twigs and sky between, but the leaves are small
+at that distance and the clump reads paler and thinner, more twig than leaf. **Open**: the owner to choose between the
+two; if "blades", the next step is thinner, darker twigs and the leaves a little larger.

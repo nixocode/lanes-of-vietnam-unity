@@ -717,6 +717,55 @@ def culm_material(atlas):
     return mat
 
 
+# The bamboo's leaves (PLAN §12.164): "blades", fewer and larger leaves each cut to its shape, in fans with gaps
+# between; "cards", the narrow scan strips of §12.163 and before, ten to eighteen a twig. One word brings either back.
+BAMBOO_LEAVES = "blades"
+
+
+def lanceolate_leaf(name, rect, length, width, lean, droop, azimuth, base):
+    """A bamboo leaf as its own shape: a short stalk, widest a third of the way out, tapering to a point, folded a
+    little along its midrib and bending down toward the tip. Six quads and two triangles' worth (four faces, eight
+    triangles). Its UVs are a small island in the middle of one of the scan's leaves, so it takes the leaf's colour and
+    veins without the scan's edges or alpha."""
+    d = mathutils.Vector((math.cos(azimuth), math.sin(azimuth), 0))
+    side = mathutils.Vector((-d.y, d.x, 0))
+    ts = [0.0, 0.12, 0.38, 0.7, 1.0]
+    ws = [0.0, 0.55, 1.0, 0.6, 0.0]
+    p = mathutils.Vector(base)
+    pts = [p.copy()]
+    for i in range(1, len(ts)):
+        t = 0.5 * (ts[i - 1] + ts[i])
+        ang = lean + droop * t * t
+        p = p + (d * math.sin(ang) + mathutils.Vector((0, 0, 1)) * math.cos(ang)) * (length * (ts[i] - ts[i - 1]))
+        pts.append(p.copy())
+    fold = mathutils.Vector((0, 0, 1)) * (width * 0.18)
+    verts, faces, uvs = [], [], []
+    for i, q in enumerate(pts):
+        if ws[i] == 0:
+            verts.append(q); uvs.append((ts[i], 0.5))
+        else:
+            verts.append(q - side * width * 0.5 * ws[i] - fold * ws[i]); uvs.append((ts[i], 0.5 - 0.5 * ws[i]))
+            verts.append(q + side * width * 0.5 * ws[i] - fold * ws[i]); uvs.append((ts[i], 0.5 + 0.5 * ws[i]))
+    # Vertices: 0 base; 1,2; 3,4; 5,6; 7 tip.
+    faces = [(0, 2, 1), (1, 2, 4, 3), (3, 4, 6, 5), (5, 6, 7)]
+    r = rect
+
+    def island(t, s_):                      # the middle of the scan's leaf: along 0.25..0.75, across 0.3..0.7
+        t = 0.25 + 0.5 * t
+        s_ = 0.3 + 0.4 * s_
+        if r["vertical"]:
+            return (r["u0"] + s_ * (r["u1"] - r["u0"]), r["v0"] + t * (r["v1"] - r["v0"]))
+        return (r["u0"] + t * (r["u1"] - r["u0"]), r["v0"] + s_ * (r["v1"] - r["v0"]))
+
+    me = bpy.data.meshes.new(name)
+    me.from_pydata([tuple(v) for v in verts], [], faces)
+    uvl = me.uv_layers.new(name="UVMap")
+    for f in me.polygons:
+        for li in f.loop_indices:
+            uvl.data[li].uv = island(*uvs[me.loops[li].vertex_index])
+    return me
+
+
 def build_bamboo(recipe):
     """Clumping bamboo (Bambusa, the kind that walls a Vietnamese village):
     culms rising from a clump a metre or so across, leaning out and arching
@@ -768,7 +817,7 @@ def build_bamboo(recipe):
             objs.append(link(me, culm_mat))
 
             # Branches and their leaves, from the upper nodes.
-            nb = int(rng.integers(24, 40))
+            nb = int(rng.integers(20, 34)) if BAMBOO_LEAVES == "blades" else int(rng.integers(24, 40))
             for b in range(nb):
                 t = rng.uniform(0.3, 0.99) ** 0.7
                 i = min(int(t * segs), segs - 1)
@@ -780,6 +829,25 @@ def build_bamboo(recipe):
                 bl = rng.uniform(0.6, 1.6) * (1.2 - 0.4 * t)
                 tp = [bp, bp + bd * bl * 0.5, bp + bd * bl + mathutils.Vector((0, 0, -0.08 * bl))]
                 objs.append(link(tube(f"twig {key}{c}_{b}", tp, [0.009, 0.006, 0.003], ring=4), twig_mat))
+                if BAMBOO_LEAVES == "blades":
+                    # Fans of a few larger leaves, each cut to its shape (lanceolate_leaf), at the twig's end and,
+                    # on a long twig, at a node halfway out: gaps between the fans that the sky shows through.
+                    # (A first bake had a fan at the twig's end and one at its middle on long twigs: 1.4 a twig, the clump
+                    # bare twigs with a few leaves at their ends. Three a twig, two to four, at its end and along its outer
+                    # two thirds.)
+                    nf = int(rng.integers(2, 5))
+                    ends = [tp[2]] + [tp[0].lerp(tp[1], 2 * s_) if s_ < 0.5 else tp[1].lerp(tp[2], 2 * s_ - 1)
+                                      for s_ in sorted(rng.uniform(0.35, 0.9, nf - 1))]
+                    for f_, fp in enumerate(ends):
+                        nl = int(rng.integers(5, 9))
+                        for k in range(nl):
+                            rect = leaves[int(rng.integers(len(leaves)))]
+                            length = rng.uniform(0.15, 0.25)
+                            laz = baz + (k - (nl - 1) / 2) / max(nl - 1, 1) * rng.uniform(1.8, 2.6) + rng.uniform(-0.15, 0.15)
+                            me = lanceolate_leaf(f"leaf {key}{c}_{b}_{f_}_{k}", rect, length, length / rng.uniform(4.5, 6.0),
+                                                 rng.uniform(1.0, 1.7), rng.uniform(0.4, 1.1), laz, tuple(fp))
+                            objs.append(link(me, leaf_mat))
+                    continue
                 # A fan of leaves along the twig's outer half, drooping.
                 for k in range(int(rng.integers(10, 18))):
                     s_ = rng.uniform(0.35, 1.0)
