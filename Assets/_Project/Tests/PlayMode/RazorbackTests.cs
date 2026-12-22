@@ -250,10 +250,10 @@ namespace LanesOfVietnam.Tests
                     yield return Settle();
                     var f0 = cam.transform.forward; var c0 = cam.transform.position;
                     Debug.Log($"[LOV] sights {laneName[lane]} x {x} standing: lens at sim ({c0.x:F2},{Coords.SimZ(c0.z):F2}) y {c0.y:F2}, looking {Mathf.Atan2(f0.x, -f0.z) * Mathf.Rad2Deg:F0} degrees from north (90 east), {Mathf.Asin(f0.y) * Mathf.Rad2Deg:F0} up, lens {cam.fieldOfView:F0}");
-                    Shoot(cam, $"captures/sights/{laneName[lane]}-{x:+00;-00}-standing.png"); shots++; Ahead($"{laneName[lane]} x {x} standing");
+                    Shoot(cam, $"captures/sights/{laneName[lane]}-{x:+00;-00}-standing.png"); shots++; Ahead($"{laneName[lane]} x {x} standing"); NearLens.Log(cam, $"{laneName[lane]} x {x} standing");
                     yield return Hold(1.2f, 0, 0, Posture.Crouched);
                     yield return Settle();
-                    Shoot(cam, $"captures/sights/{laneName[lane]}-{x:+00;-00}-kneeling.png"); shots++; Ahead($"{laneName[lane]} x {x} kneeling");
+                    Shoot(cam, $"captures/sights/{laneName[lane]}-{x:+00;-00}-kneeling.png"); shots++; Ahead($"{laneName[lane]} x {x} kneeling"); NearLens.Log(cam, $"{laneName[lane]} x {x} kneeling");
                     Commander.RightButtonForTest = null;
                     yield return Hold(0.3f, 0, 0, Posture.Standing);
                     Debug.Log($"[LOV] sights {laneName[lane]} x {x}: man at ({man.X:F2},{man.Z:F2}) ground {Terraces.Ground(st, man.X, man.Z):F2}, aim {eye.Aim}");
