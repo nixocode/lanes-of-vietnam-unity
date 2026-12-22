@@ -13055,3 +13055,28 @@ Both hold the screen's rate. The walls read from the side and the finer weave co
 **Seen** (built again once the Mac was free, the same headless run, man 13 at z -22.3): he is readable, his face, hat, shirt and rifle, where the first try's frame had him a silhouette; the mouth's rock round him lit a little, the country outside as it was, not blown out (`captures/x8o3r8/cave_mouth_unlit.jpg`, the first try; `cave_mouth_lit.jpg`, as built). Kept as it is.
 
 **Left.** The man walked deep into a mouth, and out again, in the owner's play.
+
+### 12.163 Two things seen, saved for later (2026-12-22, on the Mac, `claude/project-thread-x8o3r8`)
+
+**A man with his arms straight out, in the Razorback's sights test** (Docs/shots/razorback-43.jpg, on
+`claude/project-thread-dnorzj`: the back trail at x 5, standing, round 17 of `Down_the_sights_along_each_trail_of_the_razorback`).
+He is about a metre before the lens, facing it, arms out level, hands empty, head back. **He is not a Marine**: his khaki shirt,
+brown webbing and bush hat are a PAVN body's; the Marines in that test are in green (the same test's other pictures). So he is
+one of the back lane's PAVN, close in on the walked Marine. Looked for, in a copy of that branch at efd1884, with nothing changed
+but the test's logging:
+- the test run five more times, every soldier figure in the scene checked on every frame after it was drawn, for hands out level
+  with the shoulders on both sides: not one, in any frame;
+- a figure hidden from its first frame (as the soldier's view hides men within 2 m of the lens) and then shown, drawn at once by
+  the test's own `Camera.Render()` and a frame later: posed both times, so the hidden men's skins are not left in the bind pose;
+- every death of the three PAVN bodies, shot (16 seeds), by a blast and walking, over its first 0.4 s: neither arm out level.
+So it has not come back, and the cause is not found. Round 17's lens was low (y 6.02 on ground 5.40, where the five runs had
+7.3), which none of them saw. **Left**: if it comes back, the frame's figure by name (the test's `Ahead` passes over a renderer
+whose box holds the lens, which a man at a metre's does), and his state, `Doing` and `Held` then.
+
+**A radioman's helmet off his head** (the owner, 2026-12-22: "this bug is still a thing. Look at the head and helmet, save to fix
+later"). His screenshot: a US radioman crouched, his head bowed; the helmet tipped forward and sitting off his skull, the back of
+his head bare, and the hairline there in blocky stair steps. So the hair of eda2fa5 (the matte crop and the hairline faded over the
+head) and the helmet's seat do not hold for a bowed head: most likely the helmet is not following the head bone in that pose (its
+bone or its attach point). Apart from that, his front hand is not on his rifle. The picture is to go in as
+Docs/shots/helmet-off-head-2026-12-22.png; it is in the project's files (soldier-view/helmet-off-head-2026-12-22.png), which I
+could not reach from the Mac. Not fixed: saved, as asked.
