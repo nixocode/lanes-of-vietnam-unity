@@ -52,6 +52,8 @@ namespace LanesOfVietnam.View
 
         /// <summary>How fast a tracer is drawn travelling (m/s): a 5.56 or 7.62 round at combat range, slowed a little so the eye can follow it.</summary>
         public const float TracerSpeed = 620f;
+        /// <summary>How much more blood a round of the player's throws out of a man than another's (the 3D view is close).</summary>
+        public const float HeldGore = 2f;
         /// <summary>
         /// The share of an automatic weapon's rounds drawn as tracers: belts were
         /// loaded one in five. Riflemen fire none (a rifleman's magazine held
@@ -164,6 +166,8 @@ namespace LanesOfVietnam.View
         public int Splashed { get; private set; }
         /// <summary>Napalm's flames drawn last frame (the baked fire, FxSheets.Inferno).</summary>
         public int Fires { get; private set; }
+        /// <summary>Drops of blood drawn last frame (for ?camlog=1, PLAN §12.142).</summary>
+        public int Drops { get; private set; }
 
         /// <summary>The sheets a puff can be a frame of (fx_smoke.png).</summary>
         private enum Sheet : byte { Dust, Blast, Wisp, Curl, Speck, Brass, Column }
@@ -258,6 +262,7 @@ namespace LanesOfVietnam.View
             var st = d.State;
             var cam = _root.CameraRig.Camera.transform;
             _right = cam.right; _up = cam.up; _camPos = cam.position;
+            _soldierWeight = _root.CameraRig.SoldierWeight;
             var lens = _root.CameraRig.Camera;
             // Metres a pixel covers, for each metre from the lens.
             _perPixel = 2f * Mathf.Tan(lens.fieldOfView * 0.5f * Mathf.Deg2Rad) / Mathf.Max(1, lens.pixelHeight);
@@ -421,7 +426,7 @@ namespace LanesOfVietnam.View
             var by = new Fired
             {
                 Muzzle = muzzle, From = FiredFrom(i, muzzle), Clears = clears, Weapon = shooter.Weapon, Side = shooter.Side, Auto = auto,
-                Prone = shooter.Posture == Posture.Prone && shooter.High < 1, Ground = a.y - stance - (float)shooter.High, Cal = Calibre(shooter.Weapon),
+                Prone = shooter.Posture == Posture.Prone && shooter.High < 1, Held = _root.Driver.State.Possess && shooter.Held, Ground = a.y - stance - (float)shooter.High, Cal = Calibre(shooter.Weapon),
             };
             // Gunnery: the simulation says where a miss came down. What is there: the wall or the
             // parapet the man is behind, if he is behind one and the round was close; else the ground.
@@ -563,6 +568,8 @@ namespace LanesOfVietnam.View
             public Weapon Weapon;
             public Side Side;
             public bool Auto, Prone;
+            /// <summary>Fired by the man the player walks (MatchOptions.Possess): every one of his rounds is drawn as a tracer.</summary>
+            public bool Held;
             /// <summary>The height of the ground under him, and how hard his round strikes (<see cref="Calibre"/>).</summary>
             public float Ground, Cal;
         }
@@ -744,7 +751,8 @@ namespace LanesOfVietnam.View
             float lineDist = Vector3.Distance(seen, end);
             var lineDir = (end - seen) / Mathf.Max(lineDist, 0.01f);
             float head = TracerSpeed * age - Vector3.Distance(muzzle, seen);
-            if (by.Auto && Hash(s, 5) < TracerShare)
+            // (The player's own rounds, every one: the owner, 2026-12-10, "adding tracers, hits". He walks his fire on by them.)
+            if (by.Held || by.Auto && Hash(s, 5) < TracerShare)
             {
                 float tail = Mathf.Max(0, head - 3.5f), h = Mathf.Min(head, lineDist);
                 if (h > tail) { AddStreak(seen + lineDir * tail, seen + lineDir * h, 0.04f, by.Side == Side.Us ? UsTracer : VcTracer, H(s, 6)); Tracers++; }
@@ -762,7 +770,19 @@ namespace LanesOfVietnam.View
                 // throws out of him, by the round.
                 if (ai < 0.25f)
                     Dust(b - dir * 0.12f + Vector3.up * (0.25f * ai), (0.45f + 1.6f * ai) * (0.8f + 0.3f * cal), new Color(0.50f, 0.46f, 0.38f, 0.75f * (1 - ai / 0.25f)), H(s, 58), 0.1f + 2.2f * ai);
-                Blood(s, ai, b, dir, Mathf.Clamp(cal, 0.75f, 1.8f));
+                Blood(s, ai, b, dir, Mathf.Clamp(cal, 0.75f, 1.8f) * (by.Held ? HeldGore : 1f));
+                // The player's own round, seen from close in the 3D view (the owner, 2026-12-10: "we need blood or gore to
+                // come out"): a spurt back out of the wound toward him as well, dark and quick.
+                if (by.Held && ai < 0.3f)
+                {
+                    float f = 1 - ai / 0.3f;
+                    for (int k = 0; k < 6; k++)
+                    {
+                        var v = -dir * (1.2f + 2.2f * (float)Hash(s, 120 + k)) + Vector3.up * (0.8f + 1.6f * (float)Hash(s, 130 + k))
+                              + new Vector3(-dir.z, 0, dir.x) * (float)((Hash(s, 140 + k) - 0.5) * 1.6);
+                        Drop(b - dir * 0.1f + v * ai + Vector3.down * (4.9f * ai * ai), 0.06f + 0.1f * ai, new Color(0.3f, 0.02f, 0.02f, 0.95f * f * Gore), H(s, 150 + k));
+                    }
+                }
                 return;
             }
             if (surface == Bags)
@@ -2863,7 +2883,7 @@ namespace LanesOfVietnam.View
         {
             _gp.Clear(); _gc.Clear(); _guv.Clear(); _guv2.Clear(); _gi.Clear();
             _puffs.Clear(); _flashes.Clear();
-            Tracers = Flashes = Explosions = Traces = Cases = Faint = Splashed = Fires = 0;
+            Tracers = Flashes = Explosions = Traces = Cases = Faint = Splashed = Fires = Drops = 0;
             _ordnanceShown = 0;
             _jetShown = _hueyShown = false;
         }
@@ -2932,8 +2952,19 @@ namespace LanesOfVietnam.View
         /// faint to see is not drawn: a shell's smoke in its last seconds was eleven quads each
         /// half the screen wide, blended in at a fiftieth of nothing.
         /// </summary>
+        private float _soldierWeight;
+
         private void AddPuff(Sheet sheet, float frame, Vector3 pos, float wide, float tall, Color col, float rot, bool flip, float soft)
         {
+            // Over a man's shoulder, smoke and dust thinned out as it nears the lens (PLAN §12.138): the man's own firing
+            // threw a cloud a metre or two in front of the camera, half the screen, there for a frame or three and gone with
+            // each burst, which read as the picture flickering. In the battle view the weight is 0 and nothing changes.
+            float sw = _soldierWeight;
+            if (sw > 0f)
+            {
+                float near = (pos - _camPos).magnitude - 0.5f * Mathf.Max(wide, tall);
+                col.a *= Mathf.Lerp(1f, Mathf.SmoothStep(0f, 1f, (near - 1f) / 5f), sw);
+            }
             if (col.a < (GameSettings.Now.Thrifty ? ThriftyFaint : FaintBelow)) { Faint++; return; }
             _puffs.Add(new Puff { Pos = pos, Wide = wide, Tall = tall, Rot = rot, Soft = soft, Sheet = sheet, Frame = frame, Flip = flip, Col = col,
                                   Dist = (pos - _camPos).sqrMagnitude });
@@ -3122,7 +3153,10 @@ namespace LanesOfVietnam.View
 
         /// <summary>A drop, or a soft spot of anything: blood, sand.</summary>
         private void Drop(Vector3 pos, float size, Color col, float seed)
-            => AddPuff(Sheet.Speck, 4 + (int)(seed * 2f) % 2, pos, size, size, col, 0f, false, Mathf.Max(0.03f, size * 0.5f));
+        {
+            Drops++;
+            AddPuff(Sheet.Speck, 4 + (int)(seed * 2f) % 2, pos, size, size, col, 0f, false, Mathf.Max(0.03f, size * 0.5f));
+        }
 
         private void Upload()
         {

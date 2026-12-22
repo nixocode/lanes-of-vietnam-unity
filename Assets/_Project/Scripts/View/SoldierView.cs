@@ -36,7 +36,8 @@ namespace LanesOfVietnam.View
             _kickYaw *= System.Math.Exp(-dt * KickSettle);
             _swayT += dt;
             int stance = m.Posture == Posture.Prone ? 2 : m.Posture == Posture.Crouched ? 1 : 0;
-            float amp = Sway[stance] * (m.Pace > 0.2 ? 2f : 1f) * Mathf.Lerp(0.25f, 1f, _ads);
+            float amp = Sway[stance] * (m.Pace > 0.2 ? 2f : 1f) * Mathf.Lerp(0.25f, 1f, _ads) * (1f + _shiver);
+            _shiver = Mathf.MoveTowards(_shiver, 0f, dt * 1.5f);
             // (In the scope he can hold his breath, Shift: the glass steadies for a few seconds, then shakes worse until he
             // has breathed again. A sniper's trick, and the scope's magnification makes every tremor of his a big one.)
             bool scoped = Aim >= Sight.Scope;
@@ -56,7 +57,8 @@ namespace LanesOfVietnam.View
             var flatRight = Quaternion.Euler(0f, yaw, 0f) * Vector3.right;
 
             // From the hip: behind his right shoulder, along the line he looks, brought in where the ground is in the way.
-            var pivot = feet + Vector3.up * (float)(_shoulder + AimOver) + flatRight * AimRight;
+            // (Over a parapet in front of him, both are up over it: Parapet.)
+            var pivot = feet + Vector3.up * (float)(_shoulder + AimOver + _parapet) + flatRight * AimRight;
             float back = Mathf.Min((float)_back, AimBack);
             var hip = pivot - fwd * back;
             for (int i = 1; i <= 10; i++)
@@ -65,7 +67,7 @@ namespace LanesOfVietnam.View
                 if (p.y < (float)g.HeightAt(p.x, Coords.SimZ(p.z)) + (float)SoldierShot.Clear * 0.6f) { hip = Vector3.Lerp(pivot, hip, (i - 1) / 10f); break; }
             }
             // Down the sights (or in the scope): his eye, a hand forward of his face, where the rifle's sights are.
-            var sights = feet + Vector3.up * (float)(Gunnery.Eyes(m.Posture) + 0.02) + fwd * 0.12f;
+            var sights = feet + Vector3.up * (float)(Gunnery.Eyes(m.Posture) + 0.02 + _parapet) + fwd * 0.12f;
             float k = Mathf.SmoothStep(0f, 1f, _ads);
             pos = Vector3.Lerp(hip, sights, k);
             rot = look;
@@ -155,6 +157,45 @@ namespace LanesOfVietnam.View
         // _kickYaw its throw to a side, both dying away; _ads how far the camera has come from his shoulder to his sights.
         private double _aimPitch, _kick, _kickYaw, _lastPitch;
         private float _ads, _swayT;
+        /// <summary>How far his eye and the shoulder camera are raised to clear what is in front of him (m, eased): Parapet.</summary>
+        private float _parapet;
+        /// <summary>How far ahead of him a parapet or wall puts his eye up over it (m), and how far over its top.</summary>
+        public const float ParapetAhead = 1.8f, ParapetClear = 0.3f, ParapetRate = 2.5f;
+        /// <summary>A man new to the camera faced further than this from the enemy's end (degrees): it starts looking that way instead.</summary>
+        public const double FreshTurnMost = 100;
+
+        // Kneeling in a trench, down the sights, his eye was 30 cm from the parapet's logs and every round went into them (the
+        // Mac's playtest, 2026-12-20): a man in a trench comes up to fire over it. So, walking a man: the top of what stands
+        // in front of him within ParapetAhead along the way the camera faces (the ground, a terrace's higher ground, a wall,
+        // a trench's parapet), and his eye raised to ParapetClear over it, no higher than a standing man's. Lying, not at
+        // all: he fires round it or not at all. The simulation's own sight lines are its own (Gunnery.Sightline); this is the
+        // picture, so the crosshair can be put on what the simulation lets him shoot at (PLAN §12.157).
+        private float Parapet(GameRoot root, Ground g, Vector3 feet, Man m, float dt)
+        {
+            float want = 0f;
+            if (m.Posture != Posture.Prone && m.Climb == 0)
+            {
+                var flat = Quaternion.Euler(0f, (float)_yaw, 0f) * Vector3.forward;
+                double eye = feet.y + Gunnery.Eyes(m.Posture), top = double.MinValue;
+                var st = root.Driver != null ? root.Driver.State : null;
+                for (float t = 0.3f; t <= ParapetAhead; t += 0.15f)
+                {
+                    double x = feet.x + flat.x * t, z = Coords.SimZ(feet.z + flat.z * t);
+                    double h = Over(root, g, x, z);
+                    if (st != null)
+                        foreach (var c in st.Cover)
+                        {
+                            if (c.Kind != CoverKind.Trench) continue;
+                            double half = c.Length * 0.5;
+                            if (Near(x, z, c.X - half, c.Z - 1.05, c.X + half, c.Z - 1.05) < 0.3) h = System.Math.Max(h, g.HeightAt(x, z) + 0.6);
+                        }
+                    top = System.Math.Max(top, h);
+                }
+                double most = Gunnery.Eyes(Posture.Standing) - Gunnery.Eyes(m.Posture) + 0.3;
+                if (top > double.MinValue) want = (float)System.Math.Max(0, System.Math.Min(most, top + ParapetClear - eye));
+            }
+            return dt <= 0f ? want : Mathf.MoveTowards(_parapet, want, ParapetRate * dt);
+        }
         /// <summary>How far the player may look up (negative) and down while walking a man, degrees below level.</summary>
         public const double AimUp = -60, AimDown = 65;
         /// <summary>The camera's place behind a walked man's shoulder, metres: to his right, over it, and back at most.</summary>
@@ -176,6 +217,23 @@ namespace LanesOfVietnam.View
             _kick += up ? KickSights : KickHip;
             _kickYaw += (Random.value - 0.5f) * (up ? 0.6f : 1.0f);
         }
+        /// <summary>
+        /// Fire coming close to the walked man (his suppression rising, by <paramref name="amount"/> of it): the picture jolts
+        /// and his hands shake a moment, more the closer it came, so the player feels he is under fire and knows to get down
+        /// (the owner, 2026-12-20: hits and the feel of a fight; PLAN §12.157). The aim is the picture's, so the jolt is in
+        /// it as a flinch is in a rifleman's.
+        /// </summary>
+        public void Flinch(float amount)
+        {
+            if (!Controlling || amount <= 0f) return;
+            float k = Mathf.Clamp01(amount / FlinchFull);
+            _kick += (Random.value - 0.3f) * FlinchJolt * k;
+            _kickYaw += (Random.value - 0.5f) * FlinchJolt * k;
+            _shiver = Mathf.Min(FlinchShiverMost, _shiver + FlinchShiver * k);
+        }
+        /// <summary>The rise of suppression that is a full flinch; its jolt (degrees); how much more his hands shake after it, at most, gone in a second or so.</summary>
+        public const float FlinchFull = 0.25f, FlinchJolt = 1.6f, FlinchShiver = 1.2f, FlinchShiverMost = 2f;
+        private float _shiver;
         private bool _fresh, _cut;
         private Vector3 _pos;
 
@@ -234,6 +292,39 @@ namespace LanesOfVietnam.View
         }
 
         /// <summary>The player turns the camera round him (degrees about him, and up over him).</summary>
+        /// <summary>
+        /// The ground under the camera as it is placed, and the top of any bag wall, bunker or bank standing there: the line
+        /// from his shoulder to the lens that passes through one brings the lens in, or up over it, as a rise in the ground
+        /// does. A wall at his back filled the picture with bags (the owner's Chrome, 2026-12-11), as the tower's planks had.
+        /// </summary>
+        private static double Over(GameRoot root, Ground g, double x, double z)
+        {
+            double top = g.HeightAt(x, z);
+            var walls = root.Dressing != null ? root.Dressing.Walls : null;
+            if (walls != null)
+                foreach (var w in walls)
+                    if (Near(x, z, w.x0, w.z0, w.x1, w.z1) < 0.5) top = System.Math.Max(top, g.HeightAt(x, z) + w.h);
+            var st = root.Driver != null ? root.Driver.State : null;
+            if (st != null)
+                foreach (var c in st.Cover)
+                {
+                    if (c.Kind == CoverKind.Trench || c.Kind == CoverKind.Crater) continue;
+                    double h = c.Kind == CoverKind.Bunker ? 1.7 : c.Kind == CoverKind.Berm ? 0.8 : 1.1;
+                    double half = System.Math.Max(0.6, c.Length * 0.5);
+                    if (Near(x, z, c.X - half, c.Z, c.X + half, c.Z) < 0.6) top = System.Math.Max(top, g.HeightAt(x, z) + h);
+                }
+            return top;
+        }
+
+        /// <summary>How far (x, z) is from the segment (x0, z0) to (x1, z1).</summary>
+        private static double Near(double x, double z, double x0, double z0, double x1, double z1)
+        {
+            double dx = x1 - x0, dz = z1 - z0, l = dx * dx + dz * dz;
+            double t = l > 1e-9 ? System.Math.Max(0, System.Math.Min(1, ((x - x0) * dx + (z - z0) * dz) / l)) : 0;
+            double px = x0 + dx * t - x, pz = z0 + dz * t - z;
+            return System.Math.Sqrt(px * px + pz * pz);
+        }
+
         public void Look(float yaw, float tilt)
         {
             if (!On || (yaw == 0 && tilt == 0)) return;
@@ -368,7 +459,14 @@ namespace LanesOfVietnam.View
             // Turned after him slowly; the player's own turn settles back once he has let it be a while.
             double shoulder = SoldierShot.ShoulderOf(m.Alive ? m.Posture : Posture.Prone);
             // (A man new to the camera: it starts behind him, walked or not.)
-            if (_fresh) { _yaw = heading; _shoulder = shoulder; }
+            if (_fresh)
+            {
+                // (Not behind a man turned back toward his own end: the camera taking the next man after the walked man
+                // fell swung round to face its own side, and the keys walked him back; the Mac's playtest, 2026-12-20.)
+                double ahead = SoldierShot.TowardEnemy(_side, root.WorldMap != null && root.WorldMap.UsEast);
+                if (System.Math.Abs(SoldierShot.Wrap(heading - ahead)) > FreshTurnMost) heading = ahead;
+                _yaw = heading; _shoulder = shoulder;
+            }
             else
             {
                 // (Walking him, the camera keeps the way the player turned it.)
@@ -383,7 +481,7 @@ namespace LanesOfVietnam.View
 
             var g = root.Ground;
             var eye = SoldierShot.Place(feet.x, feet.y + _shoulder, feet.z, _yaw + _lookYaw, _tilt, _back,
-                (x, z) => g.HeightAt(x, Coords.SimZ((float)z)));
+                (x, z) => Over(root, g, x, Coords.SimZ((float)z)));
             var want = new Vector3((float)eye.X, (float)eye.Y, (float)eye.Z);
             // (Eased a little: his figure's small steps and the ground under the camera are not shaken into the picture.)
             _pos = _fresh ? want : Vector3.Lerp(_pos, want, 1f - Mathf.Exp(-dt * 12f));
@@ -391,7 +489,7 @@ namespace LanesOfVietnam.View
             pos = _pos;
             rot = Quaternion.Euler((float)eye.Pitch, (float)eye.Yaw, 0f);
             _lastPitch = eye.Pitch;
-            if (Controlling && m.Alive) AimPose(dt, feet, m, g, ref pos, ref rot, ref fov);
+            if (Controlling && m.Alive) { _parapet = Parapet(root, g, feet, m, dt); AimPose(dt, feet, m, g, ref pos, ref rot, ref fov); }
             else { _ads = 0; _kick = _kickYaw = 0; _lens = 0f; CurrentLens = (float)SoldierShot.Lens; Shake = Vector2.zero; }
             return true;
         }

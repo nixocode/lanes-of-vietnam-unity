@@ -1,0 +1,112 @@
+[
+ {
+  "waitFor": "\\[LOV\\] (ready|start screen)",
+  "timeout": 300
+ },
+ {
+  "wait": 2
+ },
+ {
+  "key": "Enter"
+ },
+ {
+  "wait": 2
+ },
+ {
+  "key": " "
+ },
+ {
+  "wait": 14
+ },
+ {
+  "key": "z"
+ },
+ {
+  "wait": 0.5
+ },
+ {
+  "click": [
+   864,
+   520
+  ]
+ },
+ {
+  "wait": 0.5
+ },
+ {
+  "key": "z"
+ },
+ {
+  "wait": 0.5
+ },
+ {
+  "click": [
+   864,
+   420
+  ]
+ },
+ {
+  "wait": 12
+ },
+ {
+  "shot": "0-battle"
+ },
+ {
+  "trace": "tab-in"
+ },
+ {
+  "cast": "tab-in"
+ },
+ {
+  "wait": 0.5
+ },
+ {
+  "key": "Tab"
+ },
+ {
+  "wait": 4
+ },
+ {
+  "castStop": true
+ },
+ {
+  "traceStop": true
+ },
+ {
+  "shot": "1-soldier"
+ },
+ {
+  "cast": "tab-out"
+ },
+ {
+  "wait": 0.5
+ },
+ {
+  "key": "Tab"
+ },
+ {
+  "wait": 4
+ },
+ {
+  "castStop": true
+ },
+ {
+  "shot": "2-battle"
+ },
+ {
+  "key": "Tab"
+ },
+ {
+  "wait": 3
+ },
+ {
+  "key": "Tab"
+ },
+ {
+  "wait": 3
+ },
+ {
+  "grep": "auto quality|Exception",
+  "cut": 300
+ }
+]

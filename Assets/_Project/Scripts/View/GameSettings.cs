@@ -5,8 +5,9 @@ using UnityEngine.Rendering.Universal;
 
 namespace LanesOfVietnam.View
 {
-    /// <summary>The detail the game draws at. Auto (appended: a saved choice keeps its number) is chosen by the frame time.</summary>
-    public enum QualityTier { Low, Medium, High, Auto }
+    /// <summary>The detail the game draws at. Auto (appended: a saved choice keeps its number) is chosen by the frame time.
+    /// Sharp (appended too) draws half as many pixels again each way as the screen has, and scales them down (PLAN §12.142).</summary>
+    public enum QualityTier { Low, Medium, High, Auto, Sharp }
 
     /// <summary>
     /// What the player can set (PLAN §12.5): quality, volumes, subtitles,
@@ -35,12 +36,25 @@ namespace LanesOfVietnam.View
         public const float ThinFrom = 70f, ThinOver = 60f;
 
         public static readonly Detail High = new Detail(1f, 110f);
+        /// <summary>
+        /// SHARP (PLAN §12.142; the owner, 2026-12-09: "the max fps possible while keeping graphics sharp"): HIGH drawn at
+        /// 1.5 times the screen's resolution each way, 2.25 times the pixels, and scaled down to it, so edges, the far
+        /// plants and the wire are smoother than SMAA alone makes them. Measured free on the owner's M4 Pro at 75 Hz (13.4 ms
+        /// a frame at 1.0 and at 1.5, none long; at 2.0 one frame in ten went long). A choice, not a step of AUTO: a frame
+        /// held to the screen reads the same whether the graphics take a third of it or all of it, so AUTO cannot tell a
+        /// machine with room for it from one without.
+        /// </summary>
+        /// Without SMAA (PLAN §12.147): drawn at 2.25 times the pixels the edges are already smoothed, and SMAA over 3,888 by
+        /// 2,055 was what ran one frame in twenty past a 120 Hz screen's 8.3 ms (32 to 87 long frames in 10 s; without it
+        /// 0 to 52, and HIGH none).
+        public static readonly Detail Sharp = new Detail(1.5f, 110f, smaa: false);
         public static readonly Detail Medium = new Detail(0.86f, 80f);
         public static readonly Detail Low = new Detail(0.72f, 0f, smaa: false, thin: 0.45f, thrifty: true);
 
         /// <summary>What it has given up, for the settings' AUTO button: the last thing it turned off, or nothing.</summary>
         public string GivenUp()
-            => Shadows <= 0f ? "NO SHADOWS" : Thrifty ? "LESS SMOKE" : Thin > 0f ? "FEWER FAR PLANTS" : !Smaa ? "NO SMAA" : "";
+            => Shadows <= 0f ? "NO SHADOWS" : Thrifty ? "LESS SMOKE" : Thin > 0f ? "FEWER FAR PLANTS" : !Smaa ? "NO SMAA"
+               : Shadows < High.Shadows ? "SHORTER SHADOWS" : "";
     }
 
     [Serializable]
@@ -63,6 +77,12 @@ namespace LanesOfVietnam.View
         /// <summary>In the soldier's view, the distance past what the crosshair is on drawn soft, more down the sights and in a
         /// scope (SoldierLook, PLAN §12.133). The battle view has none either way.</summary>
         public bool DepthOfField = true;
+        /// <summary>While the player walks a man, his side's rifle and weapons squads are bought for him as the points come in,
+        /// into the lane he is in (Commander.AutoDeploy; the owner, 2026-12-21: "squads auto select and deploy when in third
+        /// person mode"). PLAN §12.170.</summary>
+        public bool AutoDeploy = true;
+        /// <summary>For testing: the man the player walks cannot be killed (CommandKind.God). Off, and not kept between visits.</summary>
+        [NonSerialized] public bool God;
 
         private const string Key = "lov_settings";
 
@@ -114,6 +134,7 @@ namespace LanesOfVietnam.View
                     break;
                 case QualityTier.Low: Apply(Detail.Low); break;
                 case QualityTier.Medium: Apply(Detail.Medium); break;
+                case QualityTier.Sharp: Apply(Detail.Sharp); break;
                 default: Apply(Detail.High); break;
             }
         }

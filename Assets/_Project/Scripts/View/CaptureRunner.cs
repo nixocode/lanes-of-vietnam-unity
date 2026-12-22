@@ -494,6 +494,7 @@ namespace LanesOfVietnam.View
             {
                 var screens = FindAnyObjectByType<UI.Screens>();
                 if (screens != null) screens.ShowForCapture(cap.Screen);
+                if (screens != null && cap.Credits && screens.SettingsPanel != null) screens.SettingsPanel.AddToClassList("show-credits");
             }
 
             using var stats = new RenderStats();

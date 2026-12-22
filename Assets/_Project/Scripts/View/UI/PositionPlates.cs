@@ -342,7 +342,9 @@ namespace LanesOfVietnam.View.UI
                 p.Centre = new Vector2(vp.x * w, (1 - vp.y) * h);
                 float d = Vector2.Distance(p.Centre, pointer);
                 // On it: on its mark, or (open) anywhere on the plate it has opened into, and a little round it.
-                bool on = d < OpenRadius || p.Open && Inside(p.Card.worldBound, pointer, 10f);
+                // (Walking a man, the pointer is his crosshair, in the middle of the picture: a position under it opened its card
+                // over what he aimed at (the firebase, 2026-12-11). There nothing opens under the pointer.)
+                bool on = !_root.CameraRig.Soldier.Controlling && (d < OpenRadius || p.Open && Inside(p.Card.worldBound, pointer, 10f));
                 p.Hovered = on;
                 bool nearSquad = sq != null && (c.Id == sq.Target || c.Id == sq.GoalCover
                                  || p.Lane == sq.Lane && System.Math.Abs(c.X - sq.AnchorX) < NearSquad);

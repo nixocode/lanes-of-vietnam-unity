@@ -77,7 +77,7 @@ namespace LanesOfVietnam.Sim
             double dir = Combat.Advance(st, a.Side);
             double cx = a.X - dir * (4 + 14 * rng.Next()), cz = a.Z + (rng.Next() - 0.5) * 16;
             // AirCav: a lift comes in over the map's end, where an LZ is: it comes down on the map, its squad with it.
-            if (a.Call == Inbound.Lift) cx = Math.Max(-Tune.HalfLength + 1, Math.Min(Tune.HalfLength - 1, cx));
+            if (a.Call == Inbound.Lift) cx = Math.Max(-st.HalfLength + 1, Math.Min(st.HalfLength - 1, cx));
             cz = Math.Max(Combat.LaneMin(st) - 8, Math.Min(Combat.LaneMax(st) + 8, cz));
             int seed = (int)(rng.Next() * 1000000);
             st.Events.Add(new SimEvent { Kind = EventKind.ShotDown, Tick = st.Tick, Side = a.Side, Id = by.Id, Target = a.Id, X = cx, Z = cz, Amount = Tune.CrashTicks, Rounds = seed });

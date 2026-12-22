@@ -69,6 +69,8 @@ namespace LanesOfVietnam.Sim
             if (target.Cover >= 0 && target.Posture != Posture.Standing) r *= Tune.SightInCover;
             // Night: seen less far, but a muzzle flash as far as ever (the line below).
             if (st.Night) r *= Tune.NightSight;
+            // Mist: the same, by day.
+            if (st.Mist) r *= Tune.MistSight;
             if (st.Tick - target.FiredAt <= Tune.SightFiredTicks) r = Math.Max(r, st.Eyes ? Tune.EyesFired : Tune.SightFired);
             if (observer.Pin >= Tune.PinStop) r *= Tune.SightPinned;
             if (observer.Weapon == Weapon.Sniper) r *= Tune.SightScope;
@@ -93,6 +95,8 @@ namespace LanesOfVietnam.Sim
             if (st.Gunnery && !Gunnery.Sightline(st, observer, target)) return false;
             // Slopes: and not over a hill's crest.
             if (st.Slopes && st.Hills.Count > 0 && Slopes.Crest(st, observer, target)) return false;
+            // Screens: and not through a bamboo stand (a rock is in SmokeBlocks: it stops rounds as well).
+            if (st.Screens.Count > 0 && SightScreens.Bamboo(st, observer.X, observer.Z, target.X, target.Z)) return false;
             return !Combat.SmokeBlocks(st, observer.X, observer.Z, target.X, target.Z);
         }
 
@@ -240,8 +244,8 @@ namespace LanesOfVietnam.Sim
                 bool theirs = !far && b.Squad == sq.Threat;
                 if (d2 > (far ? acrossD2 : theirs ? bestD2 : otherD2)) continue;
                 if (Combat.SmokeBlocks(st, a.X, a.Z, b.X, b.Z)) continue;
-                // Tactics: a sniper who has just fired has told everyone where he is.
-                if (st.Tactics && b.Weapon == Weapon.Sniper && st.Tick - b.FiredAt <= Tune.SniperMarked && d2 <= sniperD2) { sniperD2 = d2; sniper = b; }
+                // Tactics: a sniper who has just fired has told everyone where he is. (Possess: so has the man the player walks.)
+                if (st.Tactics && (b.Weapon == Weapon.Sniper || st.Possess && b.Held) && st.Tick - b.FiredAt <= Tune.SniperMarked && d2 <= sniperD2) { sniperD2 = d2; sniper = b; }
                 if (far) { acrossD2 = d2; across = b; }
                 else if (theirs) { bestD2 = d2; best = b; }
                 else { otherD2 = d2; bestOther = b; }

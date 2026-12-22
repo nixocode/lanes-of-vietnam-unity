@@ -118,8 +118,11 @@
     border-left-width: 3px; border-left-color: rgb(196, 160, 84);
 }
 
+/* (It wraps inside the room between the squads' column and the right edge: one long line, centred, ran out of it both
+   ways in a narrow window and over the first squad's card, 2026-12-11.) */
 .camera-line {
     margin: 4px 0 0 0; padding: 2px 10px 2px 10px;
+    white-space: normal; max-width: 100%;
     background-color: rgba(13, 15, 11, 0.66);
     font-size: 17px; letter-spacing: 2px;
     color: rgb(214, 206, 182);
@@ -770,7 +773,7 @@
     font-size: 17px; letter-spacing: 1px; color: rgb(255, 214, 140);
 }
 .keys-what {
-    flex-shrink: 1; margin: 0; padding: 0;
+    flex-grow: 1; flex-shrink: 1; flex-basis: 0; min-width: 0; margin: 0; padding: 0;
     font-size: 17px; letter-spacing: 1px; color: rgb(226, 218, 194);
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
@@ -788,6 +791,11 @@
 .narrow .hud-button { margin-bottom: 6px; }
 .narrow .orders { font-size: 16px; letter-spacing: 1px; }
 .narrow .clock { font-size: 21px; letter-spacing: 2px; }
+/* A narrow window draws the top bar's two columns taller (the buttons in two rows): the radio keeps its two newest calls,
+   so it ends above the squads' column, and the badge goes under the buttons' second row (PLAN §12.140). (The radio sets
+   each line's display itself, so the older two are folded to nothing rather than hidden.) */
+.narrow .radio-line.age-2, .narrow .radio-line.age-3 { height: 0; margin: 0; opacity: 0; }
+.narrow .mode-badge { top: 164px; }
 
 /* ---- the campaign (PLAN §12.76) ------------------------------------------ */
 
@@ -800,9 +808,12 @@
 .camp-side { width: 60px; }
 .camp-name.won, .camp-side.won, .camp-state.won { color: rgb(166, 182, 118); }
 .camp-name.next, .camp-side.next, .camp-state.next { color: rgb(255, 236, 184); }
-.choice.camp-req { margin-top: 18px; }
 .requisition { left: 120px; right: 120px; top: 50px; padding: 22px 30px; }
-.choice.perk { width: 300px; min-width: 300px; height: 74px; font-size: 17px; letter-spacing: 1px; padding: 3px 8px; }
+.choice.perk { width: 300px; min-width: 300px; height: 74px; font-size: 20px; letter-spacing: 1px; padding: 3px 8px; }
+/* A perk not yet within reach is still read: dimmed, not faded out. */
+.choice.perk:disabled { opacity: 0.55; }
+.requisition .choice-row .field { flex-grow: 1; margin-top: 10px; }
+.requisition .brief-text { margin: 10px 0 0 0; font-size: 15px; }
 .card-vet {
     position: absolute; right: 3px; top: 2px;
     font-size: 12px; letter-spacing: 1px; padding: 0 3px;
@@ -922,3 +933,9 @@
 .phone .keys-col { margin-right: 12px; }
 /* The COMMAND / SOLDIER badge under the buttons' second row (a phone's bar wraps them to two), not over it. */
 .phone .mode-badge { top: 120px; right: 12px; font-size: 14px; letter-spacing: 3px; padding: 1px 8px; }
+
+/* Walking a man (Hud.cs, `walking` on the root): the deck's bar and the radio put away, the squad cards small, from their
+   top left. His rounds, the crosshair, the hints and the mode badge are not touched. */
+.lov-root.walking .bottombar { display: none; }
+.lov-root.walking .radio { visibility: hidden; } /* (RadioLog sets its display inline, which a rule cannot beat) */
+.lov-root.walking .roster { scale: 0.7 0.7; transform-origin: left top; }

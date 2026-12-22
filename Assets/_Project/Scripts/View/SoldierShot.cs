@@ -87,6 +87,20 @@ namespace LanesOfVietnam.View
         public static Eye Place(double px, double py, double pz, double yaw, double tilt, double back, Func<double, double, double> ground)
         {
             tilt = Math.Max(MinTilt, Math.Min(MaxTilt, tilt));
+            // (Where the line back to the camera is stopped close behind him (a wall, a bank, the side of his hole), the camera
+            // goes up rather than in: brought in, his back was the whole picture (the owner's Chrome, 2026-12-11). Raised a step
+            // at a time, to the first height whose line is clear far enough back, or as high as it goes.)
+            double asked = back;
+            for (double up = tilt; up < MaxTilt; up += 8)
+            {
+                var tried = PlaceAt(px, py, pz, yaw, up, asked, ground);
+                if (tried.Back >= Math.Min(asked, NearBack) - 1e-6) return tried;
+            }
+            return PlaceAt(px, py, pz, yaw, MaxTilt, asked, ground);
+        }
+
+        private static Eye PlaceAt(double px, double py, double pz, double yaw, double tilt, double back, Func<double, double, double> ground)
+        {
             back = Math.Max(NearBack, Math.Min(FarBack, back));
             double r = yaw * Math.PI / 180, t = tilt * Math.PI / 180;
             double fx = Math.Sin(r), fz = Math.Cos(r);          // forward

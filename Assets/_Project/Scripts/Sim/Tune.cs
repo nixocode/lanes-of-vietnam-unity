@@ -318,32 +318,92 @@ namespace LanesOfVietnam.Sim
         public const double OnMeBehind = 2.0, OnMeGap = 1.6, OnMeSide = 1.4;
 
         /// <summary>
-        /// MatchOptions.Possess, stage 2: the player's rifle. How far either side of where he aims a man may stand and the
-        /// round still be on him (m: from the hip, down the sights, in the scope at its two powers); what the way he holds it
+        /// MatchOptions.Possess, stage 2: the player's rifle. How far off a man's body the crosshair may be and the round still
+        /// be meant for him, its scatter deciding whether it finds him (m: from the hip, down the sights, in the scope at its two powers); what the way he holds it
         /// does to the chance the rules give (the hip is a snapshot, the sights an aimed shot, the scope more); what is left
         /// of that on his feet (in place of the rules' third, which is a man in a firefight who has not chosen to stand) and
         /// walking; and how far past his weapon's own distance he may put a round (the scope further).
         /// </summary>
-        public static readonly double[] AimWidth = { 1.4, 0.8, 0.55, 0.4 };
-        public static readonly double[] AimBetter = { 0.6, 1.5, 1.5, 1.7 };
-        public static readonly double[] AimStanding = { 0.5, 0.8, 0.45, 0.35 };
-        public static readonly double[] AimWalking = { 0.6, 0.5, 0.2, 0.15 };
-        public const double AimReach = 1.5, AimReachScope = 2.2;
+        public static readonly double[] AimWidth = { 1.0, 0.8, 0.6, 0.5 };
+        /// <summary>
+        /// Free aim (the owner, 2026-12-09: "no aim assist, will be played with mouse"): a man is hit where his body is, a
+        /// round within this of the line of his body (m: half a man's breadth). The crosshair this far off it and a round
+        /// still finds him only by its scatter.
+        /// </summary>
+        public const double AimHitRadius = 0.3;
+        /// <summary>How far past the man a missed round of the player's may come down, beyond the metre and a half it always goes (m).</summary>
+        public const double AimMissPast = 6.0;
+        /// <summary>
+        /// The player's rounds go where he aims, give or take (the owner's playtest, 2026-12-09: "i cant hit anything with
+        /// any gun"): their scatter, metres at the man for every metre to him, from the hip, down the sights, in the scope at
+        /// its two powers; more walking, more on his feet, more for each round of a burst held on. A round finds him with the chance a round
+        /// scattered so lands within AimHitRadius of his body, then what his cover leaves of him.
+        /// </summary>
+        public static readonly double[] AimScatter = { 0.03, 0.008, 0.003, 0.002 };
+        public static readonly double[] AimScatterWalking = { 0.015, 0.012, 0.020, 0.025 };
+        public static readonly double[] AimScatterStanding = { 0.004, 0.002, 0.004, 0.005 };
+        public const double AimScatterHeld = 0.006, AimScatterPinned = 0.02, AimMost = 0.95;
+        /// <summary>
+        /// Bringing the rifle onto a man takes a moment: his aim moved more than AimJump (m), or the sights just raised, the
+        /// scatter is the more by AimSettling at first, gone over AimSettle ticks (0.75 s).
+        /// </summary>
+        public const double AimJump = 2.0;
+        /// <summary>The sine of the turn (2 degrees) that brings his rifle onto somewhere new, from the line through his last aim.</summary>
+        public const double AimJumpTurn = 0.035;
+        public static readonly double[] AimSettling = { 0.02, 0.03, 0.03, 0.03 };
+        public const int AimSettle = 15;
+        /// <summary>How far he may put a round, times his weapon's own distance (which is the drill's, measured for men firing on their own).</summary>
+        public const double AimReach = 3.0, AimReachScope = 4.0;
         /// <summary>A round that finds nobody still pins the men near where it comes down, by this much of a near miss.</summary>
         public const double AimLoosePin = 0.6;
         /// <summary>
         /// The player's rifle as fast as he works it: the ticks between two rounds of a rifle (0.3 s: the drill's second a
         /// round is a man choosing his shots, not the rifle), and a sniper's bolt (2 s, not the drill's four).
         /// </summary>
-        public const int HeldRifleGap = 6, HeldBoltGap = 40;
+        public const int HeldRifleGap = 6, HeldBoltGap = 30;
+        /// <summary>
+        /// A sniper's bolt worked after his round (ticks, 0.8 s of HeldBoltGap's 1.5): his eye off the scope while he works
+        /// it (the owner, 2026-12-10: no bolt cycle between shots), then back on and settling (AimSettle) for the rest.
+        /// </summary>
+        public const int HeldBoltWork = 16;
+        /// <summary>A belt-fed gun or a sub-machine gun held on: a round every this many ticks (0.1 s, ten a second).</summary>
+        public const int HeldAutoGap = 2;
         /// <summary>
         /// The player's rifle: a round fired this soon after his last (ticks) is not aimed as the first was; at once after it,
         /// it has <see cref="HeldQuickHit"/> of the chance, coming back to the whole over this second.
         /// </summary>
         public const int HeldSettle = 20;
-        public const double HeldQuickHit = 0.35;
+        public const double HeldQuickHit = 0.6;
         /// <summary>The player's grenade: the ticks before he can throw another (2 s).</summary>
         public const int HeldThrowGap = 40;
+
+        /// <summary>
+        /// MatchOptions.Marksman (PLAN §12.157; the owner, 2026-12-20: "we really need to improve movement, shooting, (hits)").
+        /// With the old dials a walked rifleman steady down his sights on a man found him with 16% of his rounds (`simcs
+        /// scenario razorback 24 side=us level=veteran gunner=sights`): the man's cover took four fifths of the chance as a
+        /// throw of a die whatever the crosshair was on, and the scatter at 32 m was half a man's breadth again. So: the
+        /// scatter of a steady rifle (metres at the man for every metre to him, by the hold, as AimScatter, and the shake of
+        /// fear and of a first sight picture, as AimScatterPinned and AimSettling); what a follow-up round at once after the
+        /// last keeps of the chance (in place of HeldQuickHit); and a man in cover is a smaller mark, not a coin: the width of
+        /// him the cover leaves is AimHitRadius less MarksCoverShrink of it for each whole of the cover's worth, but never less
+        /// than MarksCoverLeast of it (a head and shoulders over a parapet), and a round that pierces still counts as before.
+        /// </summary>
+        public static readonly double[] MarksScatter = { 0.025, 0.004, 0.0015, 0.001 };
+        public const double MarksScatterPinned = 0.012, MarksQuickHit = 0.85, MarksCoverShrink = 0.7, MarksCoverLeast = 0.4;
+        public static readonly double[] MarksSettling = { 0.02, 0.015, 0.015, 0.015 };
+        /// <summary>Marksman: walking, the scatter is the more by this (in place of AimScatterWalking): a moving rifle is not a steady one.</summary>
+        public static readonly double[] MarksScatterWalking = { 0.02, 0.025, 0.03, 0.035 };
+
+        /// <summary>
+        /// MatchOptions.Stride (PLAN §12.157): the walked man's paces (m/s) on his feet at a walk and at a run (the run the
+        /// quickest of the doubles' clips, 2.65 m/s, at 1.25 of its cadence: a soldier with his kit at a jog), on a knee and
+        /// flat; down the sights or in a scope he goes no faster than MarksAimPace, and does not run; getting up takes this
+        /// share of what it takes anyone (Gunnery.RiseTicks); up a hill, his pace is cut by StrideClimb a metre up a metre
+        /// along (anyone's, Tune.Climb, is 1.1), never under StrideClimbFloor (0.5). The walk was 1.6 until the map thread's
+        /// playtest of 2026-12-20 found the walk up The Razorback's stairs slow.
+        /// </summary>
+        public const double StrideClimb = 0.6, StrideClimbFloor = 0.7;
+        public const double StrideWalk = 1.8, StrideRun = 3.3, StrideCrouch = 1.35, StrideProne = 0.6, StrideAimPace = 1.1, StrideRise = 0.5;
 
         /// <summary>
         /// Hit multiplier on a man moving with no cover. 1.4 by sweep: at 2.2
@@ -474,6 +534,28 @@ namespace LanesOfVietnam.Sim
         public const int EyesKeep = 100;
         /// <summary>Night (PLAN §12.117): of the way a man is seen by day, how far he is seen at night, unless he has just fired.</summary>
         public const double NightSight = 0.6;
+        /// <summary>
+        /// Mist (PLAN §12.151, The Razorback): of the way a man is seen on a clear day, how far he is seen in a morning mist,
+        /// unless he has just fired.
+        /// </summary>
+        public const double MistSight = 0.8;
+        /// <summary>Rally (PLAN §12.155): how much of a squad's spread, across its lane and along it, its men keep as they come on in a cave's mouth.</summary>
+        public const double CaveFile = 0.3;
+        /// <summary>
+        /// Screens (PLAN §12.151): a line of sight goes through at most BambooSeen metres of a bamboo stand; any more and the
+        /// stand hides what is past it. (A man at a stand's edge sees out of it, and two men inside one see each other.)
+        /// </summary>
+        public const double BambooSeen = 1.5;
+        /// <summary>
+        /// Terraces (PLAN §12.151): a stair through a terrace wall is StairHalf metres either side of its middle; the wall's
+        /// top stands WallLip over the ground above it (logs and earth along its edge).
+        /// </summary>
+        public const double StairHalf = 1.2, WallLip = 0.5;
+        /// <summary>
+        /// Rally (PLAN §12.151): a side musters at a position it holds, or at a cave mouth of its own, only with no enemy
+        /// within RallyClear metres of it; and RallyBack metres behind the position, not in it.
+        /// </summary>
+        public const double RallyClear = 18, RallyBack = 3;
         public static double EyesRange(Posture p) => p == Posture.Standing ? EyesStand : p == Posture.Crouched ? EyesCrouch : EyesProne;
         /// <summary>
         /// Overwatch (PLAN §12.109): a squad of LeapMen or more with the enemy in sight and in reach never moves all at once

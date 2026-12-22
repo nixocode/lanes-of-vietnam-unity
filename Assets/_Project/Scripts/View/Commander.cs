@@ -125,8 +125,33 @@ namespace LanesOfVietnam.View
             if (FightCamera && rig.Follow == null && !cardInHand && Time.unscaledTime - _camStillSince > FightResume) FollowFight();
         }
 
+        private bool _camLogging;
+        private CombatView _combat;
+        private static bool? _camLog;
+
+        /// <summary>
+        /// ?camlog=1: while a man is walked, the camera's place and his, as drawn, at the end of every frame the page shows,
+        /// for telling a camera that moves every frame from one that steps with the simulation (PLAN §12.142).
+        /// </summary>
+        private System.Collections.IEnumerator CamLog()
+        {
+            var end = new WaitForEndOfFrame();
+            _combat = FindAnyObjectByType<CombatView>();
+            while (true)
+            {
+                yield return end;
+                if (_held < 0 || Root == null || Root.Driver == null || Cam == null) continue;
+                var c = Cam.transform.position;
+                var (mx, mz) = Root.ArmyView.Where(Root.Driver, _held);
+                Debug.Log($"[LOV] cam f{Time.frameCount} t{Time.unscaledTime:F4} tick {State.Tick} c {c.x:F4} {c.y:F4} {c.z:F4} "
+                          + $"r {Cam.transform.eulerAngles.y:F3} m {mx:F4} {mz:F4} aim {Root.CameraRig.Soldier.Aim} moving {_sentMoving}"
+                          + (_combat != null ? $" tracers {_combat.Tracers} traces {_combat.Traces} drops {_combat.Drops} puffs {_combat.Puffs}" : ""));
+            }
+        }
+
         private void Update()
         {
+            if (!_camLogging && (_camLog ??= PerfProbe.Param("camlog") == "1")) { _camLogging = true; StartCoroutine(CamLog()); }
             // A new match: what was selected was a squad of the last one. (Its number may be past the end of this one's
             // squads, now that a player's Americans open with nobody, PLAN §12.52.)
             bool newMatch = false;
@@ -302,7 +327,7 @@ namespace LanesOfVietnam.View
             // crouch's pace when W was pressed, and seemed not to move; the owner, 2026-12-08). C and Z put him down again.
             _stance = Posture.Standing;
             _sentAt = -1f;
-            _aimSent = Sight.Hip; _triggerSent = false; _aimAt = -1f; _firing = false; _aimToggled = false;
+            _aimSent = Sight.Hip; _triggerSent = false; _aimAt = -1f; _firing = false; _aimToggled = false; _sightsByKey = _sightsKept = false;
             if (_sights == null) _sights = gameObject.AddComponent<UI.SightsOverlay>();
             Root.CameraRig.SetMouseLock(true);
             SetSelected(State.Men[id].Squad, $"take man {id}");
@@ -394,13 +419,19 @@ namespace LanesOfVietnam.View
                 if (Root.Driver != null && _held < State.Men.Count && !State.Men[_held].Alive) { _heldLostAt = Time.unscaledTime; _retake = true; }
                 HandBack(); return;
             }
-            if (HudHasPointer() && Input.GetMouseButton(0)) return;
-            // The keys: ahead and back, to each side, relative to where the camera looks along the ground.
-            float ahead = (Controls.Held(Controls.Act.Forward) ? 1f : 0f) - (Controls.Held(Controls.Act.Back) ? 1f : 0f);
-            float aside = (Controls.Held(Controls.Act.Right) ? 1f : 0f) - (Controls.Held(Controls.Act.Left) ? 1f : 0f);
+            Testing();
+            AutoDeploy();
+            // (A thumb on the phone's stick is on the HUD, and is the walk itself.)
+            var stick = Controls.Stick;
+            if (HudHasPointer() && Input.GetMouseButton(0) && stick == Vector2.zero) return;
+            // The keys: ahead and back, to each side, relative to where the camera looks along the ground. On a phone, the
+            // stick (SoldierPad): pushed to its rim, he runs.
+            float ahead = (Controls.Held(Controls.Act.Forward) ? 1f : 0f) - (Controls.Held(Controls.Act.Back) ? 1f : 0f) + stick.y;
+            float aside = (Controls.Held(Controls.Act.Right) ? 1f : 0f) - (Controls.Held(Controls.Act.Left) ? 1f : 0f) + stick.x;
+            if (Mathf.Abs(ahead) < 0.2f && Mathf.Abs(aside) < 0.2f) ahead = aside = 0f;
             if (Controls.Down(Controls.Act.Crouch)) _stance = _stance == Posture.Crouched ? Posture.Standing : Posture.Crouched;
             if (Controls.Down(Controls.Act.Prone)) _stance = _stance == Posture.Prone ? Posture.Standing : Posture.Prone;
-            bool run = Controls.Held(Controls.Act.Sprint);
+            bool run = Controls.Held(Controls.Act.Sprint) || stick.magnitude > 0.92f;
             // (In a scope the run key holds his breath instead, SoldierView.HoldingBreath: a sniper on his glass does not run.)
             eye.HoldingBreath = run && eye.Aim >= Sight.Scope;
             if (eye.HoldingBreath) run = false;
@@ -423,6 +454,45 @@ namespace LanesOfVietnam.View
             _sentMoving = moving; _sentRun = run; _sentStance = _stance; _sentDx = dx; _sentDz = dz; _sentAt = Time.unscaledTime;
         }
 
+        // God mode, for testing (the settings' GOD MODE, or ?god=1): sent as a command when it changes, and again for a new
+        // match, so a replay of the match is the match (PLAN §12.170).
+        private bool _godSent;
+        private SimState _godState;
+        private void Testing()
+        {
+            bool god = Root.Settings != null && Root.Settings.God || GodByAddress;
+            if (_godState == State && god == _godSent) return;
+            if (!god && _godState != State) { _godState = State; _godSent = false; return; }
+            Root.Driver.Match.Issue(Command.God(Root.PlayerSide, god));
+            _godSent = god; _godState = State;
+            Log.Add(god ? "god on" : "god off");
+        }
+        private static bool? _godByAddress;
+        /// <summary>?god=1 in the page's address: god mode from the start, for a test run.</summary>
+        private static bool GodByAddress => _godByAddress ??= Application.absoluteURL != null && Application.absoluteURL.Contains("god=1");
+
+        // AUTO DEPLOY (the settings, on unless turned off; the owner, 2026-12-21: "squads auto select and deploy when in third
+        // person mode (helps gameplay)"): walking a man the player cannot play his cards, so every AutoDeployEvery seconds the
+        // first of his side's line squads (a rifle squad, then a weapons squad) that he can buy now is bought into the lane his
+        // man is in, at his man's place along it. A buy is a command like a click on a card (PLAN §12.170).
+        public const float AutoDeployEvery = 2f;
+        private float _autoAt = -100f;
+        private void AutoDeploy()
+        {
+            if (Root.Settings == null || !Root.Settings.AutoDeploy || Time.unscaledTime - _autoAt < AutoDeployEvery) return;
+            _autoAt = Time.unscaledTime;
+            var me = State.Men[_held];
+            int lane = 0;
+            for (int k = 1; k < State.Lanes.Length; k++) if (System.Math.Abs(me.Z - State.Lanes[k]) < System.Math.Abs(me.Z - State.Lanes[lane])) lane = k;
+            foreach (var card in Deck.For(Root.PlayerSide))
+            {
+                if (card.Group != CardGroup.Line || !Deck.Has(State, Root.PlayerSide, card) || Deck.Blocked(State, Root.PlayerSide, card) != null) continue;
+                Root.Driver.Match.Issue(Command.Buy(Root.PlayerSide, card.Id, lane, me.X));
+                Log.Add($"auto deploy {card.Id} lane {lane}");
+                return;
+            }
+        }
+
         // --- his rifle (MatchOptions.Possess, stage 2, PLAN §12.108) -----------------------------------------------------
 
         /// <summary>Pixels (at 1080 high) from the crosshair a man's chest may be and the round be meant for him, by how the rifle is held.</summary>
@@ -430,12 +500,16 @@ namespace LanesOfVietnam.View
         /// <summary>Metres the aim must move before a new aim is sent for it (and no oftener than <see cref="SteerEvery"/>).</summary>
         public const float AimMove = 0.3f;
         private Sight _aimSent;
-        private bool _triggerSent, _firing, _aimToggled, _rightWas;
+        private bool _triggerSent, _firing, _aimToggled, _rightWas, _sightsByKey, _sightsKept;
+        private float _sightsFrom;
         /// <summary>The right button as a test holds it (null: the mouse's own).</summary>
         public static bool? RightButtonForTest;
+        private int _onSent = -1;
+        private double _offSent;
         private double _aimX, _aimZ;
         private float _aimAt = -1f;
         private int _roundsSeen = int.MaxValue;
+        private double _pinSeen; private int _pinHeld = -1;
         private UI.SightsOverlay _sights;
 
         /// <summary>Where the crosshair is on the ground (sim x and z), as last sent; and whether the round is meant for a man.</summary>
@@ -443,9 +517,9 @@ namespace LanesOfVietnam.View
         public int AimedAt { get; private set; } = -1;
 
         // Each frame the player walks a man: the right button raises the sights (a sniper's man, his scope), the left fires,
-        // R changes the magazine, T throws a grenade where the crosshair is. Where it is: the enemy whose chest is nearest the
-        // middle of the picture, within a few pixels of it; else where the line through the middle of the picture meets the
-        // ground; else, over the skyline, along the way the camera looks as far as his rifle carries.
+        // R changes the magazine, T throws a grenade where the crosshair is. Where it is: where the line through the middle of
+        // the picture meets the ground (and the enemy whose body it passes, if any); else, over the skyline, along the way the
+        // camera looks as far as his rifle carries.
         private void AimHeld()
         {
             var eye = Root.CameraRig.Soldier;
@@ -454,6 +528,9 @@ namespace LanesOfVietnam.View
             // A round gone from his magazine since the last frame: the rifle climbs (SoldierView.Kick).
             if (State.Ammo && me.Rounds < _roundsSeen && me.Reloading <= 0) eye.Kick();
             _roundsSeen = me.Rounds;
+            // Fire come close to him since the last frame: he flinches (SoldierView.Flinch).
+            if (_held == _pinHeld && me.Pin > _pinSeen) eye.Flinch((float)(me.Pin - _pinSeen));
+            _pinSeen = me.Pin; _pinHeld = _held;
             // (The HUD is asked about the left button only: where the browser refused the mouse lock and the pointer was over
             // the squad list, the right button raised nothing (the Mac's browser run of 2026-12-08, PLAN §12.123). Nothing on the
             // HUD answers the right button, so it is the sights' alone. A left click over the HUD is the HUD's, as it should be.)
@@ -466,29 +543,78 @@ namespace LanesOfVietnam.View
             _rightWas = right;
             bool up = Root.Settings != null && Root.Settings.AimToggle ? _aimToggled : right;
             if (!up) _aimToggled = false;
-            eye.SetAim(up ? (scoped ? Sight.Scope : Sight.Sights) : Sight.Hip);
+            // F (and the phone's AIM): tapped, the sights stay up until F again; held past a tap, until it is let go. Either
+            // way of raising them raises them (the owner, 2026-12-11: the right button failed on the Mac).
+            if (Controls.Down(Controls.Act.Sights))
+            {
+                if (_sightsKept) _sightsKept = _sightsByKey = false;
+                else { _sightsByKey = true; _sightsFrom = Time.unscaledTime; }
+            }
+            if (_sightsByKey && !_sightsKept && !Controls.Held(Controls.Act.Sights))
+            {
+                if (Time.unscaledTime - _sightsFrom < GlassesTap) _sightsKept = true;
+                else _sightsByKey = false;
+            }
+            up |= _sightsByKey;
+            // (A sniper works his bolt after each round with his eye off the scope, and it comes back up after: Possess.Working.)
+            bool working = scoped && Possess.Working(State, me);
+            eye.SetAim(up && !working ? (scoped ? Sight.Scope : Sight.Sights) : Sight.Hip);
             // (The pointer is not drawn over the sights: where the browser refused the lock it sat in the middle of the glass.)
             bool hide = up && !onHud;
             if (Cursor.visible == hide) Cursor.visible = !hide;
-            if (Input.GetMouseButtonDown(0) && !onHud && !AwaitingClick && Time.frameCount != _resumedFrame) _firing = true;
-            if (!Input.GetMouseButton(0)) _firing = false;
+            // (Cursor.visible alone left the browser's arrow in the middle of the iron sights where the pointer is not locked:
+            // the Mac's Chrome, 2026-12-11. The canvas's own cursor is put out as well.)
+            CameraRig.HidePointer(hide);
+            // (On a phone the field is for looking about: the HUD's FIRE is the trigger, SoldierPad.)
+            bool finger = Root.CameraRig.Finger;
+            if (!finger && Input.GetMouseButtonDown(0) && !onHud && !AwaitingClick && Time.frameCount != _resumedFrame) _firing = true;
+            if (finger || !Input.GetMouseButton(0)) _firing = false;
+            if (Controls.FireByTouch && !AwaitingClick) _firing = true;
+            if (_traceShots > 0) TraceShoot(eye, me);
 
-            // The man under the crosshair, or the ground.
+            // The man under the crosshair, or the ground. With a mouse, free aim (the owner, 2026-12-09: "no aim assist"):
+            // a man is under it only if the line through the middle of the picture passes his body, as he is drawn, within
+            // Tune.AimWidth; the round goes where the crosshair is, and the simulation's scatter decides. On a phone, aim
+            // assist: the enemy whose chest is nearest the middle of the picture, within a few pixels of it.
             var ray = Cam.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
-            float best = AimPixels[(int)eye.Aim] * Screen.height / 1080f;
             int on = -1;
-            var middle = new Vector2(Screen.width * 0.5f, Screen.height * 0.5f);
-            foreach (var m in State.Men)
+            double off = 0;
+            if (Application.isMobilePlatform)
             {
-                if (!m.Alive || m.Side == Root.PlayerSide) continue;
-                var p = Cam.WorldToScreenPoint(ChestOf(m.Id));
-                if (p.z <= 0) continue;
-                float d = Vector2.Distance(middle, new Vector2(p.x, p.y));
-                if (d < best) { best = d; on = m.Id; }
+                float best = AimPixels[(int)eye.Aim] * Screen.height / 1080f;
+                var middle = new Vector2(Screen.width * 0.5f, Screen.height * 0.5f);
+                foreach (var m in State.Men)
+                {
+                    if (!m.Alive || m.Side == Root.PlayerSide) continue;
+                    var p = Cam.WorldToScreenPoint(ChestOf(m.Id));
+                    if (p.z <= 0) continue;
+                    float d = Vector2.Distance(middle, new Vector2(p.x, p.y));
+                    if (d < best) { best = d; on = m.Id; }
+                }
             }
-            AimedAt = on;
+            else
+            {
+                // Of the men the line passes within a body's breadth of, the nearest along it (the round meets him first);
+                // failing any, the one it passes nearest, within the width its scatter may still find him.
+                float near = (float)Tune.AimWidth[(int)eye.Aim], hit = (float)Tune.AimHitRadius;
+                float firstAlong = float.MaxValue, bestOff = float.MaxValue;
+                int struck = -1, grazed = -1;
+                foreach (var m in State.Men)
+                {
+                    if (!m.Alive || m.Side == Root.PlayerSide) continue;
+                    var (foot, head) = BodyOf(m.Id);
+                    float d = RayToSegment(ray, foot, head, out float along);
+                    if (along <= 0f || d > near) continue;
+                    if (d <= hit) { if (along < firstAlong) { firstAlong = along; struck = m.Id; off = d; } }
+                    else if (struck < 0 && d < bestOff) { bestOff = d; grazed = m.Id; }
+                }
+                if (struck >= 0) on = struck;
+                else if (grazed >= 0) { on = grazed; off = bestOff; }
+            }
+            // (The sight's red dot: only on his body, not a near miss its scatter might still find him with.)
+            AimedAt = Application.isMobilePlatform || off <= Tune.AimHitRadius ? on : -1;
             double x, z;
-            if (on >= 0) { var (ox, oz) = Root.ArmyView.Where(Root.Driver, on); x = ox; z = oz; }
+            if (on >= 0 && Application.isMobilePlatform) { var (ox, oz) = Root.ArmyView.Where(Root.Driver, on); x = ox; z = oz; }
             else
             {
                 double reach = Arms.Of(State, me).Range * (eye.Aim >= Sight.Scope ? Tune.AimReachScope : Tune.AimReach);
@@ -505,20 +631,279 @@ namespace LanesOfVietnam.View
                 }
             }
 
-            bool changed = eye.Aim != _aimSent || _firing != _triggerSent;
+            bool changed = eye.Aim != _aimSent || _firing != _triggerSent || on != _onSent || (on >= 0 && Math.Abs(off - _offSent) > 0.1);
             if (!changed && Time.unscaledTime - _aimAt >= SteerEvery)
                 changed = (x - _aimX) * (x - _aimX) + (z - _aimZ) * (z - _aimZ) > AimMove * AimMove;
             if (changed)
             {
-                Root.Driver.Match.Issue(Command.Aim(Root.PlayerSide, x, z, eye.Aim, _firing));
-                _aimSent = eye.Aim; _triggerSent = _firing; _aimX = x; _aimZ = z; _aimAt = Time.unscaledTime;
+                Root.Driver.Match.Issue(Command.Aim(Root.PlayerSide, x, z, eye.Aim, _firing, on, off));
+                _aimSent = eye.Aim; _triggerSent = _firing; _onSent = on; _offSent = off; _aimX = x; _aimZ = z; _aimAt = Time.unscaledTime;
             }
+            if (SoldierLook.Trace) TraceShots(on, off);
             if (Controls.Down(Controls.Act.Reload)) { Root.Driver.Match.Issue(Command.Reload(Root.PlayerSide)); Log.Add("reload"); }
             if (Controls.Down(Controls.Act.Grenade)) { Root.Driver.Match.Issue(Command.Throw(Root.PlayerSide, x, z)); Log.Add("grenade"); }
         }
 
+        /// <summary>
+        /// ?trace=1 only, from the page (unityInstance.SendMessage(..., "TraceTake", "Sniper")): take the first of the player's
+        /// living men with that weapon, or with "Tower" the man up in the watchtower, for checking a rifle in a browser.
+        /// </summary>
+        public void TraceTake(string what)
+        {
+            if (!SoldierLook.Trace || Root.Driver == null) return;
+            // ("State": what the soldier's view and the match are doing now, and the last of the commander's log.)
+            if (what == "State")
+            {
+                var eye = Root.CameraRig.Soldier;
+                string man = _held >= 0 && _held < State.Men.Count ? $"{_held} {State.Men[_held].Weapon} leader {State.Men[_held].Leader}" : "-";
+                Debug.Log($"[LOV] trace state held {man} controlling {eye.Controlling} on {eye.On} aim {eye.Aim} paused {Root.Paused} "
+                          + $"awaiting {AwaitingClick} cursor {Cursor.visible} lock {Cursor.lockState} fullscreen {Screen.fullScreen} "
+                          + $"aimtoggle {(Root.Settings != null && Root.Settings.AimToggle)} log [{string.Join(" | ", Log.GetRange(Math.Max(0, Log.Count - 4), Math.Min(4, Log.Count)))}]");
+                return;
+            }
+            // ("Air": what the soldier's look has put on the picture: the fog, the haze, the sky; the same in the battle view
+            // before a man is first walked and after he is given back.)
+            if (what == "Air")
+            {
+                var look = Root.CameraRig != null ? Root.CameraRig.GetComponent<SoldierLook>() : null;
+                Debug.Log($"[LOV] trace air {(look != null ? look.Air() : "-")}");
+                return;
+            }
+            // ("AimToggle:1" or ":0": the settings' AIM: TOGGLE, as the settings screen sets it.)
+            if (what.StartsWith("AimToggle:", StringComparison.Ordinal))
+            {
+                if (Root.Settings != null) Root.Settings.AimToggle = what.EndsWith("1", StringComparison.Ordinal);
+                Debug.Log($"[LOV] trace aimtoggle {Root.Settings?.AimToggle}");
+                return;
+            }
+            // ("Men": where each of the player's living men is on the screen (CSS pixels from the top left), and which leads.)
+            // ("Where": the man walked, where the simulation has him, and whether the forward key reads held.)
+            if (what == "Go") { Time.timeScale = 1f; _traceFreeze = false; Debug.Log("[LOV] trace go"); return; }
+            if (what == "Where")
+            {
+                if (_held < 0 || _held >= State.Men.Count) { Debug.Log("[LOV] trace where: nobody held"); return; }
+                var hm = State.Men[_held];
+                Debug.Log($"[LOV] trace where man {_held} x {hm.X:F2} z {hm.Z:F2} forward {Controls.Held(Controls.Act.Forward)} tick {State.Tick}");
+                return;
+            }
+            if (what == "Men")
+            {
+                var sb = new System.Text.StringBuilder("[LOV] trace men");
+                foreach (var m in State.Men)
+                {
+                    if (!m.Alive || m.Side != Root.PlayerSide) continue;
+                    var p = Cam.WorldToScreenPoint(ChestOf(m.Id));
+                    if (p.z <= 0 || p.x < 0 || p.y < 0 || p.x > Screen.width || p.y > Screen.height) continue;
+                    var body = Root.ArmyView != null ? Root.ArmyView.FigureOf(m.Id) : null;
+                    sb.Append($" {m.Id}{(m.Leader ? "L" : "")}{(body != null ? "/" + body.Kind?.Replace("soldier_", "") : "")}:{p.x:F0},{Screen.height - p.y:F0}");
+                }
+                Debug.Log(sb.Append($" (screen {Screen.width}x{Screen.height})").ToString());
+                return;
+            }
+            // ("Dolly:-3": the wheel over his shoulder, as many notches in (+) or out (-); "Look:30:5": the view turned that
+            // many degrees round him and down, as a drag does; "Body:us_a": the first of the player's living men made from that body.)
+            if (what.StartsWith("Shoot:", StringComparison.Ordinal))
+            {
+                // ("Shoot:3:80": at the enemy nearest 80 m instead; "Shoot:1:50:freeze": the game stopped (time scale 0) the
+                // frame his round is logged, for a picture of the shot; "Go" lets it run again.)
+                var parts = what.Substring(6).Split(':');
+                _traceShots = int.Parse(parts[0], System.Globalization.CultureInfo.InvariantCulture);
+                _traceAt = parts.Length > 1 ? double.Parse(parts[1], System.Globalization.CultureInfo.InvariantCulture) : 50;
+                _traceFreeze = parts.Length > 2 && parts[2] == "freeze";
+                _traceHip = parts.Length > 3 && parts[3] == "hip"; // ("Shoot:1:50:freeze:hip": from the hip, the sights left down.)
+                _traceTarget = -1; _traceWait = 0;
+                Debug.Log($"[LOV] trace shoot {_traceShots}");
+                return;
+            }
+            if (what.StartsWith("Dolly:", StringComparison.Ordinal))
+            {
+                Root.CameraRig.Soldier.Dolly(float.Parse(what.Substring(6), System.Globalization.CultureInfo.InvariantCulture));
+                Debug.Log($"[LOV] trace dolly {what.Substring(6)}");
+                return;
+            }
+            if (what.StartsWith("Look:", StringComparison.Ordinal))
+            {
+                var yt = what.Substring(5).Split(':');
+                var inv = System.Globalization.CultureInfo.InvariantCulture;
+                Root.CameraRig.Soldier.Look(float.Parse(yt[0], inv), yt.Length > 1 ? float.Parse(yt[1], inv) : 0f);
+                Debug.Log($"[LOV] trace look {what.Substring(5)}");
+                return;
+            }
+            if (what.StartsWith("Body:", StringComparison.Ordinal))
+            {
+                string kind = "soldier_" + what.Substring(5);
+                foreach (var m in State.Men)
+                {
+                    if (!m.Alive || m.Side != Root.PlayerSide || Vantage.Up(m)) continue;
+                    var body = Root.ArmyView != null ? Root.ArmyView.FigureOf(m.Id) : null;
+                    if (body == null || body.Kind != kind) continue;
+                    bool took = TakeMan(m.Id);
+                    Debug.Log($"[LOV] trace take {what}: man {m.Id} {m.Weapon} {(took ? "taken" : "refused")}");
+                    return;
+                }
+                Debug.Log($"[LOV] trace take {what}: nobody");
+                return;
+            }
+            // ("Buy:us-mg": that card bought into the middle lane where the player's first living man stands.)
+            if (what.StartsWith("Buy:", StringComparison.Ordinal))
+            {
+                double bx = 0;
+                foreach (var o in State.Men) if (o.Alive && o.Side == Root.PlayerSide) { bx = o.X; break; }
+                Root.Driver.Match.Issue(Command.Buy(Root.PlayerSide, what.Substring(4), 1, bx));
+                Debug.Log($"[LOV] trace buy {what.Substring(4)} at x {bx:F1}");
+                return;
+            }
+            // ("Post:us-sniper": that card bought and sent up the first post, as its tag clicked does.)
+            if (what.StartsWith("Post:", StringComparison.Ordinal))
+            {
+                Root.Driver.Match.Issue(Command.BuyTo(Root.PlayerSide, what.Substring(5), 0));
+                Debug.Log($"[LOV] trace post {what.Substring(5)}");
+                return;
+            }
+            foreach (var m in State.Men)
+            {
+                if (!m.Alive || m.Side != Root.PlayerSide) continue;
+                bool fits = what == "Tower" ? Vantage.Up(m) : m.Weapon.ToString() == what;
+                if (!fits) continue;
+                bool took = TakeMan(m.Id);
+                Debug.Log($"[LOV] trace take {what}: man {m.Id} {m.Weapon} high {m.High:F1} {(took ? "taken" : "refused")}");
+                return;
+            }
+            Debug.Log($"[LOV] trace take {what}: nobody");
+        }
+
+        private int _eventsSeen, _eventsFor = -1;
+
+        /// <summary>
+        /// ?trace=1: every shot of the walked man logged as the simulation fired it (tick, rounds, at whom, whether he fell),
+        /// with what the crosshair was on, for checking his rifle in a browser (PLAN §12.138).
+        /// </summary>
+        private void TraceShots(int on, double off)
+        {
+            var ev = State.Events;
+            // (From when he was taken: before it the list is the match's past, his own fire under the computer among it, logged
+            // with a chance worked from the player's crosshair, which was never on those men: the chance-0.00 rounds of
+            // Broken Arrow, 2026-12-11.)
+            if (_held != _eventsFor) { _eventsFor = _held; _eventsSeen = ev.Count; }
+            if (_eventsSeen > ev.Count) _eventsSeen = 0;
+            for (int i = _eventsSeen; i < ev.Count; i++)
+            {
+                var e = ev[i];
+                if (e.Kind != EventKind.Fire || e.Id != _held) continue;
+                bool fell = e.Target.HasValue && i + 1 < ev.Count && ev[i + 1].Kind == EventKind.Kill && ev[i + 1].Id == e.Target.Value;
+                string miss = "";
+                if (e.Target.HasValue && !fell)
+                {
+                    // Where the miss came down, against the man it was meant for: metres past him (along the line from the
+                    // shooter), metres to his side, and on which side the crosshair was (+ left of the line, - right).
+                    var me = State.Men[_held]; var b = State.Men[e.Target.Value];
+                    double tx = b.X - me.X, tz = b.Z - me.Z, td = Math.Max(1e-6, Math.Sqrt(tx * tx + tz * tz));
+                    double mx = (e.X ?? b.X) - b.X, mz = (e.Z ?? b.Z) - b.Z;
+                    double past = (mx * tx + mz * tz) / td, side = (tx * mz - tz * mx) / td;
+                    double aside = (tx * (me.AimZ - me.Z) - tz * (me.AimX - me.X)) / td;
+                    miss = $" miss past {past:F1} side {side:F2} crosshair side {(aside >= 0 ? "+" : "-")}{Math.Abs(aside):F2}";
+                }
+                Debug.Log($"[LOV] shot{miss} tick {e.Tick} t{Time.unscaledTime:F2} {State.Men[_held].Weapon} rounds {e.Rounds} at {(e.Target.HasValue ? e.Target.Value.ToString() : "-")}{(fell ? " FELL" : "")} "
+                          + $"chance {(e.Target.HasValue ? Possess.Chance(State, State.Men[_held], State.Men[e.Target.Value], State.Men[_held].AimOff) : 0):F2} "
+                          + $"cover {(e.Target.HasValue && Combat.CoverOf(State, State.Men[e.Target.Value]) != null ? 1 : 0)} "
+                          + $"crosshair on {on} off {off:F2} sim on {State.Men[_held].AimAt} off {State.Men[_held].AimOff:F2} aim {Root.CameraRig.Soldier.Aim}");
+                if (_traceFreeze) { Time.timeScale = 0f; _traceFreeze = false; Debug.Log("[LOV] trace frozen at the shot: " + (Root.ArmyView != null ? Root.ArmyView.HeldTold : "")); }
+            }
+            _eventsSeen = ev.Count;
+        }
+
+        private int _traceShots, _traceTarget = -1, _traceWait, _traceRounds;
+        private double _traceAt = 50;
+        private bool _traceFreeze, _traceHip;
+
+        /// <summary>
+        /// ?trace=1 only ("Shoot:9"): the sights up, the crosshair brought onto the chest of the enemy nearest 50 m and held
+        /// there, and a round fired each time it has been still a second, until that many are fired; the shots go to the log
+        /// as a player's do (TraceShots). For measuring a walked man's aimed fire in a browser without a hand on the mouse.
+        /// </summary>
+        private void TraceShoot(SoldierView eye, Man me)
+        {
+            RightButtonForTest = _traceHip ? (bool?)null : true;
+            if (_traceTarget < 0 || !State.Men[_traceTarget].Alive)
+            {
+                double best = double.MaxValue;
+                _traceTarget = -1;
+                foreach (var m in State.Men)
+                {
+                    if (!m.Alive || m.Side == Root.PlayerSide) continue;
+                    double d = Math.Abs(Math.Sqrt((m.X - me.X) * (m.X - me.X) + (m.Z - me.Z) * (m.Z - me.Z)) - _traceAt);
+                    if (d < best) { best = d; _traceTarget = m.Id; }
+                }
+                if (_traceTarget < 0) { _traceShots = 0; RightButtonForTest = null; return; }
+                var t = State.Men[_traceTarget];
+                Debug.Log($"[LOV] trace shoot at {_traceTarget}, {Math.Sqrt((t.X - me.X) * (t.X - me.X) + (t.Z - me.Z) * (t.Z - me.Z)):F0} m");
+                _traceWait = 0;
+            }
+            // (On his body as it is drawn, as a player's eye finds it: two thirds of the way up the crosshair's line of him.)
+            var (foot, head) = BodyOf(_traceTarget);
+            var v = Cam.WorldToViewportPoint(Vector3.Lerp(foot, head, 0.62f));
+            float ox = v.x - 0.5f, oy = v.y - 0.5f;
+            if (v.z > 0)
+            {
+                // (From the hip half as much a frame: over his shoulder the camera turns round him, not round its own lens, and
+                // the whole step overshot and swung the view up into the sky, Broken Arrow, 2026-12-12.)
+                float fov = Cam.fieldOfView, k = (float)SoldierShot.Lens / fov * (_traceHip ? 0.5f : 1f);
+                eye.Look(ox * fov * Cam.aspect * 0.5f * k, -oy * fov * 0.5f * k);
+            }
+            bool still = v.z > 0 && Mathf.Abs(ox) < 0.002f && Mathf.Abs(oy) < 0.002f && (_traceHip || eye.AdsWeight > 0.95f);
+            _traceWait = still ? _traceWait + 1 : 0;
+            if (_firing)
+            {
+                if (me.Rounds < _traceRounds || _traceWait > 300) { _firing = false; _traceWait = 0; if (--_traceShots <= 0) RightButtonForTest = null; }
+            }
+            else if (_traceWait > 60) { _firing = true; _traceRounds = me.Rounds; }
+        }
+
         /// <summary>The frame Escape took the camera out of the soldier's view, so the same press does not open the settings too (Screens).</summary>
         public int SoldierOutFrame { get; private set; } = -1;
+
+        /// <summary>
+        /// A man's body as the crosshair finds it: a line from just above his feet to his head, as he is drawn, by posture
+        /// (lying flat, a short one near the ground: Tune.AimHitRadius either side of it is his breadth).
+        /// </summary>
+        public (Vector3 foot, Vector3 head) BodyOf(int manId)
+        {
+            // (Where his figure is drawn, by its own bones: a man aiming turns and leans, and lies along the ground, and the
+            // player aims at what he sees. The owner's playtest of 2026-12-11 had his misses a fair way to one side with the
+            // crosshair on the man; a line straight up from where he stands was not quite where his body was drawn.)
+            var fig = Root.ArmyView != null ? Root.ArmyView.FigureOf(manId) : null;
+            if (fig != null && fig.isActiveAndEnabled && fig.Head != null && fig.Hips != null)
+            {
+                Vector3 hips = fig.Hips.position, crown = fig.Head.position, axis = crown - hips;
+                if (axis.sqrMagnitude > 0.01f)
+                {
+                    var along = axis.normalized;
+                    return (hips - along * 0.35f, crown + along * 0.1f);
+                }
+            }
+            var (x, z) = Root.ArmyView.Where(Root.Driver, manId);
+            var m = State.Men[manId];
+            float ground = (float)Root.Ground.HeightAt(x, z) + (float)m.High;
+            float top = m.Posture == Posture.Prone ? 0.35f : m.Posture == Posture.Crouched ? 1.05f : 1.6f;
+            float bottom = m.Posture == Posture.Prone ? 0.15f : 0.25f;
+            return (Coords.World(x, z, ground + bottom), Coords.World(x, z, ground + top));
+        }
+
+        /// <summary>How near a ray passes a segment (m), and how far along the ray that is.</summary>
+        private static float RayToSegment(Ray ray, Vector3 a, Vector3 b, out float along)
+        {
+            Vector3 u = ray.direction, v = b - a, w = ray.origin - a;
+            float uu = 1f, uv = Vector3.Dot(u, v), vv = Vector3.Dot(v, v), uw = Vector3.Dot(u, w), vw = Vector3.Dot(v, w);
+            float den = uu * vv - uv * uv;
+            float s = den > 1e-6f ? Mathf.Clamp01((uu * vw - uv * uw) / den) : 0f;
+            along = Mathf.Max(0f, Vector3.Dot(a + v * s - ray.origin, u));
+            var onRay = ray.origin + u * along;
+            // (Back onto the segment from the ray's point, once more, for the clamp.)
+            s = vv > 1e-6f ? Mathf.Clamp01(Vector3.Dot(onRay - a, v) / vv) : 0f;
+            var onBody = a + v * s;
+            along = Vector3.Dot(onBody - ray.origin, u);
+            return Vector3.Distance(ray.origin + u * Mathf.Max(0f, along), onBody);
+        }
 
         /// <summary>
         /// World position of a man's chest this frame, by posture: a ring at a

@@ -64,6 +64,9 @@ namespace LanesOfVietnam.View
         public int Select = -1;
         /// <summary>The HUD's sheet of the keys open (H), for a picture of it.</summary>
         public bool Keys;
+
+        /// <summary>The settings' credits shown (their button pressed), for a picture of them (PLAN §12.135).</summary>
+        public bool Credits;
         /// <summary>A card under the pointer (its id): its tip over it, for a picture of it.</summary>
         public string HoverCard;
         /// <summary>The pointer at a point of the picture (0..1 across, 0..1 down): the plates and the tags near it open.</summary>
@@ -363,6 +366,7 @@ namespace LanesOfVietnam.View
                     case "ui": c.NoUi = !(v == "1" || v == "true"); break;
                     case "sel": c.Select = v == "tab" ? -2 : int.Parse(v, inv); break;
                     case "keys": c.Keys = v == "1" || v == "true"; break;
+                    case "credits": c.Credits = v == "1" || v == "true"; break;
                     case "hovercard": c.HoverCard = v; break;
                     case "pointer":
                         var pt = v.Split(':');

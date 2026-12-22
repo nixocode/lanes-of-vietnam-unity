@@ -26,6 +26,9 @@ namespace LanesOfVietnam.View
         /// <summary>The lanes of the map the world is built from (MapDef.Lanes; the firebase's two, Tune.Lanes, before there is one).</summary>
         public static double[] Lanes => GameRoot.Instance != null && GameRoot.Instance.WorldMap != null ? GameRoot.Instance.WorldMap.Lanes : LanesOfVietnam.Sim.Tune.Lanes;
 
+        /// <summary>Half the length of the map the world is built from (MapDef.HalfLength; Tune.HalfLength, 50 m, before there is one, and on every map but The Razorback, PLAN §12.151).</summary>
+        public static double HalfLength => GameRoot.Instance != null && GameRoot.Instance.WorldMap != null ? GameRoot.Instance.WorldMap.HalfLength : LanesOfVietnam.Sim.Tune.HalfLength;
+
         /// <summary>The lane nearest a z, and how far it is.</summary>
         public static double LaneDistance(double z, double[] lanes = null)
         {

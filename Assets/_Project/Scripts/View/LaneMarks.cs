@@ -113,13 +113,13 @@ namespace LanesOfVietnam.View
         private static Mesh Ribbon(Ground g, double laneZ)
         {
             const int rows = 6;
-            int cols = (int)(Tune.HalfLength * 2) + 1;
+            int cols = (int)(Coords.HalfLength * 2) + 1;
             var verts = new Vector3[cols * (rows + 1)];
             var uv = new Vector2[verts.Length];
             var tris = new int[(cols - 1) * rows * 6];
             for (int i = 0, t = 0; i < cols; i++)
             {
-                double x = -Tune.HalfLength + i;
+                double x = -Coords.HalfLength + i;
                 for (int j = 0; j <= rows; j++)
                 {
                     float v = j / (float)rows;

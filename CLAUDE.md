@@ -174,7 +174,7 @@ and say so:
 - On `claude/project-thread-mucfl4` (PLAN §12.106-107: the soldier's view, and the rule `Possess`, `MatchOptions.Possess`,
   on in the game: the player takes a man and walks him, and since §12.108 aims and fires his rifle, down the sights and
   in a sniper's scope; with nobody taken nothing moves, so every line above holds, `scenario hash 1` included). Its pins
-  are a scripted walk and a scripted fight in `SimTests` (`PossessWalkPin` `371394452u`, `PossessFirePin` `3411077258u`);
+  are a scripted walk and a scripted fight in `SimTests` (on its own branch before the merge with `claude/project-thread-6r3nfo`; merged, see that branch's line below);
   `simcs scenario ... gunner=hip|sights|scope` measures a walked man's rifle.
 - On `claude/project-thread-gqpxvn` (PLAN §12.109: the rules `Eyes` (men seen at 16/26/38 m flat/kneeling/standing, 55 m
   when they fire; needs Senses) and `Overwatch` (a squad in reach goes by bounds, the assault by rushes of a half, long
@@ -212,10 +212,24 @@ and say so:
   `scenario hash 1` the firebase 3322 `325337560u`; The Wire 3050 `1387267203u`; First Light 8400 `2407942743u`; The Earth
   Fights 5144 `3114080040u`; the other six unmoved. Balance at 192: the firebase US 122 / VC 128; The Wire 120; First Light
   123; The Earth Fights 125. `simcs scenario <id> ... map=firebase-two` (an operation on the two-lane firebase); `simcs
-  follow ... scenario=<id> told=<tick>`. The Possess pins here: `PossessWalkPin` `796759969u`, `PossessFirePin` `3028814823u`.
+  follow ... scenario=<id> told=<tick>`. The Possess pins here: `PossessWalkPin` `1316189929u` (since §12.156), `PossessFirePin` `224730844u` (since his rifle settles on a man whatever the ground behind him does, PLAN §12.143).
 - Also on `claude/project-thread-6r3nfo` (PLAN §12.125: an eleventh operation, The Sappers, `sappers`, a siege at night on
   the firebase; `Captain.Raise` raises cells for a VC deck without NVA squads, which moves no other operation): `scenario
   hash 1` sappers 7200 `2308789416u`. Balance at 192: 119 (the Americans' will 0.5).
+- On `claude/project-thread-dnorzj` (PLAN §12.151: The Razorback, a terraced karst ridge 68 m long for the soldier's view;
+  the rules `Terraces`, `Screens`, `Mist` and `Rally`, on in the game and doing nothing on a map without their data, so
+  **every line above is unmoved**; a map's own length, `MapDef.HalfLength`; since §12.155 a cave's squad comes on in its
+  mouth, `Cave.Z`): `scenario hash 1` razorback 6124 `823024119u` (seed 7: 3150 `223349351u`; since §12.156, the bamboo beside the trails). Balance at 192: as the US
+  125, as the PAVN 142. `simcs pace` (kills a minute,
+  range, muster to first shot), `simcs sightlines [map] [ground]`; words `terraces screens mist rally` and `no...`.
+  And (§12.152) the assault Up the Steps, `up-the-steps`: since §12.156 `scenario hash 1` 2794 `3505620870u`; 130 of 192
+  (Recruit 86/96, Elite 50/96; the PAVN open with 14).
+- On `claude/project-thread-6rjy0g` (PLAN §12.157: the rules `Marksman` (the walked man's steady rifle finds its man; cover a
+  smaller mark, not a coin) and `Stride` (his walk 1.8 and run 3.3 m/s, slower down the sights, up sooner, his own men out of his way),
+  `MatchOptions.Marksman` and `.Stride`, on in the game, needing Possess; nobody walked, nothing moves, so every line above
+  holds, `scenario hash 1` included; simcs words `marksman`, `stride`): `PossessWalkPin` `2260269183u` (the walk 1.8 m/s), `PossessFirePin`
+  `3994774223u`. `simcs scenario razorback 48 side=us level=veteran gunner=sights clear`: 46.6% of his rounds at a man (16.4%
+  with `nomarksman nostride`).
 - **To find out why a squad does something, use `simcs follow`, not the `turn=`/`why` sample lines.**
   `tools/simcs/run.sh follow <seed> <squad> <from> <to> <every> squad think ${=BASE} mind` prints the whole squad
   tick by tick — anchor, every man's X/Z, his place and cover, and the squad's line as the thinking view shows it.
@@ -231,7 +245,7 @@ and say so:
 - **Every Part 2 rule sits behind a `MatchOptions` flag** (Frag, SquadSmoke,
   Drill, Fieldcraft, Arms, Senses, Gunnery, Ammo, Tactics, Fortune, FireControl, Ballistics,
   Vantage, Commander, Cohesion, Bearing, Inbound, FragCard, Emplace, Satchel, Destruction, Shootdown, Water, Heights, Strike, Soldiering,
-  Flank, Shock, Airframe, Mind, Slopes, AirCav, Armour, Formation, Eyes, Overwatch, Spread, Possess, Hulls, Night: all on in the game, Night where a scenario is at night: The Dikes and The Sappers). With a
+  Flank, Shock, Airframe, Mind, Slopes, AirCav, Armour, Formation, Eyes, Overwatch, Spread, Possess, Marksman, Stride, Hulls, Night: all on in the game, Night where a scenario is at night: The Dikes and The Sappers). With a
   flag off the match is what it was to the bit: check with `simcs hash` that
   only the layers you meant to change have moved.
 - **A scenario is data** (`Sim/Scenario.cs`, on a map from `Sim/Maps.cs`), and

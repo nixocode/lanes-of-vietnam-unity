@@ -84,7 +84,7 @@ namespace LanesOfVietnam.View.UI
         public event Action<float> Clicked;
 
         public const float Margin = 8f;
-        public static float Extent => (float)Tune.HalfLength + Margin;
+        public static float Extent => (float)Coords.HalfLength + Margin;
 
         // The camera's window over the strip: an element of its own, moved by a transform. Drawn into
         // the strip's mesh it had the whole strip drawn again on every frame of a pan.

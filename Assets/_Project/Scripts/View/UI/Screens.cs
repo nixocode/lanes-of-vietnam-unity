@@ -305,6 +305,9 @@ namespace LanesOfVietnam.View.UI
             Btn(toggles, "full", "FULL SCREEN", FullScreen.Toggle, "toggle");
             // The soldier's view's depth of field, focused where the crosshair is (SoldierLook, PLAN §12.134).
             Btn(toggles, "dof", "DEPTH OF FIELD", () => { Root.Settings.DepthOfField = !Root.Settings.DepthOfField; Save(); }, "toggle");
+            // Walking a man: squads bought for him into his lane; and, for testing, a man who cannot be killed (PLAN §12.170).
+            Btn(toggles, "autodeploy", "AUTO DEPLOY", () => { Root.Settings.AutoDeploy = !Root.Settings.AutoDeploy; Save(); }, "toggle");
+            Btn(toggles, "god", "GOD MODE", () => { Root.Settings.God = !Root.Settings.God; }, "toggle");
 
             Btn(right, "resume", "RESUME", Resume, "deploy");
             // Every key on the H sheet, written from Controls, where a key is changed by clicking it (PLAN §12.132).
@@ -316,7 +319,8 @@ namespace LanesOfVietnam.View.UI
                 $"{Controls.Short(Controls.Act.Sheet)}   EVERY KEY, AND CHANGE ONE\n" +
                 $"{Controls.Short(Controls.Act.Take)}   WALK A MAN, AND GIVE HIM BACK\n" +
                 "ESC   PUT AWAY · DESELECT · THIS MENU\n" +
-                "F11   FULL SCREEN",
+                // (A Mac keeps F11 for itself, the desktop: Option and Return is the game's there.)
+                (SystemInfo.operatingSystem.Contains("Mac") ? "⌥ RETURN   FULL SCREEN" : "F11   FULL SCREEN"),
                 "keys");
 
             // The credit its licence asks for, where its author asks for it: with the settings. And the rest
@@ -530,8 +534,10 @@ namespace LanesOfVietnam.View.UI
         /// </summary>
         private void QualityRow(VisualElement row, string prefix, bool chips = false)
         {
-            foreach (var t in new[] { QualityTier.Auto, QualityTier.Low, QualityTier.Medium, QualityTier.High })
+            foreach (var t in new[] { QualityTier.Auto, QualityTier.Low, QualityTier.Medium, QualityTier.High, QualityTier.Sharp })
             {
+                // (SHARP is for a computer's graphics: a phone starts below HIGH as it is, PLAN §12.105.)
+                if (t == QualityTier.Sharp && Page.Touch) continue;
                 var tier = t;
                 string label = t == QualityTier.Auto ? (chips ? "AUTO" : Two("AUTO", "BY THE FRAME RATE")) : t.ToString().ToUpperInvariant();
                 Btn(row, $"{prefix}{t.ToString().ToLowerInvariant()}", label, () => SetQuality(tier), chips ? "chip" : "seg");
@@ -635,6 +641,7 @@ namespace LanesOfVietnam.View.UI
                 On(prefix + "low", st.Quality == QualityTier.Low);
                 On(prefix + "medium", st.Quality == QualityTier.Medium);
                 On(prefix + "high", st.Quality == QualityTier.High);
+                On(prefix + "sharp", st.Quality == QualityTier.Sharp);
                 // AUTO says what it has settled on.
                 if (Buttons.TryGetValue(prefix + "auto", out var auto))
                 {
@@ -650,6 +657,8 @@ namespace LanesOfVietnam.View.UI
             On("hidehud", st.HideHud);
             On("aimtoggle", st.AimToggle);
             On("dof", st.DepthOfField);
+            On("autodeploy", st.AutoDeploy);
+            On("god", st.God);
         }
 
         private bool _fullShown;

@@ -1,0 +1,94 @@
+[
+ {
+  "waitFor": "\\[LOV\\] (ready|start screen)",
+  "timeout": 300
+ },
+ {
+  "wait": 2
+ },
+ {
+  "key": "Enter"
+ },
+ {
+  "wait": 2
+ },
+ {
+  "key": " "
+ },
+ {
+  "wait": 14
+ },
+ {
+  "key": "z"
+ },
+ {
+  "wait": 0.5
+ },
+ {
+  "click": [
+   864,
+   520
+  ]
+ },
+ {
+  "wait": 0.5
+ },
+ {
+  "key": "z"
+ },
+ {
+  "wait": 0.5
+ },
+ {
+  "click": [
+   864,
+   420
+  ]
+ },
+ {
+  "wait": 12
+ },
+ {
+  "shot": "0-battle"
+ },
+ {
+  "wait": 12
+ },
+ {
+  "key": "Tab"
+ },
+ {
+  "wait": 3
+ },
+ {
+  "press": "right"
+ },
+ {
+  "wait": 1.5
+ },
+ {
+  "shot": "m16-sights"
+ },
+ {
+  "press": "left"
+ },
+ {
+  "wait": 4
+ },
+ {
+  "shot": "m16-firing"
+ },
+ {
+  "release": "left"
+ },
+ {
+  "wait": 1
+ },
+ {
+  "release": "right"
+ },
+ {
+  "grep": "\\[LOV\\] shot|Exception",
+  "cut": 300
+ }
+]

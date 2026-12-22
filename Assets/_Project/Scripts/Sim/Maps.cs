@@ -134,6 +134,16 @@ namespace LanesOfVietnam.Sim
         public bool CameraFits;
         /// <summary>Where its helicopters set down (x), the landing zone (MatchOptions.AirCav: LZ X-Ray); NaN: it has none, and its squads walk on.</summary>
         public double Lz = double.NaN;
+        /// <summary>How far it runs each way along x from its middle (The Razorback's 34, PLAN §12.151; every other map the project's 45).</summary>
+        public double HalfLength = Tune.HalfLength;
+        /// <summary>MatchOptions.Terraces: each lane's height over the lowest (null: all level), and the walls between them.</summary>
+        public double[] LaneRise;
+        public TerraceWall[] Walls = new TerraceWall[0];
+        /// <summary>MatchOptions.Screens: its rocks and bamboo stands.</summary>
+        public SightScreen[] Screens = new SightScreen[0];
+        /// <summary>MatchOptions.Rally: squads muster at the ground their side holds (true: The Razorback), and at these caves.</summary>
+        public bool Rally;
+        public Cave[] Caves = new Cave[0];
 
         /// <summary>
         /// The map's cover, in order from the Americans' end (x order on the firebase), ids assigned. A fresh copy each
@@ -550,7 +560,131 @@ namespace LanesOfVietnam.Sim
             Forests = new[] { new Forest { X0 = 16, X1 = 45, Z0 = -26, Z1 = 12 } },
         };
 
-        public static readonly MapDef[] All = { Firebase, RiceFields, LzXRay, FirebaseTwoLanes };
+        /// <summary>
+        /// The Razorback's gully: a dry cut across the near lane at x 9.5, 1.5 m deep and 7 m across, a hollow where a hill
+        /// would be a rise (Slopes.At sums it). The far and back lanes cross it on bridges, the footbridge and the rope
+        /// bridge, which the simulation has as level ground (the view draws the cut under them).
+        /// </summary>
+        private static readonly Hill[] RazorbackHills =
+        {
+            new Hill { X = 9.5, Z = 6, Height = -1.5, HalfX = 3.5, HalfZ = 9 },
+        };
+
+        /// <summary>
+        /// The Razorback, Quang Tri, September 1966 (PLAN §12.151; the owner, 2026-12-12: "a new map with more hills ... with
+        /// the new 3d player view in mind ... faster action, cant see players from miles away, closer quarters combat,
+        /// quicker respawns"). A karst ridge with caves held by the PAVN, its slope cut into terraces, a lane on each: the
+        /// near lane the paddy trail at the foot (0 m), the far lane the trench terrace (1.6 m), the back lane the cliff path
+        /// under the rock (3.2 m), with a wall of earth and logs between each two and log stairs through it. Along the lanes
+        /// the ground steps up four times, 1.1 m each, from the Marines' end in the west to the caves in the east. 68 m long,
+        /// not 90.
+        ///
+        /// Six parts, west to east: the paddy foot (the Marines' end), the lower steps (a burnt hamlet), the banyan (the
+        /// bunker under the tree, the middle), the gully (down and up on the near lane; the footbridge on the far, the rope
+        /// bridge on the back), the works (two PAVN lines, the second behind a step), and the karst (the cliff, its three
+        /// cave mouths, an L-bunker, the cave HQ and a bamboo watchtower).
+        ///
+        /// Each lane's sight is broken every 15 to 20 m: bamboo stands on the trail (sight only), boulders beside it (sight
+        /// and rounds), the walls between the lanes. Squads muster at the ground their side holds (Rally), and the PAVN from
+        /// their caves.
+        /// </summary>
+        public static readonly MapDef Razorback = new MapDef
+        {
+            Id = "razorback", Name = "THE RAZORBACK", Theatre = "highlands", Base = false, HalfLength = 34,
+            CameraRides = true, CameraFits = true, CameraDrop = 5.8, CameraLift = 6, CameraBack = 2,
+            Lanes = new[] { 6.0, -5.0, -16.0 },
+            LaneRise = new[] { 0.0, 1.6, 3.2 },
+            Walls = new[]
+            {
+                new TerraceWall { Z = 0.5, Stairs = new[] { -24.0, -11.0, 2.0, 18.0 } },
+                new TerraceWall { Z = -10.5, Stairs = new[] { -20.0, -6.0, 4.0, 24.0 } },
+            },
+            Pieces = new[]
+            {
+                // --- near lane: the paddy trail, at the foot ------------------------
+                new MapPiece(CoverKind.Sandbag, Map.Near, -29.0, 0.6, 4.0),    // rice sacks at the paddy's edge
+                new MapPiece(CoverKind.Berm, Map.Near, -21.0, 0.8, 6.0),       // a paddy dike
+                new MapPiece(CoverKind.Crater, Map.Near, -13.0, -0.5, 5.0),    // shell holes
+                new MapPiece(CoverKind.Trench, Map.Near, -3.0, 0.5, 8.0),      // a zigzag trench under the banyan
+                new MapPiece(CoverKind.Berm, Map.Near, 12.5, 0.6, 3.0),        // the gully's east lip
+                new MapPiece(CoverKind.Trench, Map.Near, 16.0, 0.5, 5.0),      // spider holes on the flank
+                new MapPiece(CoverKind.Berm, Map.Near, 22.0, 0.7, 6.0),        // a log revetment
+                new MapPiece(CoverKind.Bunker, Map.Near, 29.0, 1.0, 4.0),      // an L-bunker at the cliff's foot
+
+                // --- far lane: the trench terrace -----------------------------------
+                new MapPiece(CoverKind.Trench, Map.Far, -28.0, 0.5, 6.0),      // the Marines' foxholes
+                new MapPiece(CoverKind.Sandbag, Map.Far, -18.0, -0.5, 4.0),    // the burnt hamlet's hut, a wall of rice sacks
+                new MapPiece(CoverKind.Berm, Map.Far, -9.0, 0.6, 6.0),         // a log revetment
+                new MapPiece(CoverKind.Bunker, Map.Far, 0.0, 1.0, 5.0),        // the banyan bunker: roots over a log roof
+                new MapPiece(CoverKind.Berm, Map.Far, 6.0, 0.6, 3.0),          // logs at the footbridge's west end
+                new MapPiece(CoverKind.Bunker, Map.Far, 15.0, 1.0, 4.0),       // the first PAVN line: an L-bunker
+                new MapPiece(CoverKind.Trench, Map.Far, 22.0, 0.5, 7.0),       // the second line, behind the step
+                new MapPiece(CoverKind.Trench, Map.Far, 30.0, 0.5, 6.0),       // the works at the cellar cave
+
+                // --- back lane: the cliff path --------------------------------------
+                new MapPiece(CoverKind.Berm, Map.Back, -28.0, 0.6, 6.0),       // fallen boulders
+                new MapPiece(CoverKind.Trench, Map.Back, -19.0, 0.4, 6.0),     // an old terrace ditch
+                new MapPiece(CoverKind.Sandbag, Map.Back, -8.0, 0.6, 4.0),     // a rock shelf
+                new MapPiece(CoverKind.Trench, Map.Back, 1.0, 0.4, 6.0),       // foxholes along the cliff
+                new MapPiece(CoverKind.Berm, Map.Back, 13.0, 0.6, 3.0),        // rocks at the rope bridge's east end
+                new MapPiece(CoverKind.Sandbag, Map.Back, 17.0, 0.6, 4.0),     // a rock outcrop by the side cave
+                new MapPiece(CoverKind.Trench, Map.Back, 23.0, 0.4, 6.0),      // the second line
+                new MapPiece(CoverKind.Bunker, Map.Back, 30.0, 1.0, 4.0),      // the cave HQ
+            },
+            // Four steps along every lane, 1.1 m each, toward the caves.
+            Steps = new[]
+            {
+                new Step { Lane = Map.Near, X = -16, Rise = 1.1 }, new Step { Lane = Map.Near, X = -5, Rise = 1.1 }, new Step { Lane = Map.Near, X = 13.5, Rise = 1.1 }, new Step { Lane = Map.Near, X = 20, Rise = 1.1 },
+                new Step { Lane = Map.Far, X = -16, Rise = 1.1 }, new Step { Lane = Map.Far, X = -5, Rise = 1.1 }, new Step { Lane = Map.Far, X = 13.5, Rise = 1.1 }, new Step { Lane = Map.Far, X = 20, Rise = 1.1 },
+                new Step { Lane = Map.Back, X = -16, Rise = 1.1 }, new Step { Lane = Map.Back, X = -5, Rise = 1.1 }, new Step { Lane = Map.Back, X = 13.5, Rise = 1.1 }, new Step { Lane = Map.Back, X = 20, Rise = 1.1 },
+            },
+            Hills = RazorbackHills,
+            // Boulders beside the trails (sight and rounds), and bamboo beside them on the side away from the valley (sight), where
+            // the view draws it: a stand across a trail hid every man along it and halved the walked man's shots (PLAN §12.156).
+            Screens = new[]
+            {
+                new SightScreen { Rock = true, X0 = -25.5, X1 = -22.5, Z0 = -13.6, Z1 = -12.2 },   // back lane, the paddy foot
+                new SightScreen { Rock = true, X0 = -15.5, X1 = -12.5, Z0 = -2.9, Z1 = -1.5 },     // far lane, the lower steps
+                new SightScreen { Rock = true, X0 = 17.5, X1 = 20.5, Z0 = -19.4, Z1 = -18.0 },     // back lane, under the side cave
+                new SightScreen { Rock = true, X0 = 22.5, X1 = 25.5, Z0 = 8.0, Z1 = 9.4 },         // near lane, the works
+                new SightScreen { X0 = -18.5, X1 = -15.5, Z0 = 2.5, Z1 = 4.0 },                    // near lane, the lower steps
+                new SightScreen { X0 = -7.5, X1 = -4.5, Z0 = 2.5, Z1 = 4.0 },                      // near lane, short of the banyan
+                new SightScreen { X0 = 2.5, X1 = 5.5, Z0 = 2.5, Z1 = 4.0 },                        // near lane, past the banyan
+                new SightScreen { X0 = -24.5, X1 = -21.5, Z0 = -8.5, Z1 = -7.0 },                  // far lane, the paddy foot
+                new SightScreen { X0 = 8.5, X1 = 11.0, Z0 = -8.5, Z1 = -7.0 },                     // far lane, over the footbridge's far end
+                new SightScreen { X0 = 18.0, X1 = 20.5, Z0 = -8.5, Z1 = -7.0 },                    // far lane, between the PAVN lines
+                new SightScreen { X0 = -14.0, X1 = -11.0, Z0 = -19.5, Z1 = -18.0 },                // back lane, the lower steps
+                new SightScreen { X0 = -3.0, X1 = -0.5, Z0 = -19.5, Z1 = -18.0 },                  // back lane, the banyan
+                new SightScreen { X0 = 25.5, X1 = 27.5, Z0 = -19.5, Z1 = -18.0 },                  // back lane, short of the cave HQ
+            },
+            Rally = true,
+            Caves = new[]
+            {
+                new Cave { Side = Side.Vc, Lane = Map.Back, X = 31, Z = -22.0 },     // the main cave, its mouth in the cliff
+                new Cave { Side = Side.Vc, Lane = Map.Far, X = 26, Z = -10.2 },      // the cellar, in the wall behind the far lane
+                new Cave { Side = Side.Vc, Lane = Map.Back, X = 17, Z = -22.0 },     // the side cave
+            },
+            Posts = new[]
+            {
+                // The PAVN's bamboo watchtower under the cliff, Rice Fields' tower (6.03 m), over the back lane.
+                new Post { Id = 0, Name = "WATCHTOWER", Side = Side.Vc, X = 27, Z = -20, Height = 6.03, FootX = 27, FootZ = -19.55, Lane = Map.Back },
+            },
+            // The jungle on the ridge's end, over the works and the caves (napalm can burn it).
+            Forests = new[] { new Forest { X0 = 14, X1 = 34, Z0 = -24, Z1 = 12 } },
+            // The highlands' ground, quiet: no track, no bank (the walls are the banks), the folds small on a cut hillside.
+            GroundShape = new GroundParams
+            {
+                Seed = 19660927, FoldHeight = 0.35, TrackCut = 0, TrackPaint = 0, RutDepth = 0, TrackWander = 1.0, BermHeight = 0,
+                FarRise = 0, Hills = RazorbackHills, Wear = 0.6, PathZ = new[] { 6.0, -5.0, -16.0 },
+                // (The terraces as the view draws them: the same as LaneRise, Walls and Steps below.)
+                TerraceLaneZ = new[] { 6.0, -5.0, -16.0 }, TerraceRise = new[] { 0.0, 1.6, 3.2 }, TerraceWallZ = new[] { 0.5, -10.5 },
+                TerraceStairs = new[] { new[] { -24.0, -11.0, 2.0, 18.0 }, new[] { -20.0, -6.0, 4.0, 24.0 } },
+                TerraceStepX = new[] { -16.0, -5.0, 13.5, 20.0 },
+            },
+            OldCraters = 4, OldCraterBandsZ = new[] { 10.5, -20.5 },
+        };
+
+        public static readonly MapDef[] All = { Firebase, RiceFields, LzXRay, Razorback, FirebaseTwoLanes };
 
         /// <summary>
         /// A map turned end for end: its cover and its posts at the other ends, and the Americans starting where the VC
@@ -583,8 +717,15 @@ namespace LanesOfVietnam.Sim
             for (int i = 0; i < hills.Length; i++) { hills[i] = m.Hills[i].Clone(); hills[i].X = -hills[i].X; }
             var forests = new Forest[m.Forests.Length];
             for (int i = 0; i < forests.Length; i++) forests[i] = new Forest { X0 = -m.Forests[i].X1, X1 = -m.Forests[i].X0, Z0 = m.Forests[i].Z0, Z1 = m.Forests[i].Z1 };
+            var walls = new TerraceWall[m.Walls.Length];
+            for (int i = 0; i < walls.Length; i++) { walls[i] = m.Walls[i].Clone(); for (int j = 0; j < walls[i].Stairs.Length; j++) walls[i].Stairs[j] = -walls[i].Stairs[j]; }
+            var screens = new SightScreen[m.Screens.Length];
+            for (int i = 0; i < screens.Length; i++) { screens[i] = m.Screens[i].Clone(); screens[i].X0 = -m.Screens[i].X1; screens[i].X1 = -m.Screens[i].X0; }
+            var caves = new Cave[m.Caves.Length];
+            for (int i = 0; i < caves.Length; i++) { caves[i] = m.Caves[i].Clone(); caves[i].X = -caves[i].X; }
             return new MapDef
             {
+                HalfLength = m.HalfLength, LaneRise = m.LaneRise, Walls = walls, Screens = screens, Rally = m.Rally, Caves = caves,
                 Id = m.Id + "-mirrored", Name = m.Name, Theatre = m.Theatre, Pieces = pieces, GroundShape = m.GroundShape, Lanes = m.Lanes,
                 CraterSeed = m.CraterSeed, OldCraters = m.OldCraters, OldCraterBandsZ = m.OldCraterBandsZ, Posts = posts, UsEast = !m.UsEast,
                 BankMirrored = !m.BankMirrored, Bridges = bridges, Fords = fords, Steps = steps, Forests = forests, Hills = hills, Base = m.Base,

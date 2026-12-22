@@ -70,6 +70,13 @@ namespace LanesOfVietnam.Sim
         /// </summary>
         public string Weather = "", TimeOfDay = "";
 
+        /// <summary>
+        /// The pace of its fight, where it is not the game's (The Razorback, PLAN §12.151): command points a second, seconds
+        /// between the computer's musters, and the most men a side may have alive. The game's: CpRate, 6 s, 40.
+        /// </summary>
+        public double Cp = CpRate, MusterSeconds = Tune.ReinforceEvery / (double)Tune.TickHz;
+        public int Cap = Tune.ForceCap;
+
         public bool Timed => Mode != MatchMode.Standard;
         public Side Defender => Combat.Other(Attacker);
 
@@ -102,8 +109,10 @@ namespace LanesOfVietnam.Sim
                 Seed = seed, Map = Map, Cover = Map.Cover(), Length = len,
                 Frag = true, SquadSmoke = true, Drill = true, Fieldcraft = true, Arms = true, Senses = true,
                 Gunnery = true, Ammo = true, Tactics = true, Fortune = true, FireControl = true, Ballistics = true,
-                Vantage = true, Commander = true, Cohesion = true, Bearing = true, Inbound = true, FragCard = true, Emplace = true, Satchel = true, Destruction = true, Shootdown = true, Water = true, Heights = true, Strike = true, Soldiering = true, Flank = true, Shock = true, Airframe = true, Mind = true, Slopes = true, AirCav = true, Armour = Carriers, Formation = true, Spread = true, Possess = true, Eyes = true, Overwatch = true, Hulls = true, Night = TimeOfDay == "night",
-                CpRate = CpRate, StartCp = StartCp, OpeningStrength = OpeningStrength,
+                Vantage = true, Commander = true, Cohesion = true, Bearing = true, Inbound = true, FragCard = true, Emplace = true, Satchel = true, Destruction = true, Shootdown = true, Water = true, Heights = true, Strike = true, Soldiering = true, Flank = true, Shock = true, Airframe = true, Mind = true, Slopes = true, AirCav = true, Armour = Carriers, Formation = true, Spread = true, Possess = true, Marksman = true, Stride = true, Eyes = true, Overwatch = true, Hulls = true, Night = TimeOfDay == "night",
+                Terraces = true, Screens = true, Mist = Weather == "mist", Rally = true,
+                MusterEvery = (int)JsMath.Round(MusterSeconds * Tune.TickHz), ForceCap = Cap,
+                CpRate = Cp, StartCp = StartCp, OpeningStrength = OpeningStrength,
                 MusterCost = CostFor(level), MoraleRate = RateFor(len),
                 Player = player,
                 UsMeans = player == Side.Us && UsPlaying != null ? UsPlaying : Us, VcMeans = Vc, UsDeck = UsDeck, VcDeck = VcDeck,
@@ -388,7 +397,45 @@ namespace LanesOfVietnam.Sim
             Vc = new Means { Opening = 12, Income = 1.5, Will = 0.6 },
         };
 
-        public static readonly Scenario[] All = { Firebase, TheWire, FirstLight, EarthFights, RiceFields, LzXRay, CreekBed, BrokenArrow, TheCrossing, TheDikes, TheSappers };
+        /// <summary>
+        /// The Razorback (PLAN §12.151): a standard match on the terraced ridge, either side, built for the soldier's view:
+        /// short sight (the terraces, the rocks and bamboo, a morning mist), musters at the ground a side holds and the PAVN's
+        /// caves, points at 2.0 a second and a muster every 4 s, 32 men a side at most. Its numbers are measured in §12.151.
+        /// </summary>
+        public static readonly Scenario Razorback = new Scenario
+        {
+            Id = "razorback", Title = "THE RAZORBACK", DateLine = "QUANG TRI · SEPTEMBER 1966",
+            Briefing = "A ridge of grey rock over three valleys, its slope cut into terraces, and caves in its face that the PAVN have held since the summer. The mist lies on it until the sun is high.\n\nThree lanes up the steps: the paddy trail at the foot, the trench terrace, the cliff path under the rock. Hold the banyan in the middle and you come into the fight there. No clock but the men's own will.",
+            Orders = new[] { "Break the enemy's will to fight", "Your squads come in at the furthest position you hold with no enemy near it", "The PAVN come out of their caves: take the ground in front of a cave to shut it" },
+            Map = Maps.Razorback,
+            Weather = "mist",
+            Cp = 2.0, MusterSeconds = 4, Cap = 32,
+            UsPlaying = new Means { Opening = Means.None, Will = 0.9 },
+            Us = new Means { Will = 0.65 },
+        };
+
+        /// <summary>
+        /// Up the Steps (PLAN §12.152): an assault, as the Marines, on The Razorback. Past the banyan and over the gully, take
+        /// the PAVN's second line (`LineBack = 1`: the log revetment on the paddy trail, the trench behind the step on the
+        /// terrace, the trench under the cliff) and hold all three at once, while their caves keep sending men down the slope
+        /// behind it. Its numbers are measured in §12.152; since §12.153 the PAVN open with 15 and are paid 0.9 (12 and 1.1 before,
+        /// when a Recruit was no easier than a Veteran): 86 of 96 against a Recruit, 129 of 192 a Veteran, 40 of 96 the Elite.
+        /// Since a cave's men come on in its mouth (§12.155) they open with 14: 86 of 96, 131 of 192, 50 of 96.
+        /// </summary>
+        public static readonly Scenario UpTheSteps = new Scenario
+        {
+            Id = "up-the-steps", Title = "UP THE STEPS", DateLine = "QUANG TRI · SEPTEMBER 1966 · PLAYING: US MARINES",
+            Briefing = "Two days of air strikes on the ridge, and the PAVN are still in it. Their works are dug into the terraces above the gully, two lines of them, and the caves behind feed them men faster than the bombs take them away.\n\nGo up the steps. Take their second line, in all three lanes, and hold it: once it is yours, the caves are shut.",
+            Orders = new[] { "Take their second line: the logs on the paddy trail, the trench on the terrace, the trench under the cliff: hold ALL THREE at once", "Or break their will", "They come out of the caves while no Marine is near them: the closer you get, the fewer come" },
+            Map = Maps.Razorback,
+            Weather = "mist",
+            Mode = MatchMode.Assault, ClockSeconds = 360, Attacker = Side.Us, LineBack = 1, Plays = Side.Us, Length = MatchLength.Standard,
+            Cp = 2.0, MusterSeconds = 4, Cap = 32,
+            Us = new Means { Opening = 8, Income = 1.4, Will = 0.4 },
+            Vc = new Means { Opening = 14, Income = 0.9, Will = 0.3 },
+        };
+
+        public static readonly Scenario[] All = { Firebase, TheWire, FirstLight, EarthFights, RiceFields, LzXRay, CreekBed, BrokenArrow, TheCrossing, TheDikes, TheSappers, Razorback, UpTheSteps };
 
         /// <summary>The scenario of that name, or null.</summary>
         public static Scenario ById(string id)

@@ -12087,3 +12087,969 @@ errors. Not run: it is a PlayMode test.
 leader: one click takes nobody, two take him and his match's `Held` is set, Tab gives him back, two slow clicks take
 nobody) and the rest of `ControlsTests` and `UIAuditTests` (`SelectAt` is the same as it was, through `ManAt`). In the
 browser: double click a man in the battle view, and double tap one on a phone; see the camera crane to *him*.
+
+**The owner's playtest, 2026-12-09: "i cant hit anything with any gun", the M60 "super slow", the sniper hits nothing.**
+Two causes, both in the simulation. His reach was the weapon's drill distance times 1.5 (an M16 30 m, which is where the
+drill's men open fire, not where a man can hit), and a round past it went to nobody; and his chance was the AI's own
+per-round odds (`Combat.HitChance`, one or two in a hundred, tuned for men firing all day), scaled by how near the
+centre he aimed. So most rounds went nowhere and the rest almost never landed. Now:
+
+- **A round goes where he aims, give or take** (`Possess.Chance`). Its scatter at the man is metres for every metre to
+  him: `Tune.AimScatter` 0.045 from the hip, 0.016 down the sights, 0.006 and 0.004 in the scope; more walking
+  (`AimScatterWalking`), on his feet (`AimScatterStanding`), pinned (`AimScatterPinned`), for a burst held on
+  (`AimScatterHeld`), and for the first 0.75 s after his aim jumps more than 2 m or the sights come up (`AimSettling`,
+  `AimSettle`, `Man.AimFrom`, hashed). The chance is that of a round so scattered landing on a man `AimManWidth` 0.35 m
+  wide (less, crouched or flat, by his exposure): w²/(w²+scatter²); then his cover takes its share as it does for
+  everyone, and aiming off the man still costs. At most `AimMost` 0.95. From the formula, a man standing in the open,
+  the shooter still and crouched: M16 down the sights 54% at 20 m, 16% at 50 m; from the hip 13% at 20 m; the scope at
+  its higher power 43% at 100 m, 16% at 200 m; the M60 from the hip 5% a round at 30 m, ten rounds a second.
+- **Reach** `AimReach` 3 and `AimReachScope` 4 times the drill distance.
+- **The M60, the RPD, the .50 and the sub-machine guns** fire a round every `HeldAutoGap` 2 ticks, ten a second, each
+  round its own (it was the rifle's gap, and a burst's chance), with the full chance (no `Settled` penalty, the held-burst
+  scatter instead) and pinning `PinScale` of a drill burst per round. `HeldQuickHit` 0.6 (was 0.35) for the rifle.
+- **The man you play is a mark**: the enemy's senses and fire control treat a held man who has fired in the last
+  `SniperMarked` ticks as they treat a sniper (`Senses.cs`, `FireControl.cs`), so firing gives him away.
+
+**Measured** (`simcs scenario <id> 192 side=... level=veteran gunner=...`, the scripted player aiming perfectly at the
+nearest man he sees and firing whenever he can): the firebase as the US 191 of 192 down the sights (6.2% of his rounds at
+a man kill, his side's riflemen 1.9%; 7.6 kills a match), 172 from the hip (1.5%); as the VC 192; The Wire 191 (33 kills a match). Before, 143, 141, 142, 146.
+Out of the band (112 to 160): the scripted player is a perfect aimer who never misjudges, so these are the ceiling, not
+what a person will do, but a person who aims well will now carry a match. That is the owner's to weigh (fun hits against
+the band); nothing is tuned against it yet. `scenario hash 1` all eight unmoved; `determinism` ok; 177 of 177.
+`PossessWalkPin` `1764642532u`, `PossessFirePin` `720873407u` (re-recorded: the walk hashes `AimFrom`, the fight's rounds
+land differently). For the Mac: try every gun at a man standing 20, 50 and 100 m away, and the M60 held on.
+
+**The same day, "the hits dont hit (check enemy hitboxes)".** The view picked the enemy whose chest was nearest the
+crosshair, but sent the simulation only a point on the ground (where that man is drawn), and the simulation found its own
+man on the line to that point, within `AimWidth` of it. Where he is drawn and where he is are not quite one place (his
+figure follows by a moment; in a trench he is drawn on its line; a carrier's hull pushes him aside), so a round with the
+crosshair on a man could be for nobody. Now the aim carries the man under the crosshair and how far the crosshair passes
+from his chest in metres, measured in the view as he is drawn (`Command.Aim`'s `Man` and `Off`; `Man.AimAt`, `AimOff`,
+hashed). The round is for him while that is within `AimWidth` (1.4 m from the hip, 0.8 down the sights, 0.55 and 0.4 in the
+scope), he is within reach, and nothing hides him; further off, a miss. With nobody under the crosshair, the line to the
+ground as before. A test, `The_man_under_his_crosshair_is_the_man_he_shoots_at`; 178 of 178. `PossessWalkPin`
+`131626776u`, `PossessFirePin` `2963731907u` (the new fields hashed); `scenario hash 1` all eight unmoved; `determinism`
+ok. View: `Commander.AimHeld` (the offset, and the aim sent again when the man under the crosshair changes); unverified
+until the Mac compiles it.
+
+**Free aim, the same day: "no i has to be free shooting no aim assist, will be played with mouse. On phone yes we can
+have aim assist".** The crosshair no longer picks the enemy whose chest is nearest it within a few pixels. With a mouse,
+the view finds a man only where the line through the crosshair passes his body as he is drawn (`Commander.BodyOf`: a
+segment from just above his feet to his head, by posture; `RayToSegment`), and sends how far it passes from it. The
+simulation's chance is that of the round's scatter landing within `Tune.AimHitRadius` 0.3 m of that line, the crosshair
+`off` metres from it: a Student's t of two degrees, `Within(t) = 1/2 + t/(2·sqrt(2+t²))`, which needs only a square root
+and so is the same on every machine. The crosshair further off than `AimWidth` (1.0, 0.8, 0.6, 0.5 m) and the round is
+nobody's. Since the player's own hand is now the aim's error, the rifle's own scatter is about halved (`AimScatter`
+0.03, 0.008, 0.003, 0.002). Dead on a man standing in the open, the shooter crouched and still: down the sights 80% at
+20 m, 47% at 50 m; from the hip 33% at 20 m; the scope at its higher power 58% at 150 m. On a phone
+(`Application.isMobilePlatform`) the old pick stays, as aim assist. The sight's red dot (`Commander.AimedAt`) is lit only
+with the crosshair on a body. And a man of a squad on the watchtower can now be taken (`Possess.CanTake`): Vantage keeps
+him up there, so he is not walked, but aims and fires as the player says. A test, `A_man_in_the_tower_can_be_taken_and_stays_up_there`.
+Merged with `claude/project-thread-6r3nfo`: 201 of 201; `PossessWalkPin` `2769385997u` unmoved, `PossessFirePin`
+`1046192963u`; `scenario hash 1` all eleven unmoved; `determinism` ok. View: unverified until the Mac compiles it.
+
+### 12.139 The campaign's screens in the redesign's look (2026-12-09, in the cloud, `claude/project-thread-gz4yd5`)
+
+**Built.** The campaign and requisition screens had come into §12.133's look without being looked at. Checked through the
+same stand-in (the stylesheet as CSS in Chromium, 1920 x 1080):
+- The campaign's line said EIGHT OPERATIONS; it now counts `Campaign.Run` (ten).
+- A perk's button: its name and tier, then at 72% what it does and what it costs or why not (`<size=72%>`, as the start
+  screen's choices); 20 px, so the small lines are 14. A perk out of reach at 0.55 (0.3), so it can still be read.
+- The branch's heading across the row; REQUISITION level with FIGHT (a margin from before §12.133 took away).
+
+**Left for the Mac.** Compile; `UIAuditInterfaceTests` (the campaign's); captures of `campaign` and `requisition`
+(`ShowForCapture`). The simulation is untouched.
+
+### 12.140 The keys sheet's descriptions, and a narrow window's radio (2026-12-09, in the cloud, `claude/project-thread-gz4yd5`)
+
+**Asked.** The Mac's second captures (`captures/ui-redesign/after2/`) were right but for: the keys sheet cut even short
+descriptions to three letters ("AHE…" for AHEAD) in a small window; and in a small touch window (1055 x 488) the radio's
+older two calls ran down behind the squads' column, and the COMMAND badge sat on the buttons' second row.
+
+**Built.** `Hud.uss` alone. A key's description takes the room left in its row (`flex-grow: 1; flex-basis: 0; min-width:
+0`), not its own measured width, so it is cut only where the row ends. In `.narrow` the radio's two older lines fold to
+nothing (the radio sets each line's display itself, so their height goes to 0) and the badge moves to 164.
+
+**Left for the Mac.** The keys sheet and the HUD again in the small touch window; `HudTests`.
+
+### 12.141 The 3D view's shooting: misses where you aimed, every round a tracer, a hit marker, fire at you shown (2026-12-10, in the cloud, `claude/project-thread-mucfl4`)
+
+**Asked.** The owner, 2026-12-10: "we need to work on GTA view (we can call it 3d view also), shooting mechanics, adding
+tracers, hits etc". Free aim (§12.108's last addendum) put the round where the crosshair is; the player still could not
+see where his misses went, and nothing told him he had hit.
+
+**Built.**
+- **A miss lands where the crosshair was** (`Possess.MissAt`, given to `Combat.Loose` as `missAt`; everyone else's misses
+  are `Gunnery.Miss` as before). On the line from him through his aim, 1.5 m past the man and up to `Tune.AimMissPast` 6
+  m more (or where the crosshair met the ground, if that is short of him), on the side of the man the crosshair passed,
+  give or take its scatter (`Possess.Scatter`, now its own method, which `Chance` uses), and never within
+  `AimHitRadius` + 0.15 m of him. The view already draws a round's landing where the simulation puts it (dust, a sandbag's
+  slap), so the player sees his misses and walks his fire on. A test, `His_miss_lands_where_his_crosshair_was`.
+- **Every round of the player's is a tracer** (`CombatView`, `Fired.Held`): the computer's men show one round in five
+  from an automatic weapon.
+- **A hit marker** (`View/UI/HitMarker.cs`, new, no `.meta`): a cross on the crosshair for 0.35 s when a round of his
+  kills (or a round of his that went on into somebody else: a `Stray`), KILLED under it with how many this match; and a
+  red bar at the edge of a circle round the middle on the side fire at him came from, as the camera faces, for 1.4 s.
+  Commander adds it beside the sights when a man is first taken.
+
+**Measured.** 202 of 202 (`tools/editrun`); `determinism` ok; `scenario hash 1` all eleven unmoved (nobody is walked in
+them). `PossessFirePin` `2059759294u` (his misses come down elsewhere, and what they hit there); `PossessWalkPin`
+`2769385997u` unmoved.
+
+**For the Mac.** Compile (`tools/viewcheck/run.sh`): `HitMarker.cs`, `CombatView.cs` (`Fired.Held`), `Commander.cs` (one
+line). Play: take a rifleman, fire beside an enemy down the sights: the dust should come up on that side, behind him; every
+round a red tracer; a kill flashes the cross and KILLED; walk into fire and see the red bar point at it.
+
+**The same day: the Mac's shooting check, and the owner's playtest.** The Mac's browser check (the soldier's view world
+thread) passed the rates (M16 one round in 6 ticks, M60 ten a second, the sniper's bolt), hits with the crosshair on a
+body, and taking the man in the tower; it failed one thing: with nobody under the crosshair, `Possess.Aimed` still fell back
+to the first enemy near the flat line to the ground through the aim point, so a crosshair in the sky over a man, or on the
+grass short of him, killed him at full odds. That fallback is gone: with nobody under the crosshair the round goes where
+the crosshair is. The tests that aimed at a man by his place alone now say whom (`Command.Aim`'s `Man`), as the view does.
+The owner, the same day: "remove the hitboxes (this is not COD ... we need blood or gore to come out not checked boxes)".
+`HitMarker.cs` is removed (the cross, KILLED, the red bar); a round of the player's that kills throws twice the blood
+(`CombatView.HeldGore` 2) and a spurt back out of the wound toward him. And the sniper ("it's not smooth ... he doesn't
+even reload if it's a bolt rifle"): after each round he works his bolt with his eye off the scope for `Tune.HeldBoltWork`
+16 ticks (0.8 s, `Possess.Working`; the view drops the scope for it and it comes back up, settling, if the button is
+still held), and his rounds are `HeldBoltGap` 30 ticks apart (1.5 s, was 2). The bolt's own animation is the animations
+thread's to source. 202 of 202; `PossessFirePin` `2059759294u` unmoved; `scenario hash 1` all eleven unmoved. The recheck in the owner's Chrome passed all five; of fifteen misses with the crosshair clearly off the man's line two crossed to his other side, so now a miss stays on the crosshair's side whenever its line passes more than `AimHitRadius` from him (`Possess.MissAt`).
+
+### 12.142 The next goal: the most frames the screen can show, the picture as sharp as it is (2026-12-09, a cloud session, `claude/project-thread-5f3c7u`)
+
+**Asked.** The owner, 2026-12-09: "we need to optimize to reach the max fps possible while keeping graphics sharp (add to
+the plan for next goal)".
+
+**What the two halves mean here.**
+
+- *The most frames.* A browser holds a page's frames to the screen. At 60 Hz every frame already makes its slot: 28,470
+  frames at the owner's screen and not one missed (§12.92). So "more" means the owner's own screen. An M4 Pro MacBook Pro's
+  is a ProMotion screen, and Chrome runs a page at 120 Hz on it: a frame has 8.3 ms, not 16.7. Against that, the frame as
+  last measured as fast as it can be drawn is about 6 ms mean in the battle view with a p95 of 11 to 13 (§12.90, §12.126),
+  and 6.4 to 7.9 ms mean in the soldier's view since its country was added (the Mac's latest). So at 120 Hz something like
+  one frame in ten misses its slot and shows twice, which reads as a judder. **None of this has been seen held to
+  120 Hz**: every held run so far was headless Chrome, which holds a page to 60 whatever the screen. The first thing to
+  find out is the owner's screen's rate as the page sees it.
+- *As sharp.* The page draws at 1.5 pixels to a CSS pixel on a 2x screen (the template's cap, `index.html`), so the
+  picture is already three quarters of the screen's pixels each way and the browser stretches it the rest. At the top
+  step the game draws all of those (render scale 1.0), with SMAA, shadows to 110 m and the depth of field in the soldier's
+  view. Sharp means none of that is given up to buy frames on the owner's machine; and a frame bought back may be spent
+  the other way, on the screen's full 2x (3456 x 1827, 1.78 times the pixels), which is the owner's to decide.
+
+**The goal.**
+
+| | target | measured with |
+|---|---|---|
+| G1 | At the owner's screen held to its own rate (120 Hz), battle view and soldier's view, every map: no more than 1 frame in 100 misses its slot | `HELD=1 tools/browser/ledger.sh` (a window on the screen) |
+| G2 | As fast as it can be drawn: p95 at most 8.3 ms, the stress match and the soldier's view, the firebase, Rice Fields, LZ X-Ray | `tools/browser/ledger.sh`, `tools/browser/perf.sh` |
+| G3 | Nothing given up at the top step: render scale 1.0, SMAA, shadows 110 m, the depth of field; each cut checked with `tools/lookmaps.sh` (identical, or no difference to the eye and said so) | `lookmaps.sh` before and after |
+| G4 | A slower machine on QUALITY: AUTO keeps the resolution longest: what nobody sees goes first, and Auto aims at the screen's own rate, not a fixed 45 | `AutoQualityTests`; the slowed CPU run of `perf.sh` |
+| G5 (the owner's call) | The screen's full 2x, if G1 holds there too | `ledger.sh`'s `dpr=2` run |
+
+**The stages, in order.**
+
+1. **The ledger** (built today, below): what each part of the frame costs at the owner's screen, as the difference
+   between a run with it and one without it, in one build, on the firebase and LZ X-Ray, in both views; and the screen's
+   rate as the page counts it. §12.23 found the ground this way (6.2 ms of 10.7) and §12.92 found that the frame's cost
+   falls with pixels, not with men. The ledger says where the next 3 ms are rather than guessing.
+2. **The cuts that keep the picture**, largest first by the ledger. What reading the code suggests to measure, none of
+   it measured yet:
+   - *The ground* (`Ground.shader`). §12.23 stopped reading layers with no weight, but each layer that is read is read
+     twice (near and far, blended by `far`) with anisotropic filtering, two to three layers on a verge, and three more
+     reads of the close detail in the soldier's view. A read whose blend weight is 0 or 1 can be skipped with the same
+     result.
+   - *The plants and grass* (`Foliage.shader`): cards with `clip()` and `Cull Off`, 17,000 grass plants. A clipped
+     surface defeats the Apple GPU's hidden surface removal, so every layer of grass behind another is shaded. Drawing
+     their depth first (URP's depth priming) shades each pixel once; it costs a depth pass, and only the ledger says which
+     way it comes out.
+   - *Shadows*: two cascades at 2048, soft at medium (`URP-Web.asset`), and which renderers cast (grass and small cards
+     that cast add a whole pass of overdraw into the shadow map).
+   - *The post*: HDR, bloom at half resolution, the grade, vignette, SMAA, the depth of field (soldier's view only), and
+     the depth texture's copy, all at full resolution.
+   - *The processor*: the men's skinning, which WebGL 2 does on the CPU, and the HUD's panel (§12.84's one frame in
+     twenty 3 to 4 ms long). These matter at 120 Hz in a way they did not at 60.
+3. **Auto at the screen's rate, sharpness last** (G4). `AutoQuality` steps down when frames are over 22 ms and up when
+   under 18.5, which is a 60 Hz screen's; and its first step gives up resolution. It should measure the screen's own rate
+   (the shortest steady frame), and give up the shadows' softness, the far plants and the thrifty smoke before it touches
+   the resolution. Built after stage 2, so it steps over what is left.
+4. **The owner's call on 2x** (G5), with the ledger's `dpr=2` run in front of him: what the screen's full sharpness costs
+   against what stage 2 bought.
+
+**Built today** (no Unity in a cloud session: nothing here has been compiled or run; the Mac compiles and runs it):
+- `tools/browser/ledger.sh`: for each map (`MAPS`, default the firebase and LZ X-Ray), view (`VIEWS`, battle and the
+  soldier's view turning 30°/s) and switch (`SWITCHES`), a run of the plain probe (`?perf=1`, 65 s: a warm-up line and
+  twelve five-second lines). The switches: `none` (the reference), `scale=0.75` (pixels alone), `dpr=2` (the screen's
+  full sharpness), and PerfProbe's `off=` names `post aa bloom hdr depth shadows soft cookie shader:Ground shader:Foliage
+  outer combat hud`. `HELD=1` runs it in a window on the screen held to its rate (`HEADFUL=1 FPS60=1`). All of it, 60 runs,
+  is about 75 minutes; `SWITCHES="none soft" MAPS=firebase VIEWS=battle` for one question.
+- `tools/browser/ledgersum.py`: the table, each switch's saving in ms against `none`, mean and p95, and the screen's rate.
+- `tools/browser/ledger.json`: the steps, among them the page counting the screen's rate from 240 `requestAnimationFrame`
+  calls (the median frame).
+- `drive.mjs`: `DSF=` sets the device scale (default 1.5, as before); `eval` waits for a promise.
+- `PerfProbe`: `off=shader:<name>`, renderers by their shader's name (`mat:foliage` found nothing in §12.85, because the
+  plants' materials are called `Plant ...`). `shader:Ground` takes the ground marks with it (`LOV/GroundMark`).
+- The template: `?dpr=2` puts the canvas at that many pixels to a CSS pixel, up to the screen's own.
+
+**For the Mac.**
+1. Build, and run `HELD=1 SWITCHES=none tools/browser/ledger.sh`: the screen's rate, and how many frames miss it today.
+   If it reads 60 Hz, ProMotion is off or the window is on a 60 Hz screen, and G1 is met already; the goal is then G2,
+   headroom for slower machines and for 2x.
+2. `tools/browser/ledger.sh` whole, and the table in this section.
+3. Look at `shader:Foliage`'s log line: how many renderers it found (if 0, the plants are drawn by another shader name).
+
+**Stage 3 built ahead of the ledger** (2026-12-10, the same cloud session; not compiled or run). Auto at the screen's rate
+does not depend on what the ledger finds, only the order of what it gives up does, so it was built while the Mac is busy:
+- *The screen's rate.* The page counts its own frames all the time (`index.html`, `window.lovHz`): of the last 240 gaps
+  between them, the tenth shortest in a hundred, snapped to the rates screens have (60, 75, 90, 100, 120, 144, 165 and
+  others). A frame cannot come sooner than the screen shows one, so the short end is the screen however slow the game.
+  `LovInput_Hz` hands it to `Page.Hz()`; `?hz=120` says it instead; outside a browser, Unity's own reading of the screen.
+- *Aimed at it.* `AutoQuality` reads it once a second (`ScreenHz`) and steps down when frames are slower than 1.32 of
+  the screen's frame for 1.5 s, up when quicker than 1.11 of it for 6 s (22 and 18.5 ms at 60 Hz, as before; 11 and
+  9.25 at 120).
+- *The resolution last.* The steps now give up what is not seen first, at the full resolution: the shadows to 90 m (step
+  1, "SHORTER SHADOWS"), the far plants (2), the thrifty smoke and far men with the shadows to 75 m (3); then 85% of the
+  resolution (4); steps 5 to 8 are §12.82's as they were, so a phone still starts at 5 and the soldier's view keeps its
+  depth of field to 5. And a step that changes the resolution, down or back up, is taken by a 60 Hz screen's measure
+  alone: on a 120 Hz screen frames between 11 and 22 ms give up steps 1 to 3 and never a pixel.
+- On a 60 Hz screen it decides as before (`ShotTests.Auto_quality_steps_down...`, now pinned to 60 Hz, holds step for
+  step: checked with a line-for-line port in Python, `/tmp/aq.py`, not committed). Where it differs at 60 Hz is the order:
+  frames too slow there now give up the shadows' reach before 10% of the resolution.
+- New test: `ShotTests.Auto_quality_aims_at_the_screens_rate_and_gives_up_the_resolution_last`. The same port runs it:
+  8.3 ms frames move nothing; 13 ms frames take it to step 3 at the full resolution; 30 ms frames to 85%; 13 ms frames
+  give the resolution back once the half minute is out; 8.3 ms frames bring it to the top.
+- What the ledger may still change: which of the unseen things go first, and whether soft shadows become a step of their
+  own (they are not a `Detail` yet).
+
+**For the Mac, added:** `ShotTests` (category `Shots`), the two AUTO tests and the LOW one. In the browser, the settings'
+AUTO button should say `DRAWING 100%` on the owner's screen, and the console's `auto quality` lines say `aiming at 120 Hz`
+on a ProMotion screen if Auto ever steps.
+
+**The 15 frames a second, found in the code** (2026-12-10, the same cloud session; not compiled or run). The owner, from a
+playtest the same day: "shooting with a sniper, it's not smooth … it feels like we're playing at 15 FPS". The soldier's
+view stands its camera on the walked man's figure (`SoldierView`: `feet = figure.transform.position`). `ArmyView` moves
+and poses a man every frame only if it judges him close on the screen, by a point at his chest; a man it judges off the
+screen is moved every fourth frame (every sixth when thrifty). Down the sights and in the scope the lens is at his eye, a
+hand forward of his face, so his chest is behind the lens (`vp.z` under 0.1) and he was judged off the screen; at the hip
+the same happens when the player looks up far enough to put his chest below the frame. So the camera moved with him one
+frame in four: at 60 frames a second, a picture that moved 15 times a second, while the frame counter said 60. Turning
+the view (the mouse) was smooth, which is why it read as a low frame rate rather than a stall.
+
+**Fixed:** the man the soldier's view is over is stepped every frame and skinned with four bones, whatever the camera
+makes of him (`ArmyView`, `eyeMan`, beside `StepAll`). It costs one man's posing a frame. **For the Mac:** take a rifleman
+and a sniper, walk them and look down the sights and in the scope, and at the hip with the view turned up; the trace
+(`?trace=1`) of the camera's position a frame should change every frame while he walks, where before it changed one frame
+in four.
+
+**Measured on the Mac, in the owner's own Chrome** (2026-12-10, `claude/project-thread-zlgdb3` fe234a0 with this branch's
+4a8142f; driven by Claude in Chrome in the one Chrome he has open, his rule, so `ledger.sh`, which launches its own, was not
+run). M4 Pro, ANGLE on Metal.
+- *The fix.* The camera logged every frame (`?camlog=1`) over 3 s of walking: frames in which it stood still, before and
+  after. The M16 at the hip 1/224 and 0/223; down the sights **153/223** (runs of three: a move one frame in four) and
+  **0/224**; the sniper at the hip 0/224 and 0/224; in the scope **147/223** and 9/223 (one run of nine, where the man
+  himself stopped).
+- *His screen.* An external 2560 x 1440 at 75 Hz, a device pixel ratio of 1 (the canvas 2174 x 1281, later 2560 x 1233 at
+  a larger window). `window.lovHz` reads 75. The probe's first line said 60, read in the first seconds of the match: the
+  page counted the rate only from its 120th frame, and the game's first frames come while the download is still being
+  compiled. It now counts from the 30th (`index.html`).
+- *The frame, held to 75 Hz* (`?perf=1&seed=3&scenario=firebase`, 70 s, twelve lines each): the soldier's view turning
+  (`&soldier=30`), down the sights (`&ads=1`) and the battle view all read **13.4 ms mean, p95 14, at most 15, no long
+  frame** in any line. The simulation 0.02 to 0.04 ms, the men 0.3 to 0.6, the effects 0.1 to 0.3, the HUD 0.1 to 0.2.
+  **G1 is met on his screen.** Under the screen's hold every `off=` run would read 13.4 too, so they were not taken.
+- *The headroom*, by more pixels until frames miss: `&scale=1.5` (2.25 times the pixels, drawn and scaled down to the
+  screen) **13.4 / p95 14 / none long**, the same as at 1.0; `&scale=2` (4 times) the median held but busy stretches went
+  long, p95 up to 29 and 10 to 16% of frames long in the worst lines. So on his machine there is about 2.25 times the
+  pixels to spend, and not 4.
+
+**What that leaves.** The frames are at the most his screen shows. The goal's other half, sharp, can spend the headroom:
+drawn at 1.5 and scaled down, edges and the far detail are smoother on a screen of one pixel to a point. It cannot be left
+to Auto: held to the screen, a frame reads 13.4 ms whether the graphics take 5 of it or 13, so Auto cannot see the
+headroom, and a machine that just makes its rate would climb into it and drop out of it every half minute. It is the
+owner's call whether it is a setting (a quality above HIGH) or on by default.
+
+**SHARP, a quality above HIGH** (2026-12-11, the same cloud session; not compiled or run). The owner was asked how to spend
+the headroom (a setting, on by default, or nothing); he said "carry on", and the recommended choice was built: a setting.
+- `QualityTier.Sharp`, appended (a saved choice keeps its number), and `Detail.Sharp`: HIGH in everything, drawn at 1.5
+  times the screen's resolution each way (URP's render scale 1.5) and scaled down to it.
+- The settings' quality row and the start screen's chips: AUTO, LOW, MEDIUM, HIGH, **SHARP**. Not on a phone (`Page.Touch`),
+  which starts below HIGH as it is.
+- AUTO never goes above the screen's resolution (a test says so): held to the screen, it cannot see the headroom.
+- Test: `ShotTests.Sharp_is_high_drawn_at_half_as_many_pixels_again_each_way`.
+
+**For the Mac:** compile; `ShotTests`; the settings and the start screen with five choices (the row is equal parts, so
+each is a fifth); choose SHARP and play the soldier's view at the owner's screen, `?perf=1&seed=3&scenario=firebase&soldier=30`
+is the run that was measured with `&scale=1.5` (13.4 ms, none long). A look pair, HIGH and SHARP, of the far treeline and
+the wire, to say whether it reads sharper.
+
+### 12.143 An aimed rifle that never settled (2026-12-11, a cloud session, `claude/project-thread-6r3nfo`)
+
+**Asked.** The owner's playtest, 2026-12-11 (Rice Fields, seed 2147210443, the US): nine aimed M16 rounds at one man,
+the crosshair on him (`off` 0.01 to 0.43), nine misses, the misses spread about ±2 m across.
+
+**Found.** The view sends, with the man under the crosshair, the point where the crosshair's line meets the ground
+(`Commander.AimHeld`). On a man's chest from a man's shoulder that point is far behind him, tens or hundreds of metres,
+and a hair's movement of the mouse moves it metres. `Possess.Aim` began the rifle's settling again whenever that point
+moved more than `Tune.AimJump` (2 m), and the view sends the aim every 0.05 s it moves 0.3 m: so a rifle held on a man
+never settled, and its scatter carried `Tune.AimSettling` (0.03 m a metre down the sights) on every round. At 50 m that is
+a scatter of 2.0 m in place of 0.5 (sights 0.008 and standing 0.002 a metre), and a round with the crosshair 0.2 m off his
+line finds him about one time in ten in place of about one in three, before his cover.
+
+**Built.** `Possess.Turned(m, x, z)`: the rifle is brought onto somewhere new when the line from him through the aim turns
+more than `Tune.AimJumpTurn` (the sine of 2 degrees) from the line through his last, or back over his shoulder; only with
+a line too short to have a bearing is it the old 2 m. The sights raised still begin the settling, as before. A test,
+`His_rifle_settles_on_a_man_though_the_ground_behind_him_wanders` (the point 200 m past him wandering 3 m every tick for a
+second: settled; turned ten degrees: settling again).
+
+**Measured.** `simcs scenario hash 1`: unmoved, all eleven (nobody is walked in them). `simcs determinism`: ok.
+`PossessFirePin` 224730844u (2059759294u before; the scripted fight's aim wanders). `PossessWalkPin` unmoved. editrun:
+the whole suite, in the commit.
+
+**Left for the Mac.** The view's half of the report: the misses' mean 0.43 m to the right (is the drawn man, whose body
+the crosshair's `off` is measured from, where the simulation's is, or behind it on a moving man?), the crosshair on 26
+while the simulation was on 27 the tick 27 fell (the last send, or a stale `on` on the pull?), the camera inside the
+watchtower's planks for every squad up there with the selection rings drawn through them, the hints bar over the first
+squad's card at 787 px, and the per-frame trace lines behind `?camlog=1`. Then nine aimed rounds again in the browser.
+
+### 12.138 The first look over a shoulder on Rice Fields, and what ?trace=1 logs (2026-12-11, on the Mac, `claude/project-thread-zlgdb3`)
+
+**Asked.** A 24 ms frame the first time a man was taken on Rice Fields (drive.mjs's fresh Chrome profile). Warm what compiles there, check the battle view is untouched, and keep the trace readable.
+
+**Found and built.**
+- **Programs.** In the owner's Chrome, two shader programs were linked about 6 ms after the first take: Ring.shader's two passes (the selection ring, drawn for the first time over a shoulder). `Warmup.Drawn` now draws a 0.6 m quad with the rings' material in the warm-up, under the loading page.
+  - The warm-up logged "12 soldiers, the aircraft and a burst … 27 shader programs built".
+  - On the switch: 0 programs linked (2 before); the slowest frame was 9 ms (10 to 14 ms before, in three runs).
+  - The owner's Chrome caches compiled programs, so the 24 ms is only seen in a fresh profile. drive.mjs was not run again: it launches its own Chrome.
+- **The battle view is untouched.** `?trace=1` and the page's `TraceTake("Air")` log the fog, haze, sky scale, sharpening, volume and depth of field (`SoldierLook.Air`). They were identical before the first take and after Tab gave the man back: `w 0.000 fog 0.002625 … sky 4.28709 sharp 0 volume False 0 dof True`.
+- **The trace.** `?trace=1` now logs events only. The per-frame camera lines (about 100 per change of view, 480 of the owner's 532 lines) need `?camlog=1` as well (`SoldierLook.CamLog`).
+- **Page hooks** (`unityInstance.SendMessage('Game','TraceTake', …)`):
+  - `Men` names each man's body (us_a … vc_c; `SoldierFigure.Kind`).
+  - `Body:us_a` takes a man by his body.
+  - `Dolly:<m>` and `Look:<yaw>:<tilt>` turn the view.
+  - `Air` is as above.
+  - `Shoot:<n>` is in §12.144.
+
+### 12.144 The owner's playtest of 2026-12-11 in the soldier's view (2026-12-11, on the Mac, `claude/project-thread-zlgdb3`)
+
+**Asked** (the owner's debug report, Rice Fields, seed 2147210443, a 787 x 854 window):
+1. Aimed M16 rounds missed with the crosshair on the man.
+2. The crosshair and the simulation disagreed on whom it was on.
+3. Over a man up the watchtower, the camera sat in its planks, and the rings were drawn on top of them ("make it so its clearly visible for all squad types").
+4. The hints line covered the first squad's card.
+5. The per-frame trace lines (§12.138).
+
+Then two further asks: men bunched together over a shoulder; and a wall, then a man, filling the picture.
+
+**Built** (View only; no simulation file changed, so no hash moved):
+- **The tower** (`SoldierLook.ClearTower`). Over a man more than 1.5 m up, any piece of the tower whose box the line from the lens to his head or shoulders passes through, or that the lens is in, is drawn as its shadow alone (`ShadowCastingMode.ShadowsOnly`): roof sheets, cabin sides, posts, the bag walls. Rice Fields' bamboo tower is built of the same pieces. Seen in the owner's Chrome on the firebase with an M60 team up the tower: `captures/playtest-12-11/tower_after.jpg`.
+- **The rings** (`SoldierLook.Rings`). Over a shoulder, the rings' `_Occluded` goes to 0, so they show only where they are seen. The battle view keeps the faint ring through a wall. (Not in the editor: there the material is the asset.)
+- **The hints line** (Hud.uss `.camera-line`: `white-space: normal; max-width: 100%`). It wraps between the squads' column and the right edge: `captures/playtest-12-11/hints_narrow.png`. One rule touched; the menu thread edits Hud.uss too.
+- **The crosshair's man** (`Commander.BodyOf`). The line the crosshair is tested against runs from 0.35 m below his hips to 0.1 m over his head, by his figure's bones. Before, it was a line straight up from where he stands, and an aiming man leans.
+  - The "crosshair on 26 / sim on 27" line was the trace, not the game: `TraceShots` reads a shot a few frames after it was fired and printed the crosshair of that later frame beside the target the game held.
+- **The settling.** The aimed rifle that never settled is the simulation's, fixed in §12.143 (`Possess.Turned`) and merged here (e7cf969).
+- **Measuring aimed fire.** `?trace=1` `Shoot:<n>` raises the sights and holds the crosshair two thirds of the way up the drawn body of the enemy nearest 50 m. It fires a round each time the crosshair has been still for a second. Each shot's line gives the round's chance (`Possess.Chance`) and whether the man was in cover. In the owner's Chrome (Rice Fields, seed 2147210443):
+  - Aimed at where the simulation has him: 0 hits in 14 at 34 m, the crosshair 0.20 m off him every time. The drawn figure stands that far from his place.
+  - Aimed at the drawn body: 0.00 to 0.01 m off, a chance of 0.25 a round (he was in no cover; the shooter standing and, by the scatter, pinned). 3 misses, then a round as the crosshair swung killed another man, then the shooter was overrun.
+  - The misses that land to one side are `Possess.MissAt`'s by design: a miss is drawn at least `AimHitRadius + 0.15` off the man, on the crosshair's side.
+- **Spacing and poses** (`ArmyView.Separate`, `KeepApart` 0.8 m; `SoldierFigure.Tempo`):
+  - Two men on their feet or a knee are drawn at least 0.8 m apart, within the 0.5 m `SeparateMost`. Men lying down are not moved, which would read as gliding.
+  - Each man plays his clips at 0.95 to 1.05 of their pace by his id, on top of `Offbeat`.
+  - About a third of men standing idle where they hold (not marching, aiming or under fire, by `Hash(id, 12) < 0.35`) are drawn on a knee. Nobody is drawn lying whom the simulation has standing: the round's chance goes by the simulation's posture.
+- **Walls behind him** (`SoldierView.Over`, `WorldDressing.Walls`). Bag walls the dressing stands up, and the simulation's bag, bunker and bank cover, count as ground where the camera is placed: the line from his shoulder brings it in, or over them.
+  - Stopped close behind him, the camera is raised 8 degrees at a time instead of brought in (`SoldierShot.Place` over `PlaceAt`). The test that a bank brings it in still holds: at the most tilt, the line is still stopped.
+- **The lens** (`SoldierLook.ClearLens`). Over a shoulder, anything small (a mesh or skinned mesh under 3 m across: a man, his rifle, a prop) within 1.5 m of the lens is drawn as its shadow alone, except the man the camera is over. On Rice Fields that was a soldier 1.17 m away, his rifle and two sandbags. `?trace=1` logs each one. After: `captures/playtest-12-11/lens_clear.jpg`.
+
+**Left for the Mac.**
+- The EditMode suite (SoldierViewTests, for `Place`'s raise) and a playtest at the owner's window size.
+- Whether a 25% chance a round, for a pinned, standing man at 34 m in the sights, is what the owner wants (the dials: `Tune.AimScatterPinned`, `Tune.AimScatter`).
+### 12.145 The controls for a Mac and a phone (2026-12-11, a cloud session, `claude/project-thread-yz35zx`)
+
+**Asked.** The owner: "fix the controls: design the most useful layout thinking mac and mobile". Escape doing three jobs
+that the browser takes first; three keys in and out of a soldier; keys changing meaning between commanding and walking a
+man with nothing on screen to say which; aiming down the sights failing on the Mac (the right button); R and T both
+call-ins and the soldier's. Then: rebinding in the settings, with a default most games use.
+
+**Already so on the branch before this** (§12.132, not yet on the demo the owner played): Tab takes a man and gives him back;
+G is the grenade; the COMMAND / SOLDIER badge; Escape walking a man opens the menu where Chrome lets the game have it (full
+screen, the Keyboard Lock API) and otherwise lets the pointer go and pauses, the man still his; every key changed by clicking
+it on the KEYS sheet (H, or the settings' KEYS), with RESET KEYS. So the rebinding the owner asked for is there.
+
+**Built.**
+- The right button on the Mac, three causes found in the code and each closed: the canvas's context menu was stopped only for
+  a finger, so a right click with a mouse opened the page's menu, which took the press and its release (`LovInput.jslib`,
+  now always stopped); with the pointer not locked, the right button also began a camera drag that swung the view as the
+  sights came up (`CameraRig`, never a drag walking a man; the middle button still turns him); and Control was a prone key,
+  where a Mac's Control and click is a right click (`Controls`, prone on Z alone).
+- F looks closer in both modes: the field glasses commanding, his sights walking a man (`Act.Sights`; tapped they stay up
+  until F again, held until let go, as the glasses). A trackpad's two-finger click no longer has to be held.
+- A key of one mode alone means nothing for 0.4 s after the mode changes (`Controls.Settling`): C to kneel as he is given
+  back is not the third unit bought. Tab, the orders and Escape answer at once.
+- On a phone a walked man had no controls: now `SoldierPad` (new file, `View/UI/SoldierPad.cs`, no `.meta`): a stick under
+  the left thumb (to its rim, he runs), FIRE, AIM, RELOAD, NADE, KNEE, FLAT and ON ME under the right, BACK at the left; a
+  finger anywhere else looks about, sideways and now up and down (`LovInput_DragY`). The thumbs on the pad are kept from the
+  camera's drag and pinch (`LovInput_Pad`). A tap on the field no longer fires on a phone. The deck is put away while a
+  finger walks a man, and the pad stays in sight down the sights and in a scope.
+- The settings' key list says Option and Return for full screen on a Mac, which keeps F11 for itself.
+
+**Measured.** `simcs determinism` ok and `simcs scenario hash 1` every operation as in CLAUDE.md (nothing in `Sim/` moved).
+`tools/viewcheck` against the WebGL build's stripped engine DLLs from the Mac: nothing in the files changed here; its only
+errors are attributes and `Mathf.Deg2Rad` the stripping removed, in files not touched.
+
+**For the Mac.** PlayMode `ControlsTests` (a new test: F both ways, no Control for the soldier, a pad press read by every
+reader in its frame). In Chrome: right button held and toggled, locked and with the lock refused; Control and click; F tap
+and hold; C pressed as Tab gives a man back buys nothing. On a phone (or `?phone=1` with touch emulation): the stick, two
+thumbs at once (stick and look), FIRE held, AIM into a scope and FIRE there, BACK.
+
+### 12.146 HIGH against SHARP in the soldier's view (2026-12-11, on the Mac, `claude/project-thread-zlgdb3`)
+
+**Asked.** The frame time of the detail SHARP (§12.142: the picture drawn at 1.5 times the window, `Detail.Sharp`) against HIGH (1.0), from the probe.
+
+**Built.** `?perf=1&quality=high|sharp` sets the detail in the plain probe as well as the stress run, without saving it (`PerfProbe`). It logs `perf: detail HIGH|SHARP`, so a run says what it measured. The run before this (§12.144's day) could not say whether SHARP had survived the reload.
+
+**Measured.** `?perf=1&seed=3&scenario=firebase&soldier=30&quality=high|sharp`, in the owner's Chrome (Apple M4 Pro, ANGLE Metal). The page was 3840 x 1850 device pixels, not the owner's 2592 x 1370, so this is a comparison of the two details and not a frame-time figure for the release. Each run took about 100 s of 10 s lines; the first seven lines are about the first 70 s.
+
+| | the probe's screen | mean ms | median | p95 | max | long frames a line |
+|---|---|---|---|---|---|---|
+| HIGH, first 7 lines | 144 Hz | 8.5 to 9.8 | 8 to 9 | 11 to 19 | 18 to 41 | 25 to 90 |
+| SHARP, first 7 lines | 60 Hz | 16.0 to 18.7 | 15 to 18 | 30 to 36 | 34 to 45 | 54 to 73 |
+| HIGH, all 20 lines | | 8.5 to 10.0 | | 11 to 19 | | |
+| SHARP, all 19 lines | | 16.0 to 20.4 | | 30 to 40 | | |
+
+- SHARP costs twice the frame at this size: 2.25 times the pixels, and the frame is the pixels' (the simulation 0.02 ms, the army 0.4 ms).
+- On this screen it falls from about 110 frames a second to about 55. The probe's own estimate of the screen followed the frames it was given (144 Hz, then 60).
+- At 3840 x 1850, SHARP is not a detail to offer for a high-refresh screen.
+
+**At the owner's size.** The same two runs at 2592 x 1370, on the build with yz35zx's 19fad51 merged (c92d916). The window could not be resized (it fills the screen), so the page's canvas was given a CSS size of 1728 x 913 at the page's start. At the browser's scale of 1.5 for the game's canvas, that is 2592 x 1370, which the probe's first line confirmed.
+
+| 2592 x 1370 | the probe's screen | mean ms | median | p95 | max | long frames a line |
+|---|---|---|---|---|---|---|
+| HIGH, 17 lines | 120 Hz | 8.3 | 8 | 10 | 11 | 0 |
+| SHARP, 17 lines | 120 Hz | 8.5 to 10.1 | 8 to 10 | 12 to 20 | 18 to 24 | 32 to 87 |
+
+- HIGH holds the screen's 120 frames a second throughout. Every line reads the same, so it is held at the screen's rate with time to spare.
+- SHARP (3888 x 2055 drawn) keeps the mean at 120 Hz, but one frame in twenty takes 12 to 20 ms, so it misses a frame now and then. At the owner's size SHARP is usable; HIGH is the smooth one.
+- Over the sights, the pointer is gone with 19fad51: the canvas's cursor reads `none` (`captures/playtest-12-11/sights_no_arrow.jpg`).
+
+### 12.147 SHARP without SMAA (2026-12-11, on the Mac, `claude/project-thread-zlgdb3`)
+
+**Asked.** Find why SHARP ran about one frame in twenty long at 2592 x 1370 (§12.146) when HIGH ran none, and fix it.
+
+**Found.** The probe's switches, each run the same way as in §12.146 (`?perf=1&seed=3&scenario=firebase&soldier=30&quality=sharp&off=…`, the canvas at 2592 x 1370, 120 Hz), give per 10 s line:
+
+| SHARP | mean ms | p95 | long frames a line |
+|---|---|---|---|
+| as it was (§12.146) | 8.5 to 10.1 | 12 to 20 | 32 to 87 |
+| `off=post` (no post-processing) | 8.3 to 8.6 | 10 to 11 | 0 to 24 |
+| `off=aa` (no SMAA) | 8.3 to 8.8 | 9 to 16 | 0 to 52 |
+
+SMAA over 3,888 x 2,055 pixels was most of it. Drawn at 2.25 times the pixels and scaled down, the edges are already smoothed, so SMAA adds little to the picture there.
+
+**Built.** `Detail.Sharp` is `new Detail(1.5f, 110f, smaa: false)` (GameSettings.cs).
+
+**After**, the same run: mean 8.3 to 8.6 ms, p95 10 to 15, long frames 0 to 43 a line, 0 in eight of 15 lines. The ones left come with the fight's busy moments, as `off=post`'s do. HIGH, for comparison: 8.3, p95 10, 0.
+
+**Left.** The owner's eye on whether SHARP's edges still look as smooth without SMAA.
+
+### 12.148 The firebase over a man's shoulder (2026-12-11, on the Mac, `claude/project-thread-zlgdb3`)
+
+Played in the owner's Chrome on the build with `claude/project-thread-yz35zx` through cda3bf7: a rifle squad fielded, an M16
+man taken (`TraceTake M16` found none before a US rifleman was on the field; fielding one first is the fix for the helper's
+run, not a change to it), four rounds fired in the sights, W held 0.7 s. The canvas's cursor read `none` after the rounds.
+The worst thing seen: the trench's plate ("TRENCH, 0/4 MEN IN IT, HOLD / GO") opened in the middle of the picture, over
+what he aimed at, because walking a man the pointer is his crosshair and a position under the pointer opens its card.
+`PositionPlates.cs`: while a man is walked, nothing opens under the pointer. Seen after: the plate stays shut, the trench
+and the track behind it clear. Note: the drawn arrow still showed in the sights capture after cda3bf7 although the canvas's
+cursor read `none`; Claude in Chrome's screenshot draws its own pointer, so that capture does not settle it.
+
+**A held W walks him** (same day, the hook `TraceTake("Where")`: the man walked, his simulation X/Z, and whether the forward
+key reads held). On the firebase, man 5 taken, keydown/keyup on the window: idle 1 s, 0 m (x -22.49 both); W held 2 s,
+2.2 m (x -22.49 to -20.29), the key read held; let go, still 1 s later. So the keys walk him; a fault the owner sees with a
+held key is not in the walk itself.
+
+### 12.149 The HUD thinned while a man is walked (2026-12-11, on the Mac, `claude/project-thread-zlgdb3`)
+
+**Asked** (the coordinator, after the soldier's view was looked at on The Dikes, LZ X-Ray and Broken Arrow, where nothing
+else was wrong): the command HUD took about a quarter of the picture over a walked man's shoulder.
+
+**Built.** `Hud.cs` puts the class `walking` on the HUD's root while a man is walked, and `Hud.uss` puts away the deck's
+bar (CP and cards) and the radio and draws the squad cards at 0.7 from their top left. The radio by `visibility`, since
+`RadioLog` sets its `display` inline. The phone's own `Show(_bottom, !padOn)` line went: the class does it on both (the
+controls thread agreed). Not touched: the hints, the mode badge, the top strip, his rounds and grenades, the crosshair.
+
+**Seen** on Broken Arrow in the owner's Chrome: the picture is the man and the field, the squad card small top left, 14/20
+GRENADES 1 bottom right. Left: a look on a phone with the pad.
+
+### 12.150 COVER, and a mark for a hit, at the walked man's crosshair (2026-12-11, on the Mac, `claude/project-thread-zlgdb3`)
+
+**Asked** (the coordinator, while the owner is asked about the odds; the simulation not touched): on Broken Arrow ten rounds
+dead on a man in a trench missed, the simulation's chance 0.03 to 0.04 a round in cover against 0.25 to 0.27 in the open, and
+nothing on the screen said why.
+
+**Built** (`SightsOverlay.cs`, view only): while the crosshair is on a man in cover (`Combat.CoverOf`), COVER in amber beside
+it, from the hip, down the sights and in a scope; a round of his that killed (a Fire of his followed by its target's Kill:
+there are no wounds) draws a white X on the crosshair for 0.3 s, fading.
+
+**Seen** with `TraceTake("Shoot:20")` on Broken Arrow: COVER beside the front sight on the man in the trench. Of 18 rounds,
+one FELL (chance 0.27, in the open); the X's 0.3 s fell between screenshots, so it is the owner's eye that sees it first.
+Also seen in the trace: rounds at chance 0.00 with the target not in cover, which the Shoot hook fired at a man it had picked
+whom his rifle could not reach or see; worth a look if the owner reports shots that never could hit.
+
+**The chance-0.00 rounds** (same day). Two things, found with the Shoot hook on Broken Arrow:
+- The trace replayed the match's past at a take: `TraceShots` (and the new hit mark) read the event list from 0, so his own
+  fire under the computer before the take was logged as the player's, with a chance worked from a crosshair that was never on
+  those men. Both now start at the take (`_eventsFor`, `_seenFor`).
+- The real ones: rounds with the crosshair and the simulation both on man 27, off 0.01, 51 m away, fired at nobody (`at -`):
+  `Possess.Aimed` refused him. Not his reach (an M16's 20 m times `AimReach` 3 is 60 m), so the bank (`Gunnery.Sightline`)
+  or smoke, which was drifting there. The crosshair now says which, from Aimed's own tests in its order, in grey beside it:
+  OUT OF RANGE, NO LINE, SMOKE; COVER stays amber. A second run did not meet the case again in 20 s, so which tag it was is
+  not yet seen on the screen.
+
+**A grey tag seen, and his round's flash down the sights** (2026-12-11 into 12). The Shoot hook takes a distance and can
+stop the game at the shot (`TraceTake("Shoot:1:100:freeze")`, then `"Go"`). On Broken Arrow, aimed at a man 53 m off with
+the crosshair and the simulation both on him (off 0.01), the crosshair said SMOKE in grey and the round went at nobody (`at
+-`): a smoke cloud by the shooter himself, out of the sights' picture, lies across the line. Frozen at a round down the sights,
+nothing showed of it: the view's flash at his muzzle is under the drawn rifle. `SightsOverlay` now draws it there, a warm
+glow round the muzzle under the front sight and behind it, the post black in it, 0.07 s of game time, fading; seen frozen at
+the shot. From the hip the view's own flash was already seen (the firebase, §12.148). Left: tracers and smoke at the hip in
+a frozen frame; OUT OF RANGE itself (no enemy past 60 m in reach of the hook on Broken Arrow's first minute).
+
+**A round at the hip, frozen** (2026-12-12; the hook's `:hip`, `TraceTake("Shoot:1:50:freeze:hip")`). Over his shoulder on
+Broken Arrow: the flash at his muzzle and its smoke read well, the rifle up, lying down. What was wrong was round the
+crosshair: three enemy squads' names (MARKSMAN · 1, RPG TEAM · 1, MARKSMAN · 1) stacked on it, over the man aimed at,
+because walking a man the pointer is his crosshair and a squad under the pointer shows its name. `SquadTags.cs`: walking,
+none is under the pointer (the plates had the same, §12.148). Seen after: no names on the crosshair. Left: one earlier frame
+had him crouched with the rifle held low at the shot, and no flash seen; a frame, not settled.
+
+**Three hip rounds frozen** (2026-12-12; `Shoot:1:50:freeze:hip` three times, then `Go`, on Broken Arrow, after the hook was
+damped at the hip: a whole step a frame overshot round his shoulder and swung the view into the sky). In all three the round
+went (logged, a miss each) with him on a knee and his rifle held upright at his side, not on the crosshair, and no flash seen
+at it; in the third he was going over onto his back. So the earlier frame was not one frame: a round from the hip, crouched,
+leaves with the rifle not up. The lying shot of §12.150 had it up and the flash at it. Not yet found: `ArmyView` has the
+walked man aiming from the hip whenever he is not running, crawling, climbing or reloading (§12.130), and points him at the
+crosshair, so the next step is a trace of his figure (`_aim`, posture, `aiming`, `held`) at the round, not a guess.
+
+**Why he went over: a burst, not his aim** (2026-12-12). A trace of his figure at the frozen round (`?trace=1`, printed with
+"trace frozen at the shot": posture, aiming, pin, the aim layer's weight, the React layer's state) gave aiming true, the aim
+at 1.00, on a knee, pinned 0.85 to 1.00, and once the React layer in `Knocked down`: a burst near him threw him over as his
+round went, and the flinch of a pinned man (`React`) took him the other times. The kneeling-throw pose mix (55c2161) already
+left him out. `ArmyView`: the man the player walks, his rifle up, neither flinches nor is thrown over by a burst (the camera's
+shake tells him); his rounds go from his shoulder. Three kneeling hip rounds frozen after: each `Calm`, no knock-down. Left: on
+a knee his muzzle looks low for a man 50 m off, and no flash was caught in these frames (it was lying, §12.150).
+
+### 12.151 The Razorback: a terraced hill for the soldier's view, stage 1 of 4 (2026-12-12, a cloud session, `claude/project-thread-dnorzj`)
+
+**Asked** (the owner, 2026-12-12): "design a new map with more hills (like the hill map from rising storm with the new 3d
+player view in mind) needs to be faster action. (cant see players from miles away, closer quarters combat etc, quicker
+respawns ... Really plan this well and wait for my approval". The plan (a Claude Doc, "Plan: a close-quarters hill map",
+with a top-down sketch) was approved as recommended the same day: The Razorback, Quang Tri, September 1966, 68 m long,
+forward rallies and caves, a muster every 4 s, a standard match first, art built from what the project has. Four stages:
+1 the rules and the map as data (this section), 2 the operations and balance, 3 the look (the Mac), 4 a playtest.
+
+**Built.** Four rules, each a `MatchOptions` flag, on in the game (`Scenario.Options`), and each with nothing to do on a map
+without its data: every pin above holds to the bit (`simcs hash` and `scenario hash`, seeds 1 and 7, compared line for line
+before and after: only The Razorback's own lines are new).
+- **A map's own length** (`MapDef.HalfLength`, `SimState.HalfLength`): 34 on The Razorback, 45 everywhere else. Every use
+  of `Tune.HalfLength` in Sim reads the match's now but the random cover layout (no map) and `Fieldcraft.SpawnX`'s default.
+- **Terraces** (`Sim/Terraces.cs`, new; `MatchOptions.Terraces`): each lane's terrace its own height (`MapDef.LaneRise`; a
+  man is as high as the terrace he stands on, `Heights.Level`), and a wall between two terraces (`MapDef.Walls`,
+  `TerraceWall`: its z and its stairs' x, `Tune.StairHalf` 1.2 m either side). The wall is not seen through: a line over it
+  must clear the higher terrace's ground and `Tune.WallLip` 0.5 m more (`Gunnery.Sightline`, as the bank between the
+  firebase's lanes); at a stair it is open. Nobody goes up or down it but at a stair (`Terraces.Keep`, for every man in
+  `Match.MoveMan` and for the walked man in `Possess.Move`). Measured: a man on a knee at the wall's foot is hidden from one
+  on a knee on the terrace above 6 m back; on his feet at the edge, the man above sees down.
+- **Screens** (`Sim/Screens.cs`, new; `MatchOptions.Screens`): boxes on the ground (`MapDef.Screens`). A rock stops sight
+  and rounds (`Combat.SmokeBlocks`, which every shot and every sight asks); bamboo stops sight past `Tune.BambooSeen` 1.5 m
+  of it (`Senses.Sees`), so a man at a stand's edge sees out and two inside it see each other. The plan had rocks standing
+  part way across a lane with men walking round them; nothing in the simulation walks a squad round an obstacle, so the
+  rocks stand beside the trails (cutting the oblique lines and the cross-lane ones) and the bamboo stands on them (cutting
+  the lines along them). Men are inside a rock 0.15% of the time (`simcs pace`), where the files pass its corner.
+- **Mist** (`MatchOptions.Mist`, a scenario's `Weather` "mist"; with Senses): a man is seen at `Tune.MistSight` 0.8 of the
+  way, a muzzle flash as far as ever. (Night's 0.6 was too dark a dial for day.)
+- **Rally** (`Sim/Rally.cs`, new; `MatchOptions.Rally`, on a map with `MapDef.Rally`): a squad raised now in a lane comes on
+  `Tune.RallyBack` 3 m behind the furthest position of its side that one of its men is in with no enemy within
+  `Tune.RallyClear` 18 m; or out of a cave of its side's (`MapDef.Caves`) with no enemy within 18 m; else at the map's end.
+  The computer's musters (`Match`) and the player's cards (`Deck.Play`) alike.
+- **The pace of a scenario** (`Scenario.Cp`, `MusterSeconds`, `Cap`, defaulting to the game's 1.6, 6 s and 40;
+  `MatchOptions.MusterEvery`, `ForceCap`): The Razorback 2.0 a second, every 4 s, 32 men.
+- **The map** (`Maps.Razorback`, "razorback"): three lanes at z 6, −5 and −16 on terraces 0, 1.6 and 3.2 m up; walls at
+  z 0.5 (stairs at x −24, −11, 2, 18) and −10.5 (−20, −6, 4, 24); four steps of 1.1 m along every lane at x −16, −5, 13.5
+  and 20; the gully across the near lane at x 9.5, a hill of −1.5 m (`Slopes.At` sums it: a man in it is lower, slower
+  climbing out and hidden from the flat); 24 positions, 8 a lane (the banyan bunker at the far lane's x 0 the middle); 4
+  rocks and 9 bamboo stands; the PAVN's three caves (the back lane at 31 and 17, the far lane at 26); their bamboo tower
+  (Rice Fields', 6.03 m) at x 27 under the cliff; the forest over the works and the caves for the napalm. No base.
+- **The operation** (`Scenarios.Razorback`, "razorback", last in `Scenarios.All`, so on the start screen): a standard
+  match, either side, in the mist; a player's Americans open with nobody (as on the firebase) and lose 0.9 of the will
+  they would; the computer's Americans 0.65.
+- **The view's ground** (`GroundParams.TerraceLaneZ`, `TerraceRise`, `TerraceWallZ`, `TerraceStairs`, `TerraceStepX`;
+  `Ground.Terraced`): the terraces, their walls as faces of earth 0.7 m across with a lip, laid back at the stairs, and the
+  steps, so the Mac draws the hillside without new view code. Along each lane it is within 0.08 to 0.28 m of the
+  simulation's on average (`simcs sightlines razorback ground`; at worst −1.6 m, in the dug trenches).
+
+**Measured** (the game's rules, a Veteran, nobody playing; `simcs pace seeds=48`):
+
+| | the firebase | The Razorback |
+|---|---|---|
+| a match | 178 s | 172 s |
+| men killed a minute | 11.1 | 16.1 |
+| shots a minute | 296 | 331 |
+| shooter to target, mean / median | 20.0 / 18.4 m | 17.0 / 15.9 m |
+| a squad raised after the opening came on, from the middle (mean) | 35.2 m | 21.2 m |
+| from its muster to its first shot, median (a quarter, three quarters) | 16.6 s (7.9, 25.9) | 5.8 s (2.1, 12.6) |
+
+Each rule's share (`simcs pace razorback seeds=24` with one rule off, before the wills were set): without Rally the first
+shot comes at 9.0 s (6.6 with); without Terraces, Screens or Mist the first shot comes sooner (4.6 to 5.2 s) and more
+shots are fired (332 to 344 a minute against 308) but fewer men are killed: the fight is at the same range, more of it
+blind. With all four off the map is a short firebase: 14.2 killed a minute, 18.1 m.
+
+The plan's target for the range was about 14 m; it is 17.0. The line of sight along a lane is cut short (`simcs
+sightlines razorback`: 10.5 to 11.4 m on average from a place along it, against 45 on the firebase; over 25 m from 4 to 10%
+of places and ways, against 72%), but a muzzle flash is seen at 55 m whatever the mist, and the walls hide a man on a knee
+(23 to 25% of pairs within 12 m across two lanes see each other on a knee, 59 to 61% on their feet). If the playtest wants
+it closer, the dials are the flash in the mist and more bamboo.
+
+**Balance** (`simcs scenario razorback 192 side=us|vc level=veteran`): as the Americans 119 of 192 (132 on the next 192,
+`from=193`; Recruit 82 of 96, Elite 37 of 96); as the PAVN 134. On the way: with both sides' will at 1, 105 and 170 (the
+PAVN, uphill and coming out of their caves, the stronger); the computer's Americans at 0.75, the PAVN player 145.
+`simcs mirror 12 razorback`: a mirror throughout 12/12. `simcs determinism`: ok.
+
+**Pins** (`simcs scenario razorback hash 1`, `hash 7`): seed 1 3847 ticks `1932251257u` (vc morale broke); seed 7 4901
+`1014548062u`. In `SimTests`: those two in `A_scenario_is_pinned...`, and five tests:
+`The_razorbacks_rules_change_nothing_on_the_other_maps` (the firebase, Rice Fields, LZ X-Ray with the four rules on and
+off, to the bit), `A_terrace_wall_is_seen_over_and_climbed_only_at_its_stairs`, `Bamboo_hides_and_a_rock_stops_rounds`,
+`A_squad_musters_at_the_ground_its_side_holds_and_at_the_caves`, `In_the_mist_a_man_is_seen_less_far_but_not_his_flash`.
+Run here with `tools/editrun` (bash, `dotnet` from Ubuntu's `dotnet-sdk-8.0`): the whole suite, 212 of 212.
+
+**New files** (no `.meta`: Unity makes them): `Assets/_Project/Scripts/Sim/Terraces.cs`, `Screens.cs`, `Rally.cs`.
+**simcs**: `sightlines [map] [ground]`, `pace [scenario ...] [seeds=N]`; the words `terraces screens mist rally` and
+`noterraces noscreens nomist norally`.
+
+**Left for the Mac** (stage 3, and what stage 1 could not see):
+- Compile the View against the changed Sim (`tools/viewcheck/run.sh`), run the EditMode suite, and HudTests' rule of the
+  lanes on The Razorback: its camera is a first guess (`CameraRides`, `CameraFits`, `CameraDrop` 5.8, `CameraLift` 6,
+  `CameraBack` 2). If the lanes will not fit, bring `LaneRise` from 0, 1.6, 3.2 down to 0, 1.1, 2.2 first.
+- The view still reads `Tune.HalfLength` in four places: `CameraRig.PanLimit`, `HudElements.Extent`, `LaneMarks` and
+  `Deployer` (its `TargetX` clamp and `EntryX`, the marker where a card's squad comes on). On The Razorback they should read
+  the map's 34, and `Deployer.EntryX` should be `Rally.EntryX(state, side, lane)`, or the marker shows the map's end while
+  the squad comes on at a rally.
+- To draw: the terrace walls as log and bamboo revetments along `MapDef.Walls` (the ground already has their faces), log
+  stairs at each stair; the gully cut under the far and back lanes too (the simulation has it on the near lane only), the
+  log footbridge on the far lane (x 8 to 11) and the rope bridge on the back lane (x 6 to 12); the karst cliff behind the
+  back lane (z −19 to −24) with the three cave mouths (`MapDef.Caves`); the rocks and the bamboo stands at
+  `MapDef.Screens` (the bamboo with the trail going through it); the banyan over the far lane's bunker at x 0; the
+  forest at the PAVN end; a fog for the mist (`Scenario.Weather` "mist"), thick enough that a lane fades at 45 to 50 m.
+  `CoverView` draws the positions as the highlands' (sandbags, logs, trenches); a sandbag in the karst could be drawn as a
+  rock shelf, as LZ X-Ray draws termite mounds.
+- The soldier's view: the walked man's death hold (`SoldierShot.DeadHold`) at 1.5 s on this map, not 2.5, and whether
+  the camera behaves at a terrace wall behind him (`SoldierView.Over`). Those files belong to the soldier's view thread
+  now, so this stage did not touch them. (It did touch `Sim/Possess.cs`: the walked man kept off the walls, and the map's
+  own length in place of `Tune.HalfLength`, three lines; a merge with that thread's work should take both.)
+- In a playtest: whether the walls read as walls and the stairs as the way up; whether a squad coming on at a rally is
+  seen to (it appears 21 m from the middle on average, not at the edge); the mist and the bamboo over a shoulder.
+
+### 12.152 Up the Steps: an assault on The Razorback, stage 2 of 4 (2026-12-12, a cloud session, `claude/project-thread-dnorzj`)
+
+**Asked**: stage 2 of the plan approved in §12.151, the operations: the standard match (balanced there) and an assault.
+
+**Built.** `Scenarios.UpTheSteps` ("up-the-steps", last in `Scenarios.All`): an assault as the Marines, six minutes, in the
+mist, to take the PAVN's second line (`LineBack = 1`: the log revetment at x 22 on the paddy trail, the trench at 22 behind
+the step on the terrace, the trench at 23 under the cliff) and hold all three at once. The Razorback's pace (2.0 points a
+second, a muster every 4 s, 32 men). No simulation rule changed: every pin of §12.151 holds.
+
+**Measured** (`simcs scenario up-the-steps 96 level=veteran [open=us,vc] [income=us,vc]`, the Americans' 8 men, income 1.4,
+will 0.4 throughout; the PAVN's will 0.3):
+
+| the PAVN open with, paid | the Marines' wins of 96 |
+|---|---|
+| 10 men, 0.95 | 90 (62 by wiping them out) |
+| 14, 1.2 | 43 |
+| 12, 1.2 | 48 |
+| 13, 1.1 | 59 |
+| **12, 1.1** | **60** (59 on the next 96, `from=97`: 119 of 192) |
+| 16, 1.4 | 9 |
+
+At 12 and 1.1: the line taken in 14 and 17, the PAVN wiped out in 42 and 38, held in 33 and 37. Recruit 30 of 48, Elite 19
+of 48: the curve is flat between Recruit and Veteran (in an assault the defender's musters are what the level prices,
+and the caves feed them either way). `simcs mirror 6 up-the-steps`: a mirror throughout 6/6.
+
+**Pins** (`simcs scenario up-the-steps hash 1`, `hash 2`): seed 1 5515 `3801606390u` (vc wiped out); seed 2 7200
+`3710166386u` (vc held the line), in `A_scenario_is_pinned...`. The suite through `tools/editrun`: 214 of 214.
+
+**Left**: a Recruit who is easier than a Veteran here (the PAVN's opening by level, if the owner wants the curve); the
+rest is §12.151's list for the Mac.
+
+### 12.153 The Razorback, closer and easier to learn: what the range is, Up the Steps by level, and the view's map length (2026-12-16, a cloud session, `claude/project-thread-dnorzj`)
+
+**Asked** (the owner, 2026-12-16): "keep working on the new map". Three things left by §12.151-152 that a cloud session
+can do.
+
+**The range of a fight.** §12.151 measured a mean of 17.0 m against the plan's 14 and guessed the muzzle flash, seen at
+55 m, held it out. It does not. A flash in the mist seen at 0.7 of the way (38 m) gave a mean of 16.9 m, at 0.45 (25 m)
+17.1 m (`simcs pace razorback seeds=48`, with a trial `Tune.MistFlash`, taken out again: it moved nothing). `simcs pace`
+now takes `why`, which splits the shots: on The Razorback 79% are along a squad's own lane at a median 15.2 m (mean 16.2),
+21% across the lanes at 19.2 m, and no weapon fires much further than another (the AK 15.7 m median, the M16 16.0, the
+RPD 17.5; the firebase's mean is 20.0). So the fighting along a terrace is already at the plan's range, and what lifts the
+mean is the fire between terraces, which the plan wanted (the cliff lane over the paddy). Left as it is.
+
+**Up the Steps by level.** With the PAVN opening 12 and paid 1.1, a Recruit was no easier than a Veteran (30/48 and
+30/48): the caves kept them in men whatever the computer's cost of a squad, so the level, which is that cost, changed
+little. More men in the works at the start and fewer to follow them puts the weight on what the computer buys:
+`simcs scenario up-the-steps 96 side=us level=<l> [from=97] income=1.4,<i> open=8,<o>` (48 seeds where it says so):
+
+| PAVN open, paid | Recruit | Veteran (of 192) | Elite |
+|---|---|---|---|
+| 12, 1.1 (§12.152) | 30/48 | 119 | 19/48 |
+| 14, 0.8 | 47/48 | 44/48 | 38/48 |
+| 16, 0.8 | | 36/48 | |
+| 16, 0.85 | | 146 | |
+| 16, 0.9 | 44/48 | 106 | 21/48 |
+| **15, 0.9** | **86/96** | **129** | **40/96** |
+
+The Americans' pay hardly matters here (1.2 in place of 1.4: 44/48 as at 1.4), because a player who buys a line squad
+whenever he can is held by the caves, not his purse. 15 and 0.9 are the game's now.
+
+**The view's map length.** The view read `Tune.HalfLength` (50 m) in five places; on The Razorback, 34 m, the lane
+ribbons, the pan limit, the strip's extent and the card's aim ran 16 m past the ground. `Coords.HalfLength` is the
+world map's (`MapDef.HalfLength`), as `Coords.Lanes` is its lanes: `CameraRig.PanLimit`, `HudElements.Extent`,
+`LaneMarks.Ribbon`, `Deployer`'s aim. And `Deployer.EntryX`, where a squad bought now comes in, is `Rally.EntryX`, the
+place the simulation brings it in: the ground the side holds furthest forward in that lane, or its caves. On every map
+without Rally that is the end of the lane at 0.92 of the half length, as before. **Not compiled** (no Unity DLLs here:
+`tools/viewcheck/run.sh` on the Mac).
+
+**Checked.** `simcs determinism` ok; every `hash` and `scenario hash` line of §12.151's list unmoved but Up the Steps:
+seed 1 2345 `3274639436u` (vc wiped out), seed 2 7200 `3867163068u` (vc held the line), seed 7 3987 `3326759346u`,
+pinned. The suite through `tools/editrun`: 214 of 214.
+
+**Left for the Mac**: `tools/viewcheck/run.sh`, then §12.151's list (walls, stairs, bridges, cliff, caves, rocks, bamboo,
+the banyan and the fog drawn; `HudTests`' camera fit; the soldier view's 1.5 s death hold here); and a look at the
+entry marker on The Razorback as the line moves up.
+
+### 12.154 The Razorback drawn, stage 3 of 4: its works, its cliff and its mist, seen on the Mac (2026-12-16, a cloud session and the Mac, `claude/project-thread-dnorzj`)
+
+**Asked** (the owner, 2026-12-16): "build the map now the plan is made", and "use the usage on Mac and test on Mac".
+
+**Built** (the view's alone; nothing the simulation reads moved, `scenario hash` razorback and up-the-steps as in §12.153):
+`View/WorldDressing.Terraces.cs` (new; `WorldDressing` is now `partial`), drawn from the map's data so it does nothing on a map
+without it: each wall between two lanes faced with logs (the bunker's beam and post meshes on the weathered timber), log treads
+at each stair; the steps along the lanes faced the same, with treads where a trail climbs them; a block of limestone filling each
+rock's box (`KarstBlock`, angular and flat-shaded, with a limestone face made in code: grey, moss and wet streaks); bamboo in
+each stand's box, kept 2.1 m off the trail's middle and 5.5 to 7.5 m tall; the karst cliff behind the back lane (foot at z
+-21.6, 14 to 24 m, leaning back, fluted), the back lane's cave mouths cut 3 m into it, dark inside, under log lintels, and the
+cellar cave as a framed dark opening in the wall behind the far lane; the banyan, a canopy tree against that wall; plants on the
+cliff's top and foot. `SkyLighting.Mist` (set by `GameRoot` from a scenario's `Weather`): the fog at 0.0052 in place of the
+scene's 0.0035, a little whiter. `GroundView.Worn`: no standing water on terraced ground. The termite mounds of a landing zone
+are not put on it. `Coords.HalfLength` (§12.153).
+
+**Renamed**: the simulation's `Screen` and `Screens` are `SightScreen` and `SightScreens` (`Sim/SightScreens.cs`): they clashed
+with `UnityEngine.Screen` and `View.UI.Screens`, 48 CS0104 errors on the Mac. `tools/viewcheck` now gives 0 errors.
+
+**Seen, and what each round changed** (`tools/capture.sh scenario=razorback,...,w=1600,h=900` in a worktree of the branch,
+LookMeter's L* p2 / p50 / p98 against the reference 8 / 40 / 93):
+
+| capture | round 1 | round 2 | round 3 |
+|---|---|---|---|
+| battle, x 0 (seed 1, tick 600) | 42.7 / 54.0 / -: washed pale | 22.6 / 39.1 / 86.2 | 14.2 / 41.3 / 87.3 |
+| battle, x -20 | | 24.7 / 49.8 / 83.7 | 18.7 / 53.0 / 87.4 |
+| battle, x 22 | | 19.7 / 39.9 / 55.3 | 11.3 / 35.5 / 51.4 |
+| soldier (seed 1, tick 900) | readable | 0 / 2.9 / 50.6 | 0 / 19.1 / 50.5 |
+| soldier (seed 7, tick 1500) | | - / 12.4 / - | 0 / 12.6 / 44.1 |
+
+Round 1: the mist at 0.011 washed everything pale; standing water shone along the foot of every wall (the ground's hollows);
+the logs, cylinders, were flat; the boulder, the photoscan drawn out, a grey egg. Round 2: the soldier's view black: the bamboo
+on the trails at his eye (with the bamboo hidden p50 went from 3.4 to 26.1; the banyan changed nothing). Round 3: the east
+end's flatness is a cloud's shadow at that moment (the same frame at time=40: p50 44, p98 66), not the cliff, which the battle
+camera does not frame there. Draw calls 224 to 400 (the soldier's view 400, 395 before).
+
+Round 4 (1dee807): ledge plants only where the face steps back 0.55 m, rooted 0.5 m into it (one hung in the air); the bamboo
+on the trail's far side only (the soldier's camera stands behind its man on the near side); the ground's Wear 1 to 0.6
+(`GroundShape`, the view's and the grass's alone: every hash as before); the limestone paler again. Soldier p50 / p98 at
+seed 1, tick 900: 18.7 / 56.3; on the firebase 32.5 / 79.3, LZ X-Ray 31.2 / 85.2, Rice Fields 10.7 / 79.2. The Razorback's
+is darker because its picture has no sky: the cliff, in its own shade, fills the back of it (hidden, p98 65.5). Left so:
+the karst is a dark place. Tests in the worktree: EditMode 232 of 232; PlayMode 77 passed, 1 failed, 1 skipped: the failure
+`ShotTests.Sharp_is_high_drawn_at_half_as_many_pixels_again_each_way`, expecting SMAA in SHARP, which §12.147 took out; the
+test brought in line (ShotTests 8 of 8). Nothing failed for The Razorback, the camera-fit tests included.
+
+**Left**: the footbridge and the rope bridge over the gully (the simulation has them as level ground; nothing is drawn); the
+soldier view's 1.5 s death hold here (`SoldierShot`, the soldier thread's); and the owner's playtest of both operations.
+
+### 12.155 Out of the caves (2026-12-16, a cloud session, `claude/project-thread-dnorzj`)
+
+**Seen** (the Mac's captures of Up the Steps): a PAVN squad raised at a cave came on on its lane's middle at the cave's x,
+5.5 m out on the trail in front of the mouth, not out of it. **Built**: `Cave.Z`, where its mouth is across the lanes (the
+main and the side cave in the cliff at z -22, the cellar in the wall behind the far lane at -10.2); `Rally.OutOfCave`, called
+after a squad is raised (`Match`'s musters and `Deck`'s cards): at such a cave its men come on in the mouth, drawn in to it
+(`Tune.CaveFile` 0.3 of their spread), and walk out to the lane. `simcs pace ... ` now prints how far they are off the
+lane's middle after: on The Razorback 5.6 m at once, 4.1 after 2 s, 2.4 after 5, 1.3 after 10 (12 seeds); Up the Steps
+the same. A map without a cave's mouth: nothing (`pins.sh` of §12.151: every line but the two operations' as before).
+Test: `A_squad_raised_at_a_cave_comes_out_of_its_mouth`. Suite 215 of 215 (`tools/editrun`).
+
+**Measured** (`simcs scenario <id> 192 side=<s> level=veteran`, Up the Steps in two blocks of 96): The Razorback as the US
+124 (119 before), as the PAVN 139 (134); Up the Steps 116 (129): the caves' men lose a few seconds walking out. All in the
+band. **Pins**: razorback 1 3909 `2768843460u`, 7 2656 `4235875713u`; up-the-steps 1 3542 `3529003935u`, 2 7073
+`234868770u` ("vc wiped out").
+
+**For the view**: nothing new to draw; the men are drawn where they are, so they now step out of the mouths. The Mac
+should look at a cave's muster in the soldier's view and the battle view (men coming out of the dark under the lintel).
+
+**Round 6 on the Mac** (`simcs follow 1 5 720 820 20 squad scenario=razorback`): only the first man or two came on in the
+mouth: along the lane the file was still 1.3 m apart, so the rest stood up to 3.9 m to one side, inside the cliff the view
+draws, for 2 s. `Rally.OutOfCave` now draws them in along the lane as well (x to `CaveFile` of their spread about the cave's
+x): a file of four within 1.2 m. The cellar's men read well (dark opening, log frame, men on the far lane's floor). From the
+battle camera the back lane's caves are hidden behind the bunkers and bamboo at x 17 to 28. EditMode 233 of 233 on the Mac.
+**Measured again** (192, Veteran): The Razorback as the US 117, as the PAVN 131; Up the Steps 110, out of the band, so the
+PAVN open with 14 (15 before): 131 (Recruit 86/96, Elite 50/96; 14 measured 60/96 + 71/96, against pay 0.87 at 107).
+**Pins**: razorback 1 2918 `3463275914u`, 7 2677 `1155712183u`; up-the-steps 1 3826 `582552053u`, 2 2985 `1666366524u`.
+
+### 12.156 The walked man's fight on The Razorback (2026-12-16, a cloud session, `claude/project-thread-dnorzj`)
+
+**Asked** (the owner, 2026-12-16): "focus on gameplay then we'll make it pretty"; the map is for the soldier's view and
+"needs to be faster action". **Measured first** (`simcs scenario <id> 48 side=us level=veteran gunner=sights clear`, a walked
+rifleman who shoots only at a man he can see and hit from where he is): on The Razorback he had a man to shoot at 17% of his
+time and killed 5.5 a minute held, against the firebase's 36% and 10.5. `clear` now says why he had none: on The Razorback
+50% of his time the nearest enemy in reach was known to his squad but not seen from where he stood, against 8% on the
+firebase. With `noscreens` 43% and 11.6: the bamboo. Its stands lay across the trails (4 m deep over each lane's middle), so
+every line along a lane went through one; the view draws them beside the trail, on its side away from the valley.
+
+**Built**:
+- The bamboo where the view draws it: each stand 1.5 m deep, 2 to 3.5 m off its lane's middle on the side away from the
+  valley (`Maps.Razorback`). The rocks are as they were. A man going off the trail into the stands is still hidden.
+- `Terraces.Keep`: a man whose step ends closer to a wall than its lip (0.05 m), away from its stairs, is put on the lip; a
+  man pressed along a wall had shivered 4 cm every tick, put back on the lip one tick and stepping off it the next (the Mac's
+  round 8).
+- `Possess.Move`: the player's man is not kept behind a friend he cannot go round (in a trench above all, where `Clear` has
+  no way round and changes places only with the man of a higher place number): he squeezes past at half his pace (the
+  Mac's round 8: 41 s stuck at (-18.2, -15.9), seed 3).
+- `simcs scenario ... gunner=... clear`: where he had nobody, why (nobody, a wall or bank, a rock or smoke, not seen).
+
+**Measured after** (the same command): The Razorback 43% of his time, 11.2 kills a minute held (nobody near 12%, behind a
+wall 17%, a rock 14%, not seen 14%); Up the Steps 64%, 11.0. `simcs pace razorback 24`: 15.7 killed a minute (as before),
+shooter to target median 16.8 m (15.7), a raised squad's first shot median 5.5 s (6.0). Balance (192, Veteran): The
+Razorback as the US 125 (117), as the PAVN 142 (131); Up the Steps 130 (131). All in the band. `pins.sh`: every line but
+the two operations' as before. **Pins**: razorback 1 6124 `823024119u`, 7 3150 `223349351u` ("us morale broke");
+up-the-steps 1 2794 `3505620870u`, 2 4828 `515067746u`; `PossessWalkPin` `1316189929u` (his walk squeezes past). Test:
+`Bamboo_hides_and_a_rock_stops_rounds` on the stand's new place, and a line along the trail is not hidden. Suite 215 of 215
+(`tools/editrun`).
+
+**For the Mac**: the view's stands already stand where the rules now have them (`ScreensDrawn` keeps culms at least
+`TrailClear` off the lane, on its far side, inside the box), so nothing new to draw; check in a capture that the culms fill
+the new, shallower boxes. Play: walk a Marine along each lane and look for a fight you can see; a man pressed to a wall
+should be still; walk into a trench full of your own squad. (C), the soldier's camera lost in the plants at a wall top, is
+the soldier thread's (`SoldierView`).
+
+### 12.157 The walked man's rifle and his feet: the rules `Marksman` and `Stride` (2026-12-20, a cloud session, `claude/project-thread-6rjy0g`)
+
+**Asked** (the owner, 2026-12-20, of The Razorback): "new map absolutely sucks gameplay wise, we really need to improve
+movement, shooting, (hits) and gameplay in general." The layout is the map thread's (§12.158 on); this is the man he walks.
+
+**Measured first** (`simcs scenario razorback 48 side=us level=veteran gunner=sights clear nomarksman nostride`, a walked
+rifleman crouched, still and down his sights with the crosshair dead on the nearest man he can see): **16.4%** of his rounds
+at a man found him, 11.2 kills a minute held. Where his rounds went (a line per round, taken once and not kept): the median
+man was 32 m off and 69% of them were in cover, its worth a median 0.79. So with the crosshair on a man's head over a parapet
+four rounds in five were thrown away by the cover, as a die, whatever the crosshair was on; and in the open the scatter down
+the sights (0.008 of the range, a third of a metre at 32 m) left a still, settled rifle about an even chance. His pace was
+the squads' own: 1.25 m/s walking and 1.9 running (a walk at the double, set for the battle view in playtest 8), up off the
+ground in 1.2 s before he could take a step, and stopped or turned aside by every man of his squad in his way.
+
+**Built** (each a `MatchOptions` flag, needing `Possess`; on in the game; nobody walked, nothing moves):
+- **`Marksman`** (`Possess.Chance`, `Scatter`, `Settled`; `Tune.Marks*`): down the sights the scatter is 0.004 of the range
+  (0.0015 and 0.001 in the scope, 0.025 from the hip); fear shakes it by 0.012 at the most (was 0.02), a first sight picture
+  by 0.015 (0.03); a round at once after the last keeps 0.85 of the chance (0.6). A man in cover is a **smaller mark**, not a
+  coin: the width of him the round may find is `AimHitRadius` less 0.7 of it for each whole of the cover's worth, but never
+  under 0.4 of it (head and shoulders); a round that pierces still finds him through it, and the chance is never under the
+  old rule's.
+- **`Stride`** (`Possess.Move`, `Possess.Pace`; `Tune.Stride*`): on his feet 1.6 m/s walking and 3.3 running (the quickest of
+  the doubles' clips, 2.65 m/s, at 1.25 of its cadence), 1.35 on a knee, 0.6 flat; down the sights or in a scope no faster
+  than 1.1 and no run; up off the ground in half the time anyone takes; and his own men are out of his way, not he round
+  them (in the view they step aside: `ArmyView.Separate` keeps the walked man where he is and moves the friend, at 3.5 m/s).
+
+**Measured after** (the same command without `nomarksman nostride`): **46.6%** of his rounds at a man found him, 15.6 kills a
+minute held. From the hip 8.4% → 15.4%. The firebase down the sights 18.5% → 39.4%. Each rule alone: `nostride` 46.7%,
+`nomarksman` 15.4%. The robot gunner wins 48 of 48 either way (it aims perfectly at every man it can see), so this says how
+his rifle does, not how hard the game is; the game's balance (192 a side, nobody walked) is untouched. `determinism` ok;
+`scenario hash 1` all thirteen unmoved. **Pins**: `PossessWalkPin` `3812648421u`, `PossessFirePin` `3994774223u`; with
+`Marksman` and `Stride` off both are the old pins to the bit (checked by setting them off in `Scenario.Options`). Tests:
+`Marksman_a_steady_rifle_on_a_man_finds_him_and_cover_is_a_smaller_mark`,
+`Stride_he_runs_slows_down_the_sights_and_his_own_men_are_out_of_his_way`; the walk test reads the walked man's own walk.
+Suite 217 of 217 (`tools/editrun`).
+
+**The picture a tick behind the keys** (view only). The camera stands on the walked man's figure, and the figure followed
+his place by `ArmyView.Follow` 0.13 s (a SmoothDamp, whose lag at a steady pace is its smooth time), his place itself drawn
+between the last two ticks (a tick, 0.05 s, behind the latest), and a key reaches the simulation at its next tick (0 to 0.05 s
+more): about a fifth of a second from the key to the picture moving at his pace. With Stride, the walked man (not up a ladder
+or a post) is drawn at `MatchDriver.Ahead`, the latest tick and the last step carried on by the same share of a tick (where he
+will be if he goes on as he went), and follows it by `HeldFollow` 0.04 s (at up to `HeldMaxPace` 9 m/s): about 0.07 s in all.
+Stopping, he is drawn at most a share of one step (0.165 m at a run) past where he stops and is eased back by the same 0.04 s.
+
+**For the Mac**: compile `ArmyView.cs` (`Separate`: the walked man fixed, `_aside`, `StepAside`; the walked man at `Ahead`,
+`HeldFollow`) and `MatchDriver.cs` (`Ahead`), unverified here. Play The
+Razorback over a shoulder: a still, crouched man down the sights should kill a man in the open with his first or second
+round, and a head over a parapet within a few; walking, his rounds should scatter. Run with Shift (3.3 m/s): the run's clip at
+1.25 of its pace (`SoldierFigure.ScaleCeiling` 1.8 allows it); down the sights he walks. Run through your own squad: they
+step aside, the camera does not shake.
+
+**The Mac's playtest of this, 2026-12-20** (a WebGL development build of this branch with the map thread's 2dea818 merged,
+The Razorback as the US, driven in headless Chrome at 2592x1370 with `?trace=1`; viewcheck 0 errors, suite 218/218):
+the run held 3.30 m/s and stopped in about 0.2 s; the camera stayed 2.66 m from him running and stopping, no lag and no snap
+back; down the sights he walked at 1.10 m/s and Shift did not make him run. Wrong, and done about here:
+- **Kneeling in a trench, down the sights, his eye was 30 cm from the parapet's logs**: 20 rounds into it, nobody under the
+  crosshair. `SoldierView.Parapet`: walking a man (not lying, not on a ladder), the top of what stands within 1.8 m in front
+  of him along the way the camera faces (the ground and a terrace's higher ground, a dressing wall, the cover the camera
+  already keeps out of, a trench's parapet) puts his eye and the shoulder camera up to 0.12 m over it, no higher than a
+  standing man's eye, eased at 2.5 m/s. The picture only: the simulation's sight lines are its own. Unverified here.
+- **The run key did nothing in contact**: pinned (0.35 or more) the walked man was held on a knee, and nothing said why. With
+  Stride he gets up when told, pinned or not; fear is in his aim (`MarksScatterPinned`). The test of the old rule reads Stride.
+- **Two kills walking down the sights at chances of 0.69 and 0.38**: with Marksman a moving rifle scatters by
+  `MarksScatterWalking` (0.025 of the range down the sights, was 0.012). The robot gunner (still) is unmoved: 46.6%.
+- Running into a trench pulled the shoulder camera in 2 m in a frame (the line behind him met the trench's back wall); with
+  his eye up over the parapet the camera there is up with it. Not otherwise changed.
+- Left: the crosshair once on one man (0.35 m off) and a nearer man (0.16 m off, in the simulation) killed; Tab once took a
+  radioman as the squad's leader. Pins unmoved (`PossessWalkPin`, `PossessFirePin`): neither scripted man is pinned standing
+  or fires walking. Suite 217/217 here.
+
+**Under fire, and a hit heard** (view only, the same day; the owner: "keep working", the coordinator: hit feedback and the
+feel of a fight). Nothing told the player rounds were coming close to him but a crack now and then. `SoldierView.Flinch`:
+each frame his suppression has risen since the last (`Commander.AimHeld`, `_pinSeen`), the picture jolts by up to 1.6
+degrees and his sway is up to three times wider, dying away in about a second; a rise of 0.25 is a full flinch. The aim is
+the picture's, so under fire his aim is shaken too, as the simulation's scatter already has it (`MarksScatterPinned`). And a
+man his own round drops (`AudioView`, the kill straight after his shot) is heard however far off, a little louder and at
+once, so he knows he hit without a mark on the screen (the owner, 2026-12-10, against hit markers). Unverified here: compile
+`SoldierView.cs`, `Commander.cs`, `AudioView.cs`; play: walk into fire and feel the flinch; drop a man at 60 m and hear him.
+
+**The Mac's second playtest** (b2e1c2a with the map thread's ae9a55d; viewcheck 0 errors, suite 218/218): pinned, Shift+W
+now runs at 3.30 m/s; running into a trench and through the squad the camera held 2.66 m, no jump. Kneeling in a trench the
+eye came up level with the parapet, but the foresight was still about 5% of the screen under its top edge: `ParapetClear`
+0.12 → 0.3 m (and the most he comes up, a standing eye and 0.3). New: the walked man killed, the camera took the next man
+and swung to face its own side, and W walked him back. A man new to the camera now starts looking toward the enemy's end
+when his figure faces more than `FreshTurnMost` 100 degrees from it. The one error left on load ("Can't add component ...
+MeshCollider") was `GameObject.CreatePrimitive(Quad)` in `SelectionRings.Awake` and `Portraiture` (the build has no
+physics): both take `Resources.GetBuiltinResource<Mesh>("Quad.fbx")`. Unverified here. Fire walking against standing still
+needs a real mouse (the headless browser cannot lock the pointer): the owner's own play.
+
+**The walk, and up a slope** (the map thread's playtest the same day, without this branch: the walk up The Razorback's east
+stair felt slow, at the squads' 1.25 m/s). With Stride the walk was already 1.6; it is now 1.8 m/s (the march clip at 1.1 of
+its pace), and up a slope he is slowed by `StrideClimb` 0.6 a metre up a metre along, never under 0.7 of his pace (anyone's is
+`Tune.Climb` 1.1, floor 0.5: out of the gully's 1.5 m he went at half pace). The stairs themselves slow nobody in the
+simulation. `PossessWalkPin` `2260269183u`; `PossessFirePin` unmoved; suite as before.
+
+### 12.170 Squads that deploy themselves in the soldier's view, and god mode for testing (2026-12-21, a cloud session, `claude/project-thread-6rjy0g`)
+
+(Numbered past the map thread's §12.158 to §12.16x on `claude/project-thread-dnorzj`, so the two branches merge without
+two sections of one number.)
+
+**Asked** (the owner, 2026-12-21): "you should have an option that squads auto select and deploy when in third person mode
+(helps gameplay)", and "maybe a god mode for testing might come in handy".
+
+**Built**:
+- **AUTO DEPLOY** (`GameSettings.AutoDeploy`, on unless turned off; a toggle in the settings' GAME switches;
+  `Commander.AutoDeploy`). While the player walks a man he cannot play his cards, so every 2 s the first of his side's line
+  squads (a rifle squad, then a weapons squad) he can buy now (`Deck.Has`, `Deck.Blocked` null) is bought into the lane his man
+  is in, at his man's place along it. A buy is the same command a click on a card sends, so balance and replays are as for a
+  player who buys as fast as he can. View only.
+- **GOD MODE** (`CommandKind.God`, at the end of the enum; `Possess.SetGod`, `SimState.God`; `Combat.Kill` lets the man
+  be): while on, the man the side walks is not killed by a round, a blade, a grenade or a bomb; he is still shot at and pinned,
+  so he flinches. A toggle in the settings (not kept between visits) or `?god=1` in the address; `Commander.Testing` sends the
+  command when it changes and for each new match. With nobody sending it, nothing moves: `determinism` ok, `scenario hash 1` all
+  thirteen unmoved, both Possess pins unmoved. Test: `God_mode_the_walked_man_is_not_killed_and_nobody_else_is_spared`.
+
+"Auto select" is read as the squads being chosen for him (which card, which lane); the squad the HUD has selected is not
+changed. If the owner meant the new squad selected, or "on me", that is one line in `AutoDeploy`.
+
+**For the Mac**: compile `Commander.cs` (Testing, AutoDeploy), `GameSettings.cs`, `Screens.cs` (two toggles: the toggle
+grid now holds nine); unverified here. Play: walk a man with AUTO DEPLOY on and see squads come on in his lane as the
+points come in; turn GOD MODE on in the settings and walk into fire.

@@ -436,7 +436,11 @@ namespace LanesOfVietnam.View
                         {
                             var k = st.Men[e.Id];
                             float kd = Dist(k.X, k.Z, lx, lz);
-                            if (kd < 160) Play(Pick("thump"), k.X, k.Z, 0.8f, Range(0.92f, 1.08f), false);
+                            // (A man the player's own round dropped: heard however far, and a little louder, so he knows he hit.
+                            // The shot is the event before the kill; PLAN §12.157.)
+                            bool his = st.Possess && i > 0 && ev[i - 1].Kind == EventKind.Fire && ev[i - 1].Target == e.Id
+                                && ev[i - 1].Id < st.Men.Count && st.Men[ev[i - 1].Id].Held;
+                            if (kd < 160 || his) Play(Pick("thump"), k.X, k.Z, his ? 1f : 0.8f, Range(0.92f, 1.08f), his);
                             // (Where there is water, he goes down into it: the splash is heard from its own record, below.)
                             if (kd < 110 && RiverView.Depth(_root.Ground, k.X, k.Z) < 0.1)
                                 _later.Add((Time.unscaledTime + Range(0.45f, 0.7f), Pick("bodyfall"), (float)k.X, (float)k.Z, 0.7f));

@@ -28,7 +28,7 @@ namespace LanesOfVietnam.View
     /// its own level, <c>anisoforce</c> forces every texture up), <c>hud</c>, <c>combat</c> (or a part of it:
     /// <c>shake</c>, <c>flash</c>, <c>smoke</c>, <c>glow</c>, <c>marks</c>), and <c>mat:name</c> (every
     /// renderer whose material's name contains it: <c>mat:Ground</c>, which is
-    /// how the ground was found to be most of the frame). <c>&amp;scale=0.8</c>
+    /// how the ground was found to be most of the frame; <c>shader:name</c> the same by the shader's name). <c>&amp;scale=0.8</c>
     /// sets the render scale, <c>&amp;speed=3</c> the match's, and
     /// <c>&amp;card=us-arty</c> holds a card, as a player choosing where to
     /// put it does. The stress match (<c>&amp;stress=1</c>) takes <c>off=</c> too, and
@@ -109,6 +109,9 @@ namespace LanesOfVietnam.View
                     case "armour": foreach (var t in FindObjectsByType<ArmourView>()) t.Off = true; break;
                     // The men's feet where their clips put them, not on the ground (SoldierFigure.PlaceFeet, PLAN §12.87).
                     case "feet": ArmyView.NoFeet = true; break;
+                    // The country past the ground not drawn (PLAN §12.137), or its rice alone.
+                    case "outer": OuterWorld.Off = true; break;
+                    case "rice": OuterWorld.NoRice = true; break;
                     case "combat":
                         // (The component and what it draws, not its object: that is the game's own.)
                         foreach (var c in FindObjectsByType<CombatView>())
@@ -134,11 +137,19 @@ namespace LanesOfVietnam.View
                             done.Add($"{what} ({hidden} elements)");
                             continue;
                         }
-                        if (!what.StartsWith("mat:")) continue;
-                        string name = what.Substring(4);
+                        // mat:<name>, every renderer whose material's name holds it; shader:<name>, whose shader's does
+                        // (shader:Foliage is every plant, grass and prop card, whatever its material is called: PLAN §12.142).
+                        bool byShader = what.StartsWith("shader:");
+                        if (!what.StartsWith("mat:") && !byShader) continue;
+                        string name = what.Substring(byShader ? 7 : 4);
                         int n = 0;
                         foreach (var r in FindObjectsByType<Renderer>())
-                            if (r.sharedMaterial != null && r.sharedMaterial.name.IndexOf(name, System.StringComparison.OrdinalIgnoreCase) >= 0) { r.enabled = false; n++; }
+                        {
+                            var m = r.sharedMaterial;
+                            if (m == null) continue;
+                            string of = byShader ? (m.shader != null ? m.shader.name : "") : m.name;
+                            if (of.IndexOf(name, System.StringComparison.OrdinalIgnoreCase) >= 0) { r.enabled = false; n++; }
+                        }
                         done.Add($"{what} ({n} renderers)");
                         continue;
                 }
@@ -469,6 +480,7 @@ namespace LanesOfVietnam.View
                 case "low": GameSettings.Apply(Detail.Low); break;
                 case "medium": GameSettings.Apply(Detail.Medium); break;
                 case "high": GameSettings.Apply(Detail.High); break;
+                case "sharp": GameSettings.Apply(Detail.Sharp); break;
             }
             // scale=0.5: the picture drawn at that share of the window and stretched up to it, the window and
             // everything else unchanged — the one way to ask what a frame costs because of how many pixels it has,
@@ -837,6 +849,14 @@ namespace LanesOfVietnam.View
             // in that browser are untouched.
             var quiet = FindAnyObjectByType<Hud>();
             if (quiet != null && Param("sound") != "1") { quiet.Sound = false; quiet.Music = false; }
+            // quality=high|sharp in the plain probe too, not saved: a pair of runs at two details from the one URL, whatever
+            // the browser has saved (PLAN §12.146).
+            if (Param("stress") == null)
+                switch (Param("quality"))
+                {
+                    case "high": GameSettings.Apply(Detail.High); Debug.Log("[LOV] perf: detail HIGH"); break;
+                    case "sharp": GameSettings.Apply(Detail.Sharp); Debug.Log("[LOV] perf: detail SHARP"); break;
+                }
             yield return null;
             var screens = FindAnyObjectByType<Screens>();
             // stress=1 (PLAN §12.80, Day 1): the heavy moments of a match on a timetable, each measured on its own, from
@@ -960,7 +980,7 @@ namespace LanesOfVietnam.View
             var hud = FindAnyObjectByType<Hud>();
             var combat = FindAnyObjectByType<CombatView>();
             Debug.Log($"[LOV] perf: fast-forwarded {ff} ticks;{off} {SystemInfo.graphicsDeviceName} ({SystemInfo.graphicsDeviceVersion}), " +
-                      $"{Screen.width}x{Screen.height}");
+                      $"{Screen.width}x{Screen.height}, the screen at {Page.Hz()} Hz");
             var frames = new List<float>();
             var ticked = new List<bool>();
             var collected = new List<bool>();

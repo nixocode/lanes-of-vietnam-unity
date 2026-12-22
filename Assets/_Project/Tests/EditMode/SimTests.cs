@@ -3687,6 +3687,12 @@ namespace LanesOfVietnam.Tests
         [TestCase("sappers", 1, 7200, 216211184u, 2087402624u, 2308789416u, "us held out")]
         [TestCase("sappers", 2, 6731, 1658351160u, 925290258u, 434536931u, "us morale broke")]
         [TestCase("the-dikes", 1, 5982, 3979004758u, 1788885617u, 2001013511u, "us morale broke")]
+        // (The Razorback, PLAN §12.151: the terraced ridge, with Terraces, Screens, Mist and Rally.)
+        [TestCase("razorback", 1, 6124, 1201003555u, 1801188890u, 823024119u, "vc morale broke")]
+        [TestCase("razorback", 7, 3150, 2790591232u, 554469656u, 223349351u, "us morale broke")]
+        // (Up the Steps, PLAN §12.152: an assault up The Razorback to the PAVN's second line.)
+        [TestCase("up-the-steps", 1, 2794, 2909267455u, 3816475939u, 3505620870u, "vc wiped out")]
+        [TestCase("up-the-steps", 2, 4828, 4192925665u, 2700111361u, 515067746u, "vc wiped out")]
         public void A_scenario_is_pinned_and_still_a_pure_function_of_its_seed(
             string id, int seed, int ticks, uint at100, uint at1000, uint final, string reason)
         {
@@ -5843,7 +5849,9 @@ namespace LanesOfVietnam.Tests
             for (int i = 0; i < 40; i++) m.Step();
             if (!man.Alive) Assert.Inconclusive("he was killed");
             double walked = (man.X - x0) * back;
-            Assert.That(walked, Is.InRange(Tune.SpeedWalk * 2 * 0.6, Tune.SpeedWalk * 2 + 0.01), "two seconds' walk");
+            // (Stride, on in the game: the walked man's own walk.)
+            double walk = m.State.Stride ? Tune.StrideWalk : Tune.SpeedWalk;
+            Assert.That(walked, Is.InRange(walk * 2 * 0.6, walk * 2 + 0.01), "two seconds' walk");
             m.Issue(Command.Steer(Side.Us, back, 0, true, Posture.Standing));
             double x1 = man.X;
             for (int i = 0; i < 40; i++) m.Step();
@@ -5871,7 +5879,9 @@ namespace LanesOfVietnam.Tests
             m.Issue(Command.Steer(Side.Us, 0, 0, false, Posture.Standing));
             for (int i = 0; i <= Tune.HeldDwell + 1; i++) { man.Pin = 1.0; m.Step(); }
             if (!man.Alive) Assert.Inconclusive("he was killed");
-            Assert.AreNotEqual(Posture.Standing, man.Posture, "pinned, he stood up");
+            // (Stride, on in the game: the player's man gets up when told, pinned or not; PLAN §12.157.)
+            if (m.State.Stride) Assert.AreEqual(Posture.Standing, man.Posture, "with Stride, pinned, he did not get up when told");
+            else Assert.AreNotEqual(Posture.Standing, man.Posture, "pinned, he stood up");
         }
 
         [Test]
@@ -5950,7 +5960,7 @@ namespace LanesOfVietnam.Tests
 
         /// <summary>A_walk_replays_to_the_bit_and_is_pinned's final hash (PLAN §12.107; recorded again in §12.108, when the man the player walks
         /// stopped firing of himself and fires only when the player does).</summary>
-        private const uint PossessWalkPin = 796759969u; // (1641197880u before the firebase's third lane, PLAN §12.124. 371394452u before Spread met Eyes and Overwatch, PLAN §12.110: the match he walks in is another.)
+        private const uint PossessWalkPin = 2260269183u; // (3812648421u before the walk at 1.8, PLAN §12.157. 1316189929u before Stride, PLAN §12.157: his own walk and run, his own men out of his way. 2769385997u before the player's man squeezed past a friend he could not go round, PLAN §12.156. 2799094737u before the round went to the enemy under the crosshair, mucfl4 03f855e. 796759969u before the rounds went where he aims and the M60 at ten a second, PLAN §12.108 on mucfl4 a527276. 1641197880u before the firebase's third lane, PLAN §12.124. 371394452u before Spread met Eyes and Overwatch, PLAN §12.110: the match he walks in is another.)
 
         // --- MatchOptions.Possess, stage 2: the player's rifle (PLAN §12.108) ------------------------------------------
 
@@ -5976,11 +5986,11 @@ namespace LanesOfVietnam.Tests
             var (m, man, enemy) = Shooter();
             int Fired() => m.State.Events.Count(e => e.Kind == EventKind.Fire && e.Id == man.Id);
             int before = Fired();
-            m.Issue(Command.Aim(Side.Us, enemy.X, enemy.Z, Sight.Sights, false));
+            m.Issue(Command.Aim(Side.Us, enemy.X, enemy.Z, Sight.Sights, false, enemy.Id, 0));
             for (int i = 0; i < 40; i++) m.Step();
             if (!man.Alive) Assert.Inconclusive("he was killed");
             Assert.AreEqual(before, Fired(), "he fired with nobody's finger on the trigger");
-            m.Issue(Command.Aim(Side.Us, enemy.X, enemy.Z, Sight.Sights, true));
+            m.Issue(Command.Aim(Side.Us, enemy.X, enemy.Z, Sight.Sights, true, enemy.Id, 0));
             for (int i = 0; i < 40; i++) m.Step();
             if (!man.Alive) Assert.Inconclusive("he was killed");
             Assert.Greater(Fired(), before, "he did not fire when told");
@@ -5993,8 +6003,8 @@ namespace LanesOfVietnam.Tests
             var (m, man, enemy) = Shooter();
             int Fired() => m.State.Events.Count(e => e.Kind == EventKind.Fire && e.Id == man.Id);
             int before = Fired();
-            m.Issue(Command.Aim(Side.Us, enemy.X, enemy.Z, Sight.Sights, true));
-            m.Issue(Command.Aim(Side.Us, enemy.X, enemy.Z, Sight.Sights, false));
+            m.Issue(Command.Aim(Side.Us, enemy.X, enemy.Z, Sight.Sights, true, enemy.Id, 0));
+            m.Issue(Command.Aim(Side.Us, enemy.X, enemy.Z, Sight.Sights, false, enemy.Id, 0));
             for (int i = 0; i < 40; i++) m.Step();
             if (!man.Alive) Assert.Inconclusive("he was killed");
             Assert.AreEqual(before + 1, Fired(), "a click is one round, no more and no fewer");
@@ -6009,12 +6019,12 @@ namespace LanesOfVietnam.Tests
             var (m, man, enemy) = Shooter();
             int Fired() => m.State.Events.Count(e => e.Kind == EventKind.Fire && e.Id == man.Id);
             int before = Fired();
-            m.Issue(Command.Aim(Side.Us, enemy.X, enemy.Z, Sight.Sights, true));
+            m.Issue(Command.Aim(Side.Us, enemy.X, enemy.Z, Sight.Sights, true, enemy.Id, 0));
             m.Step(); m.Step();
             Assert.AreEqual(before + 1, Fired(), "the test's premise: the click fired at once");
-            m.Issue(Command.Aim(Side.Us, enemy.X, enemy.Z + 0.4, Sight.Sights, true));
+            m.Issue(Command.Aim(Side.Us, enemy.X, enemy.Z + 0.4, Sight.Sights, true, enemy.Id, 0.4));
             m.Step();
-            m.Issue(Command.Aim(Side.Us, enemy.X, enemy.Z + 0.4, Sight.Sights, false));
+            m.Issue(Command.Aim(Side.Us, enemy.X, enemy.Z + 0.4, Sight.Sights, false, enemy.Id, 0.4));
             for (int i = 0; i < 120; i++) m.Step();
             if (!man.Alive) Assert.Inconclusive("he was killed");
             Assert.AreEqual(before + 1, Fired(), "the aim sent again while the button was down fired a second round after it was let go");
@@ -6025,15 +6035,14 @@ namespace LanesOfVietnam.Tests
         {
             var (m, man, enemy) = Shooter();
             var st = m.State;
-            Possess.Aim(st, Side.Us, enemy.X, enemy.Z, Sight.Sights, false);
+            Possess.Aim(st, Side.Us, enemy.X, enemy.Z, Sight.Sights, false, enemy.Id, 0);
             var on = Possess.Aimed(st, man, out double off);
             if (on == null) Assert.Inconclusive("the bank or smoke between them");
             Assert.LessOrEqual(off, Tune.AimWidth[(int)Sight.Sights]);
-            // Off to one side by more than the sights allow: nobody (unless another man stands there).
-            double ax = enemy.X, az = enemy.Z + Tune.AimWidth[(int)Sight.Sights] * 3;
-            Possess.Aim(st, Side.Us, ax, az, Sight.Sights, false);
-            var other = Possess.Aimed(st, man, out _);
-            Assert.AreNotEqual(enemy, other, "a round aimed three widths off found him");
+            // Free aim: with nobody under the crosshair, nobody, however near the line to the ground he stands (the Mac's
+            // browser check, 2026-12-10: a crosshair in the sky over a man killed him).
+            Possess.Aim(st, Side.Us, enemy.X, enemy.Z, Sight.Sights, false);
+            Assert.IsNull(Possess.Aimed(st, man, out _), "a round with nobody under the crosshair was aimed at him");
             // The same man, the same moment: down the sights better than from the hip; dead centre better than his edge.
             Possess.Aim(st, Side.Us, enemy.X, enemy.Z, Sight.Hip, false);
             double hip = Possess.Chance(st, man, enemy, 0);
@@ -6044,6 +6053,105 @@ namespace LanesOfVietnam.Tests
             Assert.Greater(sights, edge);
             man.Rest = 0;
             Assert.Less(Possess.Chance(st, man, enemy, 0), sights, "walking, he aims as well as still");
+        }
+
+        [Test]
+        public void Marksman_a_steady_rifle_on_a_man_finds_him_and_cover_is_a_smaller_mark()
+        {
+            // PLAN §12.157: crouched, still, settled, unshaken, down the sights on a man in the open at 25 m.
+            var (m, man, enemy) = Shooter();
+            var st = m.State;
+            Assert.IsTrue(st.Marksman, "Marksman is on in the game");
+            Possess.Aim(st, Side.Us, enemy.X, enemy.Z, Sight.Sights, false, enemy.Id, 0);
+            man.AimFrom = st.Tick - Tune.AimSettle; man.Posture = Posture.Crouched; man.Rest = 30; man.Pin = 0;
+            int cover = enemy.Cover; enemy.Cover = -1;
+            double open = Possess.Chance(st, man, enemy, 0);
+            Assert.Greater(open, 0.85, "a steady aimed round at a man in the open at 25 m");
+            // The same with the old dials: a steady rifle found him far less.
+            st.Marksman = false;
+            double old = Possess.Chance(st, man, enemy, 0);
+            st.Marksman = true;
+            Assert.Greater(open, old);
+            // Walking he aims worse; from the hip worse again.
+            man.Rest = 0;
+            double walking = Possess.Chance(st, man, enemy, 0);
+            Assert.Less(walking, open, "walking, he aims as well as still");
+            man.Rest = 30;
+            // In cover: worse than in the open, but better than the old throw, and never worse than it.
+            var hole = st.Cover.FirstOrDefault(c => c.Quality > 0.4);
+            if (hole == null) Assert.Inconclusive("no cover on the map");
+            enemy.Cover = hole.Id;
+            double held = Possess.Chance(st, man, enemy, 0);
+            st.Marksman = false;
+            double thrown = Possess.Chance(st, man, enemy, 0);
+            st.Marksman = true;
+            Assert.Less(held, open, "his cover did nothing");
+            Assert.Greater(held, thrown, "a smaller mark is no better than the throw");
+            Assert.Greater(held, 0.5, "a steady aimed round at a man in a hole at 25 m");
+            // Off his body by the sights' width: hardly a chance.
+            Assert.Less(Possess.Chance(st, man, enemy, Tune.AimWidth[(int)Sight.Sights]), 0.25);
+            enemy.Cover = cover;
+        }
+
+        [Test]
+        public void Stride_he_runs_slows_down_the_sights_and_his_own_men_are_out_of_his_way()
+        {
+            // PLAN §12.157.
+            var (m, man) = Walker();
+            var st = m.State;
+            Assert.IsTrue(st.Stride, "Stride is on in the game");
+            m.Issue(Command.Take(Side.Us, man.Id));
+            double back = -Combat.Advance(st, Side.Us);
+            m.Issue(Command.Steer(Side.Us, back, 0, true, Posture.Standing));
+            for (int i = 0; i < 20; i++) m.Step();
+            if (!man.Alive) Assert.Inconclusive("he was killed");
+            // A friend of his standing in his way, a metre ahead: he goes by at his run's pace.
+            var friend = st.Men.FirstOrDefault(x => x.Alive && x.Side == Side.Us && x != man);
+            double x0 = man.X;
+            if (friend != null) { friend.X = man.X + back * 1.0; friend.Z = man.Z; friend.Still = true; }
+            for (int i = 0; i < 20; i++) m.Step();
+            if (!man.Alive) Assert.Inconclusive("he was killed");
+            double ran = (man.X - x0) * back;
+            Assert.That(ran, Is.InRange(Tune.StrideRun * 0.8, Tune.StrideRun + 0.01), "a second's run, by a friend in his way");
+            // Down the sights he walks, slowly, whatever the run key says.
+            m.Issue(Command.Aim(Side.Us, man.X + back * 20, man.Z, Sight.Sights, false));
+            m.Step();
+            double x1 = man.X;
+            for (int i = 0; i < 20; i++) m.Step();
+            if (!man.Alive) Assert.Inconclusive("he was killed");
+            Assert.That((man.X - x1) * back, Is.InRange(Tune.StrideAimPace * 0.6, Tune.StrideAimPace + 0.01), "a second down the sights");
+            // Off the ground: up and away in half the time anyone takes.
+            m.Issue(Command.Aim(Side.Us, man.X + back * 20, man.Z, Sight.Hip, false));
+            m.Issue(Command.Steer(Side.Us, 0, 0, false, Posture.Prone));
+            for (int i = 0; i < 30; i++) m.Step();
+            if (!man.Alive) Assert.Inconclusive("he was killed");
+            Assert.AreEqual(Posture.Prone, man.Posture);
+            man.Pin = 0;
+            m.Issue(Command.Steer(Side.Us, back, 0, true, Posture.Standing));
+            double x2 = man.X;
+            for (int i = 0; i < Tune.HeldDwell + 2 + Tune.RiseFromProne / 2 + 2; i++) m.Step();
+            if (!man.Alive) Assert.Inconclusive("he was killed");
+            Assert.Greater((man.X - x2) * back, 0.1, "he was still getting up off the ground");
+        }
+
+        [Test]
+        public void God_mode_the_walked_man_is_not_killed_and_nobody_else_is_spared()
+        {
+            // PLAN §12.170: for testing. With it on, the man the side walks lives through what kills anyone; off, he dies.
+            var (m, man, enemy) = Shooter();
+            var st = m.State;
+            m.Issue(Command.God(Side.Us, true));
+            m.Step();
+            Assert.IsTrue(m.Log.Last().Accepted);
+            Combat.Kill(st, man);
+            Assert.IsTrue(man.Alive, "with god mode on, the walked man was killed");
+            Combat.Kill(st, enemy);
+            Assert.IsFalse(enemy.Alive, "god mode spared an enemy");
+            m.Issue(Command.God(Side.Us, false));
+            m.Step();
+            if (!man.Alive) Assert.Inconclusive("he was killed");
+            Combat.Kill(st, man);
+            Assert.IsFalse(man.Alive, "with god mode off, the walked man lived");
         }
 
         [Test]
@@ -6064,6 +6172,118 @@ namespace LanesOfVietnam.Tests
             Assert.AreEqual(ax, shot.X.Value, 0.5); Assert.AreEqual(az, shot.Z.Value, 0.5);
             // A rifleman has no scope: asked for one, he has his sights.
             if (!Possess.Scoped(st, man)) { Possess.Aim(st, Side.Us, ax, az, Sight.Scope, false); Assert.AreEqual(Sight.Sights, man.Sights); }
+        }
+
+        [Test]
+        public void The_man_under_his_crosshair_is_the_man_he_shoots_at()
+        {
+            var (m, man, enemy) = Shooter();
+            var st = m.State;
+            // The point on the ground well to one side of him (as a man drawn a little off his place would give), but the
+            // crosshair on his chest: the round is for him.
+            double fwd = Combat.Advance(st, Side.Us);
+            Possess.Aim(st, Side.Us, enemy.X, enemy.Z + 3, Sight.Sights, false, enemy.Id, 0.1);
+            Assert.AreSame(enemy, Possess.Aimed(st, man, out double off));
+            Assert.AreEqual(0.1, off, 1e-9);
+            // The crosshair off his chest by more than the sights allow: a miss.
+            Possess.Aim(st, Side.Us, enemy.X, enemy.Z, Sight.Sights, false, enemy.Id, Tune.AimWidth[(int)Sight.Sights] + 0.1);
+            Assert.IsNull(Possess.Aimed(st, man, out _));
+            // A man of his own side is nobody to aim at.
+            Possess.Aim(st, Side.Us, man.X + fwd * 5, man.Z, Sight.Sights, false, man.Id, 0);
+            Assert.AreEqual(-1, man.AimAt);
+        }
+
+        /// <summary>
+        /// His rifle settles on a man though the point its line meets the ground wanders metres far behind him (the owner's
+        /// playtest, 2026-12-11: nine aimed rounds on a man, nine misses: every send of the aim began the settling again);
+        /// turned onto somewhere else, it settles again.
+        /// </summary>
+        [Test]
+        public void His_rifle_settles_on_a_man_though_the_ground_behind_him_wanders()
+        {
+            var (m, man, enemy) = Shooter();
+            var st = m.State;
+            double tx = enemy.X - man.X, tz = enemy.Z - man.Z, td = JsMath.Hypot(tx, tz);
+            double px = -tz / td, pz = tx / td;
+            // The crosshair on his chest, its line meeting the ground 200 m past him, a hair of the mouse moving it 3 m
+            // across there on every send, a send a tick for a second.
+            Possess.Aim(st, Side.Us, man.X + tx / td * (td + 200), man.Z + tz / td * (td + 200), Sight.Sights, false, enemy.Id, 0.1);
+            int from = man.AimFrom;
+            for (int k = 1; k <= 20; k++)
+            {
+                st.Tick++;
+                double w = (k % 2 == 0 ? 1 : -1) * 3.0;
+                Possess.Aim(st, Side.Us, man.X + tx / td * (td + 200) + px * w, man.Z + tz / td * (td + 200) + pz * w, Sight.Sights, false, enemy.Id, 0.1);
+            }
+            Assert.AreEqual(from, man.AimFrom, "the settling began again for a wander of the point far behind him");
+            Assert.GreaterOrEqual(st.Tick - man.AimFrom, Tune.AimSettle, "not settled after a second on him");
+            // Turned ten degrees onto somewhere else: settling again.
+            double c = Math.Cos(10 * Math.PI / 180), sn = Math.Sin(10 * Math.PI / 180);
+            double rx = tx * c - tz * sn, rz = tx * sn + tz * c;
+            st.Tick++;
+            Possess.Aim(st, Side.Us, man.X + rx, man.Z + rz, Sight.Sights, false, -1, 0);
+            Assert.AreEqual(st.Tick, man.AimFrom, "turned ten degrees and already settled");
+        }
+
+        /// <summary>A round of his that misses comes down on the side of the man his crosshair was, past him, and never on him.</summary>
+        [Test]
+        public void His_miss_lands_where_his_crosshair_was()
+        {
+            var (m, man, enemy) = Shooter();
+            var st = m.State;
+            double tx = enemy.X - man.X, tz = enemy.Z - man.Z, td = JsMath.Hypot(tx, tz);
+            double px = -tz / td, pz = tx / td;
+            var rng = new Rng(5);
+            foreach (double side in new[] { -1.0, 1.0 })
+            {
+                // The crosshair's line clear to one side of him (four scatters), meeting the ground ten metres past him;
+                // his rifle settled on it.
+                man.AimFrom = -100000;
+                double off = 4 * Possess.Scatter(st, man, enemy) + Tune.AimHitRadius;
+                double ax = enemy.X + tx / td * 10 + px * side * off * (td + 10) / td, az = enemy.Z + tz / td * 10 + pz * side * off * (td + 10) / td;
+                Possess.Aim(st, Side.Us, ax, az, Sight.Sights, false, enemy.Id, off);
+                man.AimFrom = -100000;
+                for (int k = 0; k < 20; k++)
+                {
+                    var (x, z) = Possess.MissAt(st, man, enemy, rng);
+                    double across = (x - enemy.X) * px + (z - enemy.Z) * pz, along = (x - enemy.X) * tx / td + (z - enemy.Z) * tz / td;
+                    Assert.Greater(across * side, 0, "it came down on the other side of him");
+                    Assert.Greater(Math.Abs(across), Tune.AimHitRadius, "a miss came down on him");
+                    Assert.Greater(along, 0, "it came down short of him with the crosshair past him");
+                }
+            }
+            // The crosshair on the ground short of him: it comes down there, short of him.
+            Possess.Aim(st, Side.Us, man.X + tx * 0.5, man.Z + tz * 0.5, Sight.Sights, false, enemy.Id, 0.5);
+            var (sx, sz) = Possess.MissAt(st, man, enemy, rng);
+            Assert.Less((sx - enemy.X) * tx / td + (sz - enemy.Z) * tz / td, 0, "a round aimed at the ground short of him went past him");
+        }
+
+        /// <summary>A sniper in the watchtower can be taken: he stays up there (Vantage keeps him), steered or not, and has his scope.</summary>
+        [Test]
+        public void A_man_in_the_tower_can_be_taken_and_stays_up_there()
+        {
+            var o = Posted(3, tempo: true);
+            o.Player = Side.Us; o.Possess = true; o.Arms = true;
+            var m = new LiveMatch(o);
+            var st = m.State;
+            st.Cp[0] = 100;
+            m.Issue(Command.BuyTo(Side.Us, "us-sniper", 0));
+            m.Step();
+            var sq = st.Squads[st.Squads.Count - 1];
+            var men = Squads.Roster(st, sq.Id).ToList();
+            var post = st.Posts[0];
+            for (int t = 0; t < 1200 && !men.All(x => !x.Alive || x.High >= post.Height - 1e-6 && x.Climb == 0); t++) m.Step();
+            var man = men.FirstOrDefault(x => x.Alive && x.High > 0);
+            if (man == null) Assert.Inconclusive("nobody got up the tower");
+            Assert.IsTrue(Possess.CanTake(st, Side.Us, man.Id), "a man in the tower could not be taken");
+            Assert.IsTrue(Possess.Take(st, Side.Us, man.Id));
+            Assert.IsTrue(Possess.Scoped(st, man) || man.Weapon != Weapon.Sniper);
+            double x0 = man.X, z0 = man.Z;
+            Possess.Steer(st, Side.Us, 1, 0, true, Posture.Standing);
+            for (int t = 0; t < 100 && man.Alive; t++) m.Step();
+            if (!man.Alive) Assert.Inconclusive("he was killed");
+            Assert.Greater(man.High, 0, "he walked off the tower");
+            Assert.Less(JsMath.Hypot(man.X - x0, man.Z - z0), 2.0, "he was walked about up there");
         }
 
         [Test]
@@ -6102,7 +6322,7 @@ namespace LanesOfVietnam.Tests
                 if (t % 4 == 0)
                 {
                     var foe = st.Men.Where(x => x.Alive && x.Side == Side.Vc && x.Seen).OrderBy(x => JsMath.Hypot(x.X - man.X, x.Z - man.Z)).FirstOrDefault();
-                    if (foe != null) m.Issue(Command.Aim(Side.Us, foe.X, foe.Z, Sight.Sights, true));
+                    if (foe != null) m.Issue(Command.Aim(Side.Us, foe.X, foe.Z, Sight.Sights, true, foe.Id, 0));
                     else m.Issue(Command.Aim(Side.Us, man.X, man.Z, Sight.Sights, false));
                     if (t == 200) m.Issue(Command.Reload(Side.Us));
                     if (t == 300 && foe != null) m.Issue(Command.Throw(Side.Us, foe.X, foe.Z));
@@ -6116,7 +6336,147 @@ namespace LanesOfVietnam.Tests
             Assert.AreEqual(PossessFirePin, Parity.Hash(st, 0), "the fight's pin moved: record it again only for a change meant to move it");
         }
 
+        // --- The Razorback (PLAN §12.151): Terraces, Screens, Mist and Rally ------------------------------------------------
+
+        private static SimState RazorbackAtStart(int seed = 1) => new LiveMatch(Scenarios.Razorback.Options(seed, null, Difficulty.Veteran)).State;
+
+        private static Man Figure(double x, double z, Posture p) => new Man { X = x, Z = z, Posture = p, Squad = -1, Alive = true };
+
+        /// <summary>
+        /// The Razorback's four rules are on in the game, and do nothing on a map without terraces, screens or caves, or by
+        /// day without mist: every other operation is the match it was, to the bit.
+        /// </summary>
+        [TestCase("firebase", 3)]
+        [TestCase("rice-fields", 1)]
+        [TestCase("lz-x-ray", 2)]
+        public void The_razorbacks_rules_change_nothing_on_the_other_maps(string id, int seed)
+        {
+            var on = Scenarios.ById(id).Options(seed, null, Difficulty.Veteran);
+            Assert.IsTrue(on.Terraces && on.Screens && on.Rally, "the rules are on in the game");
+            var off = Scenarios.ById(id).Options(seed, null, Difficulty.Veteran);
+            off.Terraces = off.Screens = off.Mist = off.Rally = false;
+            var (a, _) = Played(on);
+            var (b, _) = Played(off);
+            CollectionAssert.AreEqual(b, a, $"{id}: the Razorback's rules moved a match on a map without terraces");
+        }
+
+        /// <summary>
+        /// Terraces: a wall between two terraces hides a man at its foot from the terrace above, and is seen through at its
+        /// stairs; a man stands as high as his terrace; and a walked man goes up a wall only at a stair.
+        /// </summary>
+        [Test]
+        public void A_terrace_wall_is_seen_over_and_climbed_only_at_its_stairs()
+        {
+            var st = RazorbackAtStart();
+            Assert.AreEqual(2, st.Walls.Count);
+            Assert.AreEqual(1.6, Terraces.Rise(st, -5), 1e-9, "the far lane's terrace");
+            Assert.AreEqual(0, Terraces.Rise(st, 6), 1e-9, "the near lane's");
+            // A man on a knee at the wall's foot on the near lane, and one on a knee on the far lane's terrace, 6 m back.
+            Assert.IsFalse(Gunnery.Sightline(st, Figure(-8, 2.0, Posture.Crouched), Figure(-8, -4, Posture.Crouched)), "seen through the wall");
+            Assert.IsTrue(Gunnery.Sightline(st, Figure(2, 2.0, Posture.Crouched), Figure(2, -4, Posture.Crouched)), "not seen up the stair");
+            // On his feet at the edge of the terrace above he sees down over it.
+            Assert.IsTrue(Gunnery.Sightline(st, Figure(-8, -0.2, Posture.Standing), Figure(-8, 4, Posture.Standing)), "not seen over the wall's lip");
+
+            var m = new LiveMatch(Scenarios.Razorback.Options(1, null, Difficulty.Veteran));
+            while (!m.State.Over && (m.State.Phase == Phase.Opening || !m.State.Men.Any(x => x.Alive && x.Side == Side.Us && x.Squad >= 0 && m.State.Squads[x.Squad].Lane == Map.Near))) m.Step();
+            var man = m.State.Men.First(x => x.Alive && x.Side == Side.Us && x.Squad >= 0 && m.State.Squads[x.Squad].Lane == Map.Near);
+            m.Issue(Command.Take(Side.Us, man.Id));
+            man.X = -9; man.Z = 3;
+            m.Issue(Command.Steer(Side.Us, 0, -1, false, Posture.Standing));
+            for (int i = 0; i < 80 && man.Alive; i++) m.Step();
+            if (!man.Alive) Assert.Inconclusive("he was killed");
+            Assert.Greater(man.Z, 0.5, "he went up the wall away from a stair");
+            man.X = -11; man.Z = 3;
+            for (int i = 0; i < 80 && man.Alive; i++) m.Step();
+            if (!man.Alive) Assert.Inconclusive("he was killed");
+            Assert.Less(man.Z, 0.5, "he did not go up the stair");
+        }
+
+        /// <summary>Screens: bamboo hides what is more than BambooSeen metres of it away; a rock stops sight and rounds.</summary>
+        [Test]
+        public void Bamboo_hides_and_a_rock_stops_rounds()
+        {
+            var st = RazorbackAtStart();
+            // The stand beside the near lane from x -18.5 to -15.5, z 2.5 to 4 (beside the trail, where the view draws it).
+            Assert.IsTrue(SightScreens.Bamboo(st, -25, 3.25, -10, 3.25), "seen through three metres of bamboo");
+            Assert.IsFalse(SightScreens.Bamboo(st, -16.5, 3.25, -10, 3.25), "a man a metre inside a stand cannot see out of it");
+            Assert.IsFalse(Senses.Sees(st, Figure(-25, 3.25, Posture.Standing), Figure(-10, 3.25, Posture.Standing)), "Senses sees through the bamboo");
+            Assert.IsFalse(SightScreens.Bamboo(st, -25, 6, -10, 6), "a stand across the trail itself");
+            // The boulder beside the back lane at x -25.5 to -22.5, z -13.6 to -12.2.
+            Assert.IsTrue(Combat.SmokeBlocks(st, -24, -16, -24, -8), "a round through a rock");
+            Assert.IsFalse(Combat.SmokeBlocks(st, -20, -16, -20, -8), "a rock where there is none");
+        }
+
+        /// <summary>
+        /// Rally: a squad musters behind the furthest position its side holds with no enemy near it, the PAVN at their caves
+        /// while no American is near, else at the map's end; and on a map that does not muster forward, at its end always.
+        /// </summary>
+        [Test]
+        public void A_squad_musters_at_the_ground_its_side_holds_and_at_the_caves()
+        {
+            var st = RazorbackAtStart();
+            Assert.AreEqual(34, st.HalfLength, 1e-9);
+            foreach (var x in st.Men) x.Alive = false;
+            double edge = st.HalfLength * 0.92;
+            Assert.AreEqual(-edge, Rally.EntryX(st, Side.Us, Map.Far), 1e-9, "nothing held: the map's end");
+            // An American in the banyan bunker.
+            var banyan = st.Cover.First(c => c.Kind == CoverKind.Bunker && Math.Abs(c.X) < 1e-9);
+            var us = st.Men.First(x => x.Side == Side.Us);
+            us.Alive = true; us.X = banyan.X; us.Z = banyan.Z; us.Cover = banyan.Id;
+            Assert.AreEqual(banyan.X - Tune.RallyBack, Rally.EntryX(st, Side.Us, Map.Far), 1e-9, "not at the banyan");
+            // The PAVN's side cave on the back lane at x 17: open with the American at the banyan, 21 m off; shut with him
+            // on the back lane 12 m from it.
+            Assert.AreEqual(17, Rally.EntryX(st, Side.Vc, Map.Back), 1e-9, "not out of the side cave");
+            us.X = 5; us.Z = -16; us.Cover = -1;
+            Assert.AreEqual(31, Rally.EntryX(st, Side.Vc, Map.Back), 1e-9, "the side cave open with an American 12 m from it");
+            // A PAVN man near the banyan shuts it to the Americans.
+            us.X = banyan.X; us.Z = banyan.Z; us.Cover = banyan.Id;
+            var vc = st.Men.First(x => x.Side == Side.Vc);
+            vc.Alive = true; vc.X = 6; vc.Z = -5;
+            Assert.AreEqual(-edge, Rally.EntryX(st, Side.Us, Map.Far), 1e-9, "mustered with the enemy at hand");
+            // The firebase does not muster forward.
+            var fb = new LiveMatch(Scenarios.Firebase.Options(1, null, Difficulty.Veteran)).State;
+            Assert.IsFalse(fb.Rally);
+            Assert.AreEqual(-Tune.HalfLength * 0.92, Rally.EntryX(fb, Side.Us, 0), 1e-9);
+        }
+
+        /// <summary>Rally (PLAN §12.155): a squad raised at a cave comes on in its mouth and walks out to its lane.</summary>
+        [Test]
+        public void A_squad_raised_at_a_cave_comes_out_of_its_mouth()
+        {
+            var st = RazorbackAtStart();
+            // A PAVN squad of the opening, put on the back lane's middle as if raised there.
+            var sq = st.Squads.First(q => q.Side == Side.Vc);
+            sq.Lane = Map.Back;
+            foreach (var m in Squads.Roster(st, sq.Id)) m.Z = st.Lanes[Map.Back];
+            // Raised anywhere but a cave, on the lane as ever.
+            Rally.OutOfCave(st, sq, 24);
+            foreach (var m in Squads.Roster(st, sq.Id)) Assert.AreEqual(st.Lanes[Map.Back], m.Z, 1e-9, "moved though not at a cave");
+            // At the main cave, in its mouth under the cliff.
+            Rally.OutOfCave(st, sq, 31);
+            foreach (var m in Squads.Roster(st, sq.Id))
+            {
+                Assert.AreEqual(-22.0, m.Z, 1e-9, "not in the main cave's mouth");
+                Assert.Less(Math.Abs(m.X - 31), 2.2, "past the edge of the mouth, in the rock");
+            }
+        }
+
+        /// <summary>Mist: a man is seen at MistSight of the way, but a muzzle flash as far as ever.</summary>
+        [Test]
+        public void In_the_mist_a_man_is_seen_less_far_but_not_his_flash()
+        {
+            var o = Scenarios.Razorback.Options(1, null, Difficulty.Veteran);
+            Assert.IsTrue(o.Mist, "The Razorback is fought in the mist");
+            var st = new LiveMatch(o).State;
+            var oc = Scenarios.Razorback.Options(1, null, Difficulty.Veteran); oc.Mist = false;
+            var clear = new LiveMatch(oc).State;
+            var a = Figure(0, 6, Posture.Standing); var b = Figure(20, 6, Posture.Standing);
+            Assert.AreEqual(Senses.Sight(clear, a, b) * Tune.MistSight, Senses.Sight(st, a, b), 1e-9);
+            b.FiredAt = st.Tick;
+            Assert.AreEqual(Senses.Sight(clear, a, b), Senses.Sight(st, a, b), 1e-9, "the flash seen less far in the mist");
+        }
+
         /// <summary>A_fight_with_his_rifle_replays_to_the_bit_and_is_pinned's final hash (PLAN §12.108).</summary>
-        private const uint PossessFirePin = 3028814823u; // (1076413057u before the firebase's third lane, PLAN §12.124. 3411077258u on its own branch, PLAN §12.108, where the match is §12.109's without Spread; 231980846u before the rifle's own pace.)
+        private const uint PossessFirePin = 3994774223u; // (224730844u before Marksman and Stride, PLAN §12.157: a steady rifle finds its man, cover a smaller mark. 2059759294u before his rifle settled on a man whatever the ground behind him did, PLAN §12.143. 1046192963u before his misses came down where his crosshair was. 1594408262u before free aim. 3579983314u before the round went to the enemy under the crosshair, mucfl4 03f855e. 3028814823u before the rounds went where he aims, mucfl4 a527276. 1076413057u before the firebase's third lane, PLAN §12.124. 3411077258u on its own branch, PLAN §12.108, where the match is §12.109's without Spread; 231980846u before the rifle's own pace.)
     }
 }

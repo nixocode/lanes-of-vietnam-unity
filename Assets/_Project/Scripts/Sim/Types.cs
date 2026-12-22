@@ -226,6 +226,15 @@ namespace LanesOfVietnam.Sim
         public bool Trigger;
         /// <summary>Held: the trigger was pulled since his last round, so one goes even if it was let go before he could fire (a click).</summary>
         public bool Shot;
+        /// <summary>Held: the tick his aim last came onto somewhere new (more than Tune.AimJump from where it was, or the sights raised).</summary>
+        public int AimFrom = -100000;
+        /// <summary>
+        /// Held: the enemy the crosshair is on, as the player sees him (-1 for nobody), and how far the crosshair is from his
+        /// chest (m): what the player saw under his crosshair is what his round is meant for, not whoever the simulation finds
+        /// on the line to the ground (the owner's playtest, 2026-12-09: "check enemy hitboxes").
+        /// </summary>
+        public int AimAt = -1;
+        public double AimOff;
 
         /// <summary>
         /// Why he did not take a step this tick (<see cref="Idle"/>): for the measures (`simcs smooth`), which
@@ -685,6 +694,10 @@ namespace LanesOfVietnam.Sim
         public (double Z, double Height, double Phase)[] MoreBanks = new (double, double, double)[0];
         /// <summary>Where each of its lanes runs across the map (z): the map's own (<see cref="MapDef.Lanes"/>; the firebase's two, Tune.Lanes).</summary>
         public double[] Lanes = Tune.Lanes;
+        /// <summary>How far the map runs each way along x from its middle: the map's own (<see cref="MapDef.HalfLength"/>; Tune.HalfLength but on The Razorback).</summary>
+        public double HalfLength = Tune.HalfLength;
+        /// <summary>The muster's clock (ticks between the computer's musters) and the most men a side may have alive: a scenario's (Tune.ReinforceEvery, Tune.ForceCap but where it says otherwise).</summary>
+        public int MusterEvery = Tune.ReinforceEvery, ForceCap = Tune.ForceCap;
         /// <summary>Which way the Americans advance along x: +1, from the west (the firebase); -1, from the east (MapDef.UsEast).</summary>
         public double UsSign = 1;
         /// <summary>Part 2 rule: a squad keeps together and makes up its mind (<see cref="Sim.Cohesion"/>). Off is the baseline.</summary>
@@ -737,6 +750,8 @@ namespace LanesOfVietnam.Sim
         public List<Veteran>[] Veterans;
         /// <summary>MatchOptions.Shock: the tick until which each side's calls are slow, its radio man dead.</summary>
         public readonly int[] NetDown = { 0, 0 };
+        /// <summary>God mode, for testing (CommandKind.God, PLAN §12.170): each side's walked man cannot be killed while it is on.</summary>
+        public readonly bool[] God = { false, false };
         /// <summary>Part 2: one mind decides, for a squad and its men, where to be and how to get there (MatchOptions.Mind).</summary>
         public bool Mind;
         /// <summary>Part 2: on line in contact, the file opened on the march, no fire through a friend (MatchOptions.Formation).</summary>
@@ -751,6 +766,17 @@ namespace LanesOfVietnam.Sim
         public bool Night;
         /// <summary>Part 2: the player may take one of his men and walk him himself (MatchOptions.Possess).</summary>
         public bool Possess;
+        /// <summary>Part 2: the walked man's rounds go where his crosshair is (MatchOptions.Marksman), and he moves as a player wants him to (MatchOptions.Stride).</summary>
+        public bool Marksman, Stride;
+        /// <summary>Part 2: a morning mist, and forward musters (MatchOptions.Mist, Rally; PLAN §12.151). Terraces and Screens are their lists below.</summary>
+        public bool Mist, Rally;
+        /// <summary>MatchOptions.Terraces: each lane's height over the lowest (null: all level), and the walls between them.</summary>
+        public double[] LaneRise;
+        public List<TerraceWall> Walls = new List<TerraceWall>();
+        /// <summary>MatchOptions.Screens: the map's rocks and bamboo.</summary>
+        public List<SightScreen> Screens = new List<SightScreen>();
+        /// <summary>MatchOptions.Rally: the cave mouths each side musters from.</summary>
+        public List<Cave> Caves = new List<Cave>();
         /// <summary>MatchOptions.Strike: the map's forests, and what of them has burned (the napalm on the forest).</summary>
         public List<Forest> Forests = new List<Forest>();
         public List<Burn> Burnt = new List<Burn>();

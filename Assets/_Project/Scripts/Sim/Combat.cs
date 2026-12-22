@@ -143,6 +143,8 @@ namespace LanesOfVietnam.Sim
         /// </summary>
         public static bool SmokeBlocks(SimState st, double ax, double az, double bx, double bz)
         {
+            // (Screens: a rock is in the way of the eye and the round alike, PLAN §12.151.)
+            if (st.Screens.Count > 0 && SightScreens.Rock(st, ax, az, bx, bz)) return true;
             if (st.Areas.Count == 0) return false;
             double dx = bx - ax, dz = bz - az;
             double len2 = dx * dx + dz * dz;
@@ -266,7 +268,7 @@ namespace LanesOfVietnam.Sim
         /// gives him away, it hits or it goes past, and what it does either way. (Fire's own end, and the walked man's when
         /// he has the player's rifle: Possess.Fire.)
         /// </summary>
-        internal static bool Loose(SimState st, Man a, Man target, double p, int rounds, bool automatic, bool blind, bool longShot, Arm arm, Rng rng, double pinScale = 1)
+        internal static bool Loose(SimState st, Man a, Man target, double p, int rounds, bool automatic, bool blind, bool longShot, Arm arm, Rng rng, double pinScale = 1, Func<(double x, double z)> missAt = null)
         {
             // Firing gives away concealment.
             a.Seen = true;
@@ -283,7 +285,8 @@ namespace LanesOfVietnam.Sim
             if (st.Gunnery)
             {
                 if (hit) { atX = target.X; atZ = target.Z; }
-                else { var (mx, mz) = Gunnery.Miss(st, a, target); atX = mx; atZ = mz; }
+                // (The player's own round comes down where his crosshair put it: Possess.MissAt.)
+                else { var (mx, mz) = missAt != null ? missAt() : Gunnery.Miss(st, a, target); atX = mx; atZ = mz; }
             }
             st.Events.Add(new SimEvent
             {
@@ -339,6 +342,8 @@ namespace LanesOfVietnam.Sim
         /// <summary>One death, recorded once, the same way whatever killed him.</summary>
         public static void Kill(SimState st, Man m)
         {
+            // (God mode, for testing: the man the player walks is let be. Possess.SetGod.)
+            if (m.Held && st.God[(int)m.Side]) return;
             m.Alive = false;
             m.Cover = -1;
             m.DiedAt = st.Tick;

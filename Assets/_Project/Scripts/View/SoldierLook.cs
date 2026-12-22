@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
@@ -51,6 +52,14 @@ namespace LanesOfVietnam.View
         private Volume _volume;
         private DepthOfField _dof;
         private float _shown = -1f;
+        /// <summary>?trace=1: every frame of a change of view logged (the flicker going in, PLAN §12.138).</summary>
+        /// (Read the first time it is asked for, never in a type's initializer: the page's address may not be read there.)
+        public static bool Trace => _trace ??= PerfProbe.Param("trace") == "1";
+        /// <summary>?camlog=1: as well as ?trace=1's events, a line for every frame of a change of view (the crane in and out,
+        /// the sights going up), which is a hundred lines a change: kept apart so ?trace=1 stays readable (the owner, 2026-12-11).</summary>
+        public static bool CamLog => _camLog ??= PerfProbe.Param("camlog") == "1";
+        private static bool? _camLog;
+        private static bool? _trace;
         private Vector3 _hazeShown = new Vector3(-1, -1, -1);
         /// <summary>The scene's fog as the battle view has it, read while the view is the battle's, so it is put back exactly.</summary>
         private float _fogBattle = -1f;
@@ -81,6 +90,60 @@ namespace LanesOfVietnam.View
         private static readonly int ScaleId = Shader.PropertyToID("_Scale");
         private static readonly int SharpId = Shader.PropertyToID("_LovSharp");
 
+        private int _warmed, _progPrev;
+
+        /// <summary>
+        /// The soldier's view drawn once, unseen, as soon as a world is built (PLAN §12.138). The first time the view was
+        /// taken, the country past the ground (some three hundred meshes and their materials) and the depth of field were
+        /// drawn for the first time in the crane's first frames, and the browser stopped to upload them and build their
+        /// shaders: frames of 52 and 30 ms where there are 8, a jolt at the start of every first crane. Drawn here into a
+        /// small texture from the middle of the ground four ways round, with the look as it is over a man's shoulder; then
+        /// everything is put back as it was, and the screen never sees it.
+        /// </summary>
+        private void Warm(OuterWorld outer)
+        {
+            _warmed = outer.Builds;
+#if !UNITY_WEBGL || UNITY_EDITOR
+            // (Only a browser builds its shaders on first sight; the editor's tests and captures draw their own frames.)
+            return;
+#endif
+#pragma warning disable CS0162
+            int programs = Page.Programs();
+            var cam = Rig != null ? Rig.Camera : null;
+            if (cam == null || _root.Ground == null) return;
+            var t = cam.transform;
+            var was = (t.position, t.rotation, cam.fieldOfView, cam.targetTexture);
+            bool volOn = _volume != null && _volume.enabled; float volW = _volume != null ? _volume.weight : 0f;
+            bool dofOn = _dof != null && _dof.active;
+            outer.Warming = true;
+            if (outer.Root != null) outer.Root.SetActive(true);
+            if (_volume != null) { _volume.enabled = true; _volume.weight = 1f; }
+            if (_dof != null) _dof.active = true;
+            // Into the screen itself, as the crane will draw: the depth of field's buffers made at the screen's size and the
+            // final pass's own shaders built. The frame's own drawing comes after and covers all of it, and the browser
+            // shows the page only when the frame is done, so nobody sees these four.
+            double z = (GroundView.NearZ + GroundView.FarZ) * 0.5;
+            var at = Coords.World(0, z, (float)_root.Ground.HeightAt(0, z) + 1.7f);
+            for (int h = 0; h < 4; h++)
+            {
+                t.SetPositionAndRotation(at, Quaternion.Euler(3f, h * 90f, 0f));
+                cam.fieldOfView = 50f;
+                cam.Render();
+            }
+            cam.targetTexture = was.targetTexture;
+            t.SetPositionAndRotation(was.position, was.rotation);
+            cam.fieldOfView = was.fieldOfView;
+            if (_volume != null) { _volume.weight = volW; _volume.enabled = volOn; }
+            if (_dof != null) _dof.active = dofOn;
+            outer.Warming = false;
+            if (outer.Root != null) outer.Root.SetActive(false);
+            // And then for a few real frames, while the page still covers the game: what the crane draws that the four
+            // pictures above did not (the cooking smoke, the plant cards turned, the frame's last pass) is drawn then.
+            if (!Warmup.Done && Rig != null) Rig.WarmLookFrames = 4;
+            if (Trace) Debug.Log($"[LOV] trace: the soldier's view warmed for build {_warmed}, {Page.Programs() - programs} shader programs built");
+#pragma warning restore CS0162
+        }
+
         private void Start()
         {
             _sky = FindAnyObjectByType<SkyLighting>();
@@ -108,6 +171,19 @@ namespace LanesOfVietnam.View
             _volume.weight = 0f;
         }
 
+        /// <summary>
+        /// What the soldier's look puts on the picture, as it stands (?trace=1, "Air"): what it must hand back exactly
+        /// when the view returns to the battle (PLAN §12.138's check that the battle view is as it was).
+        /// </summary>
+        public string Air()
+        {
+            var h = Shader.GetGlobalVector(HazeId); var c = Shader.GetGlobalColor(HazeColorId);
+            float scale = _sky != null && _sky.SkyMaterial != null ? _sky.SkyMaterial.GetFloat(ScaleId) : -1f;
+            return $"w {(Rig != null ? Rig.SoldierWeight : 0f):F3} fog {RenderSettings.fogDensity:F6} fogColour {RenderSettings.fogColor} haze {h.x:F4},{h.y:F6},{h.z:F4},{h.w:F4} "
+                   + $"hazeColour {c} sky {scale:F5} sharp {Shader.GetGlobalFloat(SharpId):F3} volume {(_volume != null ? $"{_volume.enabled} {_volume.weight:F3}" : "-")} "
+                   + $"dof {(_dof != null ? _dof.active.ToString() : "-")}";
+        }
+
         private void LateUpdate()
         {
             float w = Rig != null ? Rig.SoldierWeight : 0f;
@@ -115,7 +191,21 @@ namespace LanesOfVietnam.View
             if (_dof != null && _dof.active != deep) _dof.active = deep;
             if (deep && w > 0.001f) Focus();
             HideNearMen(w > 0.5f);
+            ClearTower(w > 0.5f);
+            ClearLens(w > 0.5f);
+            Rings(w);
+            if (w <= 0.001f && _root != null && _root.Outer != null && _root.Outer.Builds != _warmed && _sky != null) Warm(_root.Outer);
             var haze = HazeHere();
+            int progNow = Trace ? Page.Programs() : 0;
+            if (Trace && (w > 0f && w < 1f || !Mathf.Approximately(w, _shown)))
+            {
+                if (progNow != _progPrev) Debug.Log($"[LOV] trace: {progNow - _progPrev} shader programs built since the frame before");
+                var c = Rig != null ? Rig.Camera : null;
+                if (CamLog) Debug.Log($"[LOV] trace f{Time.frameCount} p{Page.Programs()} t{Time.unscaledTime:F3} dt{Time.unscaledDeltaTime * 1000:F1} w{w:F3} level{AutoQuality.Level} "
+                          + $"dof{(_dof != null && _dof.active ? 1 : 0)} vol{(_volume != null ? _volume.weight : -1):F2} fog{RenderSettings.fogDensity:F5} "
+                          + (c != null ? $"cam({c.transform.position.x:F1},{c.transform.position.y:F1},{c.transform.position.z:F1}) fov{c.fieldOfView:F1} near{c.nearClipPlane:F2} far{c.farClipPlane:F0}" : ""));
+            }
+            _progPrev = progNow;
             // In a sniper's scope (the owner, 2026-12-11: "the sniper scope is too dark/dim. Make it more realistic"): a good
             // scope's glass is bright and clear. The shoulder view's darkened corners are the tube's here, so they go; the
             // picture is lifted a third of a stop, a little crisper, and the haze over far ground thinned, as a scope cuts
@@ -197,6 +287,146 @@ namespace LanesOfVietnam.View
 
         // (Renderer.forceRenderingOff, which nothing else in the game sets: the figures' own switching of what they hold
         // and how far off they are drawn is left as it is, and a man let go of is drawn again exactly as he was.)
+        /// <summary>The pieces of the watchtower put out of the picture (their shadows kept), and how each was drawn.</summary>
+        private readonly Dictionary<Renderer, ShadowCastingMode> _towerOut = new Dictionary<Renderer, ShadowCastingMode>();
+        private readonly List<Renderer> _towerBack = new List<Renderer>();
+
+        /// <summary>
+        /// Over the shoulder of a man up the watchtower, the camera stands outside its deck, and its roof, cabin, posts and
+        /// bags were between the lens and him: a blurred plank over most of the picture (the owner, 2026-12-11, for every
+        /// squad that goes up). Each piece of the tower (it is built in pieces, to come apart) whose box the line from the
+        /// lens to his head and shoulders passes through, or that the lens is in, is not drawn while he is looked at; its
+        /// shadow stays, so he is still in the shade of the roof.
+        /// </summary>
+        private void ClearTower(bool on)
+        {
+            var tower = _root != null && _root.Dressing != null ? _root.Dressing.Tower : null;
+            var cam = Rig != null ? Rig.Camera : null;
+            _towerBack.Clear();
+            Transform head = null;
+            if (on && tower != null && cam != null && _root.Driver != null)
+            {
+                int id = Rig.Soldier.Man;
+                var st = _root.Driver.State;
+                if (id >= 0 && id < st.Men.Count && st.Men[id].High > 1.5)
+                {
+                    var fig = _root.ArmyView != null ? _root.ArmyView.FigureOf(id) : null;
+                    head = fig != null ? (fig.Head != null ? fig.Head : fig.Chest) : null;
+                }
+            }
+            if (head != null)
+            {
+                var eye = cam.transform.position;
+                // (His head, and a little under it: the line to his shoulders too.)
+                var to = new[] { head.position + Vector3.up * 0.15f, head.position - Vector3.up * 0.35f };
+                foreach (var r in tower.GetComponentsInChildren<Renderer>())
+                {
+                    var b = r.bounds;
+                    b.Expand(0.3f);
+                    bool between = b.Contains(eye);
+                    foreach (var p in to)
+                    {
+                        if (between) break;
+                        var d = p - eye;
+                        float len = d.magnitude;
+                        // (Up to just short of him: what he stands on, and the rail beside him, stay.)
+                        if (len > 0.5f && b.IntersectRay(new Ray(eye, d / len), out float hit) && hit < len - 0.45f) between = true;
+                    }
+                    if (between)
+                    {
+                        if (!_towerOut.ContainsKey(r)) { _towerOut[r] = r.shadowCastingMode; r.shadowCastingMode = ShadowCastingMode.ShadowsOnly; }
+                    }
+                }
+                foreach (var r in _towerOut.Keys)
+                {
+                    if (r == null) { _towerBack.Add(r); continue; }
+                    var b = r.bounds; b.Expand(0.3f);
+                    bool still = b.Contains(eye);
+                    foreach (var p in to)
+                    {
+                        var d = p - eye; float len = d.magnitude;
+                        if (len > 0.5f && b.IntersectRay(new Ray(eye, d / len), out float hit) && hit < len - 0.45f) still = true;
+                    }
+                    if (!still) _towerBack.Add(r);
+                }
+            }
+            else _towerBack.AddRange(_towerOut.Keys);
+            foreach (var r in _towerBack)
+            {
+                if (r != null) r.shadowCastingMode = _towerOut[r];
+                _towerOut.Remove(r);
+            }
+        }
+
+        private readonly List<Renderer> _small = new List<Renderer>();
+        private readonly Dictionary<Renderer, ShadowCastingMode> _lensOut = new Dictionary<Renderer, ShadowCastingMode>();
+        private readonly List<Renderer> _lensBack = new List<Renderer>();
+        private float _smallAt = -10f;
+
+        /// <summary>
+        /// Anything small (a man, his kit, a prop: not the ground or the merged dressing) whose box comes within a metre and a
+        /// half of the lens, other than the man the camera is over, is not drawn while it is that close; its shadow stays. On
+        /// Rice Fields a figure a metre before the lens filled the picture (the owner's Chrome, 2026-12-11).
+        /// </summary>
+        private void ClearLens(bool on)
+        {
+            var cam = Rig != null ? Rig.Camera : null;
+            _lensBack.Clear();
+            if (on && cam != null && _root != null && _root.ArmyView != null)
+            {
+                if (Time.unscaledTime - _smallAt > 2f)
+                {
+                    _smallAt = Time.unscaledTime;
+                    _small.Clear();
+                    foreach (var r in FindObjectsByType<Renderer>(FindObjectsSortMode.None))
+                        if ((r is MeshRenderer || r is SkinnedMeshRenderer) && r.bounds.extents.magnitude < 3f) _small.Add(r);
+                }
+                var own = _root.ArmyView.FigureOf(Rig.Soldier.Man);
+                var ownT = own != null ? own.transform : null;
+                var eye = cam.transform.position;
+                const float near = 1.5f;
+                foreach (var r in _small)
+                {
+                    if (r == null || !r.enabled || r.shadowCastingMode == ShadowCastingMode.ShadowsOnly && !_lensOut.ContainsKey(r)) continue;
+                    if (ownT != null && r.transform.IsChildOf(ownT)) continue;
+                    bool close = r.bounds.SqrDistance(eye) < near * near;
+                    if (close && !_lensOut.ContainsKey(r))
+                    {
+                        _lensOut[r] = r.shadowCastingMode; r.shadowCastingMode = ShadowCastingMode.ShadowsOnly;
+                        if (Trace) Debug.Log($"[LOV] trace lens: {r.name} ({r.transform.root.name}) not drawn, {Mathf.Sqrt(r.bounds.SqrDistance(eye)):F2} m from the lens");
+                    }
+                    else if (!close && _lensOut.ContainsKey(r)) _lensBack.Add(r);
+                }
+            }
+            else _lensBack.AddRange(_lensOut.Keys);
+            foreach (var r in _lensBack)
+            {
+                if (r != null) r.shadowCastingMode = _lensOut[r];
+                _lensOut.Remove(r);
+            }
+        }
+
+        private SelectionRings _rings;
+        private float _ringsOccluded = -1f;
+        private static readonly int OccludedId = Shader.PropertyToID("_Occluded");
+
+        /// <summary>
+        /// The selection rings show faintly through what is in front of them (Ring.shader's hidden pass), which reads in the
+        /// battle view, where a man is behind a wall; over a man's shoulder that drew them on the planks and logs before the
+        /// lens. There they are drawn only where they are seen.
+        /// </summary>
+        private void Rings(float w)
+        {
+            // (Not in the editor: the material is the asset there, and a capture or a test would write it to disk.)
+            if (Application.isEditor) return;
+            if (_rings == null) _rings = FindAnyObjectByType<SelectionRings>();
+            var mat = _rings != null ? _rings.RingMaterial : null;
+            if (mat == null) return;
+            if (_ringsOccluded < 0f) _ringsOccluded = mat.GetFloat(OccludedId);
+            float want = Mathf.Lerp(_ringsOccluded, 0f, Mathf.Clamp01(w * 2f));
+            if (!Mathf.Approximately(mat.GetFloat(OccludedId), want)) mat.SetFloat(OccludedId, want);
+        }
+
         private void HideNearMen(bool on)
         {
             _gone.Clear();

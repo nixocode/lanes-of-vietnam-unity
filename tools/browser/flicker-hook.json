@@ -1,0 +1,109 @@
+[
+ {
+  "waitFor": "\\[LOV\\] (ready|start screen)",
+  "timeout": 300
+ },
+ {
+  "wait": 2
+ },
+ {
+  "key": "Enter"
+ },
+ {
+  "wait": 2
+ },
+ {
+  "key": " "
+ },
+ {
+  "wait": 14
+ },
+ {
+  "key": "z"
+ },
+ {
+  "wait": 0.5
+ },
+ {
+  "click": [
+   864,
+   520
+  ]
+ },
+ {
+  "wait": 0.5
+ },
+ {
+  "key": "z"
+ },
+ {
+  "wait": 0.5
+ },
+ {
+  "click": [
+   864,
+   420
+  ]
+ },
+ {
+  "wait": 12
+ },
+ {
+  "shot": "0-battle"
+ },
+ {
+  "eval": "(()=>{const P=document.querySelector('canvas').getContext('webgl2');const src=new WeakMap();const ss=P.shaderSource;P.shaderSource=function(s,t){src.set(s,t);return ss.call(this,s,t)};const lp=P.linkProgram;P.linkProgram=function(p){const sh=this.getAttachedShaders(p)||[];for(const s of sh){const t=src.get(s)||'';const u=(t.match(/uniform\\s+\\S+\\s+\\S+\\s+(\\w+)|uniform\\s+\\S+\\s+(\\w+)/g)||[]).map(x=>x.split(/\\s+/).pop()).join(',');console.log('[LOV] link '+(this.getShaderParameter(s,this.SHADER_TYPE)==this.VERTEX_SHADER?'vs':'fs')+' '+t.length+' '+u.slice(0,400)+' | '+(t.match(/#define \\w+/g)||[]).join(' ').slice(0,300))}return lp.call(this,p)};return 'hooked'})()"
+ },
+ {
+  "cast": "tab-in"
+ },
+ {
+  "wait": 0.5
+ },
+ {
+  "key": "Tab"
+ },
+ {
+  "wait": 4
+ },
+ {
+  "castStop": true
+ },
+ {
+  "shot": "1-soldier"
+ },
+ {
+  "cast": "tab-out"
+ },
+ {
+  "wait": 0.5
+ },
+ {
+  "key": "Tab"
+ },
+ {
+  "wait": 4
+ },
+ {
+  "castStop": true
+ },
+ {
+  "shot": "2-battle"
+ },
+ {
+  "key": "Tab"
+ },
+ {
+  "wait": 3
+ },
+ {
+  "key": "Tab"
+ },
+ {
+  "wait": 3
+ },
+ {
+  "grep": "auto quality|Exception",
+  "cut": 300
+ }
+]

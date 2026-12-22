@@ -26,7 +26,7 @@ namespace LanesOfVietnam.View
     /// Placement is seeded (the view's own fork), so the dressing is the same
     /// on every load and never moves the simulation's stream.
     /// </summary>
-    public sealed class WorldDressing : MonoBehaviour
+    public sealed partial class WorldDressing : MonoBehaviour
     {
         public Material Foliage;
         public Material FoliageDark;
@@ -101,6 +101,10 @@ namespace LanesOfVietnam.View
         }
         public IReadOnlyList<Renderer> Built => _built;
 
+        /// <summary>The bag walls the dressing stood up (not the tower's), in the simulation's x and z, and how high: the soldier's
+        /// camera does not go behind one (SoldierView.Over).</summary>
+        public readonly List<(double x0, double z0, double x1, double z1, float h)> Walls = new List<(double, double, double, double, float)>();
+
         private Dictionary<string, PlantSpecies> _species;
         private PlantBatch _plants;
 
@@ -147,7 +151,9 @@ namespace LanesOfVietnam.View
                 WireLine(g, rng.Fork("wire"));
                 Firebase(g);
             }
-            else LandingZone(g, cover, rng.Fork("landing zone"));
+            // (The Razorback has no landing zone's termite mounds: its own works instead, WorldDressing.Terraces.cs.)
+            else if (_map.Walls.Length == 0) LandingZone(g, cover, rng.Fork("landing zone"));
+            Terraces(g, cover, rng.Fork("terraces"));
             CombineByMaterial();
             _built.AddRange(_plants.Build(transform));
             if (_plants.Count > 0) Debug.Log($"[LOV] plants: {_plants.Count:N0} of {_species.Count} species");
@@ -441,6 +447,11 @@ namespace LanesOfVietnam.View
                 for (double z = -40; z < 23; z += cell)
                 {
                     double px = x + rng.Range(0, cell), pz = z + rng.Range(0, cell);
+                    // (The Razorback's terraces: the tufts thrown further off their cells, so they do not stand in the rows
+                    // the battle view looks along, the owner's screenshots of 2026-12-16. Drawn from the plants' own stream,
+                    // and only on a map with terraces, so every other map's grass stands where it stood.)
+                    bool terraced = _map.Walls.Length > 0;
+                    if (terraced) { px += _plantRng.Range(-0.75, 0.75); pz += _plantRng.Range(-0.75, 0.75); }
                     var m = GroundView.Masks(g, px, pz);
                     int bandI = pz > 11 ? 0 : Coords.LaneDistance(pz, Lanes) < 3.5 ? 1 : pz > -10.5 ? 2 : 3;
                     // (A worn ground's mud is mostly patches the plants grow through: only its deepest, the paths' middles,
@@ -478,6 +489,12 @@ namespace LanesOfVietnam.View
                     // (In front, where the broad leaves are fewest, the grass is most of what grows: it costs little.)
                     if (lush) density *= pz > 11 ? 0.9 : 0.6;
                     density *= 0.45 + 0.9 * patch;
+                    // (And in clumps and clearings of their own, by a second, finer noise: wild ground, not a sown field.)
+                    if (terraced)
+                    {
+                        double clump = Mathf.PerlinNoise((float)(px * 0.31 + 17.3), (float)(pz * 0.31 + 4.1));
+                        density *= Mathf.Clamp01((float)(clump * 1.9 - 0.25));
+                    }
                     // Lush: the broad leaves, most of what grows, knee to waist high, waist to chest away from the lanes
                     // (between them, where nobody's sight line runs low), and the odd aroid; whether or not grass is here.
                     // (Measured, PLAN §12.86: at the owner's screen they were most of a frame's drawing, the nearest the
@@ -495,7 +512,8 @@ namespace LanesOfVietnam.View
                     // (Not on a lane that runs through the scrub: the firebase's back lane, PLAN §12.124. A tuft in its place.)
                     if (tall && lane < 3.5) tall = false;
                     if (tall) Plant(g, px, pz, (float)rng.Range(2.0, 3.2), "elephant_grass");
-                    else Plant(g, px, pz, (float)rng.Range(lo, hi), "grass_tuft");
+                    else if (terraced && _plantRng.Next() < 0.22) Plant(g, px, pz, (float)_plantRng.Range(lo * 0.8, hi * 1.3), "fern", "understory", "elephant_grass");
+                    else Plant(g, px, pz, (float)rng.Range(lo, hi) * (terraced ? (float)_plantRng.Range(0.7, 1.35) : 1f), "grass_tuft");
                     // Low broadleaf through the grass, under knee height: never
                     // above the sight lines the simulation assumes.
                     if (!tall && !lush && pz < 11 && _plantRng.Next() < 0.14 + 0.12 * patch)
@@ -1420,6 +1438,7 @@ namespace LanesOfVietnam.View
                 // Along whichever way it is longer: the east wall runs away from the lens.
                 double dx = lenX >= lenZ ? lenX / 2 : 0, dz = lenX >= lenZ ? 0 : lenZ / 2;
                 Bags.Wall(transform, _built, g, x - dx, z - dz, x + dx, z + dz, (float)h, false, 1000 + _wallSeed++);
+                Walls.Add((x - dx, z - dz, x + dx, z + dz, (float)h));
                 return;
             }
             float y = (float)g.HeightAt(x, z);

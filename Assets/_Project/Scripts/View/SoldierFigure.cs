@@ -31,6 +31,8 @@ namespace LanesOfVietnam.View
     /// </summary>
     public sealed class SoldierFigure : MonoBehaviour
     {
+        /// <summary>The body he was made from (the prefab's name, soldier_us_a...), for a trace to find a man by his body.</summary>
+        [System.NonSerialized] public string Kind;
         public Animator Animator;
         public SkinnedMeshRenderer Body;
         public Renderer Rifle;
@@ -375,6 +377,20 @@ namespace LanesOfVietnam.View
         private int _reactLayer = -1;
 
         private float _recoil, _aim, _deadFor = -1f;
+        public float AimWeight => _aim;
+        /// <summary>(?trace=1) The React layer's state by name, for the Shoot hook's frozen round.</summary>
+        public string ReactNow
+        {
+            get
+            {
+                if (_reactLayer < 0) return "-";
+                var now = Animator.GetCurrentAnimatorStateInfo(_reactLayer);
+                foreach (var n in new[] { "Calm", "Hit 0", "Hit 1", "Hit 2", "Reload 0", "Reload 1", "Reload 2", "Throw 0", "Throw 1", "Throw 2" })
+                    if (now.IsName(n)) return n + (Animator.IsInTransition(_reactLayer) ? "~" : "");
+                foreach (var n in Acts) if (now.IsName(n)) return n;
+                return "?";
+            }
+        }
         /// <summary>The rounds of his burst still to kick, the seconds between them and until the next; and how far a long burst has climbed, 0 to 1.</summary>
         private int _kicks;
         private float _kickGap, _kickIn, _climb;
@@ -634,7 +650,7 @@ namespace LanesOfVietnam.View
                 Animator.transform.position = transform.position + _blown * (1f - (1f - t) * (1f - t)) + Vector3.up * (_hop * 4f * t * (1f - t));
             }
             // (A climb is played at the pace the simulation climbs at; a death at its own.)
-            Animator.Update(_deadFor >= 0 ? dt * _deathPace : _climbPace != 1f && !dead && Climbing ? dt * _climbPace : dt);
+            Animator.Update(_deadFor >= 0 ? dt * _deathPace : _climbPace != 1f && !dead && Climbing ? dt * _climbPace : dt * Tempo);
             for (int k = 0; k < _off.Count; k++)
             {
                 // The clip does not know his arm is gone: drawn down to nothing again after every pose.
@@ -1052,6 +1068,10 @@ namespace LanesOfVietnam.View
         /// Put him somewhere in his stride, his breath, his idle: a part of a second, his own. A squad raised
         /// together otherwise idles, breathes and steps as one man (the owner, playtest 9: "need more walk variations").
         /// </summary>
+        /// <summary>His own pace through his clips, a few in a hundred either side of theirs (ArmyView, by his id): with Offbeat,
+        /// a squad does not breathe and shift its weight in step (the owner, 2026-12-11: men bunched and alike).</summary>
+        [System.NonSerialized] public float Tempo = 1f;
+
         public void Offbeat(float seconds)
         {
             if (!_baked && _deadFor < 0) Animator.Update(Mathf.Max(0f, seconds));

@@ -218,6 +218,31 @@ namespace LanesOfVietnam.Sim
         /// </summary>
         public bool Possess;
         /// <summary>
+        /// Part 2: the walked man's rifle as a shooter has it (<see cref="Sim.Possess.Chance"/>, PLAN §12.157): with the
+        /// crosshair steady on a man he is hit nearly always; a man in cover shows less of himself, which is a smaller mark,
+        /// not a coin thrown. With Possess. Nobody walked, nothing moves: it is on in the game.
+        /// </summary>
+        public bool Marksman;
+        /// <summary>
+        /// Part 2: the walked man moves as a player wants (<see cref="Sim.Possess.Move"/>, PLAN §12.157): a run that is a run,
+        /// slower down the sights, up off the ground sooner, and his own men out of his way rather than he round them. With
+        /// Possess. Nobody walked, nothing moves: it is on in the game.
+        /// </summary>
+        public bool Stride;
+        /// <summary>
+        /// Part 2: a hillside in terraces, a lane on each, the walls between them climbed only at their stairs and not seen
+        /// through (<see cref="Sim.Terraces"/>, PLAN §12.151). Nothing on a map without them: it is on in the game.
+        /// </summary>
+        public bool Terraces;
+        /// <summary>Part 2: rocks stop sight and rounds, bamboo stops sight (<see cref="SightScreens"/>, PLAN §12.151). Nothing on a map without them.</summary>
+        public bool Screens;
+        /// <summary>Part 2: a morning mist; men seen at MistSight of the way, a muzzle flash as far as ever (a scenario's Weather "mist"; with Senses).</summary>
+        public bool Mist;
+        /// <summary>Part 2: squads muster at the ground their side holds and at its caves (<see cref="Sim.Rally"/>; on a map that musters forward, MapDef.Rally).</summary>
+        public bool Rally;
+        /// <summary>The muster's clock, ticks between the computer's musters, and the most men a side may have alive. The baseline's: Tune.ReinforceEvery, Tune.ForceCap.</summary>
+        public int MusterEvery = Tune.ReinforceEvery, ForceCap = Tune.ForceCap;
+        /// <summary>
         /// With Vantage: the computer's side mans its own posts too (its machine gun or its sniper). Off in the
         /// game: measured, it takes a Vietnamese player who buys line squads from 17 wins in 24 to 5 (PLAN §12.35).
         /// </summary>
@@ -337,7 +362,7 @@ namespace LanesOfVietnam.Sim
                 // Draw order as the original's object literal: z, then cooldown.
                 double mx = x - dir * i * Tune.SlotGap;
                 double mz = st.Lanes[lane] + rng.Range(-1.2, 1.2);
-                if (st.Fieldcraft) { mx = Fieldcraft.SpawnX(x, dir, i, n); mz = Fieldcraft.SpawnZ(st, sq, i); }
+                if (st.Fieldcraft) { mx = Fieldcraft.SpawnX(x, dir, i, n, st.HalfLength); mz = Fieldcraft.SpawnZ(st, sq, i); }
                 int cd = rng.Int(0, Tune.Cooldown);
                 st.Men.Add(new Man
                 {
@@ -363,7 +388,7 @@ namespace LanesOfVietnam.Sim
             // Tactics: the anchor a leash ahead of the lead man. (At the lead man, the file closed up at half its
             // marching distance, every man behind him waited for his place to come past: the last of five stood
             // five and a half seconds at the map's edge.)
-            if (st.Tactics && st.Fieldcraft) sq.AnchorX = Fieldcraft.SpawnX(x, dir, 0, n) + dir * Tune.AnchorLeash;
+            if (st.Tactics && st.Fieldcraft) sq.AnchorX = Fieldcraft.SpawnX(x, dir, 0, n, st.HalfLength) + dir * Tune.AnchorLeash;
             st.Events.Add(new SimEvent { Kind = EventKind.SquadSpawned, Tick = st.Tick, Side = side, Id = sq.Id });
             return sq;
         }
@@ -419,6 +444,11 @@ namespace LanesOfVietnam.Sim
                 Hulls = opts.Hulls && opts.Armour && opts.Arms,
                 Night = opts.Night && opts.Senses,
                 Possess = opts.Possess,
+                Marksman = opts.Marksman && opts.Possess,
+                Stride = opts.Stride && opts.Possess,
+                Mist = opts.Mist && opts.Senses,
+                Rally = opts.Rally && (opts.Map ?? Maps.FirebaseTwoLanes).Rally,
+                MusterEvery = opts.MusterEvery, ForceCap = opts.ForceCap,
                 ComputerPosts = opts.Vantage && opts.ComputerPosts,
                 CpRate = opts.CpRate, MusterCost = opts.MusterCost, Player = opts.Player,
                 Mode = opts.Mode, Attacker = opts.Attacker,
@@ -464,11 +494,16 @@ namespace LanesOfVietnam.Sim
             if (opts.Heights) foreach (var s in map.Steps) st.Steps.Add(s);
             // (Its hills, for the higher ground and for climbing: none on a flat map.)
             if (opts.Heights || opts.Slopes) foreach (var h in map.Hills) st.Hills.Add(h.Clone());
+            // Terraces: its lanes' heights and the walls between them; Screens: its rocks and bamboo; Rally: its caves.
+            if (opts.Terraces) { st.LaneRise = map.LaneRise; foreach (var w in map.Walls) st.Walls.Add(w.Clone()); }
+            if (opts.Screens) foreach (var s in map.Screens) st.Screens.Add(s.Clone());
+            if (st.Rally) foreach (var k in map.Caves) st.Caves.Add(k.Clone());
             if (st.Strike) foreach (var f in map.Forests) st.Forests.Add(new Forest { X0 = f.X0, X1 = f.X1, Z0 = f.Z0, Z1 = f.Z1 });
             // Where each side's front starts: at its own end (MapDef.UsEast: a map may have the Americans in the east).
             st.UsSign = (opts.Map ?? Maps.FirebaseTwoLanes).UsEast ? -1 : 1;
-            st.Front[(int)Side.Us] = -st.UsSign * Tune.HalfLength * 0.6;
-            st.Front[(int)Side.Vc] = st.UsSign * Tune.HalfLength * 0.6;
+            st.HalfLength = (opts.Map ?? Maps.FirebaseTwoLanes).HalfLength;
+            st.Front[(int)Side.Us] = -st.UsSign * st.HalfLength * 0.6;
+            st.Front[(int)Side.Vc] = st.UsSign * st.HalfLength * 0.6;
 
             // A fork reads the parent's state without drawing from it, so this
             // is the same whether or not the map supplies its own cover.
@@ -812,8 +847,10 @@ namespace LanesOfVietnam.Sim
                     m.Z += (dz / d) * stepLen;
                     }
                 }
-                m.X = Math.Max(-Tune.HalfLength, Math.Min(Tune.HalfLength, m.X));
+                m.X = Math.Max(-st.HalfLength, Math.Min(st.HalfLength, m.X));
             }
+            // Terraces: nobody goes up or down a wall but at its stairs.
+            if (st.Walls.Count > 0) Terraces.Keep(st, m, wasX, wasZ);
             // Armour: nobody walks into a carrier, and a carrier that comes onto a man puts him off its side.
             if (st.Armour) Armour.Keep(st, m, wasX, wasZ);
             m.Rest = m.X != wasX || m.Z != wasZ ? 0 : m.Rest + 1;
@@ -1120,25 +1157,27 @@ namespace LanesOfVietnam.Sim
                 }
 
             // --- reinforcement ----------------------------------------------------
-            if (st.Tick % Tune.ReinforceEvery == 0)
+            if (st.Tick % st.MusterEvery == 0)
             {
                 foreach (var side in Sides)
                 {
                     var plan = side == Side.Us ? us : vc;
                     if (!plan.Reinforce || st.Player == side || st.Cp[(int)side] < st.MusterCost) continue;
-                    if (AliveCount(st, side) + (st.AirCav ? AirCav.Aboard(st, side) : 0) >= Tune.ForceCap) continue;
+                    if (AliveCount(st, side) + (st.AirCav ? AirCav.Aboard(st, side) : 0) >= st.ForceCap) continue;
                     // Commander: saving its points for a strike it has a target for.
                     if (st.Commander && Captain.Saving(st, side)) continue;
                     st.Cp[(int)side] -= st.MusterCost;
                     // Commander: to the lane that is shortest of men, and the squad that lane wants.
                     int lane = st.Commander ? Captain.Lane(st, side) : rng.Int(0, st.Lanes.Length);
-                    double x = Combat.Advance(st, side) == 1 ? -Tune.HalfLength * 0.92 : Tune.HalfLength * 0.92;
+                    // Rally: at the ground it holds, or its caves, on a map that musters forward; else the map's end.
+                    double x = Rally.EntryX(st, side, lane);
                     string card = st.Commander && st.Arms ? Captain.Raise(st, side, lane) : null;
                     // Armour: a carrier costs it what the card does, and waits as the card does; short of either, riflemen.
                     if (card == Armour.Card) card = Armour.Afford(st, side) ? card : "us-rifle";
                     // AirCav: by helicopter, to the LZ.
                     if (AirCav.Flies(st, side)) { AirCav.Call(st, side, lane, card); continue; }
                     var raised = SpawnSquad(st, side, lane, x, rng, card: card);
+                    Rally.OutOfCave(st, raised, x);
                     if (card == Armour.Card) Armour.Raise(st, raised, x);
                     // Vantage: against men up on a post, the squad brings a marksman of its own.
                     if (st.Vantage && st.Arms) Vantage.Answer(st, raised);
@@ -1480,7 +1519,7 @@ namespace LanesOfVietnam.Sim
                     continue;
                 }
                 double d = fu - fv;
-                double margin = Math.Min(1, Math.Abs(d) / Tune.HalfLength);
+                double margin = Math.Min(1, Math.Abs(d) / st.HalfLength);
                 result[lane] = (Math.Abs(d) < 3 ? (Side?)null : (d > 0 ? Side.Us : Side.Vc), margin);
             }
             return result;

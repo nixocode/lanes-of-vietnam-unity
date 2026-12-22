@@ -103,6 +103,20 @@ namespace LanesOfVietnam.View.UI
                 if (_front == null || _frontFor != key) BuildFront(u, key);
                 // (It comes up from below as the rifle does.)
                 float rise = (1f - a) * 120f * u;
+                // His round's flash, round the muzzle under the front sight and behind it, so the post stands black in it
+                // (frozen at the shot on Broken Arrow, 2026-12-11: down the sights a round showed nothing at all; the
+                // flash the view draws at his muzzle is under this picture of the rifle). A few frames, fading.
+                float flash = Time.time - _firedAt; // (Game time: held still by a pause, as the shot is.)
+                if (flash < FlashShown)
+                {
+                    if (_glow == null) _glow = Glow(64);
+                    float k = 1f - flash / FlashShown, fr = (90f + 40f * (1f - k)) * u;
+                    GUI.color = new Color(1f, 0.78f, 0.42f, 0.9f * k * a);
+                    GUI.DrawTexture(new Rect(cx - fr, cy + 120f * u + rise - fr, fr * 2f, fr * 2f), _glow);
+                    GUI.color = new Color(1f, 0.95f, 0.8f, 0.8f * k * a);
+                    fr *= 0.45f;
+                    GUI.DrawTexture(new Rect(cx - fr, cy + 120f * u + rise - fr, fr * 2f, fr * 2f), _glow);
+                }
                 GUI.color = new Color(1f, 1f, 1f, a);
                 GUI.DrawTexture(new Rect(cx - FrontHalf * u, cy - FrontTop * u + rise, _front.width, _front.height), _front);
                 if (onMan)
@@ -124,6 +138,30 @@ namespace LanesOfVietnam.View.UI
                 GUI.DrawTexture(new Rect(cx - w * 0.5f, cy - w * 0.5f, w, w), Texture2D.whiteTexture);
             }
 
+            // Why a round that was on a man did not drop him, and that one did (the coordinator, after Broken Arrow, 2026-12-11:
+            // ten rounds dead on a man in a trench, one in twenty-five a hit, and nothing on the screen to say so). The man
+            // under the crosshair in cover: COVER beside it, amber. A round of his that killed: a short white X on it.
+            Hits(st, held);
+            // And a man the round cannot be for at all, whatever the crosshair says (Possess.Aimed's own tests, in its order):
+            // beyond his rifle's reach, behind the bank, behind smoke. Grey: the round goes where the crosshair is, at nobody
+            // (Broken Arrow, 2026-12-11: rounds dead on a man 51 m off logged at nobody).
+            string why = Why(st, me, _commander.AimedAt);
+            if (why != null)
+            {
+                GUI.color = why == "COVER" ? new Color(1f, 0.72f, 0.25f, 0.95f) : new Color(0.78f, 0.78f, 0.75f, 0.95f);
+                Label(cx + 26f * u, cy + 10f * u, why, u, 15);
+            }
+            float since = Time.unscaledTime - _hitAt;
+            if (since < HitShown)
+            {
+                float k = 1f - since / HitShown, g = 7f * u, l = 9f * u + 4f * u * (1f - k), w = Mathf.Max(1.5f, 2.5f * u);
+                GUI.color = new Color(1f, 1f, 1f, 0.95f * k);
+                var keep = GUI.matrix;
+                GUIUtility.RotateAroundPivot(45f, new Vector2(cx, cy));
+                Cross(cx, cy, g, l, w);
+                GUI.matrix = keep;
+            }
+
             // What he has.
             string rounds;
             if (!st.Ammo) rounds = "";
@@ -132,6 +170,61 @@ namespace LanesOfVietnam.View.UI
             string grenades = st.Frag || st.FragCard ? $"   GRENADES {me.Grenades}" : "";
             GUI.color = Color.white;
             Label(Screen.width - 330f * u, labelY, rounds + grenades, u, 22);
+        }
+
+        /// <summary>Why a round at the man under the crosshair will not find him, or COVER if it can but his cover takes most of
+        /// it; null when nothing stands in the way, or nobody is under it.</summary>
+        private static string Why(SimState st, Man a, int on)
+        {
+            if (on < 0 || on >= st.Men.Count) return null;
+            var b = st.Men[on];
+            if (!b.Alive || b.Side == a.Side) return null;
+            double reach = Arms.Of(st, a).Range * (a.Sights >= Sight.Scope ? Tune.AimReachScope : Tune.AimReach);
+            if (Combat.Dist(a, b) > reach) return "OUT OF RANGE";
+            if (st.Gunnery && !Gunnery.Sightline(st, a, b)) return "NO LINE";
+            if (Combat.SmokeBlocks(st, a.X, a.Z, b.X, b.Z)) return "SMOKE";
+            return Combat.CoverOf(st, b) != null ? "COVER" : null;
+        }
+
+        private const float HitShown = 0.3f, FlashShown = 0.07f;
+        private float _firedAt = -10f;
+        private Texture2D _glow;
+
+        /// <summary>A soft round glow, white, its alpha falling off from the middle as a square of the distance.</summary>
+        private static Texture2D Glow(int n)
+        {
+            var t = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+            var px = new Color32[n * n];
+            float c = (n - 1) * 0.5f;
+            for (int y = 0; y < n; y++)
+                for (int x = 0; x < n; x++)
+                {
+                    float d = Mathf.Clamp01(Mathf.Sqrt((x - c) * (x - c) + (y - c) * (y - c)) / c);
+                    px[y * n + x] = new Color32(255, 255, 255, (byte)((1f - d) * (1f - d) * 255));
+                }
+            t.SetPixels32(px);
+            t.Apply();
+            return t;
+        }
+        private float _hitAt = -10f;
+        private int _seen, _seenFor = -1;
+
+        /// <summary>The simulation's events since the last look: a round of the walked man's followed by the death of the man it
+        /// was fired at (a hit is a death: there are no wounds) is a hit.</summary>
+        private void Hits(SimState st, int held)
+        {
+            var ev = st.Events;
+            // (From when he was taken: the list holds the match's past, and his own fire before it is not the player's.)
+            if (held != _seenFor) { _seenFor = held; _seen = ev.Count; }
+            if (_seen > ev.Count) _seen = 0;
+            for (int i = _seen; i < ev.Count; i++)
+            {
+                var e = ev[i];
+                if (e.Kind == EventKind.Fire && e.Id == held) _firedAt = Time.time;
+                if (e.Kind == EventKind.Fire && e.Id == held && e.Target.HasValue && i + 1 < ev.Count
+                    && ev[i + 1].Kind == EventKind.Kill && ev[i + 1].Id == e.Target.Value) _hitAt = Time.unscaledTime;
+            }
+            _seen = ev.Count;
         }
 
         /// <summary>Black over the whole screen outside a square of half-width <paramref name="half"/> round a point.</summary>
@@ -356,6 +449,30 @@ namespace LanesOfVietnam.View.UI
             if (_mask != null) Destroy(_mask);
             if (_reticle != null) Destroy(_reticle);
             if (_dot != null) Destroy(_dot);
+        }
+
+
+        /// <summary>
+        /// The immediate GUI started once, unseen, while the page still covers the game (PLAN §12.138). Its first use builds
+        /// its skin, its font and its two shaders, and that had been the first frame a man was taken: 53 ms in the browser
+        /// where a frame is 8, a jolt as the camera began to come down to his shoulder. Two frames of a crosshair and a label
+        /// drawn fully transparent, and the component is gone.
+        /// </summary>
+        public static void Warm(GameObject host) => host.AddComponent<GuiWarm>();
+
+        private sealed class GuiWarm : MonoBehaviour
+        {
+            private int _frames;
+            private GUIStyle _style;
+
+            private void OnGUI()
+            {
+                _style ??= new GUIStyle(GUI.skin.label) { fontStyle = FontStyle.Bold, fontSize = 22 };
+                GUI.color = new Color(1f, 1f, 1f, 0f);
+                GUI.DrawTexture(new Rect(0, 0, 4, 4), Texture2D.whiteTexture);
+                GUI.Label(new Rect(0, 0, 200, 40), "30 / 30 x6", _style);
+                if (Event.current.type == EventType.Repaint && ++_frames >= 2) Destroy(this);
+            }
         }
     }
 }

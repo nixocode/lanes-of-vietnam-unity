@@ -29,6 +29,8 @@ namespace LanesOfVietnam.Sim
             if (st.Water && Water.In(st, m)) h -= 1.25;
             // (And the hills' ground where he stands: LZ X-Ray's, PLAN §12.85.)
             if (st.Hills.Count > 0) h += Slopes.At(st.Hills, m.X, m.Z);
+            // (And the terrace he is on: The Razorback's, PLAN §12.151.)
+            if (st.LaneRise != null) h += Terraces.Rise(st, m.Z);
             return h;
         }
 

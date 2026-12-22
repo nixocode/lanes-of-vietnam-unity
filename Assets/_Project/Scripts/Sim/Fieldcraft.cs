@@ -120,9 +120,9 @@ namespace LanesOfVietnam.Sim
         /// distance from the map's edge backwards, and the edge clamps every man
         /// past the second onto one spot.)
         /// </summary>
-        public static double SpawnX(double x, double dir, int number, int size)
+        public static double SpawnX(double x, double dir, int number, int size, double half = Tune.HalfLength)
         {
-            double edge = Tune.HalfLength - 0.5, depth = (size - 1) * Tune.SpawnGap;
+            double edge = half - 0.5, depth = (size - 1) * Tune.SpawnGap;
             double lead = dir > 0 ? Math.Max(x, -edge + depth) : Math.Min(x, edge - depth);
             return lead - dir * number * Tune.SpawnGap;
         }
@@ -604,7 +604,7 @@ namespace LanesOfVietnam.Sim
             }
             // Cohesion: no faster than its last man.
             if (st.Cohesion) Cohesion.Hold(st, sq, live, was, dir);
-            sq.AnchorX = Math.Max(-Tune.HalfLength, Math.Min(Tune.HalfLength, sq.AnchorX));
+            sq.AnchorX = Math.Max(-st.HalfLength, Math.Min(st.HalfLength, sq.AnchorX));
         }
 
         private static void Slots(SimState st, Squad sq, IReadOnlyList<Man> live, Cover tc, double dir, List<Slot> into)

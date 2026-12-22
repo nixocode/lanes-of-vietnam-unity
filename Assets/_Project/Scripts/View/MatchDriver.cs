@@ -122,6 +122,20 @@ namespace LanesOfVietnam.View
             return (p.X + (c.X - p.X) * a, p.Z + (c.Z - p.Z) * a);
         }
 
+        /// <summary>
+        /// Where man <paramref name="id"/> will be by the next tick if he goes on as he went over the last: a tick ahead of
+        /// <see cref="Position"/>. For the man the player walks (MatchOptions.Stride, ArmyView): drawn between ticks he was a
+        /// tick behind the keys, and the camera is on him (PLAN §12.157).
+        /// </summary>
+        public (double x, double z) Ahead(int id)
+        {
+            var c = _curr[id];
+            if (id >= _prevCount) return (c.X, c.Z);
+            var p = _prev[id];
+            double a = Alpha;
+            return (c.X + (c.X - p.X) * a, c.Z + (c.Z - p.Z) * a);
+        }
+
         /// <summary>How man <paramref name="id"/> moved over the last tick (sim x, z), for facing and gait.</summary>
         public (double dx, double dz) LastStep(int id)
         {

@@ -34,6 +34,34 @@ namespace LanesOfVietnam.Tests
             Assert.AreEqual(KeyCode.RightBracket, Controls.KeysOf(Controls.Act.NextSquad)[0]);
         }
 
+        /// <summary>
+        /// The Mac's layout (the owner, 2026-12-11): F looks closer in both modes, the glasses commanding and his sights walking
+        /// a man; Control is no key of the soldier's (a Mac's Control and click is a right click); a phone's button is a press.
+        /// </summary>
+        [Test, Category("Controls")]
+        public void F_looks_closer_and_control_is_not_a_soldiers_key()
+        {
+            Controls.Forget();
+            Controls.Reset();
+            Assert.AreEqual(KeyCode.F, Controls.KeysOf(Controls.Act.Glasses)[0]);
+            Assert.AreEqual(KeyCode.F, Controls.KeysOf(Controls.Act.Sights)[0]);
+            Assert.AreEqual(Controls.Mode.Command, Controls.Of(Controls.Act.Glasses).Mode);
+            Assert.AreEqual(Controls.Mode.Soldier, Controls.Of(Controls.Act.Sights).Mode);
+            foreach (var b in Controls.Table)
+                if (b.Mode != Controls.Mode.Command)
+                    Assert.IsFalse(b.Defaults.Contains(KeyCode.LeftControl) || b.Defaults.Contains(KeyCode.RightControl), $"{b.Act} on Control");
+            Controls.ModeForTest = Controls.Mode.Soldier;
+            try
+            {
+                Controls.Tap(Controls.Act.Reload);
+                Assert.IsTrue(Controls.Down(Controls.Act.Reload), "the phone's RELOAD was not a press");
+                Assert.IsTrue(Controls.Down(Controls.Act.Reload), "a second reader in the same frame missed the press");
+                Controls.HeldByTouch.Add(Controls.Act.Sprint);
+                Assert.IsTrue(Controls.Held(Controls.Act.Sprint));
+            }
+            finally { Controls.HeldByTouch.Clear(); Controls.ModeForTest = null; }
+        }
+
         [Test, Category("Controls")]
         public void A_changed_key_never_takes_another_actions()
         {

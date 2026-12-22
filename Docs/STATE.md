@@ -98,6 +98,7 @@ download, the 192-seed balance (last numbers below).
 | Armour (the M113 and its .50; nobody in its hull) | §12.102, §12.103 |
 | Spread (nobody piled at a trench's end); Formation (on line in contact) | §12.104, §12.105 |
 | Possess (take a man and walk him, aim and fire his rifle) | §12.106 to §12.108 |
+| Marksman (his steady rifle finds its man), Stride (his run, his own men out of his way) | §12.157 |
 | Eyes (seen from further), Overwatch (half covers while half goes) | §12.109 |
 | Hulls (rockets reach a carrier from further; carriers on the firebase's four) | §12.111 |
 
@@ -169,6 +170,10 @@ The audit's token item, this page, is done; its other, a look checklist per map 
 
 ### Planned, in the owner's order
 
+0. **The next goal (the owner, 2026-12-09): the most frames the screen can show, the picture as sharp as it is** (§12.142):
+   the owner's screen held to its own rate (120 Hz on ProMotion), p95 within 8.3 ms, nothing given up at the top step.
+   Stage 1, the ledger (`tools/browser/ledger.sh`), built; the Mac to run it. Stage 3, Auto aimed at the screen's own rate
+   with the resolution given up last, built (not yet compiled).
 1. The audit's items in its order, above.
 2. The firebase's third lane: built and balanced (§12.124); the Mac to capture and play it.
 3. Carriers on the other maps: done for the firebase's four with Hulls (§12.111); the 1st Cavalry's maps stay without.
