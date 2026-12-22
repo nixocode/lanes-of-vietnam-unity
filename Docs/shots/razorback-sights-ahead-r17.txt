@@ -1,0 +1,66 @@
+# The sights test's lines, round 17 (9836f6a, 2026-12-22). Pictures: 
+razorback-37 = near-+20-standing
+razorback-38 = near-+20-kneeling
+razorback-39 = back--25-standing
+razorback-40 = back--25-kneeling
+razorback-41 = back--10-standing
+razorback-42 = back--10-kneeling
+razorback-43 = back-+05-standing
+razorback-44 = back-+05-kneeling
+razorback-45 = back-+20-standing
+razorback-46 = back-+20-kneeling
+
+[LOV] sights near x -25 standing: lens at sim (-24.13,6.00) y 1.76, looking 89 degrees from north (90 east), 0 up, lens 30
+[LOV] sights ahead near x -25 standing: nothing within 4 m
+[LOV] sights ahead near x -25 kneeling: 3.0 m dressing Limestone Boulder (Dressing) at 0.2,-4.9 y 1.53-8.13
+[LOV] sights near x -25: man at (-24.25,6.00) ground 0.00, aim Hip
+[LOV] sights near x -10 standing: lens at sim (-10.11,6.00) y 3.03, looking 90 degrees from north (90 east), 0 up, lens 30
+[LOV] sights ahead near x -10 standing: 3.2 m plants bamboo 0 (outer world) at 68.2,-81.5 y 2.18-22.83
+[LOV] sights ahead near x -10 kneeling: 2.5 m plants bamboo 0 (outer world) at 68.2,-81.5 y 2.18-22.83
+[LOV] sights near x -10: man at (-9.63,6.00) ground 1.10, aim Hip
+[LOV] sights near x 5 standing: lens at sim (4.52,6.05) y 3.88, looking 89 degrees from north (90 east), 0 up, lens 30
+[LOV] sights ahead near x 5 standing: nothing within 4 m
+[LOV] sights ahead near x 5 kneeling: nothing within 4 m
+[LOV] sights near x 5: man at (5.75,6.00) ground 2.20, aim Hip
+[LOV] sights near x 20 standing: lens at sim (19.84,6.00) y 4.70, looking 90 degrees from north (90 east), 0 up, lens 30
+[LOV] sights ahead near x 20 standing: 2.0 m soldier (body) at 22.1,5.7 y 4.40-5.77
+[LOV] sights ahead near x 20 kneeling: 1.3 m soldier (body) at 22.1,5.7 y 4.40-5.77; 1.6 m soldier (body) at 22.4,6.4 y 4.38-5.74
+[LOV] sights near x 20: man at (20.38,6.00) ground 4.40, aim Hip
+[LOV] sights far x -25 standing: lens at sim (-22.81,-4.02) y 3.20, looking 90 degrees from north (90 east), 0 up, lens 30
+[LOV] sights ahead far x -25 standing: nothing within 4 m
+[LOV] sights ahead far x -25 kneeling: nothing within 4 m
+[LOV] sights far x -25: man at (-25.00,-5.00) ground 1.60, aim Hip
+[LOV] sights far x -10 standing: lens at sim (-10.95,-4.85) y 4.34, looking 89 degrees from north (90 east), 0 up, lens 30
+[LOV] sights ahead far x -10 standing: 3.1 m soldier (body) at -7.6,-5.2 y 2.58-3.99; 4.0 m plants bamboo 0 (outer world) at 68.2,-81.5 y 2.18-22.83
+[LOV] sights ahead far x -10 kneeling: 0.1 m soldier (body) at -9.5,-4.9 y 2.24-3.71; 0.8 m soldier (body) at -8.8,-5.1 y 2.62-4.04; 2.9 m plants bamboo 0 (outer world) at 68.2,-81.5 y 2.18-22.83
+[LOV] sights far x -10: man at (-10.00,-5.00) ground 2.70, aim Hip
+[LOV] sights far x 5 standing: lens at sim (4.17,-4.87) y 5.49, looking 90 degrees from north (90 east), 0 up, lens 30
+[LOV] sights ahead far x 5 standing: nothing within 4 m
+[LOV] sights ahead far x 5 kneeling: 1.9 m plants pachira 0 (Dressing) at 18.6,-41.8 y 5.11-42.29
+[LOV] sights far x 5: man at (5.75,-5.00) ground 3.80, aim Hip
+[LOV] sights far x 20 standing: lens at sim (19.72,-4.51) y 6.58, looking 89 degrees from north (90 east), 0 up, lens 30
+[LOV] sights ahead far x 20 standing: nothing within 4 m
+[LOV] sights ahead far x 20 kneeling: nothing within 4 m
+[LOV] sights far x 20: man at (20.00,-5.00) ground 6.00, aim Hip
+[LOV] sights back x -25 standing: lens at sim (-22.69,-15.31) y 4.26, looking 89 degrees from north (90 east), 0 up, lens 30
+[LOV] sights ahead back x -25 standing: nothing within 4 m
+[LOV] sights ahead back x -25 kneeling: nothing within 4 m
+[LOV] sights back x -25: man at (-25.00,-16.00) ground 3.20, aim Hip
+[LOV] sights back x -10 standing: lens at sim (-10.95,-15.86) y 5.86, looking 89 degrees from north (90 east), 0 up, lens 30
+[LOV] sights ahead back x -10 standing: 0.9 m plants calathea -1 (outer world) at -79.7,-67.5 y -0.30-5.76; 4.0 m plants bamboo 0 (outer world) at 68.2,-81.5 y 2.18-22.83
+[LOV] sights ahead back x -10 kneeling: 2.5 m plants bamboo 0 (outer world) at 68.2,-81.5 y 2.18-22.83
+[LOV] sights back x -10: man at (-9.63,-16.00) ground 4.30, aim Hip
+[LOV] sights back x 5 standing: lens at sim (4.31,-15.86) y 6.02, looking 89 degrees from north (90 east), 0 up, lens 30
+[LOV] sights ahead back x 5 standing: nothing within 4 m
+[LOV] sights ahead back x 5 kneeling: nothing within 4 m
+[LOV] sights back x 5: man at (5.38,-16.00) ground 5.40, aim Hip
+[LOV] sights back x 20 standing: lens at sim (19.52,-15.61) y 7.91, looking 90 degrees from north (90 east), 0 up, lens 30
+[LOV] sights ahead back x 20 standing: 0.3 m outer paddy water (outer world) at -88.8,-70.7 y -0.26-7.88; 0.3 m dressing Revetment Earth (Dressing) at 0.0,-4.2 y -0.07-7.87
+[LOV] sights ahead back x 20 kneeling: nothing within 4 m
+[LOV] sights back x 20: man at (20.00,-16.00) ground 7.60, aim Hip
+[LOV] sights gully x 0 standing: lens at sim (1.90,4.55) y 3.94
+[LOV] sights gully x 0: man at (0.00,6.00) ground 2.20
+[LOV] sights gully x 8 standing: lens at sim (8.12,6.13) y 3.72
+[LOV] sights gully x 8: man at (8.00,6.00) ground 2.57
+[LOV] sights stair 28.0: man at (28.00,2.63) ground 4.40
+[LOV] sights: 30 pictures; 0 Marines fell and another was taken
