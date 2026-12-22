@@ -782,6 +782,12 @@ def build_bamboo(recipe):
     culm_mat = tinted(culm_material(recipe["culm"]), "culm tinted", hue=0.53, sat=0.9, val=0.55)
     leaf_mat = tinted(blade_material(recipe["leaves"]), "bamboo leaf", hue=0.54, sat=1.0, val=0.45)
     twig_mat = flat_material("twig", (0.22, 0.24, 0.08), 0.5)
+    if BAMBOO_LEAVES == "blades":
+        # (PLAN §12.165: the blades' first bake read pale and thin, more twig than leaf. The middle of a scan leaf is
+        # brighter than the whole scan: darker and a touch more saturated, to the cards' green and the banana's; the
+        # twigs thinner and darker, so the leaves carry the clump.)
+        leaf_mat = tinted(blade_material(recipe["leaves"]), "bamboo blade", hue=0.55, sat=1.2, val=0.40)
+        twig_mat = flat_material("twig dark", (0.10, 0.11, 0.04), 0.5)
     groups = {}
     for vi in range(recipe["variants"]):
         key = "abcdefghij"[vi]
@@ -828,23 +834,25 @@ def build_bamboo(recipe):
                 bd.normalize()
                 bl = rng.uniform(0.6, 1.6) * (1.2 - 0.4 * t)
                 tp = [bp, bp + bd * bl * 0.5, bp + bd * bl + mathutils.Vector((0, 0, -0.08 * bl))]
-                objs.append(link(tube(f"twig {key}{c}_{b}", tp, [0.009, 0.006, 0.003], ring=4), twig_mat))
+                twig_r = [0.006, 0.004, 0.002] if BAMBOO_LEAVES == "blades" else [0.009, 0.006, 0.003]
+                objs.append(link(tube(f"twig {key}{c}_{b}", tp, twig_r, ring=4), twig_mat))
                 if BAMBOO_LEAVES == "blades":
                     # Fans of a few larger leaves, each cut to its shape (lanceolate_leaf), at the twig's end and,
                     # on a long twig, at a node halfway out: gaps between the fans that the sky shows through.
                     # (A first bake had a fan at the twig's end and one at its middle on long twigs: 1.4 a twig, the clump
                     # bare twigs with a few leaves at their ends. Three a twig, two to four, at its end and along its outer
                     # two thirds.)
-                    nf = int(rng.integers(2, 5))
+                    # More toward the outside of the crown: the upper twigs carry two more.
+                    nf = int(rng.integers(2, 4)) + (1 if t > 0.6 else 0) + (1 if t > 0.85 else 0)
                     ends = [tp[2]] + [tp[0].lerp(tp[1], 2 * s_) if s_ < 0.5 else tp[1].lerp(tp[2], 2 * s_ - 1)
-                                      for s_ in sorted(rng.uniform(0.35, 0.9, nf - 1))]
+                                      for s_ in sorted(rng.uniform(0.3, 0.95, nf - 1))]
                     for f_, fp in enumerate(ends):
-                        nl = int(rng.integers(5, 9))
+                        nl = int(rng.integers(5, 8))
                         for k in range(nl):
                             rect = leaves[int(rng.integers(len(leaves)))]
-                            length = rng.uniform(0.15, 0.25)
+                            length = rng.uniform(0.25, 0.40)
                             laz = baz + (k - (nl - 1) / 2) / max(nl - 1, 1) * rng.uniform(1.8, 2.6) + rng.uniform(-0.15, 0.15)
-                            me = lanceolate_leaf(f"leaf {key}{c}_{b}_{f_}_{k}", rect, length, length / rng.uniform(4.5, 6.0),
+                            me = lanceolate_leaf(f"leaf {key}{c}_{b}_{f_}_{k}", rect, length, length / rng.uniform(5.0, 6.5),
                                                  rng.uniform(1.0, 1.7), rng.uniform(0.4, 1.1), laz, tuple(fp))
                             objs.append(link(me, leaf_mat))
                     continue

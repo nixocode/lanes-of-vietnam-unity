@@ -13084,3 +13084,23 @@ from its atlas, so its triangles in the game do not change. Coverage of the atla
 before on the left and after on the right): the clumps now show culms, twigs and sky between, but the leaves are small
 at that distance and the clump reads paler and thinner, more twig than leaf. **Open**: the owner to choose between the
 two; if "blades", the next step is thinner, darker twigs and the leaves a little larger.
+
+### 12.165 The bamboo full again (2026-12-22, the Mac, `claude/project-thread-dnorzj`)
+
+**Asked** (relayed): keep §12.164's leaf shapes, and make the clumps full from the battle camera: leaves 25 to 40 cm,
+darker and a touch more saturated, nearer the old bamboo's green and the banana's; more fans toward the outside of the
+crown, still with gaps; twigs thinner and darker; at most about twice the old bake's polygons.
+
+**Built** (`plant_bake.py`, "blades" only; "cards" draws and bakes as before): leaves 25 to 40 cm, a fifth to a sixth
+as wide, 5 to 7 a fan; two or three fans a twig, one more above 0.6 of the culm and another above 0.85; their own
+material, "bamboo blade" (val 0.40, sat 1.2: the middle of a scan leaf is brighter than the scan, so it wants darker);
+twigs 6 to 2 mm (9 to 3) and near-black green.
+
+**Measured** (the bake's `[plants]` lines): polygons per variant 101,518 / 69,556 / 93,560 / 70,614 against the cards'
+66,192 / 45,136 / 44,808 / 42,638: 1.53, 1.54, 2.09, 1.66; 1.69 in all (the game draws the atlas: its triangles do not
+change). Albedo 0.08 / 0.13 / 0.02 (the cards' 0.11 / 0.15 / 0.03). Coverage 0.17 to 0.25 (0.19). EditMode 234/234,
+viewcheck clean.
+
+**Seen** (`razorback-34` the banyan from the battle camera, `-35` the bamboo close, `-36` the soldier's view; cards on
+the left, blades on the right): from the battle camera the clumps read as full, leafy bamboo, darker and greener than
+before, the leaves in sprays with the light through between them, the culms clear below. The bamboo is settled.
