@@ -227,6 +227,7 @@ namespace LanesOfVietnam.Tests
                 foreach (var r in Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None))
                 {
                     if (!r.enabled || !r.gameObject.activeInHierarchy) continue;
+                    if (r.bounds.size.x > 12f || r.bounds.size.z > 12f) continue;   // (the world's combined meshes: boxes tens of metres across)
                     foreach (var vy in new[] { 0f, -0.12f, 0.12f })
                     {
                         var dir = (cam.transform.forward + cam.transform.up * vy).normalized;
