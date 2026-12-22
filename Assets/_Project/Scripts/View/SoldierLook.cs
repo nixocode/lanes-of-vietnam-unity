@@ -42,8 +42,12 @@ namespace LanesOfVietnam.View
         /// how many metres it takes to come in, and the most it reaches, at the hip, down the sights and in a scope.</summary>
         public Vector4 HipBlur = new Vector4(0.6f, 40f, 300f, 0.55f), SightsBlur = new Vector4(0.15f, 10f, 150f, 1.0f), ScopeBlur = new Vector4(0.08f, 6f, 90f, 1.5f);
 
-        /// <summary>A man other than the one it is over, nearer the lens than this (m, from his chest), is not drawn while the view is on.</summary>
+        /// <summary>A man of his own side other than the one it is over, nearer the lens than this (m, from his chest), is not drawn
+        /// while the view is on.</summary>
         public float NearestMan = 2.0f;
+        /// <summary>An enemy is not drawn only this near the lens (m, from his chest), where he would be cut by its near plane: further,
+        /// he is the man the player is facing (PLAN §12.163).</summary>
+        public float NearestEnemy = 0.8f;
 
         private GameRoot _root;
         private readonly System.Collections.Generic.Dictionary<int, Renderer[]> _hidden = new System.Collections.Generic.Dictionary<int, Renderer[]>();
@@ -503,7 +507,12 @@ namespace LanesOfVietnam.View
             if (st != null && cam != null)
             {
                 var eye = cam.transform.position;
-                float near2 = NearestMan * NearestMan;
+                float near2 = NearestMan * NearestMan, enemy2 = NearestEnemy * NearestEnemy;
+                // (His own side's men crowd round him and are hidden at two metres; the enemy are not, or a PAVN at arm's length
+                // in front of the sights was not there: the Razorback's sights test, 2026-12-22, two live men 0.8 to 2.2 m before
+                // the lens drawn as nobody.)
+                int held = Rig.Soldier.Man;
+                var side = held >= 0 && held < st.Men.Count ? (int)st.Men[held].Side : -1;
                 for (int i = 0; i < st.Men.Count; i++)
                 {
                     var m = st.Men[i];
@@ -516,7 +525,7 @@ namespace LanesOfVietnam.View
                     {
                         var (x, z) = _root.ArmyView.Where(_root.Driver, m.Id);
                         var at = Coords.World(x, z, (float)_root.Ground.HeightAt(x, z) + (float)m.High + 1.0f);
-                        close = (at - eye).sqrMagnitude < near2;
+                        close = (at - eye).sqrMagnitude < ((int)m.Side == side ? near2 : enemy2);
                     }
                     if (close && !_hidden.ContainsKey(m.Id))
                     {

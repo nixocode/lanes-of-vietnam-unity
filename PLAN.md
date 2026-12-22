@@ -13096,3 +13096,16 @@ found no `dotnet` on this Mac's PATH and no DLLs in /tmp/unityref, said nothing 
 compiled nothing. It now uses the editor's own dotnet when the PATH has none, and fails, saying why, when there is no
 dotnet, no DLLs or no "0 Error(s)". So the checks this branch reported as viewcheck-clean before this day may have compiled nothing;
 the whole View compiles now (`UnityRef=<a folder with the DLLs> tools/viewcheck/run.sh`: 0 errors).
+
+**Found (later again).** Round 18's NearLens lines gave the reason: there is no T-pose. The arms-out man is a PAVN shot
+while running, a third of a second into his death. Every PAVN death was swept to its end in a scratch test (3 bodies, shot,
+blast, walking and running, standing and kneeling, 0.1 s steps). The running death that goes flat, mirrored (code 114, and
+104 the other way), flings both arms out level with his head back at 0.3 s: razorback-43 to the life. Round 18's "dead men
+standing" (razorback-47, man 13 bent over at 1.1 m) are the same thing, men caught in their first second of falling; each
+lies baked as he should within six seconds. Nothing is wrong with the deaths, and they are left as they are.
+
+What round 18 did show wrong: live PAVN 0.8 to 2.2 m before the sights were hidden, because the soldier's view hid every man
+within 2 m of the lens. Now only the walked man's own side is hidden at 2 m (`SoldierLook.NearestMan`, the squadmates who
+crowd the lens). An enemy is hidden only within 0.8 m (`NearestEnemy`), where the near plane would cut him. Run once with
+`Down_the_sights` on the Razorback branch with this file in (passed): live PAVN at 1.1 to 2.7 m, before and behind the lens,
+are all drawn.
