@@ -87,13 +87,16 @@ namespace LanesOfVietnam.Tools
                 ti.textureShape = TextureImporterShape.Texture2D;
                 ti.textureType = normal ? TextureImporterType.NormalMap : TextureImporterType.Default;
                 ti.sRGBTexture = p.EndsWith("_albedo.png");
-                ti.alphaSource = p.EndsWith("_mask.png") ? TextureImporterAlphaSource.FromInput : TextureImporterAlphaSource.None;
+                // The cloth mask (2026-12-09): where on him the weave's detail falls, in its alpha (URP Lit's
+                // detail mask); and the weaves themselves, which tile over his atlas and so repeat.
+                bool weave = System.IO.Path.GetFileName(p).StartsWith("cloth_");
+                ti.alphaSource = p.EndsWith("_mask.png") || p.EndsWith("_cloth.png") ? TextureImporterAlphaSource.FromInput : TextureImporterAlphaSource.None;
                 ti.alphaIsTransparency = false;
                 // Six men now: the colour at 1024, the normal and the mask at 512
                 // (they carry cloth grain and soft occlusion, not edges).
                 ti.maxTextureSize = p.EndsWith("_albedo.png") ? 1024 : 512;
                 ti.mipmapEnabled = true;
-                ti.wrapMode = TextureWrapMode.Clamp;
+                ti.wrapMode = weave ? TextureWrapMode.Repeat : TextureWrapMode.Clamp;
                 ti.filterMode = FilterMode.Trilinear;
                 ti.anisoLevel = 2;
                 ti.textureCompression = TextureImporterCompression.Compressed;
@@ -130,8 +133,11 @@ namespace LanesOfVietnam.Tools
                 // The sourced weapons' atlas (tools/blender/weapons_import.py): colour, a cell a weapon.
                 ti.textureShape = TextureImporterShape.Texture2D;
                 ti.textureType = TextureImporterType.Default;
-                ti.sRGBTexture = true;
-                ti.alphaSource = TextureImporterAlphaSource.None;
+                // (guns_mask.png, the steel's metal in R and its sheen in A, is data: linear, its alpha its own.
+                // Read as colour with no alpha, every gun was drawn at full smoothness: chrome.)
+                bool data = p.EndsWith("_mask.png");
+                ti.sRGBTexture = !data;
+                ti.alphaSource = data ? TextureImporterAlphaSource.FromInput : TextureImporterAlphaSource.None;
                 ti.maxTextureSize = 1024;          // a rifle is 190 pixels long at the closest zoom; at 2048 the atlas was 3 MB of a 45 MB build
                 ti.mipmapEnabled = true;
                 ti.wrapMode = TextureWrapMode.Clamp;
