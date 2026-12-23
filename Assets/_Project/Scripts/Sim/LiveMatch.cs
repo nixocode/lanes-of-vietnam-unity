@@ -2,7 +2,7 @@ using System.Collections.Generic;
 
 namespace LanesOfVietnam.Sim
 {
-    public enum CommandKind { Order, Buy, Lever, Take, Release, Steer, Rally, Aim, Reload, Throw }
+    public enum CommandKind { Order, Buy, Lever, Take, Release, Steer, Rally, Aim, Reload, Throw, Dig }
 
     /// <summary>
     /// Something a player asked for. Commands are queued and applied at the
@@ -25,6 +25,8 @@ namespace LanesOfVietnam.Sim
 
         public static Command OrderSquad(Side side, int squad, Order? order)
             => new Command { Kind = CommandKind.Order, Side = side, Squad = squad, Order = order };
+
+        public static Command DigIn(Side side, int squad) => new Command { Kind = CommandKind.Dig, Side = side, Squad = squad };
 
         /// <summary>Lever: the position (a cover id), and where the side's lever on it goes (MatchOptions.Fieldcraft).</summary>
         public int Cover;
@@ -138,6 +140,9 @@ namespace LanesOfVietnam.Sim
                 case CommandKind.Aim: return Possess.Aim(State, c.Side, c.Dx, c.Dz, c.Sights, c.Trigger, c.Man, c.Off);
                 case CommandKind.Reload: return Possess.Reload(State, c.Side);
                 case CommandKind.Throw: return Possess.Throw(State, c.Side, c.Dx, c.Dz);
+
+                // MatchOptions.Works: a squad digs in where it is.
+                case CommandKind.Dig: return Digging.Begin(State, c.Side, c.Squad);
 
                 case CommandKind.Order:
                     if (c.Squad < 0 || c.Squad >= State.Squads.Count) return false;

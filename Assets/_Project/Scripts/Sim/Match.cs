@@ -1030,6 +1030,7 @@ namespace LanesOfVietnam.Sim
             if ((st.Frag || st.Arms || st.FragCard || st.Satchel) && !opening) Frag.Tick(st);
             if (st.Satchel && !opening) Satchel.Tick(st);
             if (st.Water && !opening) Water.Tick(st);
+            if (st.Works && !opening) Digging.Tick(st);
             if (st.SquadSmoke && !opening) SquadSmoke.Tick(st);
 
             // --- fire ------------------------------------------------------------

@@ -111,7 +111,7 @@ namespace LanesOfVietnam.View.UI
             CoverKind.Trench => "TRENCH", CoverKind.Bunker => "BUNKER", _ => "OPEN GROUND",
         };
 
-        private static string LaneName(int lane) => lane == 0 ? "NEAR LANE" : lane == 1 ? "FAR LANE" : "BACK LANE";
+        private static string LaneName(int lane) => lane == 0 ? "Near lane" : lane == 1 ? "Middle lane" : "Back lane";
 
         private void SyncDigIn()
         {

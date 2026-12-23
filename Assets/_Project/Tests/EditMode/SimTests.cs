@@ -6397,6 +6397,28 @@ namespace LanesOfVietnam.Tests
             Assert.Greater(c2.Capacity, hole.Capacity);
             Assert.AreEqual(WorkKind.Trench, c2.Work);
             Assert.AreEqual(Side.Us, c2.BuiltBy);
+            Assert.AreEqual(hole.Quality, c2.Lay, "a squad does not weigh it as the ground it was");
+        }
+
+        /// <summary>
+        /// The Wire with three works the Americans dug, to the bit: `simcs scenario the-wire hash 1 dig=3` (PLAN §12.172).
+        /// And the ground the view builds from them is the match's: a trench where each trench is.
+        /// </summary>
+        [Test]
+        public void A_match_on_dug_ground_is_the_one_recorded()
+        {
+            var sc = Scenarios.ById("the-wire");
+            var o = sc.Options(1, null, Difficulty.Veteran);
+            o.Built = CampaignWorks.Dug(sc.Map, null, Side.Us, 3);
+            Assert.AreEqual(3, o.Built.Count);
+            var lm = new LiveMatch(o);
+            var stands = Works.On(sc.Map, o.Built);
+            CollectionAssert.AreEqual(lm.State.Cover.Select(c => (c.Id, c.Kind, c.X, c.Z, c.Length)), stands.Select(c => (c.Id, c.Kind, c.X, c.Z, c.Length)));
+            Assert.AreEqual(stands.Count(c => c.Kind == CoverKind.Trench), sc.Map.Ground(stands).Trenches.Count);
+            Assert.AreEqual(Works.Write(o.Built), Works.Write(Works.Read(Works.Write(o.Built))));
+            while (!lm.State.Over) lm.Step();
+            Assert.AreEqual(3020, lm.State.Tick);
+            Assert.AreEqual(1996235741u, Parity.Hash(lm.State, 0));
         }
 
         /// <summary>In a gap, a new position after the map's own, inside its lane and touching nothing; an assault's ground stays where it was.</summary>

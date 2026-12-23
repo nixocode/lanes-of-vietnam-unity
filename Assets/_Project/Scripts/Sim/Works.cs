@@ -133,13 +133,19 @@ namespace LanesOfVietnam.Sim
             var at = At(Sites(st, w.Side), w.Lane, w.X);
             if ((at == null || at.Cover < 0) && w.Length > 0 && Fits(st, w)) at = new WorkSite { Lane = w.Lane, X = w.X, Z = st.Lanes[w.Lane], Length = w.Length };
             if (Blocked(at, w.Kind) != null) return null;
-            var kind = KindOf(w.Kind);
+            return Put(st, at, w.Kind, w.Side, w.Length);
+        }
+
+        /// <summary>A work, finished, at this place, whoever may build there: before a match (Raise) or dug in it (Digging).</summary>
+        internal static Cover Put(SimState st, WorkSite at, WorkKind work, Side side, double length)
+        {
+            var kind = KindOf(work);
             var spec = CoverSpec.For(kind);
             Cover c;
             if (at.Cover >= 0) c = st.Cover[at.Cover];
             else
             {
-                c = new Cover { Id = st.Cover.Count, X = at.X, Z = at.Z, Length = w.Length > 0 ? Math.Min(w.Length, at.Length) : at.Length };
+                c = new Cover { Id = st.Cover.Count, X = at.X, Z = at.Z, Length = length > 0 ? Math.Min(length, at.Length) : at.Length };
                 st.Cover.Add(c);
             }
             // (What was there, for the mind: Mind.Add. A work over a work keeps the ground's own.)
@@ -148,8 +154,8 @@ namespace LanesOfVietnam.Sim
             c.Quality = (spec.qLo + spec.qHi) * 0.5;
             c.Capacity = Math.Max(2, (int)JsMath.Round(c.Length / spec.metresPerMan));
             c.Wrecked = false; c.Breached = 0;
-            c.Work = w.Kind; c.BuiltBy = w.Side;
-            st.Events.Add(new SimEvent { Kind = EventKind.WorkBuilt, Tick = st.Tick, Side = w.Side, Id = c.Id, X = c.X, Z = c.Z, Rounds = (int)w.Kind });
+            c.Work = work; c.BuiltBy = side;
+            st.Events.Add(new SimEvent { Kind = EventKind.WorkBuilt, Tick = st.Tick, Side = side, Id = c.Id, X = c.X, Z = c.Z, Rounds = (int)work });
             return c;
         }
 
@@ -197,8 +203,15 @@ namespace LanesOfVietnam.Sim
         /// <summary>Is the ground open where this work was, on its side's half?</summary>
         private static bool Fits(SimState st, Work w)
         {
-            double half = w.Length * 0.5, dir = Combat.Advance(st, w.Side);
-            if (w.Length > Tune.WorkLongest || w.X * dir > 0 || Math.Abs(w.X) + half > st.HalfLength) return false;
+            double dir = Combat.Advance(st, w.Side);
+            return w.Length <= Tune.WorkLongest && w.X * dir <= 0 && Open(st, w);
+        }
+
+        /// <summary>Is the ground open there, whosever half it is on?</summary>
+        internal static bool Open(SimState st, Work w)
+        {
+            double half = w.Length * 0.5;
+            if (Math.Abs(w.X) + half > st.HalfLength) return false;
             for (int i = 0; i < st.Cover.Count; i++)
             {
                 var c = st.Cover[i];

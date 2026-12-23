@@ -13209,3 +13209,40 @@ so his right hand keeps the rifle, the grenade in his left, `SoldierFigure.Throw
 0.25 s and out over 0.4 s from 85% of the clip (was 0.1 s in, 0.3 s out from 90%), the rifle brought down to the
 magazine rather than snapped there. `SoldierPreview.RenderMoving` (new): `captures/soldiers/us_a_walkdeath.png` and
 `us_a_runthrow.png`. Rendered in batch; not seen in a build.
+
+### 12.172 Works: a side builds, and a campaign keeps it (2026-12-23, on the Mac, `claude/project-thread-works`; unfinished, paused)
+
+Asked (the owner, 2026-12-22): "Plan to add building blocks, building trenches, towers, etc that can be built. For longer
+campaign games." And 2026-12-23: "now add the building aspect". The plan has six stages; 1 to 3 are built but for their
+balance, 4 is begun.
+
+**Built.** The rule `Works` (`MatchOptions.Works`, on in the game; `Sim/Works.cs`): sandbags, a trench or a bunker, given to
+a match before it starts (`MatchOptions.Built`), over a position on the side's own half or in a gap of 5 m. A campaign
+(`Sim/CampaignWorks.cs`) has supplies (3 to open, 3 a win, 1 a loss; sandbags cost 1, a trench 2, a bunker 3); its works
+stay on their map, a wrecked one half price; the computer digs work for work up to three; at most two of a player's own
+stand against him when he comes back as the other side. The DIG IN screen (`View/UI/WorksScreen.cs`), and the world built with
+what stands on it (`Works.On`, `MapDef.Ground(stands)`): trench dug, walls up, no plants in them.
+
+**Checked.** With nothing built, `simcs scenario hash 1` is every operation's pin, all thirteen (before stage 4's code). The
+ground and the screen looked at in Unity, computer and phone layouts; the PlayMode test of DIG IN and the campaign's pass.
+Pinned: `simcs scenario the-wire hash 1 dig=3`, 3020 ticks, `1996235741u`. The full EditMode suite was stopped at 206 tests
+passed, none failed, when the owner paused.
+
+**Works do not yet pay for themselves.** A squad weighed a work at its full worth and left its line for it (three forward on
+The Wire: 104 of 192, against 120 with nothing built); weighed as the ground it was dug in (`Cover.Lay`, `Mind.Add`), 130.
+But over the ten campaign battles, 192 seeds each at Veteran, with nothing built / the player's three (`dig=3`) / three
+each (`dig=3 foedig=3`): the firebase US 122 / 116 / 100; The Wire 120 / 128 / 127; First Light 123 / 102 / 103; LZ X-Ray
+121 / 120 / 137; The Creek Bed 127 / 118 / 113; Broken Arrow 128 / 131 / 152; The Earth Fights 125 / 134 / 125; Rice Fields
+VC 125 / 117 / 113; The Crossing 124 / 118 / 108; The Dikes 124 / 112 / 113. No better than nothing on the whole. Being tried
+when paused, no result yet: a work shelters the enemy only as the ground it was (its parapet faces him: `Combat.HitChance`,
+Lay over Quality), costs only a hole's morale to lose (`Fieldcraft`, GroundMorale), shelters its builder 1.25 times, and
+halves what pins a man of his in it. Measure each on the firebase, The Wire, First Light, The Crossing and The Dikes.
+
+**Begun, compiles, never run:** digging in a battle (`Sim/Digging.cs`, `CommandKind.Dig`, `EventKind.WorkBegun`): a squad told
+to dig in makes a trench of where it is in 30 s (engineers and sappers 15, and they roof sandbags), 10 points, on HOLD, stopped
+while pinned; the computer digs as many as the player has. `Marks` reads and writes it as it stands.
+
+**Next.** The balance above; the thirteen pins and the whole suite again; tests for digging; its button in the order bar and
+the ground dug as it is watched (only the vertices round the work, the near band's meshes kept readable); a build for the
+owner to play. When merged with the soldier's-view work, `Dig` goes after `God` in `CommandKind`. The other thread's
+`NearLens.cs.meta` is not committed here.

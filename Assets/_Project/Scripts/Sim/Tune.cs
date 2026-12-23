@@ -1045,6 +1045,11 @@ namespace LanesOfVietnam.Sim
         /// longest position a roof goes over (metres), and how near a place a work has to be to be at it.
         /// </summary>
         public const double WorkGapLeast = 5, WorkLongest = 8, WorkRoofMost = 7.5, WorkNear = 1.5;
+        /// <summary>
+        /// Works in a battle (Digging): seconds of a squad's work a trench takes (engineers and sappers half), the points it
+        /// costs, how long one dug in the open is (m), and how far past a place's end a squad is still at it (m).
+        /// </summary>
+        public const double DigSeconds = 30, DigCp = 10, DigLength = 6, DigReach = 2.5;
 
         /// <summary>
         /// MatchOptions.Hulls (PLAN §12.111): a rocket man's reach at a carrier, against his reach at a man. Measured on the

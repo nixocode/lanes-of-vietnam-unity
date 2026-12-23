@@ -583,6 +583,8 @@ namespace LanesOfVietnam.Sim
         GunManned,
         // Works (MatchOptions.Works): Side's work of kind Rounds (WorkKind) stands: position Id, at X, Z.
         WorkBuilt,
+        /// <summary>Works (Digging): squad Target begins on a work (Rounds: its WorkKind) at (X, Z), over position Id (-1: open ground).</summary>
+        WorkBegun,
     }
 
     /// <summary>A carrier (MatchOptions.Armour, <see cref="Sim.Armour"/>): an M113 and the squad it carries.</summary>
@@ -770,6 +772,9 @@ namespace LanesOfVietnam.Sim
         public bool Hulls;
         /// <summary>Part 2: what a side builds (MatchOptions.Works).</summary>
         public bool Works;
+        /// <summary>Works being dug in the match (Digging), and how many each side has finished in it.</summary>
+        public readonly List<DigWork> Digs = new List<DigWork>();
+        public readonly int[] Dug = new int[2];
         /// <summary>Part 2: fought at night, seen less far but for a muzzle flash (MatchOptions.Night).</summary>
         public bool Night;
         /// <summary>Part 2: the player may take one of his men and walk him himself (MatchOptions.Possess).</summary>
