@@ -13209,3 +13209,32 @@ so his right hand keeps the rifle, the grenade in his left, `SoldierFigure.Throw
 0.25 s and out over 0.4 s from 85% of the clip (was 0.1 s in, 0.3 s out from 90%), the rifle brought down to the
 magazine rather than snapped there. `SoldierPreview.RenderMoving` (new): `captures/soldiers/us_a_walkdeath.png` and
 `us_a_runthrow.png`. Rendered in batch; not seen in a build.
+
+### 12.164 Shaders built in play, named (2026-12-23, a cloud session, `claude/project-thread-5f3c7u`; not yet built)
+
+**Asked.** The owner, 2026-12-23: "lets finish the game today, lets try and make it smooth … Really focusing on brining the
+FPS up". With it, from his playtest of the first map on the live demo (main 319f901), a reading of a Chrome trace by
+another AI, which he said to take with a grain of salt: the main thread blocked 148 ms in one frame of play in
+`_emscripten_glGetShaderiv`, with other frames of play over 16.7 ms.
+
+**Read.** `glGetShaderiv` is Unity asking the browser whether a shader compiled. The browser compiles it lazily, at that
+question, so the frame stops there for as long as the compile takes. It is not a query in our code: it is a shader program
+built the first time something is drawn with it, which the warm-up (`Warmup.cs`, §12.81, §12.138) exists to do before the
+game is shown. So the 148 ms frame is a variant the warm-up does not draw. The warm-up predates the soldier's view's
+country (§12.134), HIGH's MSAA and the plants by coverage (§12.159), the hit marker and tracers (§12.141), and the
+Razorback's works, mist and caves (§12.151 to §12.155); any of them could be it. A browser that has built a program once
+keeps it, so a second match, or the Mac's Chrome after a few runs, hides it; a new player meets it every time. The trace's
+other advice (a Web Worker for the simulation, async queries) does not fit: the simulation is 0.02 to 0.04 ms a frame
+(§12.142), and Unity's own GL calls are not ours to make asynchronous.
+
+**Built.** `LovInput.jslib`, where the page already counts programs built: after the game is shown (`Page.Ready`), each
+program built is said in the console, once, as
+`[LOV] shader built in play #n: waited <ms>; <its first own properties> | <its keywords>`. The wait is the time spent in
+the browser's compile and link questions for it; the properties name the shader (`_Albedo0` is the ground, `_LovThin` the
+plants); the keywords are the `#define`s Unity writes for the variant (`_ADDITIONAL_LIGHTS`, `_SHADOWS_SOFT`…). It costs a
+timer around each compile question; nothing is said before the game is shown. Checked against a mock of the GL calls in
+node, not in a browser.
+
+**For the Mac.** Build, open the firebase in the owner's Chrome, play the first two minutes (the first fight, the soldier's
+view, the sights, a call-in), and copy every `shader built in play` line: each is a variant for the warm-up to draw under
+the page's cover. Then the same on the Razorback and Rice Fields.
