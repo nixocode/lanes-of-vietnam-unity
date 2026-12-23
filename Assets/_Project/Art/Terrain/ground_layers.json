@@ -1,5 +1,5 @@
 {
- "size": 1024,
+ "size": 2048,
  "layers": [
   {
    "slice": 0,
@@ -29,7 +29,7 @@
    ],
    "albedo_luminance": 0.0607,
    "broad_variation_before": 0.0796,
-   "broad_variation_after": 0.0521
+   "broad_variation_after": 0.052
   },
   {
    "slice": 2,

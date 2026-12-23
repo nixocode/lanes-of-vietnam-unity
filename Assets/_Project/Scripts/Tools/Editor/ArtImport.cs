@@ -207,7 +207,9 @@ namespace LanesOfVietnam.Tools
                 // The dry grass (PLAN §12.108) at 1024: it lies in patches over the floor, and the download is over
                 // budget without it (PLAN §12.111).
                 // And the near detail at 1024: at 2048 it was 1.8 MB crunched, the largest texture in the build (PLAN §12.127).
-                ti.maxTextureSize = p.Contains("_dry_grass_") || nearDetail ? 1024 : 2048;
+                // (2026-12-23: every layer's colour at 2048, packed so since, the dry grass with them; the normals stay at 1024:
+                // they are packed so, and the light they carry changes slowly across the ground. PLAN §12.160.)
+                ti.maxTextureSize = nearDetail || normal ? 1024 : 2048;
                 ti.mipmapEnabled = true;
                 ti.wrapMode = TextureWrapMode.Repeat;
                 ti.filterMode = FilterMode.Trilinear;
