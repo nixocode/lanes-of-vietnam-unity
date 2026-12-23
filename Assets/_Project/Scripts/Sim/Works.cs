@@ -1,0 +1,174 @@
+using System;
+using System.Collections.Generic;
+
+namespace LanesOfVietnam.Sim
+{
+    /// <summary>What a side can build (MatchOptions.Works). Appended to, never reordered: the number is hashed and saved.</summary>
+    public enum WorkKind { None, Position, Trench, Bunker }
+
+    /// <summary>One thing built: what, by whom, in which lane, where along it, how long. Plain data: a campaign keeps it (Sim.Campaign).</summary>
+    [Serializable]
+    public sealed class Work
+    {
+        public WorkKind Kind;
+        public Side Side;
+        public int Lane;
+        public double X, Length;
+        /// <summary>A bomb wrecked it (a campaign's: it does not stand, and is cheaper to put back).</summary>
+        public bool Ruined;
+        public Work Clone() => (Work)MemberwiseClone();
+    }
+
+    /// <summary>A place on a map where something can be built: over a position that is there (Cover, its id), or in a gap (-1).</summary>
+    public sealed class WorkSite
+    {
+        public int Lane, Cover = -1;
+        public double X, Z, Length;
+        /// <summary>What is there now (a gap: null).</summary>
+        public CoverKind? Is;
+    }
+
+    /// <summary>
+    /// Works (Part 2, behind <see cref="MatchOptions.Works"/>): what a side builds. The owner, 2026-12-22: "Plan to add
+    /// building blocks, building trenches, towers, etc that can be built. For longer campaign games."
+    ///
+    ///   what       a position (sandbags on a shell hole or a bank, or in a gap), a trench, a bunker (a roof over a short
+    ///              position). Each is cover of the kind the game has (CoverSpec), so everything that knows a trench knows
+    ///              one that was dug
+    ///   where      on the side's own half of the map: over a position that is there, if what is built is better than what
+    ///              it is, or in a gap of a lane GapLeast long or more. On the firebase three quarters of every lane is
+    ///              cover already, so most of what is built is something made better
+    ///   when       before the match (MatchOptions.Built: a campaign's works). A position's id is what it was; a new one's
+    ///              comes after the map's own, so an assault's ground is where it was
+    ///
+    /// No random draws, no transcendentals. Off, or with nothing built, the match is what it was to the bit.
+    /// </summary>
+    public static class Works
+    {
+        public static CoverKind KindOf(WorkKind k) => k == WorkKind.Trench ? CoverKind.Trench : k == WorkKind.Bunker ? CoverKind.Bunker : CoverKind.Sandbag;
+
+        /// <summary>How built up a kind of cover is: what is built has to be more so than what is there.</summary>
+        private static int Rank(CoverKind k) => k switch { CoverKind.Bunker => 3, CoverKind.Trench => 2, CoverKind.Sandbag => 1, _ => 0 };
+
+        /// <summary>Where side can build, on this ground: its half, lane by lane, from its own end on.</summary>
+        public static List<WorkSite> Sites(IReadOnlyList<Cover> cover, double[] lanes, double half, double usSign, Side side)
+        {
+            var outv = new List<WorkSite>();
+            // Toward the enemy: its own half is where along x this way is not past the middle.
+            double dir = (side == Side.Us ? 1 : -1) * usSign;
+            var inLane = new List<Cover>();
+            for (int lane = 0; lane < lanes.Length; lane++)
+            {
+                inLane.Clear();
+                for (int i = 0; i < cover.Count; i++) if (Math.Abs(cover[i].Z - lanes[lane]) <= 4.5) inLane.Add(cover[i]);
+                inLane.Sort((a, b) => a.X != b.X ? (a.X * dir).CompareTo(b.X * dir) : a.Id.CompareTo(b.Id));
+                double edge = -half;
+                for (int i = 0; i <= inLane.Count; i++)
+                {
+                    var c = i < inLane.Count ? inLane[i] : null;
+                    double next = c != null ? c.X * dir - c.Length * 0.5 : half;
+                    double gap = next - edge, mid = (next + edge) * 0.5;
+                    if (gap >= Tune.WorkGapLeast)
+                    {
+                        // (A gap that runs over the middle is built in as far as the middle.)
+                        double to = Math.Min(next, 0);
+                        gap = to - edge; mid = (to + edge) * 0.5;
+                        if (gap >= Tune.WorkGapLeast)
+                            outv.Add(new WorkSite { Lane = lane, X = mid * dir, Z = lanes[lane], Length = Math.Min(Tune.WorkLongest, gap - 1) });
+                    }
+                    if (c == null) break;
+                    edge = Math.Max(edge, c.X * dir + c.Length * 0.5);
+                    if (c.X * dir <= 0) outv.Add(new WorkSite { Lane = lane, X = c.X, Z = c.Z, Length = c.Length, Cover = c.Id, Is = c.Kind });
+                }
+            }
+            return outv;
+        }
+
+        public static List<WorkSite> Sites(MapDef map, Side side) => Sites(map.Cover(), map.Lanes, map.HalfLength, map.UsEast ? -1 : 1, side);
+        public static List<WorkSite> Sites(SimState st, Side side) => Sites(st.Cover, st.Lanes, st.HalfLength, st.UsSign, side);
+
+        /// <summary>Why this cannot be built at this place, or null if it can.</summary>
+        public static string Blocked(WorkSite at, WorkKind kind)
+        {
+            if (at == null || kind == WorkKind.None) return "nothing to build";
+            if (at.Is.HasValue && Rank(KindOf(kind)) <= Rank(at.Is.Value)) return "as good already";
+            // (A trench is dug from open ground, not under a wall of bags.)
+            if (kind == WorkKind.Trench && at.Is == CoverKind.Sandbag) return "sandbagged already";
+            if (kind == WorkKind.Bunker && (!at.Is.HasValue || at.Is == CoverKind.Trench)) return "a bunker goes over a position";
+            if (kind == WorkKind.Bunker && at.Length > Tune.WorkRoofMost) return "too long to roof";
+            return null;
+        }
+
+        /// <summary>The place a work belongs at among these: the nearest in its lane, within a pace of it; null if none is.</summary>
+        public static WorkSite At(IReadOnlyList<WorkSite> sites, int lane, double x)
+        {
+            WorkSite best = null;
+            double near = Tune.WorkNear;
+            for (int i = 0; i < sites.Count; i++)
+            {
+                if (sites[i].Lane != lane) continue;
+                double d = Math.Abs(sites[i].X - x);
+                if (d <= near) { near = d; best = sites[i]; }
+            }
+            return best;
+        }
+
+        /// <summary>
+        /// It is built: the position there made better, or a new one in the gap. Null if it cannot be (the place is not
+        /// the side's, or is as good already).
+        /// </summary>
+        public static Cover Raise(SimState st, Work w)
+        {
+            if (!st.Works || w.Ruined) return null;
+            if (w.Lane < 0 || w.Lane >= st.Lanes.Length) return null;
+            // (A work a campaign kept goes back where it was: in a gap, wherever it fits, for what stood beside it and
+            // made that gap's middle may be gone.)
+            var at = At(Sites(st, w.Side), w.Lane, w.X);
+            if ((at == null || at.Cover < 0) && w.Length > 0 && Fits(st, w)) at = new WorkSite { Lane = w.Lane, X = w.X, Z = st.Lanes[w.Lane], Length = w.Length };
+            if (Blocked(at, w.Kind) != null) return null;
+            var kind = KindOf(w.Kind);
+            var spec = CoverSpec.For(kind);
+            Cover c;
+            if (at.Cover >= 0) c = st.Cover[at.Cover];
+            else
+            {
+                c = new Cover { Id = st.Cover.Count, X = at.X, Z = at.Z, Length = w.Length > 0 ? Math.Min(w.Length, at.Length) : at.Length };
+                st.Cover.Add(c);
+            }
+            c.Kind = kind;
+            c.Quality = (spec.qLo + spec.qHi) * 0.5;
+            c.Capacity = Math.Max(2, (int)JsMath.Round(c.Length / spec.metresPerMan));
+            c.Wrecked = false; c.Breached = 0;
+            c.Work = w.Kind; c.BuiltBy = w.Side;
+            st.Events.Add(new SimEvent { Kind = EventKind.WorkBuilt, Tick = st.Tick, Side = w.Side, Id = c.Id, X = c.X, Z = c.Z, Rounds = (int)w.Kind });
+            return c;
+        }
+
+        /// <summary>Is the ground open where this work was, on its side's half?</summary>
+        private static bool Fits(SimState st, Work w)
+        {
+            double half = w.Length * 0.5, dir = Combat.Advance(st, w.Side);
+            if (w.Length > Tune.WorkLongest || w.X * dir > 0 || Math.Abs(w.X) + half > st.HalfLength) return false;
+            for (int i = 0; i < st.Cover.Count; i++)
+            {
+                var c = st.Cover[i];
+                if (Math.Abs(c.Z - st.Lanes[w.Lane]) <= 4.5 && Math.Abs(c.X - w.X) < half + c.Length * 0.5) return false;
+            }
+            return true;
+        }
+
+        /// <summary>What has been built, as the match has it, what a bomb wrecked marked Ruined: what a campaign keeps.</summary>
+        public static List<Work> Standing(SimState st)
+        {
+            var outv = new List<Work>();
+            foreach (var c in st.Cover)
+            {
+                if (c.Work == WorkKind.None || !c.BuiltBy.HasValue) continue;
+                int lane = 0;
+                for (int l = 1; l < st.Lanes.Length; l++) if (Math.Abs(st.Lanes[l] - c.Z) < Math.Abs(st.Lanes[lane] - c.Z)) lane = l;
+                outv.Add(new Work { Kind = c.Work, Side = c.BuiltBy.Value, Lane = lane, X = c.X, Length = c.Length, Ruined = c.Wrecked });
+            }
+            return outv;
+        }
+    }
+}

@@ -1041,6 +1041,12 @@ namespace LanesOfVietnam.Sim
         /// <summary>The hull's half length and half width (m); a rocket's scatter at it, of what it is at men.</summary>
         public const double HullHalfLength = 2.4, HullHalfWidth = 1.35, RocketAtHull = 0.5;
         /// <summary>
+        /// MatchOptions.Works: the shortest gap in a lane something can be built in, the longest thing built in one, the
+        /// longest position a roof goes over (metres), and how near a place a work has to be to be at it.
+        /// </summary>
+        public const double WorkGapLeast = 5, WorkLongest = 8, WorkRoofMost = 7.5, WorkNear = 1.5;
+
+        /// <summary>
         /// MatchOptions.Hulls (PLAN §12.111): a rocket man's reach at a carrier, against his reach at a man. Measured on the
         /// firebase with Eyes and Overwatch, the nearest rocket man to a carrier was 37 m off at the median and never within
         /// his 24: carriers stood behind their line with nothing to answer them.

@@ -462,6 +462,10 @@ namespace LanesOfVietnam.Sim
         /// <summary>Whose position it is: the last side to have it to itself (MatchOptions.Fieldcraft).</summary>
         public Side? Owner;
 
+        /// <summary>What was built here, and by whom (MatchOptions.Works); None: the map's own.</summary>
+        public WorkKind Work;
+        public Side? BuiltBy;
+
         public Cover Clone() => (Cover)MemberwiseClone();
     }
 
@@ -575,6 +579,8 @@ namespace LanesOfVietnam.Sim
         VehicleIn, VehicleHit, VehicleDisabled, VehicleDestroyed,
         // Armour: man Target of its squad takes carrier Id's gun, its gunner dead.
         GunManned,
+        // Works (MatchOptions.Works): Side's work of kind Rounds (WorkKind) stands: position Id, at X, Z.
+        WorkBuilt,
     }
 
     /// <summary>A carrier (MatchOptions.Armour, <see cref="Sim.Armour"/>): an M113 and the squad it carries.</summary>
@@ -760,6 +766,8 @@ namespace LanesOfVietnam.Sim
         public bool Overwatch;
         /// <summary>Part 2: rockets at a carrier from further (MatchOptions.Hulls).</summary>
         public bool Hulls;
+        /// <summary>Part 2: what a side builds (MatchOptions.Works).</summary>
+        public bool Works;
         /// <summary>Part 2: fought at night, seen less far but for a muzzle flash (MatchOptions.Night).</summary>
         public bool Night;
         /// <summary>Part 2: the player may take one of his men and walk him himself (MatchOptions.Possess).</summary>

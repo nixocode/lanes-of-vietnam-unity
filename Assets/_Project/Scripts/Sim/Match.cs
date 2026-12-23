@@ -207,6 +207,9 @@ namespace LanesOfVietnam.Sim
         /// (<see cref="Sim.Armour.Target"/>, PLAN §12.111; with Armour). Off is the baseline.
         /// </summary>
         public bool Hulls;
+        /// <summary>Part 2: positions, trenches and bunkers a side has built (Sim.Works), and those that stand when the match begins.</summary>
+        public bool Works;
+        public List<Work> Built;
         /// <summary>
         /// Part 2: the match is fought at night (a scenario's TimeOfDay, PLAN §12.117): a man is seen from NightSight of the
         /// way he would be by day, but a man who has just fired is seen from as far as ever, his muzzle flash giving him
@@ -430,6 +433,7 @@ namespace LanesOfVietnam.Sim
                 Eyes = opts.Eyes && opts.Senses,
                 Overwatch = opts.Overwatch && opts.Mind && opts.Senses && opts.Fieldcraft,
                 Hulls = opts.Hulls && opts.Armour && opts.Arms,
+                Works = opts.Works && opts.Fieldcraft,
                 Night = opts.Night && opts.Senses,
                 Possess = opts.Possess,
                 Mist = opts.Mist && opts.Senses,
@@ -499,6 +503,8 @@ namespace LanesOfVietnam.Sim
                 : CoverLayout(coverRng);
             for (int i = 0; i < cover.Count; i++) cover[i].Id = i;
             st.Cover.AddRange(cover);
+            // Works: what was built before the match, standing before anyone comes on.
+            if (st.Works && opts.Built != null) foreach (var w in opts.Built) Sim.Works.Raise(st, w);
 
             // Fortune: the lane the match opens in is drawn, the same for both sides, so that they meet in it.
             int opens = Fortune.OpeningLane(st);

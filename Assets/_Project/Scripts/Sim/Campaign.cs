@@ -33,6 +33,10 @@ namespace LanesOfVietnam.Sim
         public List<string> UsPerks = new List<string>(), VcPerks = new List<string>();
         public List<Veteran> UsVeterans = new List<Veteran>(), VcVeterans = new List<Veteran>();
 
+        /// <summary>Supplies not yet spent, [side], and what has been built, map by map (Sim.CampaignWorks).</summary>
+        public int[] Supplies = { CampaignWorks.OpeningSupplies, CampaignWorks.OpeningSupplies };
+        public List<MapWorks> Works = new List<MapWorks>();
+
         public List<string> Perks(Side s) => s == Side.Us ? UsPerks : VcPerks;
         public List<Veteran> Veterans(Side s) => s == Side.Us ? UsVeterans : VcVeterans;
         public bool Over => Battle >= Campaign.Run.Length;
@@ -149,6 +153,7 @@ namespace LanesOfVietnam.Sim
             o.VcPerks = side == Side.Us ? theirs : mine;
             var vets = c.Veterans(side).Select(v => new Veteran { Card = v.Card, Men = (double[])v.Men.Clone() }).ToList();
             if (side == Side.Us) o.UsVeterans = vets; else o.VcVeterans = vets;
+            o.Built = CampaignWorks.Standing(c);
             return o;
         }
 
@@ -174,6 +179,7 @@ namespace LanesOfVietnam.Sim
         {
             var side = Playing(c);
             bool won = st.Winner == side;
+            CampaignWorks.After(c, st, side, won);
             c.Merit[(int)side] += won ? WinMerit : LossMerit;
             if (!won) { c.Tries++; return false; }
             c.Won[(int)side]++;

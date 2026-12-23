@@ -6372,6 +6372,119 @@ namespace LanesOfVietnam.Tests
             Assert.AreEqual(Senses.Sight(clear, a, b), Senses.Sight(st, a, b), 1e-9, "the flash seen less far in the mist");
         }
 
+        // --- Works (MatchOptions.Works, PLAN §12.172) ------------------------------------------------
+
+        private static MatchOptions Dug(int seed, params Work[] built)
+        {
+            var o = Scenarios.TheWire.Options(seed, null, Difficulty.Veteran);
+            o.Built = built.ToList();
+            return o;
+        }
+
+        private static Work Of(WorkKind k, int lane, double x, Side side = Side.Us) => new Work { Side = side, Kind = k, Lane = lane, X = x };
+
+        /// <summary>What is built is cover of its kind where it was put: the map's position made better, its id kept.</summary>
+        [Test]
+        public void A_shell_hole_dug_out_is_a_trench_with_the_id_it_had()
+        {
+            var plain = new LiveMatch(Dug(1)).State;
+            var hole = plain.Cover.First(c => c.Kind == CoverKind.Crater && c.X == -25 && c.Z < 0 && c.Z > -12);
+            var st = new LiveMatch(Dug(1, Of(WorkKind.Trench, Map.Far, -25))).State;
+            Assert.AreEqual(plain.Cover.Count, st.Cover.Count, "a new position where one was made better");
+            var c2 = st.Cover[hole.Id];
+            Assert.AreEqual(CoverKind.Trench, c2.Kind);
+            Assert.Greater(c2.Quality, hole.Quality);
+            Assert.Greater(c2.Capacity, hole.Capacity);
+            Assert.AreEqual(WorkKind.Trench, c2.Work);
+            Assert.AreEqual(Side.Us, c2.BuiltBy);
+        }
+
+        /// <summary>In a gap, a new position after the map's own, inside its lane and touching nothing; an assault's ground stays where it was.</summary>
+        [Test]
+        public void A_gap_takes_a_new_position_and_the_assaults_ground_does_not_move()
+        {
+            foreach (var sc in new[] { Scenarios.ById("the-crossing"), Scenarios.ById("the-dikes") })
+            {
+                var side = sc.Attacker;
+                var gap = Works.Sites(sc.Map, side).First(w => w.Cover < 0);
+                var o = sc.Options(1, null, Difficulty.Veteran);
+                var plain = new LiveMatch(o).State;
+                o = sc.Options(1, null, Difficulty.Veteran);
+                o.Built = new List<Work> { Of(WorkKind.Trench, gap.Lane, gap.X, side) };
+                var st = new LiveMatch(o).State;
+                Assert.AreEqual(plain.Cover.Count + 1, st.Cover.Count, sc.Id);
+                CollectionAssert.AreEqual(plain.Objectives, st.Objectives, sc.Id);
+                var c = st.Cover[st.Cover.Count - 1];
+                Assert.AreEqual(st.Cover.Count - 1, c.Id);
+                foreach (var other in plain.Cover)
+                    Assert.IsFalse(Math.Abs(other.Z - st.Lanes[gap.Lane]) <= 4.5 && Math.Abs(other.X - c.X) < (other.Length + c.Length) * 0.5, "dug through what was there");
+            }
+        }
+
+        /// <summary>Not on the enemy's half, not where what stands is as good, no roof over a long bank: nothing is built.</summary>
+        [Test]
+        public void What_cannot_be_built_is_not()
+        {
+            var st = new LiveMatch(Dug(1, Of(WorkKind.Trench, Map.Far, 19.5), Of(WorkKind.Position, Map.Near, -23), Of(WorkKind.Bunker, Map.Far, -13),
+                                      Of(WorkKind.Trench, 7, 0))).State;
+            Assert.IsTrue(st.Cover.All(c => c.Work == WorkKind.None));
+        }
+
+        /// <summary>A campaign keeps what stood at the end, and it goes back where it was; what a bomb wrecked is gone.</summary>
+        [Test]
+        public void What_stands_is_kept_and_what_is_wrecked_is_not()
+        {
+            var st = new LiveMatch(Dug(1, Of(WorkKind.Trench, Map.Far, -25), Of(WorkKind.Position, Map.Far, -13))).State;
+            Assert.AreEqual(2, Works.Standing(st).Count);
+            Strike.Wreck(st, st.Cover.First(c => c.Work == WorkKind.Position), Side.Vc);
+            var kept = Works.Standing(st);
+            Assert.AreEqual(1, kept.Count(w => !w.Ruined));
+            var again = new LiveMatch(Dug(2, kept.ToArray())).State;
+            Assert.AreEqual(-25, again.Cover.Single(c => c.Work != WorkKind.None).X);
+        }
+
+        /// <summary>A campaign's works: paid for, there in the battle, there in the next on the same ground, and nowhere else.</summary>
+        [Test]
+        public void A_campaigns_works_are_paid_for_and_stay_on_their_map()
+        {
+            var c = new CampaignState();
+            Assert.IsEmpty(CampaignWorks.Standing(c), "works nobody built");
+            var hole = CampaignWorks.Sites(c).First(w => w.Lane == Map.Far && w.Is == CoverKind.Crater);
+            Assert.IsTrue(CampaignWorks.Build(c, hole, WorkKind.Trench));
+            Assert.AreEqual(CampaignWorks.OpeningSupplies - 2, c.Supplies[(int)Side.Us]);
+            Assert.AreEqual("as good already", CampaignWorks.Blocked(c, CampaignWorks.Sites(c).First(w => w.Cover == hole.Cover), WorkKind.Trench));
+            var st = Match.Create(Campaign.Options(c, 1));
+            Assert.AreEqual(1, st.Cover.Count(k => k.BuiltBy == Side.Us));
+            Assert.AreEqual(1, st.Cover.Count(k => k.BuiltBy == Side.Vc), "the computer dug nothing against him");
+            // Lost: as it was. Won, with a bomb on it: wrecked, and cheaper to put back in the next battle there.
+            st.Winner = Side.Vc; Campaign.After(c, st);
+            Assert.IsFalse(CampaignWorks.Of(c, Side.Us).Single().Ruined);
+            Strike.Wreck(st, st.Cover.First(k => k.BuiltBy == Side.Us), Side.Vc);
+            st.Winner = Side.Us; Campaign.After(c, st);
+            Assert.IsTrue(CampaignWorks.Of(c, Side.Us).Single().Ruined);
+            Assert.IsEmpty(CampaignWorks.Standing(c));
+            Assert.AreEqual(1, CampaignWorks.CostAt(c, CampaignWorks.Sites(c).First(w => w.Cover == hole.Cover), WorkKind.Trench));
+            // Another map: nothing of it. The firebase again, as the VC: what he dug stands against him.
+            CampaignWorks.Build(c, CampaignWorks.Sites(c).First(w => w.Cover == hole.Cover), WorkKind.Trench);
+            c.Battle = 3; Assert.IsEmpty(CampaignWorks.Standing(c));
+            Assert.IsFalse(CampaignWorks.Offers(Campaign.Next(c).Map, WorkKind.Bunker), "a bunker built at a landing zone");
+            c.Battle = 6; Assert.AreEqual(Side.Us, CampaignWorks.Standing(c).Single().Side);
+        }
+
+        /// <summary>With nothing built, the rule on is the match as it was.</summary>
+        [Test]
+        public void With_nothing_built_a_match_is_as_it_was()
+        {
+            uint End(bool on)
+            {
+                var o = Dug(1); o.Works = on;
+                var m = new LiveMatch(o);
+                for (int i = 0; i < 1500 && !m.State.Over; i++) m.Step();
+                return Parity.Hash(m.State, 0);
+            }
+            Assert.AreEqual(End(false), End(true));
+        }
+
         /// <summary>A_fight_with_his_rifle_replays_to_the_bit_and_is_pinned's final hash (PLAN §12.108).</summary>
         private const uint PossessFirePin = 224730844u; // (2059759294u before his rifle settled on a man whatever the ground behind him did, PLAN §12.143. 1046192963u before his misses came down where his crosshair was. 1594408262u before free aim. 3579983314u before the round went to the enemy under the crosshair, mucfl4 03f855e. 3028814823u before the rounds went where he aims, mucfl4 a527276. 1076413057u before the firebase's third lane, PLAN §12.124. 3411077258u on its own branch, PLAN §12.108, where the match is §12.109's without Spread; 231980846u before the rifle's own pace.)
     }

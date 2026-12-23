@@ -96,6 +96,9 @@ namespace LanesOfVietnam.Sim
                 foreach (var q in st.Squads) h = MixI(h, q.FlankedAt);
                 foreach (var t in st.Outflanked) h = MixI(h, t);
             }
+            // (Only what has been built: with nothing built a match hashes as it did.)
+            if (st.Works)
+                foreach (var c in st.Cover) if (c.Work != WorkKind.None) { h = MixI(h, c.Id); h = MixI(h, (int)c.Work); h = MixI(h, c.BuiltBy.HasValue ? (int)c.BuiltBy.Value : -1); }
             if (st.Veterans != null)
                 foreach (var w in st.Veterans) h = MixI(h, w.Count);
             if (st.Doctrine != null)
