@@ -137,6 +137,21 @@ namespace LanesOfVietnam.View
                             done.Add($"{what} ({hidden} elements)");
                             continue;
                         }
+                        if (what == "weave" || what == "twoside")
+                        {
+                            // The men's cloth weave (a detail normal) or their back faces (PLAN §12.110a), off on every
+                            // soldier material loaded: what each costs is the difference.
+                            int k = 0;
+                            foreach (var mat in Resources.FindObjectsOfTypeAll<Material>())
+                            {
+                                if (!mat.name.StartsWith("soldier_")) continue;
+                                if (what == "weave") { mat.DisableKeyword("_DETAIL_MULX2"); mat.DisableKeyword("_DETAIL_SCALED"); }
+                                else mat.SetFloat("_Cull", 2f);
+                                k++;
+                            }
+                            done.Add($"{what} ({k} materials)");
+                            continue;
+                        }
                         // mat:<name>, every renderer whose material's name holds it; shader:<name>, whose shader's does
                         // (shader:Foliage is every plant, grass and prop card, whatever its material is called: PLAN §12.142).
                         bool byShader = what.StartsWith("shader:");
