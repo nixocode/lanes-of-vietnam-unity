@@ -242,6 +242,44 @@ mergeInto(LibraryManager.library, {
       var gl = GLctx, link = gl.linkProgram;
       gl.lovLinks = { n: 0 };
       gl.linkProgram = function (p) { gl.lovLinks.n++; return link.call(gl, p); };
+      // A program built after the game was shown is a frame that waits for it (PLAN §12.142): the browser compiles a
+      // shader when it is first asked whether it compiled, and that frame stops there (glGetShaderiv, 148 ms in the owner's
+      // trace of 2026-12-23). Each one is said in the console with what names its shader, so a player's own run lists what
+      // the warm-up (Warmup.cs) missed: the variant's keywords (the #defines Unity writes at the head of each stage) and the
+      // first of its own properties (_Albedo0 is the ground, _LovThin the plants), and how long the frame waited.
+      var source = gl.shaderSource, attach = gl.attachShader, ask = gl.getShaderParameter, askP = gl.getProgramParameter;
+      var named = function (src) {
+        // (A keyword is a #define of a name that begins with _ (URP's) or LOV (ours); the rest are the compiler's own.)
+        var defs = (src.match(/^#define (_|LOV)[A-Z0-9_]*/gm) || []).map(function (d) { return d.slice(8); });
+        var props = (src.match(/uniform [^;]* (_[A-Z][A-Za-z0-9]+)/g) || []).map(function (u) { return u.split(' ').pop(); })
+                   .filter(function (u) { return !/^_(Time|ProjectionParams|ScreenParams|ZBufferParams|WorldSpaceCameraPos|MainLight|AdditionalLight|Glossy|Ambient)/.test(u); });
+        return { defs: defs.slice(0, 8), props: props.slice(0, 4) };
+      };
+      gl.shaderSource = function (sh, src) { try { sh.lovName = named(src); } catch (e) {} return source.call(gl, sh, src); };
+      gl.attachShader = function (p, sh) { (p.lovStages = p.lovStages || []).push(sh); return attach.call(gl, p, sh); };
+      gl.getShaderParameter = function (sh, what) {
+        var t = performance.now(), r = ask.call(gl, sh, what);
+        var ms = performance.now() - t;
+        if (window.lovReadyCalled && ms > 1) sh.lovWait = (sh.lovWait || 0) + ms;
+        return r;
+      };
+      gl.getProgramParameter = function (p, what) {
+        var t = performance.now(), r = askP.call(gl, p, what);
+        if (window.lovReadyCalled && what === gl.LINK_STATUS && !p.lovSaid) {
+          p.lovSaid = true;
+          var wait = performance.now() - t, defs = [], props = [];
+          (p.lovStages || []).forEach(function (sh) {
+            wait += sh.lovWait || 0;
+            if (sh.lovName) { defs = defs.concat(sh.lovName.defs); props = props.concat(sh.lovName.props); }
+          });
+          defs = defs.filter(function (d, i) { return defs.indexOf(d) === i; });
+          props = props.filter(function (d, i) { return props.indexOf(d) === i; });
+          window.lovLate = (window.lovLate || 0) + 1;
+          console.log('[LOV] shader built in play #' + window.lovLate + ': waited ' + wait.toFixed(1) + ' ms; ' +
+                      (props.join(' ') || '(no properties)') + ' | ' + (defs.join(' ') || '(no keywords)'));
+        }
+        return r;
+      };
     }
     return GLctx.lovLinks.n;
   },
