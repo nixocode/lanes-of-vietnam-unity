@@ -1786,6 +1786,14 @@ namespace LanesOfVietnam.SimCs
             foreach (var x in a)
                 if (x.StartsWith("built="))
                 { o.Works = true; o.Built = Works.Read(x.Substring(6)); }
+            // (`dig=N`: N works the player's side digs, as the computer would, CampaignWorks.Dug; `foedig=N`: the other side's.)
+            foreach (var x in a)
+                if (x.StartsWith("dig=") || x.StartsWith("foedig="))
+                {
+                    var who = o.Player ?? Side.Us; if (x[0] == 'f') who = Combat.Other(who);
+                    o.Works = true; o.Built = o.Built == null ? new List<Work>() : new List<Work>(o.Built);
+                    o.Built.AddRange(CampaignWorks.Dug(o.Map, o.Built, who, int.Parse(x.Substring(x.IndexOf('=') + 1))));
+                }
             if (a.Contains("night")) o.Night = true;
             if (a.Contains("nonight")) o.Night = false;
             // (PLAN §12.151: The Razorback's four, each on with its word and off with `no` before it.)

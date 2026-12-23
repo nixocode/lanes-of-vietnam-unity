@@ -406,6 +406,8 @@ namespace LanesOfVietnam.Sim
             var c = cover >= 0 ? st.Cover[cover] : null;
             // Its protection there: the cover's worth to a man in it; flat in the open, a little.
             double shelter = c != null ? Combat.CoverValue(st, c) * (1 - 0.5 * c.RangedIn) : Tune.MindOpen;
+            // (A work is weighed as the ground it was dug in: it shelters whoever is in it, and draws nobody to it. Works.)
+            if (c != null && c.Work != WorkKind.None) shelter *= Math.Min(1, c.Lay / c.Quality);
             double guns = Guns(st, sq, x, z);
             double use = Use(st, sq, live, x, z);
             double ground = (x - sq.AnchorX) * dir / 10 * Tune.MindTake;

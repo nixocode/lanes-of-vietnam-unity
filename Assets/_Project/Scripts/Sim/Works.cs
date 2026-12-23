@@ -41,6 +41,11 @@ namespace LanesOfVietnam.Sim
     ///   when       before the match (MatchOptions.Built: a campaign's works). A position's id is what it was; a new one's
     ///              comes after the map's own, so an assault's ground is where it was
     ///
+    ///   the mind   a squad weighs a work as the ground it was dug in (Cover.Lay), either side's: a man in it has all its
+    ///              shelter, but it draws nobody. Weighed at its full worth, three works forward on The Wire pulled the
+    ///              Americans up out of their line and gave the VC somewhere to come on to: 104 of 192 with them, 120
+    ///              without, 100 with the works on HOLD; weighed as the ground, 130 (PLAN §12.172)
+    ///
     /// No random draws, no transcendentals. Off, or with nothing built, the match is what it was to the bit.
     /// </summary>
     public static class Works
@@ -137,6 +142,8 @@ namespace LanesOfVietnam.Sim
                 c = new Cover { Id = st.Cover.Count, X = at.X, Z = at.Z, Length = w.Length > 0 ? Math.Min(w.Length, at.Length) : at.Length };
                 st.Cover.Add(c);
             }
+            // (What was there, for the mind: Mind.Add. A work over a work keeps the ground's own.)
+            if (c.Work == WorkKind.None) c.Lay = at.Cover >= 0 ? c.Quality : (CoverSpec.For(CoverKind.Crater).qLo + CoverSpec.For(CoverKind.Crater).qHi) * 0.5;
             c.Kind = kind;
             c.Quality = (spec.qLo + spec.qHi) * 0.5;
             c.Capacity = Math.Max(2, (int)JsMath.Round(c.Length / spec.metresPerMan));

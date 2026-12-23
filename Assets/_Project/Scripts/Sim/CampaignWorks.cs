@@ -99,19 +99,28 @@ namespace LanesOfVietnam.Sim
             var all = mine.Concat(theirs).ToList();
             int more = Math.Min(ComputerMost, mine.Count) - theirs.Count;
             if (more <= 0) return all;
-            // The computer's own, the places nearest its enemy last: it digs in from its own end, the best it can at each.
-            foreach (var at in Works.Sites(Campaign.Next(c).Map, all, foe).OrderBy(w => Math.Abs(Math.Abs(w.X) - Campaign.Next(c).Map.HalfLength * 0.5)).ThenBy(w => w.Lane).ThenBy(w => w.X))
+            all.AddRange(Dug(Campaign.Next(c).Map, all, foe, more));
+            return all;
+        }
+
+        /// <summary>
+        /// What a side digs on a map by itself, n works at most, with these standing: places about half way out from its own end
+        /// first, a trench where one can be dug and a position where not. The computer's (and `simcs scenario ... dig=N`'s).
+        /// </summary>
+        public static List<Work> Dug(MapDef map, IReadOnlyList<Work> standing, Side side, int n)
+        {
+            var outv = new List<Work>();
+            foreach (var at in Works.Sites(map, standing, side).OrderBy(w => Math.Abs(Math.Abs(w.X) - map.HalfLength * 0.5)).ThenBy(w => w.Lane).ThenBy(w => w.X))
             {
-                if (more == 0) break;
+                if (outv.Count >= n) break;
                 foreach (var k in new[] { WorkKind.Trench, WorkKind.Position })
                 {
-                    if (!Offers(Campaign.Next(c).Map, k) || Works.Blocked(at, k) != null) continue;
-                    all.Add(new Work { Side = foe, Kind = k, Lane = at.Lane, X = at.X, Length = at.Length });
-                    more--;
+                    if (!Offers(map, k) || Works.Blocked(at, k) != null) continue;
+                    outv.Add(new Work { Side = side, Kind = k, Lane = at.Lane, X = at.X, Length = at.Length });
                     break;
                 }
             }
-            return all;
+            return outv;
         }
 
         /// <summary>The battle next has ended in st: supplies paid; won, the map's works are as the battle left them.</summary>
