@@ -6061,9 +6061,7 @@ namespace LanesOfVietnam.Tests
             // PLAN §12.169: crouched, still, settled, unshaken, down the sights on a man in the open at 25 m.
             var (m, man, enemy) = Shooter();
             var st = m.State;
-            // (Off in the game until the owner chooses the walked man's odds, PLAN §12.171; the rule is tested on.)
-            st.Marksman = st.Possess;
-            Assert.IsTrue(st.Marksman, "Marksman needs Possess");
+            Assert.IsTrue(st.Marksman, "Marksman is on in the game");
             Possess.Aim(st, Side.Us, enemy.X, enemy.Z, Sight.Sights, false, enemy.Id, 0);
             man.AimFrom = st.Tick - Tune.AimSettle; man.Posture = Posture.Crouched; man.Rest = 30; man.Pin = 0;
             int cover = enemy.Cover; enemy.Cover = -1;
@@ -6479,6 +6477,6 @@ namespace LanesOfVietnam.Tests
         }
 
         /// <summary>A_fight_with_his_rifle_replays_to_the_bit_and_is_pinned's final hash (PLAN §12.108).</summary>
-        private const uint PossessFirePin = 224730844u; // (Marksman off in the game until the owner chooses, PLAN §12.171: main's pin again, to the bit; 3994774223u with it on. 224730844u before Marksman and Stride, PLAN §12.169: a steady rifle finds its man, cover a smaller mark. 2059759294u before his rifle settled on a man whatever the ground behind him did, PLAN §12.143. 1046192963u before his misses came down where his crosshair was. 1594408262u before free aim. 3579983314u before the round went to the enemy under the crosshair, mucfl4 03f855e. 3028814823u before the rounds went where he aims, mucfl4 a527276. 1076413057u before the firebase's third lane, PLAN §12.124. 3411077258u on its own branch, PLAN §12.108, where the match is §12.109's without Spread; 231980846u before the rifle's own pace.)
+        private const uint PossessFirePin = 3994774223u; // (Marksman on again, PLAN §12.171. 224730844u before Marksman and Stride, PLAN §12.169: a steady rifle finds its man, cover a smaller mark. 2059759294u before his rifle settled on a man whatever the ground behind him did, PLAN §12.143. 1046192963u before his misses came down where his crosshair was. 1594408262u before free aim. 3579983314u before the round went to the enemy under the crosshair, mucfl4 03f855e. 3028814823u before the rounds went where he aims, mucfl4 a527276. 1076413057u before the firebase's third lane, PLAN §12.124. 3411077258u on its own branch, PLAN §12.108, where the match is §12.109's without Spread; 231980846u before the rifle's own pace.)
     }
 }

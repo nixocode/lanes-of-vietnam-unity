@@ -13384,3 +13384,7 @@ branch touches his fight; `PossessWalkPin` `2260269183u` (Stride). editrun 218/2
 
 **For the Mac.** viewcheck on the merge; the EditMode suite.
 
+**Then, the same day.** The coordinator chose the card's recommended answer, "about double the odds", while the owner had not
+answered, as easy to undo: Marksman is on in the game again and `PossessFirePin` is `3994774223u`. To take it back is the one word
+in `Scenario.cs` and the pin `224730844u`.
+
