@@ -13209,3 +13209,29 @@ so his right hand keeps the rifle, the grenade in his left, `SoldierFigure.Throw
 0.25 s and out over 0.4 s from 85% of the clip (was 0.1 s in, 0.3 s out from 90%), the rifle brought down to the
 magazine rather than snapped there. `SoldierPreview.RenderMoving` (new): `captures/soldiers/us_a_walkdeath.png` and
 `us_a_runthrow.png`. Rendered in batch; not seen in a build.
+
+### 12.165 Where this stopped, 2026-12-23
+
+nico left at 17:48 UTC and asked for everything to be paused and kept for the first thing on his return.
+
+Done before then:
+- Main 319f901 was deployed with `tools/deploy.sh prod` on his word. The live files match byte for byte, and in a
+  muted headless tab the start screen came up and a firebase match started.
+- The 17 frame-time runs on 319f901 (headless, muted, FPS60, 2592x1370) were reported to nico. Every stress match came
+  out at max 18-20 ms, with no long frames and no shaders built in play. The two runs that were not clean (up-the-steps
+  and broken-arrow in the soldier's view) ran during the upload, so they are suspect.
+- 6b0e59c, which logs shaders built in play, was built in `/Users/nico/Claude-Cowork/lov-release`. Its firebase stress
+  match finished: "done: 9127 frames, p50 17.0, p95 18.0, p99 18.0, max 18 ms; over 33 ms 0, over 50 ms 0; shader
+  programs built in play 0". There were no "shader built in play" lines. The other reruns were stopped.
+
+First thing when nico is back, in this order:
+1. The frame-time runs in nico's own Chrome, muted, at his window size, noting his detail setting (AUTO or HIGH). Send
+   the Connect prompt first, but only once he says so.
+   - The firebase stress match.
+   - Smoke on and off (`card=` the smoke card, then `&off=smoke`), once in the battle view and once with `soldier=30`.
+   - The probe's first line from each run.
+2. The walked man's thread's play on the Mac.
+3. The texture thread's reimport.
+4. The `tools/browser/ledger.sh` batch on 5f3c7u merged with the texture branch, firebase and razorback.
+5. The fix-later list, starting with the helmet on a bowed head and the front hand's grip. The scratch weight test is
+   kept in the session scratchpad as ScratchHelmet.cs. Then the STATE.md items.
