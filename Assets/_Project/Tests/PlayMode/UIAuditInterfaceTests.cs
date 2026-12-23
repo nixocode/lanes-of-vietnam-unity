@@ -1093,6 +1093,59 @@ namespace LanesOfVietnam.Tests
         }
 
         /// <summary>
+        /// DIG IN (PLAN §12.172): a place chosen, a trench built and taken back and built again, the battle fought on ground
+        /// with it dug, and the plain operation afterwards on the map as it is. The editor's saved campaign is put back.
+        /// </summary>
+        [UnityTest, Category("UIAudit")]
+        public IEnumerator A_trench_is_dug_from_the_campaign_and_is_there_in_the_battle()
+        {
+            string kept = PlayerPrefs.HasKey(CampaignStore.Key) ? PlayerPrefs.GetString(CampaignStore.Key) : null;
+            try
+            {
+#if UNITY_EDITOR
+                yield return EditorSceneManager.LoadSceneAsyncInPlayMode(Scene, new LoadSceneParameters(LoadSceneMode.Single));
+#else
+                yield return SceneManager.LoadSceneAsync("Main");
+#endif
+                yield return null;
+                var screens = Object.FindAnyObjectByType<Screens>();
+                screens.OpenCampaign(); screens.NewCampaign(); screens.OpenDigIn();
+                Assert.AreEqual(FlowState.DigIn, screens.State);
+                var c = screens.Campaign;
+                int had = c.Supplies[0];
+                Assert.IsFalse(screens.Buttons["dig-trench"].enabledSelf, "a trench offered with no place chosen");
+                var at = CampaignWorks.Sites(c).First(s => CampaignWorks.Blocked(c, s, WorkKind.Trench) == null && s.Is == CoverKind.Crater);
+                screens.ChooseSite(at.Lane, at.X);
+                Assert.IsTrue(screens.Buttons["dig-trench"].enabledSelf);
+                screens.BuildWork(WorkKind.Trench);
+                Assert.AreEqual(had - CampaignWorks.Cost(WorkKind.Trench), c.Supplies[0]);
+                screens.TakeBack();
+                Assert.AreEqual(had, c.Supplies[0]); Assert.AreEqual(0, CampaignWorks.Of(c, Side.Us).Count);
+                screens.BuildWork(WorkKind.Trench);
+
+                double open = Root.Ground.HeightAt(at.X, at.Z);
+                screens.FightCampaign();
+                yield return null;
+                var st = Root.Driver.State;
+                Assert.AreEqual(WorkKind.Trench, st.Cover[at.Cover].Work, "not in the match");
+                Assert.AreEqual(CoverKind.Trench, st.Cover[at.Cover].Kind);
+                Assert.IsTrue(Root.Ground.Trenches.Any(t => System.Math.Abs(t.X - at.X) < 0.01 && System.Math.Abs(t.Z - at.Z) < 0.01), "not dug into the ground");
+                Assert.AreNotEqual(open, Root.Ground.HeightAt(at.X, at.Z), "the ground is as it was");
+                Assert.AreEqual(st.Cover.Count, Works.On(Root.WorldMap, Root.Options.Built).Count, "the world and the match differ");
+
+                // And an operation of its own is on the map as it is.
+                screens.ToMenu(); screens.ChooseScenario(Scenarios.Firebase); screens.Deploy();
+                yield return null;
+                Assert.AreEqual("", Root.WorldWorks);
+                Assert.AreEqual(open, Root.Ground.HeightAt(at.X, at.Z), 1e-9);
+            }
+            finally
+            {
+                if (kept != null) PlayerPrefs.SetString(CampaignStore.Key, kept); else PlayerPrefs.DeleteKey(CampaignStore.Key);
+            }
+        }
+
+        /// <summary>
         /// The campaign's screens (PLAN §12.76): open it, begin a new one, buy a perk by its button's action, fight the
         /// first battle with the campaign's deck and doctrine, and at its end be paid, kept and sent on. The editor's own
         /// saved campaign is put back afterwards.
