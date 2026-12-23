@@ -84,7 +84,9 @@ namespace LanesOfVietnam.Sim
             return outv;
         }
 
-        public static List<WorkSite> Sites(MapDef map, Side side) => Sites(map.Cover(), map.Lanes, map.HalfLength, map.UsEast ? -1 : 1, side);
+        public static List<WorkSite> Sites(MapDef map, Side side) => Sites(map, null, side);
+        /// <summary>The same with these built on it.</summary>
+        public static List<WorkSite> Sites(MapDef map, IReadOnlyList<Work> built, Side side) => Sites(On(map, built), map.Lanes, map.HalfLength, map.UsEast ? -1 : 1, side);
         public static List<WorkSite> Sites(SimState st, Side side) => Sites(st.Cover, st.Lanes, st.HalfLength, st.UsSign, side);
 
         /// <summary>Why this cannot be built at this place, or null if it can.</summary>
@@ -142,6 +144,47 @@ namespace LanesOfVietnam.Sim
             c.Work = w.Kind; c.BuiltBy = w.Side;
             st.Events.Add(new SimEvent { Kind = EventKind.WorkBuilt, Tick = st.Tick, Side = w.Side, Id = c.Id, X = c.X, Z = c.Z, Rounds = (int)w.Kind });
             return c;
+        }
+
+        /// <summary>A map's cover with these built on it, as a match given them begins (MatchOptions.Built): for the view, which builds its world from it.</summary>
+        public static List<Cover> On(MapDef map, IReadOnlyList<Work> built)
+        {
+            var st = new SimState { Works = true, Lanes = map.Lanes, HalfLength = map.HalfLength, UsSign = map.UsEast ? -1 : 1 };
+            st.Cover.AddRange(map.Cover());
+            if (built != null) for (int i = 0; i < built.Count; i++) Raise(st, built[i]);
+            return st.Cover;
+        }
+
+        /// <summary>Works as one line of text, to tell one set of them from another and to give them to a tool: `us:Trench:1:-25`, comma between.</summary>
+        public static string Write(IReadOnlyList<Work> built)
+        {
+            if (built == null) return "";
+            var sb = new System.Text.StringBuilder();
+            for (int i = 0; i < built.Count; i++)
+            {
+                var w = built[i];
+                if (w.Ruined) continue;
+                if (sb.Length > 0) sb.Append(',');
+                sb.Append(w.Side == Side.Us ? "us:" : "vc:").Append(w.Kind).Append(':').Append(w.Lane).Append(':').Append(w.X.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture));
+                if (w.Length > 0) sb.Append(':').Append(w.Length.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture));
+            }
+            return sb.ToString();
+        }
+
+        /// <summary>The line Write writes, read back. What it cannot read it leaves out.</summary>
+        public static List<Work> Read(string text)
+        {
+            var outv = new List<Work>();
+            foreach (var one in (text ?? "").Split(','))
+            {
+                var p = one.Split(':');
+                var inv = System.Globalization.CultureInfo.InvariantCulture; var num = System.Globalization.NumberStyles.Float;
+                if (p.Length < 4 || !Enum.TryParse(p[1], true, out WorkKind kind) || !int.TryParse(p[2], out int lane) || !double.TryParse(p[3], num, inv, out double x)) continue;
+                double length = 0;
+                if (p.Length > 4) double.TryParse(p[4], num, inv, out length);
+                outv.Add(new Work { Side = p[0] == "vc" ? Side.Vc : Side.Us, Kind = kind, Lane = lane, X = x, Length = length });
+            }
+            return outv;
         }
 
         /// <summary>Is the ground open where this work was, on its side's half?</summary>

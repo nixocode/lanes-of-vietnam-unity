@@ -822,6 +822,23 @@
 }
 .requisition .deploy { align-self: flex-start; }
 
+/* DIG IN: the ground from above, its lanes across and every position in its place along them (WorksScreen.cs). */
+.digin { left: 90px; right: 90px; top: 120px; padding: 22px 30px; }
+.dig-plan { height: 396px; margin: 0 0 16px 0; background-color: rgba(58, 66, 40, 0.35); border-width: 1px; border-color: rgba(216, 180, 98, 0.18); }
+.dig-at { position: absolute; margin: 0; padding: 0; overflow: hidden; font-size: 15px; letter-spacing: 1px; -unity-text-align: middle-center; white-space: normal; }
+.dig-lane { background-color: rgba(120, 96, 62, 0.16); }
+.dig-middle { position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; background-color: rgba(216, 180, 98, 0.4); }
+.dig-theirs { color: rgb(130, 122, 98); background-color: rgba(120, 110, 86, 0.14); }
+.dig-site { color: rgb(232, 224, 200); background-color: rgba(168, 142, 92, 0.3); border-width: 1px; border-color: rgba(216, 180, 98, 0.35); border-radius: 2px; }
+.dig-site.open { background-color: rgba(255, 255, 255, 0.03); color: rgb(168, 158, 128); }
+.dig-site.built { background-color: rgba(120, 142, 74, 0.6); border-color: rgb(166, 182, 118); }
+.dig-site.wrecked { background-color: rgba(150, 62, 40, 0.4); border-color: rgb(190, 96, 66); }
+.dig-site:hover { border-color: rgb(216, 180, 98); }
+.dig-site.on { background-color: rgb(196, 160, 84); border-color: rgb(232, 198, 112); color: rgb(24, 21, 12); }
+.digin .choice-row { flex-wrap: nowrap; }
+.dig-kind { width: 290px; }
+.dig-kind:disabled { opacity: 0.55; }
+
 /* Signs drawn as shapes (Glyph): the fonts have no star, pause, gear or arrow, and a WebGL build has no fonts to fall back on. */
 .faction-label.starred { padding-left: 34px; height: 40px; } /* the height the fallback font's star gave it, which the bars below were placed by */
 .faction-label.starred.right { padding-left: 0; padding-right: 34px; }
@@ -894,6 +911,10 @@
 .phone .seg { height: 44px; font-size: 16px; }
 .phone .deploy { height: 46px; margin: 6px 0 4px 0; font-size: 26px; letter-spacing: 6px; }
 .phone .fineprint { display: none; }
+.phone .digin { left: 16px; right: 16px; top: 8px; padding: 10px 14px; }
+.phone .dig-plan { height: 230px; margin-bottom: 8px; }
+.phone .dig-at { font-size: 11px; letter-spacing: 0; }
+.phone .dig-kind { width: 176px; }
 .phone .choice { min-width: 110px; height: 44px; margin: 0 6px 6px 0; font-size: 17px; }
 .phone .choice-row .deploy { height: 44px; font-size: 22px; }
 /* The settings between the bars, as the column is (the top bar stays drawn over a paused match): 440 high from 96 to

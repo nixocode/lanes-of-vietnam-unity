@@ -71,11 +71,12 @@ namespace LanesOfVietnam.View.UI
             CampaignMerit = Text(CampaignPanel, "", "kicker");
             Text(CampaignPanel,
                 "A battle won pays three merit, one lost pays one and is fought again. Merit buys doctrine; the enemy earns his own " +
-                "as you do. The squads that come through a battle wait for you in the next.", "brief-text");
+                "as you do. Supplies dig you in on the ground of the next battle. The squads that come through one wait for you in the next.", "brief-text");
             var row = new VisualElement(); row.AddToClassList("choice-row"); CampaignPanel.Add(row);
             Btn(row, "camp-fight", "FIGHT", FightCampaign, "deploy");
             Btn(row, "camp-req", "REQUISITION", OpenRequisition, "choice").AddToClassList("camp-req");
             var row2 = new VisualElement(); row2.AddToClassList("choice-row"); CampaignPanel.Add(row2);
+            Btn(row2, "camp-dig", "DIG IN", OpenDigIn, "choice");
             Btn(row2, "camp-new", "NEW CAMPAIGN", NewCampaign, "choice");
             Btn(row2, "camp-back", "BACK", ToStart, "choice");
             root.Add(CampaignPanel);
@@ -107,6 +108,7 @@ namespace LanesOfVietnam.View.UI
             ReqHave = Text(RequisitionPanel, "", "brief-text");
             Btn(RequisitionPanel, "req-done", "DONE", OpenCampaign, "deploy");
             root.Add(RequisitionPanel);
+            BuildDigIn(root);
         }
 
         // --- actions ------------------------------------------------------------
@@ -122,6 +124,7 @@ namespace LanesOfVietnam.View.UI
         public void NewCampaign()
         {
             Campaign = new CampaignState { Level = ChosenLevel };
+            _digBefore.Clear();
             CampaignStore.Save(Campaign);
             SyncCampaign();
         }
@@ -145,6 +148,8 @@ namespace LanesOfVietnam.View.UI
         {
             if (Campaign == null || Campaign.Over) return;
             var campaign = Campaign;
+            _digBefore.Clear();
+            _worksChange = Root.WorldWorks != Works.Write(CampaignWorks.Standing(campaign));
             Begin(Sim.Campaign.Next(campaign)?.Map, () => Root.NewMatch(Sim.Campaign.Playing(campaign), ChosenLength, campaign: campaign), FlowState.Opening);
         }
 
@@ -161,10 +166,10 @@ namespace LanesOfVietnam.View.UI
             int vetsBefore = Campaign.Veterans(side).Count;
             bool won = Sim.Campaign.After(Campaign, st);
             CampaignStore.Save(Campaign);
-            if (!won) return $"MERIT +{Sim.Campaign.LossMerit} · FIGHT IT AGAIN, WITH WHAT YOU HAVE BOUGHT";
+            if (!won) return $"MERIT +{Sim.Campaign.LossMerit} · SUPPLIES +{CampaignWorks.LossSupplies} · FIGHT IT AGAIN, WITH WHAT YOU HAVE BOUGHT";
             int carried = Campaign.Veterans(side).Count;
             string vets = carried == 0 ? "NO SQUAD CAME THROUGH" : $"{carried} SQUAD{(carried == 1 ? "" : "S")} CARRY ON AS VETERANS";
-            return Campaign.Over ? $"MERIT +{Sim.Campaign.WinMerit} · {vets} · THE CAMPAIGN IS WON" : $"MERIT +{Sim.Campaign.WinMerit} · {vets}";
+            return Campaign.Over ? $"MERIT +{Sim.Campaign.WinMerit} · {vets} · THE CAMPAIGN IS WON" : $"MERIT +{Sim.Campaign.WinMerit} · SUPPLIES +{CampaignWorks.WinSupplies} · {vets}";
         }
 
         // --- what the screens show ------------------------------------------------
@@ -191,6 +196,7 @@ namespace LanesOfVietnam.View.UI
                 fight.SetEnabled(!c.Over);
             }
             if (Buttons.TryGetValue("camp-req", out var req)) req.SetEnabled(!c.Over);
+            SyncDigIn();
             if (c.Over) return;
 
             var me = Sim.Campaign.Playing(c);

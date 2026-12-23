@@ -56,15 +56,7 @@ namespace LanesOfVietnam.Sim
         public static List<WorkSite> Sites(CampaignState c)
         {
             var side = Campaign.Playing(c);
-            return Works.Sites(State(c, side), side);
-        }
-
-        /// <summary>The map of the battle next with a side's works on it and nobody there: what the sites are found on.</summary>
-        private static SimState State(CampaignState c, Side side)
-        {
-            var o = Campaign.Next(c).Options(1, side, c.Level);
-            o.Built = Of(c, side);
-            return Match.Create(o);
+            return Works.Sites(Campaign.Next(c).Map, Of(c, side), side);
         }
 
         /// <summary>What this costs at this place: half, a point at the least, where the same was wrecked.</summary>
@@ -108,9 +100,7 @@ namespace LanesOfVietnam.Sim
             int more = Math.Min(ComputerMost, mine.Count) - theirs.Count;
             if (more <= 0) return all;
             // The computer's own, the places nearest its enemy last: it digs in from its own end, the best it can at each.
-            var o = Campaign.Next(c).Options(1, side, c.Level);
-            o.Built = all;
-            foreach (var at in Works.Sites(Match.Create(o), foe).OrderBy(w => Math.Abs(Math.Abs(w.X) - Campaign.Next(c).Map.HalfLength * 0.5)).ThenBy(w => w.Lane).ThenBy(w => w.X))
+            foreach (var at in Works.Sites(Campaign.Next(c).Map, all, foe).OrderBy(w => Math.Abs(Math.Abs(w.X) - Campaign.Next(c).Map.HalfLength * 0.5)).ThenBy(w => w.Lane).ThenBy(w => w.X))
             {
                 if (more == 0) break;
                 foreach (var k in new[] { WorkKind.Trench, WorkKind.Position })

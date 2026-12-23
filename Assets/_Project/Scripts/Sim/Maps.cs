@@ -187,7 +187,10 @@ namespace LanesOfVietnam.Sim
         /// lanes so the shelling reads as having happened to the whole valley
         /// and not only where men happen to fight.
         /// </summary>
-        public List<Crater> Craters()
+        public List<Crater> Craters() => Craters(null);
+
+        /// <summary>The same with the cover as it stands (Works.On: what a side built is no shell hole now). The rest lie where they lay.</summary>
+        private List<Crater> Craters(IReadOnlyList<Cover> stands)
         {
             var outv = new List<Crater>();
             var rng = new Rng(CraterSeed).Fork("craters");
@@ -199,13 +202,14 @@ namespace LanesOfVietnam.Sim
                 {
                     double t = n == 1 ? 0.5 : (double)i / (n - 1);
                     double r = rng.Range(1.5, 2.2);
-                    outv.Add(new Crater
+                    var hole = new Crater
                     {
                         X = c.X - c.Length * 0.5 + r + t * (c.Length - 2 * r),
                         Z = c.Z + rng.Range(-0.6, 0.6),
                         R = r,
                         Depth = r * rng.Range(0.26, 0.34),
-                    });
+                    };
+                    if (stands == null || stands[c.Id].Kind == CoverKind.Crater) outv.Add(hole);
                 }
             }
             // Old shell holes out of the way of the lanes: behind the near lane,
@@ -226,10 +230,12 @@ namespace LanesOfVietnam.Sim
         /// Earth banks the ground raises for berm cover: long low mounds along
         /// the lane, so a man told to get behind a berm has one to get behind.
         /// </summary>
-        public List<Mound> Mounds()
+        public List<Mound> Mounds() => Mounds(Cover());
+
+        private static List<Mound> Mounds(IReadOnlyList<Cover> stands)
         {
             var outv = new List<Mound>();
-            foreach (var c in Cover())
+            foreach (var c in stands)
             {
                 if (c.Kind != CoverKind.Berm) continue;
                 outv.Add(new Mound { X = c.X, Z = c.Z - 1.1, Length = c.Length, Height = 0.75, Width = 1.4 });
@@ -238,10 +244,12 @@ namespace LanesOfVietnam.Sim
         }
 
         /// <summary>The trench cover, dug into the ground: deep enough that a standing man shows from the chest up.</summary>
-        public List<Trench> Trenches()
+        public List<Trench> Trenches() => Trenches(Cover());
+
+        private static List<Trench> Trenches(IReadOnlyList<Cover> stands)
         {
             var outv = new List<Trench>();
-            foreach (var c in Cover())
+            foreach (var c in stands)
             {
                 if (c.Kind != CoverKind.Trench) continue;
                 outv.Add(new Trench { X = c.X, Z = c.Z, Length = c.Length, Depth = 1.05, Width = 1.3 });
@@ -250,6 +258,9 @@ namespace LanesOfVietnam.Sim
         }
 
         public Ground Ground() => new Ground(GroundShape, Craters(), Mounds(), Trenches(), Decks());
+
+        /// <summary>The ground with its cover as it stands (Works.On): what was built on it dug into it.</summary>
+        public Ground Ground(IReadOnlyList<Cover> stands) => new Ground(GroundShape, Craters(stands), Mounds(stands), Trenches(stands), Decks());
 
         /// <summary>Its bridges' decks, for whoever walks on them.</summary>
         public List<BridgeDeck> Decks()

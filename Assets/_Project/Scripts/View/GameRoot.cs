@@ -35,6 +35,8 @@ namespace LanesOfVietnam.View
         public Theatre[] Theatres = new Theatre[0];
         /// <summary>The map the world is built for now, and the theatre it is built in.</summary>
         public MapDef WorldMap { get; private set; }
+        /// <summary>What a campaign has built on it (Sim.Works), as it was when the world was built; "" for the map as it is.</summary>
+        public string WorldWorks { get; private set; } = "";
         public Theatre WorldTheatre { get; private set; }
         /// <summary>The world's water and bridges (Rice Fields), made when the world is first built.</summary>
         public RiverView River { get; private set; }
@@ -239,18 +241,20 @@ namespace LanesOfVietnam.View
         /// what stands on it. Whatever world there was is taken down first. The map's own seed places its plants, so
         /// the same map is the same world every time it is built.
         /// </summary>
-        public void BuildWorld(MapDef map)
+        public void BuildWorld(MapDef map, System.Collections.Generic.IReadOnlyList<Work> built = null)
         {
             if (WorldMap != null) TeardownWorld();
             WorldMap = map;
+            WorldWorks = Works.Write(built);
             WorldTheatre = TheatreFor(map);
             // (Its own art fetched first: under the card in the browser, Screens.Begin; at once in the editor.)
             WorldTheatre?.FetchNow();
             var before = new System.Collections.Generic.HashSet<Mesh>(Resources.FindObjectsOfTypeAll<Mesh>());
             WorldTheatre?.Dress(this);
-            Ground = map.Ground();
+            // (With what was built on it: its trenches dug, its walls up, no grass left where they are.)
+            var cover = Works.On(map, built);
+            Ground = map.Ground(cover);
             GroundView.Build(Ground);
-            var cover = map.Cover();
             // (A landing zone has no base: its positions are termite mounds and holes, not sandbags.)
             // (LZ X-Ray's positions were termite mounds and thrown-up earth, PLAN §12.85; since the owner's pictures of
             // 2026-11-26 they are dug in as the firebase's are, sandbags and a log bunker, and the termite mounds stand
@@ -381,8 +385,12 @@ namespace LanesOfVietnam.View
             Campaign = campaign;
             if (campaign != null) { scenario = Sim.Campaign.Next(campaign); player = Sim.Campaign.Playing(campaign); level = campaign.Level; }
             Scenario = scenario ?? Scenarios.Firebase;
-            // An operation on another map is fought in another world.
-            if (WorldMap != Scenario.Map) BuildWorld(Scenario.Map);
+            // An operation on another map is fought in another world, and so is one on a map something was built on since.
+            // (?built=us:Trench:1:-25,... puts works on it by hand: for a look, in the browser.)
+            var built = given != null ? given.Built : campaign != null ? CampaignWorks.Standing(campaign) : null;
+            string byHand = cap?.Built ?? PerfProbe.Param("built");
+            if (byHand != null && given == null && marked == null) built = Works.Read(byHand);
+            if (WorldMap != Scenario.Map || WorldWorks != Works.Write(built)) BuildWorld(Scenario.Map, built);
             // An operation fought at night is drawn at night (PLAN §12.119); the next by day again.
             var sky = FindAnyObjectByType<SkyLighting>();
             bool night = Scenario.TimeOfDay == "night";
@@ -405,6 +413,7 @@ namespace LanesOfVietnam.View
             // wins in 24 to 5. It does raise a marksman against a tower the player has manned.)
             bool nobody = cap != null || PerfProbe.Param("perf") != null;
             Options = given ?? (campaign != null ? Sim.Campaign.Options(campaign, Seed) : Scenario.Options(Seed, nobody ? (Side?)null : player, level, length));
+            Options.Built = built;
             // (A campaign's battle under the probe too: nobody plays it, so the computer raises the player's side as well.)
             if (given == null && campaign != null && nobody) Options.Player = null;
             // The simulation's default stays the parity baseline; a capture can turn any rule off (frag=0), and

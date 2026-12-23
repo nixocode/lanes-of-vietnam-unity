@@ -243,6 +243,8 @@ namespace LanesOfVietnam.View
         public bool? Destruction;
         /// <summary>The medevac can be shot down (MatchOptions.Shootdown); null: on, as in the game.</summary>
         public bool? Shootdown;
+        /// <summary>What is built on the map (Works.Read, with / between works for the comma that ends a setting: built=us:Trench:1:-25/us:Bunker:0:-30).</summary>
+        public string Built;
         /// <summary>A medevac called in the capture is brought down three seconds out, whatever the dice (downed=1; Shootdown.Force).</summary>
         public bool Downed;
         /// <summary>limp=1: the medevac hit three seconds out and limping home (MatchOptions.Airframe, §12.76), whatever the dice.</summary>
@@ -289,6 +291,7 @@ namespace LanesOfVietnam.View
                     case "plantbias": c.PlantBias = float.Parse(v, inv); break;
                     case "usplan": c.UsPlan = v; break;
                     case "scenario": c.Scenario = v; break;
+                    case "built": c.Built = v.Replace('/', ','); break;
                     case "frag": c.Frag = v == "1" || v == "true"; break;
                     case "movie": c.Movie = float.Parse(v, inv); break;
                     case "sat": c.Sat = float.Parse(v, inv); break;
@@ -404,8 +407,8 @@ namespace LanesOfVietnam.View
                     // (A phone held sideways, PLAN §12.129: its HUD and its camera, at the size w and h say.)
                     case "phone": { bool on = v == "1" || v == "true"; UI.Hud.ForcePhone = on; Page.TouchOverride = on; break; }
                     case "screen":
-                        if (v != "start" && v != "settings" && v != "end" && v != "campaign" && v != "requisition")
-                            throw new ArgumentException($"capture: screen must be start, settings, end, campaign or requisition, not \"{v}\"");
+                        if (v != "start" && v != "settings" && v != "end" && v != "campaign" && v != "requisition" && v != "digin")
+                            throw new ArgumentException($"capture: screen must be start, settings, end, campaign, requisition or digin, not \"{v}\"");
                         c.Screen = v;
                         break;
                     case "aa":

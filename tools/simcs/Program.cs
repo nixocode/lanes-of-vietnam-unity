@@ -1785,14 +1785,7 @@ namespace LanesOfVietnam.SimCs
             // (`built=<side>:<kind>:<lane>:<x>,...`: what stands before the match, Sim.Works: built=us:trench:1:-25,us:position:1:-13.)
             foreach (var x in a)
                 if (x.StartsWith("built="))
-                {
-                    o.Works = true; o.Built = new List<Work>();
-                    foreach (var one in x.Substring(6).Split(','))
-                    {
-                        var f = one.Split(':');
-                        o.Built.Add(new Work { Side = f[0] == "us" ? Side.Us : Side.Vc, Kind = (WorkKind)Enum.Parse(typeof(WorkKind), f[1], true), Lane = int.Parse(f[2]), X = double.Parse(f[3], System.Globalization.CultureInfo.InvariantCulture) });
-                    }
-                }
+                { o.Works = true; o.Built = Works.Read(x.Substring(6)); }
             if (a.Contains("night")) o.Night = true;
             if (a.Contains("nonight")) o.Night = false;
             // (PLAN §12.151: The Razorback's four, each on with its word and off with `no` before it.)

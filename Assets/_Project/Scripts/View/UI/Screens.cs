@@ -7,7 +7,7 @@ using UnityEngine.UIElements;
 
 namespace LanesOfVietnam.View.UI
 {
-    public enum FlowState { Start, Opening, Playing, Paused, Over, Campaign, Requisition }
+    public enum FlowState { Start, Opening, Playing, Paused, Over, Campaign, Requisition, DigIn }
 
     /// <summary>
     /// Match flow (PLAN §12.5): the start screen over the live scene, the
@@ -374,10 +374,12 @@ namespace LanesOfVietnam.View.UI
                 // A campaign one battle in, for its screens (never saved): the firebase won, two perks, two squads waiting.
                 case "campaign":
                 case "requisition":
+                case "digin":
                     Campaign = new CampaignState { Battle = 1, Won = new[] { 1, 0 }, Merit = new[] { 3, 2 } };
                     Campaign.UsPerks.AddRange(new[] { "us-sights", "us-marksmanship" });
                     Campaign.UsVeterans.Add(new Veteran { Card = "us-rifle", Men = new[] { 0.48, 0.41, 0.39, 0.30 } });
                     Campaign.UsVeterans.Add(new Veteran { Card = "us-mg", Men = new[] { 0.62, 0.55 } });
+                    if (screen == "digin") { DigForCapture(); break; }
                     Enter(screen == "campaign" ? FlowState.Campaign : FlowState.Requisition);
                     break;
             }
@@ -400,6 +402,7 @@ namespace LanesOfVietnam.View.UI
         /// <summary>Start the chosen match and play the opening. Deploy is also the gesture that lets a browser start audio.</summary>
         public void Deploy()
         {
+            _worksChange = Root.WorldWorks.Length > 0;
             Begin(ChosenScenario.Map, () => Root.NewMatch(ChosenSide, ChosenLength, level: ChosenLevel, scenario: ChosenScenario), FlowState.Opening);
         }
 
@@ -417,7 +420,7 @@ namespace LanesOfVietnam.View.UI
             if (Preparing) return;
             if (Application.platform != RuntimePlatform.WebGLPlayer) { start(); Enter(then); return; }
             var theatre = map != null ? Root.TheatreFor(map) : null;
-            StartCoroutine(Prepared(start, then, map != null && (map != Root.WorldMap || theatre != null && !theatre.Ready), map, theatre));
+            StartCoroutine(Prepared(start, then, map != null && (map != Root.WorldMap || _worksChange || theatre != null && !theatre.Ready), map, theatre));
         }
 
         /// <summary>
@@ -448,7 +451,7 @@ namespace LanesOfVietnam.View.UI
             if (theatre != null && !theatre.Ready)
             {
                 yield return theatre.Fetch();
-                if (map == Root.WorldMap) Root.BuildWorld(map);
+                if (map == Root.WorldMap) Root.BuildWorld(map, Works.Read(Root.WorldWorks));
                 yield return Warmup.Fetched(theatre, Root.CameraRig != null ? Root.CameraRig.Camera : Camera.main);
             }
             start();
@@ -508,6 +511,7 @@ namespace LanesOfVietnam.View.UI
 
         public void ToMenu()
         {
+            _worksChange = Root.WorldWorks.Length > 0;
             Begin(ChosenScenario.Map, () => Root.NewMatch(ChosenSide, ChosenLength, level: ChosenLevel, scenario: ChosenScenario), FlowState.Start);
         }
 
@@ -579,6 +583,7 @@ namespace LanesOfVietnam.View.UI
             EndPanel.style.display = s == FlowState.Over ? DisplayStyle.Flex : DisplayStyle.None;
             CampaignPanel.style.display = s == FlowState.Campaign ? DisplayStyle.Flex : DisplayStyle.None;
             RequisitionPanel.style.display = s == FlowState.Requisition ? DisplayStyle.Flex : DisplayStyle.None;
+            DigInPanel.style.display = s == FlowState.DigIn ? DisplayStyle.Flex : DisplayStyle.None;
             bool play = s == FlowState.Playing || s == FlowState.Opening;
             Root.Paused = !play;
             bool replay = Root.Driver != null && Root.Driver.IsReplay;
@@ -587,7 +592,7 @@ namespace LanesOfVietnam.View.UI
             Commander.enabled = play && !replay;
             Deployer.enabled = play && !replay;
             if (!play) Deployer.Disarm();
-            Hud.SetVisible(s != FlowState.Start && s != FlowState.Campaign && s != FlowState.Requisition && !Root.Settings.HideHud);
+            Hud.SetVisible(s != FlowState.Start && s != FlowState.Campaign && s != FlowState.Requisition && s != FlowState.DigIn && !Root.Settings.HideHud);
             Hud.SetScreen(s == FlowState.Paused || s == FlowState.Over);
             ReplayBanner.style.display = replay && play ? DisplayStyle.Flex : DisplayStyle.None;
             _openingT = 0;
@@ -682,6 +687,7 @@ namespace LanesOfVietnam.View.UI
             {
                 case FlowState.Campaign:
                 case FlowState.Requisition:
+                case FlowState.DigIn:
                     _panT += dt;
                     Root.CameraRig.Focus(Mathf.Sin(_panT * 0.035f) * 34f);
                     break;
