@@ -13238,3 +13238,18 @@ node, not in a browser.
 **For the Mac.** Build, open the firebase in the owner's Chrome, play the first two minutes (the first fight, the soldier's
 view, the sights, a call-in), and copy every `shader built in play` line: each is a variant for the warm-up to draw under
 the page's cover. Then the same on the Razorback and Rice Fields.
+
+**Paused** (2026-12-23, 17:49 UTC, the owner: "quit and pause everything and save this for the first thing when were
+back on"). Where it stands:
+- *Before, headless at 60 Hz on main 319f901* (the Mac, 2592 x 1370, the screen held to 60): the stress match on the
+  firebase, LZ X-Ray and the Razorback, p50 17, p99 18, at most 19 to 20 ms, none over 33, **no shader built in play**
+  (a new profile each run, so a cold cache). The probe's lines clean (at most 18, none long) on every map in both views
+  but three, which ran while the demo was being uploaded and a second headless Chrome ran, and are not to be relied on:
+  Up the Steps in the soldier's view (p95 27, at most 73), Broken Arrow in the soldier's view (mean 25.8, p95 58, at most
+  111), Rice Fields in the battle view (p95 23, at most 53). Their reruns on 6b0e59c were stopped by the pause.
+- *The owner's playtest of 17:33* shared the Mac with those runs and the upload, which may be all of "slow most of the
+  time". Smoke grenades are the case he named.
+- *First when he is back:* the measurement in his own Chrome at his window and his quality, nothing else running (the
+  stress match on the firebase; a smoke screen from the battle view and from inside it, with and without `off=smoke`).
+  Then the three spoiled runs again, and `ledger.sh` uncapped (headless) on the firebase and the Razorback, for where the
+  graphics' time goes. The texture thread's reimport (§ its own) waits until the before-runs are taken.
