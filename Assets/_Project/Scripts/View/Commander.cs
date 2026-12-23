@@ -419,6 +419,8 @@ namespace LanesOfVietnam.View
                 if (Root.Driver != null && _held < State.Men.Count && !State.Men[_held].Alive) { _heldLostAt = Time.unscaledTime; _retake = true; }
                 HandBack(); return;
             }
+            Testing();
+            AutoDeploy();
             // (A thumb on the phone's stick is on the HUD, and is the walk itself.)
             var stick = Controls.Stick;
             if (HudHasPointer() && Input.GetMouseButton(0) && stick == Vector2.zero) return;
@@ -452,6 +454,45 @@ namespace LanesOfVietnam.View
             _sentMoving = moving; _sentRun = run; _sentStance = _stance; _sentDx = dx; _sentDz = dz; _sentAt = Time.unscaledTime;
         }
 
+        // God mode, for testing (the settings' GOD MODE, or ?god=1): sent as a command when it changes, and again for a new
+        // match, so a replay of the match is the match (PLAN §12.170).
+        private bool _godSent;
+        private SimState _godState;
+        private void Testing()
+        {
+            bool god = Root.Settings != null && Root.Settings.God || GodByAddress;
+            if (_godState == State && god == _godSent) return;
+            if (!god && _godState != State) { _godState = State; _godSent = false; return; }
+            Root.Driver.Match.Issue(Command.God(Root.PlayerSide, god));
+            _godSent = god; _godState = State;
+            Log.Add(god ? "god on" : "god off");
+        }
+        private static bool? _godByAddress;
+        /// <summary>?god=1 in the page's address: god mode from the start, for a test run.</summary>
+        private static bool GodByAddress => _godByAddress ??= Application.absoluteURL != null && Application.absoluteURL.Contains("god=1");
+
+        // AUTO DEPLOY (the settings, on unless turned off; the owner, 2026-12-21: "squads auto select and deploy when in third
+        // person mode (helps gameplay)"): walking a man the player cannot play his cards, so every AutoDeployEvery seconds the
+        // first of his side's line squads (a rifle squad, then a weapons squad) that he can buy now is bought into the lane his
+        // man is in, at his man's place along it. A buy is a command like a click on a card (PLAN §12.170).
+        public const float AutoDeployEvery = 2f;
+        private float _autoAt = -100f;
+        private void AutoDeploy()
+        {
+            if (Root.Settings == null || !Root.Settings.AutoDeploy || Time.unscaledTime - _autoAt < AutoDeployEvery) return;
+            _autoAt = Time.unscaledTime;
+            var me = State.Men[_held];
+            int lane = 0;
+            for (int k = 1; k < State.Lanes.Length; k++) if (System.Math.Abs(me.Z - State.Lanes[k]) < System.Math.Abs(me.Z - State.Lanes[lane])) lane = k;
+            foreach (var card in Deck.For(Root.PlayerSide))
+            {
+                if (card.Group != CardGroup.Line || !Deck.Has(State, Root.PlayerSide, card) || Deck.Blocked(State, Root.PlayerSide, card) != null) continue;
+                Root.Driver.Match.Issue(Command.Buy(Root.PlayerSide, card.Id, lane, me.X));
+                Log.Add($"auto deploy {card.Id} lane {lane}");
+                return;
+            }
+        }
+
         // --- his rifle (MatchOptions.Possess, stage 2, PLAN §12.108) -----------------------------------------------------
 
         /// <summary>Pixels (at 1080 high) from the crosshair a man's chest may be and the round be meant for him, by how the rifle is held.</summary>
@@ -468,6 +509,7 @@ namespace LanesOfVietnam.View
         private double _aimX, _aimZ;
         private float _aimAt = -1f;
         private int _roundsSeen = int.MaxValue;
+        private double _pinSeen; private int _pinHeld = -1;
         private UI.SightsOverlay _sights;
 
         /// <summary>Where the crosshair is on the ground (sim x and z), as last sent; and whether the round is meant for a man.</summary>
@@ -486,6 +528,9 @@ namespace LanesOfVietnam.View
             // A round gone from his magazine since the last frame: the rifle climbs (SoldierView.Kick).
             if (State.Ammo && me.Rounds < _roundsSeen && me.Reloading <= 0) eye.Kick();
             _roundsSeen = me.Rounds;
+            // Fire come close to him since the last frame: he flinches (SoldierView.Flinch).
+            if (_held == _pinHeld && me.Pin > _pinSeen) eye.Flinch((float)(me.Pin - _pinSeen));
+            _pinSeen = me.Pin; _pinHeld = _held;
             // (The HUD is asked about the left button only: where the browser refused the mouse lock and the pointer was over
             // the squad list, the right button raised nothing (the Mac's browser run of 2026-12-08, PLAN §12.123). Nothing on the
             // HUD answers the right button, so it is the sights' alone. A left click over the HUD is the HUD's, as it should be.)

@@ -13209,3 +13209,160 @@ so his right hand keeps the rifle, the grenade in his left, `SoldierFigure.Throw
 0.25 s and out over 0.4 s from 85% of the clip (was 0.1 s in, 0.3 s out from 90%), the rifle brought down to the
 magazine rather than snapped there. `SoldierPreview.RenderMoving` (new): `captures/soldiers/us_a_walkdeath.png` and
 `us_a_runthrow.png`. Rendered in batch; not seen in a build.
+### 12.156 The walked man's fight on The Razorback (2026-12-16, a cloud session, `claude/project-thread-dnorzj`)
+
+**Asked** (the owner, 2026-12-16): "focus on gameplay then we'll make it pretty"; the map is for the soldier's view and
+"needs to be faster action". **Measured first** (`simcs scenario <id> 48 side=us level=veteran gunner=sights clear`, a walked
+rifleman who shoots only at a man he can see and hit from where he is): on The Razorback he had a man to shoot at 17% of his
+time and killed 5.5 a minute held, against the firebase's 36% and 10.5. `clear` now says why he had none: on The Razorback
+50% of his time the nearest enemy in reach was known to his squad but not seen from where he stood, against 8% on the
+firebase. With `noscreens` 43% and 11.6: the bamboo. Its stands lay across the trails (4 m deep over each lane's middle), so
+every line along a lane went through one; the view draws them beside the trail, on its side away from the valley.
+
+**Built**:
+- The bamboo where the view draws it: each stand 1.5 m deep, 2 to 3.5 m off its lane's middle on the side away from the
+  valley (`Maps.Razorback`). The rocks are as they were. A man going off the trail into the stands is still hidden.
+- `Terraces.Keep`: a man whose step ends closer to a wall than its lip (0.05 m), away from its stairs, is put on the lip; a
+  man pressed along a wall had shivered 4 cm every tick, put back on the lip one tick and stepping off it the next (the Mac's
+  round 8).
+- `Possess.Move`: the player's man is not kept behind a friend he cannot go round (in a trench above all, where `Clear` has
+  no way round and changes places only with the man of a higher place number): he squeezes past at half his pace (the
+  Mac's round 8: 41 s stuck at (-18.2, -15.9), seed 3).
+- `simcs scenario ... gunner=... clear`: where he had nobody, why (nobody, a wall or bank, a rock or smoke, not seen).
+
+**Measured after** (the same command): The Razorback 43% of his time, 11.2 kills a minute held (nobody near 12%, behind a
+wall 17%, a rock 14%, not seen 14%); Up the Steps 64%, 11.0. `simcs pace razorback 24`: 15.7 killed a minute (as before),
+shooter to target median 16.8 m (15.7), a raised squad's first shot median 5.5 s (6.0). Balance (192, Veteran): The
+Razorback as the US 125 (117), as the PAVN 142 (131); Up the Steps 130 (131). All in the band. `pins.sh`: every line but
+the two operations' as before. **Pins**: razorback 1 6124 `823024119u`, 7 3150 `223349351u` ("us morale broke");
+up-the-steps 1 2794 `3505620870u`, 2 4828 `515067746u`; `PossessWalkPin` `1316189929u` (his walk squeezes past). Test:
+`Bamboo_hides_and_a_rock_stops_rounds` on the stand's new place, and a line along the trail is not hidden. Suite 215 of 215
+(`tools/editrun`).
+
+**For the Mac**: the view's stands already stand where the rules now have them (`ScreensDrawn` keeps culms at least
+`TrailClear` off the lane, on its far side, inside the box), so nothing new to draw; check in a capture that the culms fill
+the new, shallower boxes. Play: walk a Marine along each lane and look for a fight you can see; a man pressed to a wall
+should be still; walk into a trench full of your own squad. (C), the soldier's camera lost in the plants at a wall top, is
+the soldier thread's (`SoldierView`).
+
+### 12.169 The walked man's rifle and his feet: the rules `Marksman` and `Stride` (2026-12-20, a cloud session, `claude/project-thread-6rjy0g`)
+
+**Asked** (the owner, 2026-12-20, of The Razorback): "new map absolutely sucks gameplay wise, we really need to improve
+movement, shooting, (hits) and gameplay in general." The layout is the map thread's (§12.158 on); this is the man he walks.
+
+**Measured first** (`simcs scenario razorback 48 side=us level=veteran gunner=sights clear nomarksman nostride`, a walked
+rifleman crouched, still and down his sights with the crosshair dead on the nearest man he can see): **16.4%** of his rounds
+at a man found him, 11.2 kills a minute held. Where his rounds went (a line per round, taken once and not kept): the median
+man was 32 m off and 69% of them were in cover, its worth a median 0.79. So with the crosshair on a man's head over a parapet
+four rounds in five were thrown away by the cover, as a die, whatever the crosshair was on; and in the open the scatter down
+the sights (0.008 of the range, a third of a metre at 32 m) left a still, settled rifle about an even chance. His pace was
+the squads' own: 1.25 m/s walking and 1.9 running (a walk at the double, set for the battle view in playtest 8), up off the
+ground in 1.2 s before he could take a step, and stopped or turned aside by every man of his squad in his way.
+
+**Built** (each a `MatchOptions` flag, needing `Possess`; on in the game; nobody walked, nothing moves):
+- **`Marksman`** (`Possess.Chance`, `Scatter`, `Settled`; `Tune.Marks*`): down the sights the scatter is 0.004 of the range
+  (0.0015 and 0.001 in the scope, 0.025 from the hip); fear shakes it by 0.012 at the most (was 0.02), a first sight picture
+  by 0.015 (0.03); a round at once after the last keeps 0.85 of the chance (0.6). A man in cover is a **smaller mark**, not a
+  coin: the width of him the round may find is `AimHitRadius` less 0.7 of it for each whole of the cover's worth, but never
+  under 0.4 of it (head and shoulders); a round that pierces still finds him through it, and the chance is never under the
+  old rule's.
+- **`Stride`** (`Possess.Move`, `Possess.Pace`; `Tune.Stride*`): on his feet 1.6 m/s walking and 3.3 running (the quickest of
+  the doubles' clips, 2.65 m/s, at 1.25 of its cadence), 1.35 on a knee, 0.6 flat; down the sights or in a scope no faster
+  than 1.1 and no run; up off the ground in half the time anyone takes; and his own men are out of his way, not he round
+  them (in the view they step aside: `ArmyView.Separate` keeps the walked man where he is and moves the friend, at 3.5 m/s).
+
+**Measured after** (the same command without `nomarksman nostride`): **46.6%** of his rounds at a man found him, 15.6 kills a
+minute held. From the hip 8.4% → 15.4%. The firebase down the sights 18.5% → 39.4%. Each rule alone: `nostride` 46.7%,
+`nomarksman` 15.4%. The robot gunner wins 48 of 48 either way (it aims perfectly at every man it can see), so this says how
+his rifle does, not how hard the game is; the game's balance (192 a side, nobody walked) is untouched. `determinism` ok;
+`scenario hash 1` all thirteen unmoved. **Pins**: `PossessWalkPin` `3812648421u`, `PossessFirePin` `3994774223u`; with
+`Marksman` and `Stride` off both are the old pins to the bit (checked by setting them off in `Scenario.Options`). Tests:
+`Marksman_a_steady_rifle_on_a_man_finds_him_and_cover_is_a_smaller_mark`,
+`Stride_he_runs_slows_down_the_sights_and_his_own_men_are_out_of_his_way`; the walk test reads the walked man's own walk.
+Suite 217 of 217 (`tools/editrun`).
+
+**The picture a tick behind the keys** (view only). The camera stands on the walked man's figure, and the figure followed
+his place by `ArmyView.Follow` 0.13 s (a SmoothDamp, whose lag at a steady pace is its smooth time), his place itself drawn
+between the last two ticks (a tick, 0.05 s, behind the latest), and a key reaches the simulation at its next tick (0 to 0.05 s
+more): about a fifth of a second from the key to the picture moving at his pace. With Stride, the walked man (not up a ladder
+or a post) is drawn at `MatchDriver.Ahead`, the latest tick and the last step carried on by the same share of a tick (where he
+will be if he goes on as he went), and follows it by `HeldFollow` 0.04 s (at up to `HeldMaxPace` 9 m/s): about 0.07 s in all.
+Stopping, he is drawn at most a share of one step (0.165 m at a run) past where he stops and is eased back by the same 0.04 s.
+
+**For the Mac**: compile `ArmyView.cs` (`Separate`: the walked man fixed, `_aside`, `StepAside`; the walked man at `Ahead`,
+`HeldFollow`) and `MatchDriver.cs` (`Ahead`), unverified here. Play The
+Razorback over a shoulder: a still, crouched man down the sights should kill a man in the open with his first or second
+round, and a head over a parapet within a few; walking, his rounds should scatter. Run with Shift (3.3 m/s): the run's clip at
+1.25 of its pace (`SoldierFigure.ScaleCeiling` 1.8 allows it); down the sights he walks. Run through your own squad: they
+step aside, the camera does not shake.
+
+**The Mac's playtest of this, 2026-12-20** (a WebGL development build of this branch with the map thread's 2dea818 merged,
+The Razorback as the US, driven in headless Chrome at 2592x1370 with `?trace=1`; viewcheck 0 errors, suite 218/218):
+the run held 3.30 m/s and stopped in about 0.2 s; the camera stayed 2.66 m from him running and stopping, no lag and no snap
+back; down the sights he walked at 1.10 m/s and Shift did not make him run. Wrong, and done about here:
+- **Kneeling in a trench, down the sights, his eye was 30 cm from the parapet's logs**: 20 rounds into it, nobody under the
+  crosshair. `SoldierView.Parapet`: walking a man (not lying, not on a ladder), the top of what stands within 1.8 m in front
+  of him along the way the camera faces (the ground and a terrace's higher ground, a dressing wall, the cover the camera
+  already keeps out of, a trench's parapet) puts his eye and the shoulder camera up to 0.12 m over it, no higher than a
+  standing man's eye, eased at 2.5 m/s. The picture only: the simulation's sight lines are its own. Unverified here.
+- **The run key did nothing in contact**: pinned (0.35 or more) the walked man was held on a knee, and nothing said why. With
+  Stride he gets up when told, pinned or not; fear is in his aim (`MarksScatterPinned`). The test of the old rule reads Stride.
+- **Two kills walking down the sights at chances of 0.69 and 0.38**: with Marksman a moving rifle scatters by
+  `MarksScatterWalking` (0.025 of the range down the sights, was 0.012). The robot gunner (still) is unmoved: 46.6%.
+- Running into a trench pulled the shoulder camera in 2 m in a frame (the line behind him met the trench's back wall); with
+  his eye up over the parapet the camera there is up with it. Not otherwise changed.
+- Left: the crosshair once on one man (0.35 m off) and a nearer man (0.16 m off, in the simulation) killed; Tab once took a
+  radioman as the squad's leader. Pins unmoved (`PossessWalkPin`, `PossessFirePin`): neither scripted man is pinned standing
+  or fires walking. Suite 217/217 here.
+
+**Under fire, and a hit heard** (view only, the same day; the owner: "keep working", the coordinator: hit feedback and the
+feel of a fight). Nothing told the player rounds were coming close to him but a crack now and then. `SoldierView.Flinch`:
+each frame his suppression has risen since the last (`Commander.AimHeld`, `_pinSeen`), the picture jolts by up to 1.6
+degrees and his sway is up to three times wider, dying away in about a second; a rise of 0.25 is a full flinch. The aim is
+the picture's, so under fire his aim is shaken too, as the simulation's scatter already has it (`MarksScatterPinned`). And a
+man his own round drops (`AudioView`, the kill straight after his shot) is heard however far off, a little louder and at
+once, so he knows he hit without a mark on the screen (the owner, 2026-12-10, against hit markers). Unverified here: compile
+`SoldierView.cs`, `Commander.cs`, `AudioView.cs`; play: walk into fire and feel the flinch; drop a man at 60 m and hear him.
+
+**The Mac's second playtest** (b2e1c2a with the map thread's ae9a55d; viewcheck 0 errors, suite 218/218): pinned, Shift+W
+now runs at 3.30 m/s; running into a trench and through the squad the camera held 2.66 m, no jump. Kneeling in a trench the
+eye came up level with the parapet, but the foresight was still about 5% of the screen under its top edge: `ParapetClear`
+0.12 → 0.3 m (and the most he comes up, a standing eye and 0.3). New: the walked man killed, the camera took the next man
+and swung to face its own side, and W walked him back. A man new to the camera now starts looking toward the enemy's end
+when his figure faces more than `FreshTurnMost` 100 degrees from it. The one error left on load ("Can't add component ...
+MeshCollider") was `GameObject.CreatePrimitive(Quad)` in `SelectionRings.Awake` and `Portraiture` (the build has no
+physics): both take `Resources.GetBuiltinResource<Mesh>("Quad.fbx")`. Unverified here. Fire walking against standing still
+needs a real mouse (the headless browser cannot lock the pointer): the owner's own play.
+
+**The walk, and up a slope** (the map thread's playtest the same day, without this branch: the walk up The Razorback's east
+stair felt slow, at the squads' 1.25 m/s). With Stride the walk was already 1.6; it is now 1.8 m/s (the march clip at 1.1 of
+its pace), and up a slope he is slowed by `StrideClimb` 0.6 a metre up a metre along, never under 0.7 of his pace (anyone's is
+`Tune.Climb` 1.1, floor 0.5: out of the gully's 1.5 m he went at half pace). The stairs themselves slow nobody in the
+simulation. `PossessWalkPin` `2260269183u`; `PossessFirePin` unmoved; suite as before.
+
+### 12.170 Squads that deploy themselves in the soldier's view, and god mode for testing (2026-12-21, a cloud session, `claude/project-thread-6rjy0g`)
+
+(Numbered past the map thread's §12.158 to §12.16x on `claude/project-thread-dnorzj`, so the two branches merge without
+two sections of one number.)
+
+**Asked** (the owner, 2026-12-21): "you should have an option that squads auto select and deploy when in third person mode
+(helps gameplay)", and "maybe a god mode for testing might come in handy".
+
+**Built**:
+- **AUTO DEPLOY** (`GameSettings.AutoDeploy`, on unless turned off; a toggle in the settings' GAME switches;
+  `Commander.AutoDeploy`). While the player walks a man he cannot play his cards, so every 2 s the first of his side's line
+  squads (a rifle squad, then a weapons squad) he can buy now (`Deck.Has`, `Deck.Blocked` null) is bought into the lane his man
+  is in, at his man's place along it. A buy is the same command a click on a card sends, so balance and replays are as for a
+  player who buys as fast as he can. View only.
+- **GOD MODE** (`CommandKind.God`, at the end of the enum; `Possess.SetGod`, `SimState.God`; `Combat.Kill` lets the man
+  be): while on, the man the side walks is not killed by a round, a blade, a grenade or a bomb; he is still shot at and pinned,
+  so he flinches. A toggle in the settings (not kept between visits) or `?god=1` in the address; `Commander.Testing` sends the
+  command when it changes and for each new match. With nobody sending it, nothing moves: `determinism` ok, `scenario hash 1` all
+  thirteen unmoved, both Possess pins unmoved. Test: `God_mode_the_walked_man_is_not_killed_and_nobody_else_is_spared`.
+
+"Auto select" is read as the squads being chosen for him (which card, which lane); the squad the HUD has selected is not
+changed. If the owner meant the new squad selected, or "on me", that is one line in `AutoDeploy`.
+
+**For the Mac**: compile `Commander.cs` (Testing, AutoDeploy), `GameSettings.cs`, `Screens.cs` (two toggles: the toggle
+grid now holds nine); unverified here. Play: walk a man with AUTO DEPLOY on and see squads come on in his lane as the
+points come in; turn GOD MODE on in the settings and walk into fire.

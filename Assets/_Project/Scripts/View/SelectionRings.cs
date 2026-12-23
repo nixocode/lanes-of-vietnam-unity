@@ -57,9 +57,8 @@ namespace LanesOfVietnam.View
         {
             _mpb = new MaterialPropertyBlock();
             _goalMpb = new MaterialPropertyBlock();
-            var probe = GameObject.CreatePrimitive(PrimitiveType.Quad);
-            _quad = probe.GetComponent<MeshFilter>().sharedMesh;
-            Destroy(probe);
+            // (Not CreatePrimitive: it adds a MeshCollider, and the build has no physics, so it logged an error on every load.)
+            _quad = Resources.GetBuiltinResource<Mesh>("Quad.fbx");
         }
 
         private void LateUpdate()
