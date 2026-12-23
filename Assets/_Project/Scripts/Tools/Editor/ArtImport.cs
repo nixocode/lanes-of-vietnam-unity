@@ -63,7 +63,10 @@ namespace LanesOfVietnam.Tools
                 // sun) changes slowly across a leaf, and half its size is not seen at the game's distance. And the
                 // two species seen only far off, the palms and the big trees, at 1024 in all.
                 string species = System.IO.Path.GetFileNameWithoutExtension(p).Replace("_albedo", "").Replace("_normal", "");
-                if (!albedo || species == "palm" || species == "jungle_tree") ti.maxTextureSize = 1024;
+                // (2026-12-23, the owner: "even out graphics and textures to it's all the same rez and quality", and the frame
+                // rate first: every plant at 1024, colour and light alike. At 2048 five species' colour was 27 MB of the GPU's
+                // memory, a fifth of all the textures, for leaves seen at ten metres and more. PLAN §12.160.)
+                ti.maxTextureSize = 1024;
                 ti.mipmapEnabled = true;
                 // Alpha-tested leaves thin out with distance as mips average
                 // their coverage down; this keeps each mip's coverage at the cutoff.
@@ -94,7 +97,9 @@ namespace LanesOfVietnam.Tools
                 ti.alphaIsTransparency = false;
                 // Six men now: the colour at 1024, the normal and the mask at 512
                 // (they carry cloth grain and soft occlusion, not edges).
-                ti.maxTextureSize = p.EndsWith("_albedo.png") ? 1024 : 512;
+                // (2026-12-23: in the soldier's view a man is a metre from the camera, and at 1024 his colour was 540 texels a
+                // metre against the ground's 680 and more: his colour at 2048 now, his normal and mask at 1024. PLAN §12.160.)
+                ti.maxTextureSize = p.EndsWith("_albedo.png") ? 2048 : 1024;
                 ti.mipmapEnabled = true;
                 ti.wrapMode = weave ? TextureWrapMode.Repeat : TextureWrapMode.Clamp;
                 ti.filterMode = FilterMode.Trilinear;
@@ -138,7 +143,9 @@ namespace LanesOfVietnam.Tools
                 bool data = p.EndsWith("_mask.png");
                 ti.sRGBTexture = !data;
                 ti.alphaSource = data ? TextureImporterAlphaSource.FromInput : TextureImporterAlphaSource.None;
-                ti.maxTextureSize = 1024;          // a rifle is 190 pixels long at the closest zoom; at 2048 the atlas was 3 MB of a 45 MB build
+                // (A rifle was 190 pixels long at the closest zoom, and the atlas at 1024; in the soldier's view the rifle in his
+                // hands fills a third of the screen: the guns' colour and finish at 2048, as the men's. PLAN §12.160.)
+                ti.maxTextureSize = p.Contains("/guns_") ? 2048 : 1024;
                 ti.mipmapEnabled = true;
                 ti.wrapMode = TextureWrapMode.Clamp;
                 ti.filterMode = FilterMode.Trilinear;
