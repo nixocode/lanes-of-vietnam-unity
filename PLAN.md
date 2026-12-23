@@ -13366,3 +13366,21 @@ changed. If the owner meant the new squad selected, or "on me", that is one line
 **For the Mac**: compile `Commander.cs` (Testing, AutoDeploy), `GameSettings.cs`, `Screens.cs` (two toggles: the toggle
 grid now holds nine); unverified here. Play: walk a man with AUTO DEPLOY on and see squads come on in his lane as the
 points come in; turn GOD MODE on in the settings and walk into fire.
+
+### 12.171 This branch on main, and the walked man's odds held (2026-12-23, a cloud session, `claude/project-thread-6rjy0g`)
+
+**Asked.** The owner, 2026-12-23: "lets finish the game today, lets try and make it smooth and upgrade the gameplay". This thread's
+part is the feel of the walked man: his feet, his shooting, the controls. The odds of his aimed shots are on an open question to the
+owner in another thread ("about double the odds" or "keep today's": 25% in the open, 3% in cover), and are not to change before he answers.
+
+**Done.** Main 319f901 merged into this branch; PLAN's sections from both kept, this branch's §12.157 renumbered §12.169 (main has its
+own §12.157), simcs's verbs `crowd` and `climb` both kept. `Marksman` is the "about double" answer already built, so it stays a rule
+and is **off in the game** (`Scenario.cs`) until the owner chooses; `Stride`, auto deploy and god mode stay on. To turn it on is one
+word in `Scenario.cs` and `PossessFirePin` back to `3994774223u`.
+
+**Measured.** `simcs determinism` ok; `simcs scenario hash 1`: all thirteen operations as on main (the firebase 3322 `325337560u` ...
+up-the-steps 2794 `3505620870u`). `PossessFirePin` with Marksman off is `224730844u`, main's pin to the bit, so nothing else of this
+branch touches his fight; `PossessWalkPin` `2260269183u` (Stride). editrun 218/218.
+
+**For the Mac.** viewcheck on the merge; the EditMode suite.
+
