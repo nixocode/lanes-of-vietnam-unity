@@ -13283,3 +13283,22 @@ whose hands are at something else (a reload, a throw, a flinch, the handset, a h
 off by more than 7 cm, the worst 3 cm. The GunHold tests 5 of 5. `Docs/shots/front-hand-2026-12-24.png`.
 Left: in a flinch, a dive and a throw his left hand comes off the gun, as the clip has it. The fingers are fixed, so they lie
 along a thin barrel rather than closing on it.
+
+### 12.175 Bamboo in the sights (2026-12-24, on the Mac, `claude/project-thread-x8o3r8`)
+
+Plants within 1.6 m of the lens are let go in the soldier's view (§12.156), or as far as the man it is over. Down the sights the
+lens narrows and a plant is drawn that much bigger, so a stand three metres off filled them. The reach grows with the narrowing
+(`SoldierLook.SightsReach`): 1.6 m at the hip's lens as before, 5.1 m in the sights, 8 m in a scope. Past that a stand hides what
+is behind it, as it does in the match (`Screens`). From a man's eye on The Razorback's three trails, 378 looks: plants between 1.6
+and 5.1 m had been more than a quarter of the picture in 22, half of it at the most.
+
+### 12.176 The command camera inside bamboo (2026-12-24, on the Mac, `claude/project-thread-x8o3r8`)
+
+It was not inside it: no plant on The Razorback comes within 15 m of the lens in BATTLE, HIGH or ALONG. Zoomed in, it looks at the
+middle lane through a stand on the near side of it, 17 to 24 m off in HIGH and ALONG, and at x 4 the stand was 89 to 92% of the
+picture. A round gap is opened through plants along the line looked, as far as a metre short of the ground it meets or the back
+lane (`SoldierLook.ClearLine`, `Foliage.shader`'s `ClearLine`), 7.5 degrees to a side. HIGH and ALONG from 0.4 of the zoom; BATTLE
+and GROUND only past 1, on the lens's own zoom, so the battle view as it opens is what it was. The shadows stay.
+
+Tests, category `Lens`: 2 of 2. `Docs/shots/bamboo-lens-2026-12-24.png`. **Left**: at HIGH's and ALONG's middle zoom the gap's
+edge is seen as a circle through the crown; the frame time is not measured (a few more instructions a plant's pixel, zoomed in).
