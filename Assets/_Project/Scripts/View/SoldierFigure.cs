@@ -62,12 +62,12 @@ namespace LanesOfVietnam.View
         /// <summary>In the rifle's own space, from the bind pose: where each wrist holds it, and which way is up.</summary>
         public Vector3 RifleGripR, RifleGripL, RifleUp = Vector3.up;
         /// <summary>For the tests: how far each hand (its wrist, where the gun is laid from) is off the gun's grip it goes on,
-        /// metres: the right off GripR, the left off GripL. PLAN §12.130.</summary>
+        /// metres: the right off GripR, the left's palm off GripL (PLAN §12.130, §12.174).</summary>
         public (float right, float left) HandsOffGun()
         {
             if (Rifle == null || HandR == null || HandL == null) return (0f, 0f);
             var r = Rifle.transform;
-            return ((HandR.position - r.TransformPoint(RifleGripR)).magnitude, (HandL.position - r.TransformPoint(RifleGripL)).magnitude);
+            return ((HandR.position - r.TransformPoint(RifleGripR)).magnitude, (HandL.position + PalmAcross(HandL.rotation) - r.TransformPoint(RifleGripL)).magnitude);
         }
         /// <summary>
         /// How his left hand is turned on the line from his right wrist to his left when he aims (learned by
@@ -540,6 +540,7 @@ namespace LanesOfVietnam.View
             Transform Bone(HumanBodyBones b) => Animator.isHuman ? Animator.GetBoneTransform(b) : null;
             _calfL = Bone(HumanBodyBones.LeftLowerLeg); _calfR = Bone(HumanBodyBones.RightLowerLeg);
             _footL = Bone(HumanBodyBones.LeftFoot); _footR = Bone(HumanBodyBones.RightFoot);
+            _knuckleL = HandL != null ? HandL.Find("middle_01_l") : null;
             _toeL = Bone(HumanBodyBones.LeftToes) ?? _footL; _toeR = Bone(HumanBodyBones.RightToes) ?? _footR;
         }
 
@@ -1570,6 +1571,46 @@ namespace LanesOfVietnam.View
         public const float ReachSeconds = 0.2f;
         private float _reach;
 
+        /// <summary>How far along his hand, from the wrist to the middle knuckle, the fore-end lies: in the palm, by the fingers.</summary>
+        private const float PalmAt = 0.8f;
+        private Transform _knuckleL;
+
+        /// <summary>From his left wrist to his palm with the hand turned so, but only what of it goes across the gun: how high
+        /// and how far along it his wrist goes was fitted to each gun (guns.json, §12.83).</summary>
+        private Vector3 PalmAcross(Quaternion hand)
+        {
+            if (_knuckleL == null || Rifle == null) return Vector3.zero;
+            var palm = hand * Quaternion.Inverse(HandL.rotation) * (_knuckleL.position - HandL.position) * PalmAt;
+            var r = Rifle.transform.rotation;
+            var across = Vector3.Cross(r * (RifleGripL - RifleGripR), r * RifleUp);
+            return across.sqrMagnitude < 1e-10f ? Vector3.zero : Vector3.Project(palm, across);
+        }
+
+        /// <summary>How far he brings his gun in to his left hand at the most, degrees.</summary>
+        private const float BringInMost = 35f;
+
+        /// <summary>
+        /// Off his sights, his gun brought in to where his left arm reaches its fore-end (PLAN §12.174): on the walk and the run
+        /// the clips swing it out in his right hand, a long gun's fore-end farthest, and his left hand stopped short of it with
+        /// his arm out straight. Turned about his firing hand toward his left shoulder, by no more than it lacks.
+        /// </summary>
+        private void BringIn(float weight)
+        {
+            if (weight < 0.01f) return;
+            var r = Rifle.transform;
+            Vector3 shoulder = LowerArmL.parent.position, pivot = r.TransformPoint(RifleGripR);
+            float arm = ((LowerArmL.position - shoulder).magnitude + (HandL.position - LowerArmL.position).magnitude) * 0.985f;
+            Vector3 to = r.TransformPoint(RifleGripL) - PalmAcross(HandL.rotation) - pivot, away = shoulder - pivot;
+            if ((to + pivot - shoulder).magnitude <= arm) return;
+            float a = to.magnitude, d = away.magnitude;
+            if (a < 1e-4f || d < 1e-4f) return;
+            float need = Mathf.Acos(Mathf.Clamp((a * a + d * d - arm * arm) / (2f * a * d), -1f, 1f)) * Mathf.Rad2Deg;
+            float by = Mathf.Min(Vector3.Angle(to, away) - need, BringInMost) * weight;
+            if (by < 0.05f) return;
+            r.rotation = Quaternion.AngleAxis(by, Vector3.Cross(to, away).normalized) * r.rotation;
+            r.position += pivot - r.TransformPoint(RifleGripR);
+        }
+
         /// <summary>
         /// His left hand on his gun's fore-end, where the gun says it goes (its GripL; §12.46 no. 20, PLAN §12.83). The clips
         /// put it where they had it: at rest it hung open at his chest, the gun in his right hand alone, and aimed it was
@@ -1577,16 +1618,20 @@ namespace LanesOfVietnam.View
         /// His arm is bent and swung to it, his elbow staying in the plane it was in, as far as his arm reaches and no
         /// further; and his hand turned on the gun as the aiming clip has it there (LeftOnLine), the palm under the
         /// fore-end and the fingers round it (at rest the clip's hand hung open, its fingers out to the side).
+        /// His palm, not his wrist (PLAN §12.174): GripL is on the gun's own line, and with the wrist put there the gun lay
+        /// over his wrist and his open hand stuck out beyond it on the far side, on every man, always.
         /// </summary>
         private void ReachLeft(float weight)
         {
             if (weight < 0.01f || Rifle == null || LowerArmL == null || HandL == null) return;
+            BringIn(weight * (1f - _aim));
             var hand = HandL.rotation;
             var r = Rifle.transform;
-            Reach(LowerArmL, HandL, Vector3.Lerp(HandL.position, r.TransformPoint(RifleGripL), weight));
             Vector3 line = r.rotation * (RifleGripL - RifleGripR), up = Vector3.ProjectOnPlane(Vector3.up, line);
-            HandL.rotation = LeftLearned && line.sqrMagnitude > 1e-8f && up.sqrMagnitude > 1e-6f
+            var turned = LeftLearned && line.sqrMagnitude > 1e-8f && up.sqrMagnitude > 1e-6f
                 ? Quaternion.Slerp(hand, Quaternion.LookRotation(line, up) * LeftOnLine, weight) : hand;
+            Reach(LowerArmL, HandL, Vector3.Lerp(HandL.position, r.TransformPoint(RifleGripL) - PalmAcross(turned), weight));
+            HandL.rotation = turned;
         }
 
         /// <summary>

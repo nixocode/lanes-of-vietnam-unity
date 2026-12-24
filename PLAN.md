@@ -13263,3 +13263,23 @@ still shows at the back.
 
 **For the owner to decide:** bamboo hides a man and does not stop a round (the rule `Screens`, §12.151), so a man can be shot
 through a clump by somebody who has seen him or fires at where he was. That is the rule as designed; left as it is.
+
+### 12.174 The front hand on the rifle (2026-12-24, on the Mac, `claude/project-thread-x8o3r8`)
+
+The second thing in the owner's picture of 2026-12-22: "his front hand is not on his rifle". It was so on every man, always:
+`ReachLeft` put his **wrist** on the fore-end's mark, which is on the gun's own line, so the gun lay over his wrist and his open
+hand stuck out beyond it on the far side. The tests measured the wrist too, and read 0 cm.
+
+- **The palm goes there now** (`PalmAcross`): the wrist is held back to his left by four fifths of the way to his middle
+  knuckle, only across the gun; how high and how far along it his hand goes stays as it was fitted to each gun (§12.83).
+  `HandsOffGun` measures the palm.
+- **A gun out of his reach is brought in** (`BringIn`): on the walk and the run the clips swing it out in his right hand, and a
+  long gun's fore-end was past his left arm. Off his sights, it is turned about his firing hand toward his left shoulder by
+  what it lacks, 35 degrees at the most. A man running with an RPD had his hand up to 10 cm short in 70 looks of 70 at the
+  crouched run and up to 48 cm short at the quick walk; now 0.
+
+New test, `Men_in_a_fight_have_their_front_hand_on_the_gun`: 30 s of a match, every man five times a second, leaving out those
+whose hands are at something else (a reload, a throw, a flinch, the handset, a hand on the lip he climbs over). 2,141 looks, 0
+off by more than 7 cm, the worst 3 cm. The GunHold tests 5 of 5. `Docs/shots/front-hand-2026-12-24.png`.
+Left: in a flinch, a dive and a throw his left hand comes off the gun, as the clip has it. The fingers are fixed, so they lie
+along a thin barrel rather than closing on it.
