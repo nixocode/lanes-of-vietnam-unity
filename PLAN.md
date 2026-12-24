@@ -13234,6 +13234,15 @@ per pixel: `tools/art/terrain_pack.py --size 2048` (a 1024 pack reproduced the s
 layer's colour at 2048, the normals kept at their 1024 pack. Estimated: +12 MB men, +5 guns, +20 ground, -24 plants, net
 about +13 MB (+11%).
 
-**Left.** Reimport (after the frame-rate measurement and the gameplay play-test); a WebGL build, its data.br; texture
-memory and frame time on every map headless at the owner's screen, against the frame-rate thread's before-runs;
-close-ups before and after (`SoldierPreview.RenderClose`, the ground in the soldier's view).
+**Built and measured (2026-12-24, `Builds/tex`, `Build.WebGL -lovOut Builds/tex`).** data.br: the live build (319f901)
+30,650,808 bytes. With everything above, 42,993,485: the ground's five colours at 2048 were 8.8 MB of it crunched (1.6
+to 1.9 MB each against about 0.47 at 1024), the men's normals and masks at 1024 another 3.2. So the ground went back to
+1024 (2f51348, reverting 8981332) and the men's normals and masks to 512: 32,107,716, still 0.6 MiB over. Then the
+trucks', the jeep's and the aircraft's colour at 1024 with the props (4493bbf; 675 and 315 kb crunched at 2048): 
+31,425,646 bytes, 29.97 MiB, under the budget. What is at 2048 now: the men's colour, the guns' colour, the sandbags', and
+the ground's as before; everything else at 1024 or less, the smoke sheet apart. Texture memory, estimated from the sizes as
+above: 122.9 MB before, 109.9 after (men 10.6 to 22.6, guns 2.2 to 4.2, plants 54.7 to 30.8, structures 25.4 to 22.4).
+Headless at the owner's screen, `?perf=1&seed=3&scenario=firebase&quality=high&soldier=20`, the Mac on a low-watt charger
+and other threads' simulations running (so not final): 5.6 ms mean before, 5.4 after. In the battle view the men's
+sharper colour is not to be seen at the game's distance (`captures/tex/men_before_after.jpg`, not committed); it is
+for the soldier's view.
