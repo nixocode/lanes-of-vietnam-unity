@@ -13418,3 +13418,10 @@ button did not light when pressed (its click did not refresh the buttons), and t
 **For the Mac.** viewcheck; the three Motion tests, and the Razorback's crabbing and drifting set against the table above; then,
 if they fall, limits for the Razorback test. Unverified until then. Still open from the table: the prone "between postures" and
 "changing state" gliding (a man going down or getting up, the simulation holding him still), which is most of what is left flat.
+
+**Seen on the Mac (07dc1b4).** viewcheck 0 errors; editrun 218/218; the three Motion tests pass, and two interface tests over the
+settings. The Razorback, the same match at seed 3: crabbing 37.3 -> 11.5 man-seconds (5.8% -> 1.9% of travelling), of it not walked
+29.5 -> 7.5; drifting 82.8 -> 32.6; gliding 13.5 -> 10.5 (2.1% -> 1.8%). Crabbing on the firebase 6.8 -> 4.3, on LZ X-Ray 30.7 -> 15.2.
+GOD MODE lights and goes out when pressed; FULL SCREEN in its column. Not measured: whether two men at rest now stand into each other
+more, since only overlap holds them apart: a look in play. What gliding is left is 7.8 s with the simulation holding the man still,
+most of it going down or getting up.
