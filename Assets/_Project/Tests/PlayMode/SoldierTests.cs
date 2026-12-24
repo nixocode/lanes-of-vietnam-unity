@@ -277,8 +277,9 @@ namespace LanesOfVietnam.Tests
             yield return UIAuditInterfaceTests.LoadAndDeploy();
             Root.Paused = true;
             Root.Driver.FastForward(300);
-            yield return null;
-            yield return null;
+            // (A man off the screen is posed every fourth frame, or every sixth (ArmyView): eight, so he has been posed once where
+            // the fast-forward left him. After two, one match in twelve read his foot before it had.)
+            for (int k = 0; k < 8; k++) yield return null;
             var army = Root.ArmyView;
             int id = Enumerable.Range(0, Root.Driver.State.Men.Count).First(i => Root.Driver.State.Men[i].Alive);
             var foot = army.FigureOf(id).Animator.GetBoneTransform(HumanBodyBones.LeftFoot);
