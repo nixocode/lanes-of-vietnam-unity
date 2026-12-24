@@ -13433,7 +13433,7 @@ into anybody, and a little more of the 2026-12-11 room is lost at rest than kept
 bunched, the mend is a man's spaced place taken in a step as he stops, not eased.
 
 
-### 12.174 Textures evened out (2026-12-23, on the Mac, `claude/project-thread-vu6jvr`; set, not yet reimported or built)
+### 12.175 Textures evened out (2026-12-23, on the Mac, `claude/project-thread-vu6jvr`; set, not yet reimported or built)
 
 (The commits f354fcc and 8981332 call this §12.160, a number §12.159-160 on `claude/project-thread-x8o3r8` already had;
 it takes its number when it is merged.)
