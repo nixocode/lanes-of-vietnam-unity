@@ -65,7 +65,7 @@ namespace LanesOfVietnam.Tools
                 string species = System.IO.Path.GetFileNameWithoutExtension(p).Replace("_albedo", "").Replace("_normal", "");
                 // (2026-12-23, the owner: "even out graphics and textures to it's all the same rez and quality", and the frame
                 // rate first: every plant at 1024, colour and light alike. At 2048 five species' colour was 27 MB of the GPU's
-                // memory, a fifth of all the textures, for leaves seen at ten metres and more. PLAN §12.160.)
+                // memory, a fifth of all the textures, for leaves seen at ten metres and more. PLAN, "Textures evened out", 2026-12-23.)
                 ti.maxTextureSize = 1024;
                 ti.mipmapEnabled = true;
                 // Alpha-tested leaves thin out with distance as mips average
@@ -98,7 +98,7 @@ namespace LanesOfVietnam.Tools
                 // Six men now: the colour at 1024, the normal and the mask at 512
                 // (they carry cloth grain and soft occlusion, not edges).
                 // (2026-12-23: in the soldier's view a man is a metre from the camera, and at 1024 his colour was 540 texels a
-                // metre against the ground's 680 and more: his colour at 2048 now, his normal and mask at 1024. PLAN §12.160.)
+                // metre against the ground's 680 and more: his colour at 2048 now, his normal and mask at 1024. PLAN, "Textures evened out", 2026-12-23.)
                 ti.maxTextureSize = p.EndsWith("_albedo.png") ? 2048 : 1024;
                 ti.mipmapEnabled = true;
                 ti.wrapMode = weave ? TextureWrapMode.Repeat : TextureWrapMode.Clamp;
@@ -144,7 +144,7 @@ namespace LanesOfVietnam.Tools
                 ti.sRGBTexture = !data;
                 ti.alphaSource = data ? TextureImporterAlphaSource.FromInput : TextureImporterAlphaSource.None;
                 // (A rifle was 190 pixels long at the closest zoom, and the atlas at 1024; in the soldier's view the rifle in his
-                // hands fills a third of the screen: the guns' colour and finish at 2048, as the men's. PLAN §12.160.)
+                // hands fills a third of the screen: the guns' colour and finish at 2048, as the men's. PLAN, "Textures evened out", 2026-12-23.)
                 ti.maxTextureSize = p.Contains("/guns_") ? 2048 : 1024;
                 ti.mipmapEnabled = true;
                 ti.wrapMode = TextureWrapMode.Clamp;
@@ -208,7 +208,7 @@ namespace LanesOfVietnam.Tools
                 // budget without it (PLAN §12.111).
                 // And the near detail at 1024: at 2048 it was 1.8 MB crunched, the largest texture in the build (PLAN §12.127).
                 // (2026-12-23: every layer's colour at 2048, packed so since, the dry grass with them; the normals stay at 1024:
-                // they are packed so, and the light they carry changes slowly across the ground. PLAN §12.160.)
+                // they are packed so, and the light they carry changes slowly across the ground. PLAN, "Textures evened out", 2026-12-23.)
                 ti.maxTextureSize = nearDetail || normal ? 1024 : 2048;
                 ti.mipmapEnabled = true;
                 ti.wrapMode = TextureWrapMode.Repeat;
