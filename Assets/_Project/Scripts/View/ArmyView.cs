@@ -869,7 +869,7 @@ namespace LanesOfVietnam.View
                     // A trench is one man wide: in it he is drawn on its line, and while he
                     // climbs he is carried over its lip (the simulation holds him at the lip
                     // for the climb, then walks him in).
-                    _onLine[i] = m.Cover >= 0 && m.Cover < st.Cover.Count && Fieldcraft.Dug(st.Cover[m.Cover]);
+                    _onLine[i] = m.Cover >= 0 && m.Cover < st.Cover.Count && !m.Brink && Fieldcraft.Dug(st.Cover[m.Cover]);
                     if (_onLine[i]) z = st.Cover[m.Cover].Z;
                     // A bridge is a deck wide (PLAN §12.119): the simulation carries a man over the river by where he is along
                     // his lane alone, so on a line abreast he can stand a little off the deck's edge (The Dikes: 1.9 m off a

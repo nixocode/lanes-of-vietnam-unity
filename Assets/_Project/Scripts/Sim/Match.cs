@@ -870,7 +870,8 @@ namespace LanesOfVietnam.Sim
             // cover was never applied in the one moment it mattered: it cut
             // casualties by 3% where it should have cut them by about 25.
             int was = m.Cover;
-            m.Cover = -1;
+            bool brink = m.Brink;
+            m.Cover = -1; m.Brink = false;
             if (plan.UseCover && !swim)
             {
                 for (int i = 0; i < st.Cover.Count; i++)
@@ -878,12 +879,15 @@ namespace LanesOfVietnam.Sim
                     bool inside = st.Fieldcraft ? Fieldcraft.In(m.X, m.Z, st.Cover[i]) : Combat.InCover(m.X, m.Z, st.Cover[i]);
                     if (inside) { m.Cover = st.Cover[i].Id; break; }
                 }
+                // Works: in no position, but beside a trench that was built, on the ground it was dug in.
+                for (int i = 0; st.Works && m.Cover < 0 && i < st.Cover.Count; i++)
+                    if (Works.Brink(m.X, m.Z, st.Cover[i])) { m.Cover = st.Cover[i].Id; m.Brink = true; }
             }
-            if (st.Fieldcraft && m.Cover != was)
+            if (st.Fieldcraft && (m.Cover != was || m.Brink != brink))
             {
                 // Into a trench or out of one is a climb.
-                bool into = m.Cover >= 0 && Fieldcraft.Dug(st.Cover[m.Cover]);
-                bool outOf = was >= 0 && Fieldcraft.Dug(st.Cover[was]);
+                bool into = m.Cover >= 0 && !m.Brink && Fieldcraft.Dug(st.Cover[m.Cover]);
+                bool outOf = was >= 0 && !brink && Fieldcraft.Dug(st.Cover[was]);
                 if (into || outOf)
                 {
                     m.Vault = Gunnery.VaultTicks(st, into, m);

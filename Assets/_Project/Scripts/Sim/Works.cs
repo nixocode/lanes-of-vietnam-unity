@@ -46,6 +46,9 @@ namespace LanesOfVietnam.Sim
     ///              Americans up out of their line and gave the VC somewhere to come on to: 104 of 192 with them, 120
     ///              without, 100 with the works on HOLD; weighed as the ground, 130 (PLAN §12.172)
     ///
+    ///   its men    the men beside a trench dug in a shell hole or a bank keep the shelter that was there (Brink), and a
+    ///              squad goes on from a work as soon as from the ground it was, not after a trench's longer pause
+    ///
     /// No random draws, no transcendentals. Off, or with nothing built, the match is what it was to the bit.
     /// </summary>
     public static class Works
@@ -149,6 +152,7 @@ namespace LanesOfVietnam.Sim
                 st.Cover.Add(c);
             }
             // (What was there, for the mind: Mind.Add. A work over a work keeps the ground's own.)
+            if (c.Work == WorkKind.None) c.Over = at.Cover >= 0;
             if (c.Work == WorkKind.None) c.Lay = at.Cover >= 0 ? c.Quality : (CoverSpec.For(CoverKind.Crater).qLo + CoverSpec.For(CoverKind.Crater).qHi) * 0.5;
             c.Kind = kind;
             c.Quality = (spec.qLo + spec.qHi) * 0.5;
@@ -158,6 +162,18 @@ namespace LanesOfVietnam.Sim
             st.Events.Add(new SimEvent { Kind = EventKind.WorkBuilt, Tick = st.Tick, Side = side, Id = c.Id, X = c.X, Z = c.Z, Rounds = (int)work });
             return c;
         }
+
+        /// <summary>
+        /// Is this point beside a trench that was dug in a shell hole or a bank, on what is left of it? A trench shelters the
+        /// men down in it, 0.9 m either side of its line, and a shell hole all within 2.2: digging one out to the other left the
+        /// men round it, who had been in cover, in the open (PLAN §12.172). They have the ground it was, at its worth, and
+        /// no climb. Never for the map's own trenches, or one dug in a gap.
+        /// </summary>
+        public static bool Brink(double x, double z, Cover c)
+            => c.Over && c.Work == WorkKind.Trench && !c.Wrecked && Combat.InCover(x, z, c) && !Fieldcraft.In(x, z, c);
+
+        /// <summary>What a man in a position has of its worth: all of it, but beside a trench that was built, the old ground's.</summary>
+        public static double Share(Man m, Cover c) => m.Brink && c.Quality > c.Lay ? c.Lay / c.Quality : 1;
 
         /// <summary>A map's cover with these built on it, as a match given them begins (MatchOptions.Built): for the view, which builds its world from it.</summary>
         public static List<Cover> On(MapDef map, IReadOnlyList<Work> built)

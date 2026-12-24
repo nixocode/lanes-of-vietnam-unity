@@ -13225,7 +13225,7 @@ what stands on it (`Works.On`, `MapDef.Ground(stands)`): trench dug, walls up, n
 
 **Checked.** With nothing built, `simcs scenario hash 1` is every operation's pin, all thirteen (before stage 4's code). The
 ground and the screen looked at in Unity, computer and phone layouts; the PlayMode test of DIG IN and the campaign's pass.
-Pinned: `simcs scenario the-wire hash 1 dig=3`, 3020 ticks, `1996235741u`. The full EditMode suite, with digging in: 225 passed, none failed
+Pinned: `simcs scenario the-wire hash 1 dig=3`, 4403 ticks, `989880876u` (3020, `1996235741u` before the mending below). The full EditMode suite, with digging in: 225 passed, none failed
 (2026-12-24, `tools/editrun/run.sh`).
 
 **Works do not yet pay for themselves.** A squad weighed a work at its full worth and left its line for it (three forward on
@@ -13243,22 +13243,46 @@ built 576, one standard error about 15; in a copy of the simulation, none of it 
   left as it was, with the shelter and the room of a work, 621; the shelter alone 618, the room alone 638.
 - It is the attacks that lose by it: First Light 101 to 111 of 192 in every version that changes the kind but one (92), 120 to
   131 in every one that does not (123 with nothing built). The Wire, a defence, gains: 128 to 147, against 120.
-- Five rules ask a position's kind: the morale of losing it (`Fieldcraft.Built`), the climb in and out (`Fieldcraft.Dug`), what it
+- Five rules ask a position's kind: the morale of losing it (`Fieldcraft.Built`), what a trench is (`Fieldcraft.Dug`, called the climb here: see below), what it
   keeps from the flank (`Flank.AllRound`), and Spread's two (men at a trench's end; no lip on a wall). With all five shown the
   ground as it was, First Light's seed 1 ends on the tick it ends on with the kind left alone, so the cause is among them. Taken
   away singly from the works as built: the climb 588, the flank 580, the trench's end 594; all but the wall 594, and with the
   morale and the shelter as well 600. None of these is past the noise, so no one rule is shown to be the cause.
 
-Next: each of the five put back alone, the other four seeing the old ground, then the pair that costs most. The switches are not
-on this branch: they are on `cloud/works-experiment` (from `468f649`, never to be merged), and there
-
-    tools/works/rules.sh
-
-runs it all: `R` is a mask of the rules shown the old ground (1 morale, 2 climb, 4 flank, 8 a trench's end, 16 wall), so `R=0` as
+Then each of the five put back alone, the other four seeing the old ground. The switches are not on this branch: they are on
+`cloud/works-experiment` (from `468f649`, never to be merged), and there `tools/works/rules.sh` runs it all: `R` is a mask of the rules shown the old ground (1 morale, 2 climb, 4 flank, 8 a trench's end, 16 wall), so `R=0` as
 built, 31 none of them, 30 morale alone, 29 climb, 27 flank, 23 the trench's end, 15 the wall; each `simcs scenario 48 <id>
 side=<side> level=veteran from=<1|49|97|145> dig=3`, seeds 1 to 192, on the firebase, The Wire, First Light and The Crossing as
 the US and The Dikes as the VC: 6,720 matches. To check a build first, `R=<n> ... scenario first-light hash 1 dig=3`: `R=0` 8400 ticks
 `3646196134u`, `R=31` 7604 `3626670476u`; with nothing built, 8400 `2407942743u`.
+
+Run in the cloud (a67d443, 2026-12-24; both check hashes matched). The firebase, The Wire, First Light, The Crossing, The Dikes:
+
+| sees the new kind | | sum of 960 |
+|---|---|---|
+| all, as built | 116 128 102 118 112 | 576 |
+| none | 122 132 120 122 125 | 621 |
+| the morale alone | 122 130 120 122 125 | 619 |
+| what a trench is, alone | 127 132 106 119 113 | 597 |
+| the flank alone | 119 129 119 122 125 | 614 |
+| the trench's end alone | 117 131 121 120 113 | 602 |
+| the wall alone | 122 132 120 122 125 | 621 |
+| what a trench is, and its end | 110 126 102 118 112 | 568 |
+
+The last pair has all of it. **What was called the climb is five things**, all asked of `Fieldcraft.Dug`: the climb; how wide the
+position is (0.9 m either side of a trench's line, 2.2 of a shell hole's: `Fieldcraft.In`); its places in single file; men waiting
+behind one another in it; and how long a squad stays before it goes on (8 s, against 3). It is hardly the climb itself: with
+the builder's men spared it, First Light was still 105.
+
+**Mended (2026-12-24, not measured yet).** Digging a shell hole out to a trench put the men beside it in the open who had been in
+cover, and Spread puts on its lip just those with no place in it. So the men beside a trench dug in a hole or a bank keep that ground's
+shelter, at its worth and with no climb, either side's (`Works.Brink`, `Man.Brink`, `Cover.Over`); and a squad goes on from a work
+after the 3 s of the ground it was. That these two are the cause is my reading of the table and not shown: `cloud/works-parts` has
+each switched off by itself. Nothing changes for the map's own trenches, or with nothing built. Test:
+`A_trench_dug_in_a_shell_hole_shelters_the_men_beside_it_as_the_hole_did`.
+
+To measure it: `tools/works/measure.sh` (the thirteen pins with nothing built, then the ten campaign battles at 192 seeds with
+nothing built, the player's three works, and three each), and on `cloud/works-parts` `tools/works/parts.sh`.
 
 **Should attackers be steered off digging?** (My view, not decided and nothing built for it.) The computer should not dig before a
 battle it attacks in: it gains nothing by it, and it should not play worse for the player having built. The player should be told
@@ -13270,7 +13294,7 @@ wins in 192 is not a thing to warn of, though, but to mend first: a trench behin
 DIG IN under its orders) makes a trench of where it is in 30 s (engineers and sappers 15, and they roof sandbags), 10 points,
 on HOLD, stopped while pinned; told again there, a squad goes on with it for nothing. The computer digs as many as the player
 has and no more, so a match nobody digs in is the one it was: all thirteen pins again, `determinism` ok, and `the-wire hash 1
-dig=3` as pinned. Three tests (`tools/editrun/run.sh dig`). `Marks` reads and writes it as it stands. A work dug in a campaign
+dig=3` as it was pinned then. Three tests (`tools/editrun/run.sh dig`). `Marks` reads and writes it as it stands. A work dug in a campaign
 battle on its side's own half and standing at the end is kept, free.
 
 Drawn (compiled against Unity's DLLs, **not yet run in Unity**): `View/DigView.cs` (new, wants its .meta) takes the ground down in

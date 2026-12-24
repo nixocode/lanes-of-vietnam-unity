@@ -333,7 +333,7 @@ namespace LanesOfVietnam.Sim
             var c = Combat.CoverOf(st, target);
             if (c != null && !(st.Fieldcraft && d < Tune.ChargeRange * 0.5))
             {
-                double worth = Combat.CoverValue(st, c);
+                double worth = Combat.CoverValue(st, c) * Works.Share(target, c);
                 if (st.Doctrine != null) worth = Math.Min(0.95, worth * Doctrine.M(st, target.Side, Effect.CoverWorth));
                 if (st.Flank) { worth *= Flank.Facing(st, a, target, c); if (Flank.Exposed(st, target)) worth *= Tune.OutflankCover; }
                 p *= 1 - worth * (1 - arm.Pierce);

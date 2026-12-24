@@ -215,7 +215,7 @@ namespace LanesOfVietnam.Sim
             {
                 var m = live[i];
                 m.Dwell++;
-                m.Cover = -1; m.Place = -1; m.PlaceCover = -1;
+                m.Cover = -1; m.Brink = false; m.Place = -1; m.PlaceCover = -1;
                 double wasX = m.X, wasZ = m.Z, wasHigh = m.High;
                 var want = m.Pin >= Tune.PinStop ? Posture.Prone : m.Pin >= Tune.PinDrop ? Posture.Crouched : Posture.Standing;
                 bool stepsOff = false;

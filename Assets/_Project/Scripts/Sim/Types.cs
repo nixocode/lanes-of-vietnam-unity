@@ -177,6 +177,8 @@ namespace LanesOfVietnam.Sim
         public int PlaceCover = -1;
         /// <summary>Ticks left climbing into or out of a trench: he neither moves nor fires.</summary>
         public int Vault;
+        /// <summary>In a trench that was built (Cover) by the ground it was dug in, not down in its hole (MatchOptions.Works, Works.Brink).</summary>
+        public bool Brink;
 
         /// <summary>What he carries (MatchOptions.Arms; the baseline's one rifle otherwise).</summary>
         public Weapon Weapon;
@@ -467,6 +469,8 @@ namespace LanesOfVietnam.Sim
         public Side? BuiltBy;
         /// <summary>The Quality of the ground a work was built on (a gap's: a shell hole's): what a squad choosing where to go counts it as (Mind).</summary>
         public double Lay;
+        /// <summary>Built over a position there was (a shell hole, a bank), not in a gap: beside the hole, that ground still shelters (Works.Brink).</summary>
+        public bool Over;
 
         public Cover Clone() => (Cover)MemberwiseClone();
     }

@@ -143,7 +143,7 @@ namespace LanesOfVietnam.Sim
             if (f == null) return false;
             double sx = nx - m.X, sz = nz - m.Z;
             nx = m.X; nz = m.Z;
-            if (m.Cover >= 0 && m.Cover < st.Cover.Count && Dug(st.Cover[m.Cover]))
+            if (m.Cover >= 0 && m.Cover < st.Cover.Count && !m.Brink && Dug(st.Cover[m.Cover]))
             {
                 // One file down a trench: the man in his way has the place behind
                 // his own, so they change places rather than one wait for ever.
@@ -433,7 +433,7 @@ namespace LanesOfVietnam.Sim
                     // No cover yet, or it has had its pause in this one and is to go on.
                     bool moving = sq.Order == Order.Advance || sq.Order == Order.Bound;
                     // Senses: a squad closing has had its pause, in the firefight it is leaving.
-                    bool paused = tc != null && (sq.Held >= (Dug(tc) ? Tune.DugPause : Tune.CoverPause)
+                    bool paused = tc != null && (sq.Held >= (Dug(tc) && tc.Work == WorkKind.None ? Tune.DugPause : Tune.CoverPause)
                                                  || (st.Senses && (sq.Task == SquadTask.Close || sq.Task == SquadTask.Assault)));
                     if (tc == null || (arrived && moving && paused))
                     {

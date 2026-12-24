@@ -68,7 +68,7 @@ namespace LanesOfVietnam.Sim
                     var g = st.Men[v.Gunner];
                     g.X = v.X; g.Z = v.Z;
                     g.Posture = Posture.Crouched;
-                    g.High = 0; g.Climb = 0; g.Cover = -1;
+                    g.High = 0; g.Climb = 0; g.Cover = -1; g.Brink = false;
                 }
             }
         }
