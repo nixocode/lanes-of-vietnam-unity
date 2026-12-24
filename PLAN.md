@@ -13302,3 +13302,27 @@ and GROUND only past 1, on the lens's own zoom, so the battle view as it opens i
 
 Tests, category `Lens`: 2 of 2. `Docs/shots/bamboo-lens-2026-12-24.png`. **Left**: at HIGH's and ALONG's middle zoom the gap's
 edge is seen as a circle through the crown; the frame time is not measured (a few more instructions a plant's pixel, zoomed in).
+
+### 12.177 Men in the ground, and held up over it (2026-12-24, on the Mac, `claude/project-thread-x8o3r8`): built, NOT tested
+
+The clip audit (`ClipAuditTests`, seed 3, three minutes a map) at 190c459, the share of the man-seconds in each state:
+
+| | firebase | Rice Fields | LZ X-Ray |
+|---|---|---|---|
+| in the ground, on a knee | 7.2% | 4.6% | 8.9% (152.8 s) |
+| in the ground, flat | 13.2% | 6.7% | 9.4% (166.2 s) |
+| floating, flat | 2.4% | 6.9% | 9.6% (169.2 s) |
+| floating, dead | 0.0% | 0.0% | 0.1% (3.4 s; 25.4 in §12.100) |
+
+The dead no longer float to speak of. Two causes read off the cases for the living:
+
+- **On a knee:** many of the cases have hips 0.16 m up, often a metre behind the man. He is on his back, thrown by a burst
+  (`KnockDown`, `BlastFall`), while the simulation has him kneeling, and `ArmyView.Rest` set only his knees on the ground. He is
+  now set on it by all of him while he is so (`SoldierFigure.Sprawled`). That the throw is the cause is read from the code.
+- **Flat:** he is laid as one stiff piece, so one foot or hand on a rim held up all of him. His legs are now bent to the ground
+  at the hip and the knee (`SoldierFigure.PlaceLegs`), do not hold him up (`LegIn`), and a hand may be 12 cm into a bank
+  (`HandIn`). The living only; `Lie`, `Step` and `Separate` are not touched.
+
+**Left:** run the audit again (`LOV_CLIP_MAPS=lz-x-ray LOV_CLIP_SEED=3`, then all three maps; `LOV_CLIP_SECONDS` for a shorter
+look), the Motion, GunHold and Soldiers tests, and look at crawling men's legs on a slope. If it does not lower the table above,
+take it out. Men lying across a hole with a shoulder or the head on the rim are not helped by it.
