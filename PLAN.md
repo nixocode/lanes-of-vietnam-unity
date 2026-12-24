@@ -13253,3 +13253,39 @@ back on"). Where it stands:
   stress match on the firebase; a smoke screen from the battle view and from inside it, with and without `off=smoke`).
   Then the three spoiled runs again, and `ledger.sh` uncapped (headless) on the firebase and the Razorback, for where the
   graphics' time goes. The texture thread's reimport (§ its own) waits until the before-runs are taken.
+
+### 12.166 The owner's own Chrome: the steady frame and the hitches, and the first two cuts (2026-12-24, a cloud session, `claude/project-thread-5f3c7u`; not yet built)
+
+**Measured** (the Mac, in the owner's everyday Chrome, AUTO, an M4 Pro on battery, the canvas 2592 x 1293; raw lines in
+`Docs/perf/2026-12-24-chrome/` on `claude/project-thread-x8o3r8`, e8ac48c). The stress match on the firebase, the second
+of two runs (the first overlapped another thread's work): **p50 12 ms, p95 19, p99 23, 37 frames over 33 ms of 12,265, 18
+over 50, the longest 253**. One shader built in play a run, 1.4 and 5 ms: shaders are not it. Headless had shown none of
+this. Smoke in the battle view costs nothing the probe can see (8.4 to 11.0 ms with it, 8.4 to 11.1 without).
+
+What the probe's stages say:
+- **The steady frame in a fight is the processor's.** A big fight: 17.4 ms mean, of it 11.1 before the drawing starts
+  (the men 3.3, the effects 1.6, the skinning 4.1, the scripts' Update 4.0), the drawing 5.3. The start screen draws in
+  8.4. So more men, not more pixels, is what slows it.
+- **Three kinds of hitch:**
+  1. *The men, all at once:* 64 ms in the men's own stage at the smoke's moment, 16.7 in a big fight's. A figure is made
+     (a copy of a rigged body with its animator) the frame its man first appears, and a squad raised is ten.
+  2. *The drawing:* 246 ms at the air strike and 106 at the smoke's first second in `FinishFrameRendering`, with no shader
+     built: the graphics waiting on something, not yet found.
+  3. *Outside the game's frame:* 178, 105, 98 ms after the drawing, matching the page's long tasks: the browser's own,
+     not yet found.
+
+**Built** (`ArmyView`):
+- **At most two figures made a frame** (`FreshPerFrame`); a squad's other men appear a frame or a few late where they
+  were raised. Not in a jump, before the game is shown, in a capture, or in the editor (the tests count men the frame
+  they are raised).
+- **Small men every other frame from 75 frames a second, not 90** (`BriskFrame`). At 90, a fight's 12 to 16 ms frames
+  were not "brisk", so every small man was posed every frame just when frames were slowest. Every other frame at 75 is
+  37 poses a second or more; a man 110 px tall or more is still posed every frame.
+- The probe holds AUTO off while it measures, so none of these numbers have AUTO's own steps in them: in play on a 120 Hz
+  screen AUTO gives up the shadows' reach, the far plants and then the thrifty smoke and far men (§12.142's order) when
+  frames are over 11 ms for a second and a half.
+
+**For the Mac.** Build, PlayMode (nothing should move: both cuts are browser-only or a threshold), then the same stress
+match in the owner's Chrome (`?perf=1&stress=1&seed=3&from=firebase&scenario=firebase`), plugged in this time, and set
+the men's stage and the long frames against `stress2.txt`. The two unexplained kinds of hitch want a Chrome performance
+trace of the air strike's moment (the drawing's 246 ms) and of a fight at 3x (the long tasks outside the frame).

@@ -218,8 +218,19 @@ namespace LanesOfVietnam.View
         /// <summary>Match time each figure is owed, when it is stepped less than every frame.</summary>
         private float[] _pending = new float[0];
         private Camera _cam;
-        /// <summary>A man drawn this many pixels tall or more is animated every frame; and so is every man in sight unless the frames come faster than this (seconds).</summary>
-        public const float NearPixels = 110f, BriskFrame = 1f / 90f;
+        /// <summary>A man drawn this many pixels tall or more is animated every frame; and so is every man in sight unless the frames come faster than this (seconds).
+        /// 75 a second (PLAN §12.166; it was 90): a small man every other frame is then posed 37 times a second or more. At 90,
+        /// a fight's frames of 12 to 16 ms (the owner's Chrome, 2026-12-24) were not brisk, so every small man was posed every
+        /// frame just when the frames were slowest, and that made them slower.</summary>
+        public const float NearPixels = 110f, BriskFrame = 1f / 75f;
+        /// <summary>
+        /// Figures made in one frame, at most (PLAN §12.166). A figure is a copy of a rigged body with its animator, made the
+        /// frame its man first appears; a squad raised is ten of them in one frame, and in the owner's Chrome that frame took
+        /// 64 ms in the men alone. The rest are made in the frames after, one or two a frame, where they stand: a man appears
+        /// a frame or a few late, at the place he was raised. Not in a jump (a fast-forward, a capture) or before the game
+        /// is shown, where every man is made at once as before.
+        /// </summary>
+        public const int FreshPerFrame = 2;
         /// <summary>How many figures were stepped in the last Draw.</summary>
         public int Stepped { get; private set; }
         private bool[] _moving = new bool[0];
@@ -812,6 +823,7 @@ namespace LanesOfVietnam.View
             float pxPerMetre = _cam != null ? Screen.height / (2f * Mathf.Tan(_cam.fieldOfView * 0.5f * Mathf.Deg2Rad)) : 1000f;
             int frame = Time.frameCount;
             bool brisk = Time.smoothDeltaTime < BriskFrame;
+            int madeNow = 0;
             // The man the soldier's view is over: stepped every frame, whatever the camera makes of him (PLAN §12.142). The
             // camera stands on his figure (SoldierView), and down his sights the lens is at his eye, so the point a man is
             // judged by, his chest, is behind it: he read as off the screen and was moved every fourth frame (sixth when
@@ -1015,8 +1027,12 @@ namespace LanesOfVietnam.View
                 }
                 var f = _figures[i];
                 bool fresh = f == null;
+                // (Too many new this frame: this one next frame, or the one after.)
+                // (In a browser only: the editor's tests count the men on the field the frame they are raised.)
+                if (fresh && !jump && Warmup.Done && CaptureSettings.Active == null && !Application.isEditor && madeNow >= FreshPerFrame) continue;
                 if (fresh)
                 {
+                    madeNow++;
                     var bodies = m.Side == Side.Us ? UsFigures : VcFigures;
                     var made = bodies[(int)(Hash(m.Id, 5) * bodies.Length) % bodies.Length];
                     f = _figures[i] = Instantiate(made, transform);
