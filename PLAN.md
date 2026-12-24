@@ -13431,3 +13431,41 @@ a knee at rest, the nearest other within 0.5 m: the Razorback 0.4% -> 0.4%, LZ X
 KeepApart (0.8 m): 8.9% -> 12.1%, 11.6% -> 12.4%, 0.3% -> 0.5%. On the move within 0.5 m: 0.8% -> 0.9% and 0.9% -> 1.1%. So nobody stands
 into anybody, and a little more of the 2026-12-11 room is lost at rest than kept; kept, for the slide it ends. If the owner sees men
 bunched, the mend is a man's spaced place taken in a step as he stops, not eased.
+
+
+### Textures evened out (2026-12-23, on the Mac, `claude/project-thread-vu6jvr`; set, not yet reimported or built)
+
+(The commits f354fcc and 8981332 call this §12.160, a number §12.159-160 on `claude/project-thread-x8o3r8` already had;
+it takes its number when it is merged.)
+
+**Asked.** The owner, 2026-12-23: "even out graphics and textures to its all the same rez and quality. Really focusing
+on brining the FPS up." Read as one level of detail for everything seen together, not more of it everywhere.
+
+**Before (measured from the files and ArtImport's caps).** Texels per metre: a man's colour at 1024, about 540; the
+ground's layers at 1024, 680 (track and disturbed earth, 1.5 m tiles) down to 395 (dry grass, 2.6 m); the guns' atlas at
+1024, about 300 along a rifle. Five plant species' colour (bamboo, understory, jacaranda, elephant grass, banana) at
+2048, the rest at 1024. Every texture together about 123 MB on the GPU (DXT1/DXT5 with mips, estimated from the
+sizes): plants 55, structures 25, ground 15, FX 13, men 11, guns 2, sky 2.
+
+**The budget, agreed with the frame-rate thread.** data.br under 30 MiB; 2048 for what the soldier's view sees up
+close (men, weapons, ground, sandbags), 1024 for props, plants and far things; no 4K (the smoke sheet, 2048 x 4096,
+kept: its frames are found by their pixels); texture memory up by no more than 30%; no new materials.
+
+**Set.** ArtImport: a man's colour at 2048, his normal and mask at 1024 (were 512); the guns' colour and finish at 2048;
+every plant atlas at 1024. And on its own (8981332), so it can be backed out alone, the ground being the dearest shader
+per pixel: `tools/art/terrain_pack.py --size 2048` (a 1024 pack reproduced the shipped layers to the bit first), every
+layer's colour at 2048, the normals kept at their 1024 pack. Estimated: +12 MB men, +5 guns, +20 ground, -24 plants, net
+about +13 MB (+11%).
+
+**Built and measured (2026-12-24, `Builds/tex`, `Build.WebGL -lovOut Builds/tex`).** data.br: the live build (319f901)
+30,650,808 bytes. With everything above, 42,993,485: the ground's five colours at 2048 were 8.8 MB of it crunched (1.6
+to 1.9 MB each against about 0.47 at 1024), the men's normals and masks at 1024 another 3.2. So the ground went back to
+1024 (2f51348, reverting 8981332) and the men's normals and masks to 512: 32,107,716, still 0.6 MiB over. Then the
+trucks', the jeep's and the aircraft's colour at 1024 with the props (4493bbf; 675 and 315 kb crunched at 2048): 
+31,425,646 bytes, 29.97 MiB, under the budget. What is at 2048 now: the men's colour, the guns' colour, the sandbags', and
+the ground's as before; everything else at 1024 or less, the smoke sheet apart. Texture memory, estimated from the sizes as
+above: 122.9 MB before, 109.9 after (men 10.6 to 22.6, guns 2.2 to 4.2, plants 54.7 to 30.8, structures 25.4 to 22.4).
+Headless at the owner's screen, `?perf=1&seed=3&scenario=firebase&quality=high&soldier=20`, the Mac on a low-watt charger
+and other threads' simulations running (so not final): 5.6 ms mean before, 5.4 after. In the battle view the men's
+sharper colour is not to be seen at the game's distance (`captures/tex/men_before_after.jpg`, not committed); it is
+for the soldier's view.
