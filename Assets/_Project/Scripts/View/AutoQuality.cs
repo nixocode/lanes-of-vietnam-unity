@@ -28,7 +28,9 @@ namespace LanesOfVietnam.View
     {
         /// <summary>
         /// The steps, step 0 the top: each gives up one thing more (PLAN §12.82). What is not seen first, at the full
-        /// resolution (PLAN §12.142): the shadows' reach, the far plants, the thrifty smoke and far men. Then the resolution
+        /// resolution (PLAN §12.142): the thrifty smoke and far men first (PLAN §12.167: a fight's frame is the processor's,
+        /// 11 of its 17 ms before the drawing in the owner's Chrome, and the far men posed less often is what gives the
+        /// processor its time back), then the shadows' reach and the far plants. Then the resolution
         /// and SMAA, the shadows, and the resolution again. Steps 5 to 8 are §12.82's (a phone starts at 5; the soldier's
         /// view keeps its depth of field to 5, SoldierLook.DepthStep). The top is HIGH itself, with its 4x MSAA (PLAN §12.160),
         /// so the picture is the same whichever the player lands on; the step below goes back to SMAA.
@@ -36,8 +38,8 @@ namespace LanesOfVietnam.View
         public static readonly Detail[] Levels =
         {
             Detail.High,
-            new Detail(1.00f, 90f),
-            new Detail(1.00f, 90f, thin: 0.45f),
+            new Detail(1.00f, 110f, thrifty: true),
+            new Detail(1.00f, 90f, thrifty: true),
             new Detail(1.00f, 75f, thin: 0.45f, thrifty: true),
             new Detail(0.85f, 75f, thin: 0.45f, thrifty: true),
             new Detail(0.75f, 75f, smaa: false, thin: 0.45f, thrifty: true),
@@ -110,8 +112,12 @@ namespace LanesOfVietnam.View
             float frame = 1000f / Mathf.Max(ScreenHz, 30);
             bool downCostsPixels = Level < Levels.Length - 1 && Levels[Level + 1].Scale < Levels[Level].Scale;
             bool upGivesPixels = Level > Top && Levels[Level - 1].Scale > Levels[Level].Scale;
-            float slowMs = downCostsPixels ? SlowMs : Mathf.Min(SlowMs, frame * SlowShare);
-            float easyMs = upGivesPixels ? EasyMs : Mathf.Min(EasyMs, frame * EasyShare);
+            // (A screen, or a browser, slower than 60 Hz: Chrome's Energy Saver holds a page to 30 frames a second on battery
+            // (PLAN §12.167). There no frame can come quicker than 33 ms, and measured against 60 Hz's 22 every frame was
+            // "slow": AUTO went down every step to half the resolution for a limit that was never the graphics'. Every
+            // step is measured against that rate's own frame then.)
+            float slowMs = downCostsPixels ? Mathf.Max(SlowMs, frame * SlowShare) : frame * SlowShare;
+            float easyMs = upGivesPixels ? Mathf.Max(EasyMs, frame * EasyShare) : frame * EasyShare;
             _slow = _ema > slowMs ? _slow + dt : 0f;
             _easy = _ema < easyMs ? _easy + dt : 0f;
             if (_slow > SlowFor && Level < Levels.Length - 1)
