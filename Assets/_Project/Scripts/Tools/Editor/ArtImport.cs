@@ -125,7 +125,9 @@ namespace LanesOfVietnam.Tools
                 ti.alphaSource = p.EndsWith("_mask.png") ? TextureImporterAlphaSource.FromInput : TextureImporterAlphaSource.None;
                 ti.alphaIsTransparency = false;
                 // (The map dressing's props at 1024 as well: a crate or a drum is never near enough for more, PLAN §12.111.)
-                ti.maxTextureSize = p.EndsWith("_albedo.png") && !p.Contains("/dressing_") ? 2048 : 1024;
+                // (2026-12-23, textures evened out: 2048 for what the soldier's view has at arm's length, the sandbags; the
+                // trucks and the jeep, the aircraft and the props at 1024 with the plants: the download is at its budget.)
+                ti.maxTextureSize = p.EndsWith("_albedo.png") && p.Contains("/sandbags_") ? 2048 : 1024;
                 ti.mipmapEnabled = true;
                 ti.wrapMode = weave ? TextureWrapMode.Repeat : TextureWrapMode.Clamp;
                 ti.filterMode = FilterMode.Trilinear;
