@@ -1,0 +1,30 @@
+visible
+[LOV] sky light: window 2560x1040 RGBA_DXT1_SRGB, sun 2.67 from az -125 el 43, horizon RGBA(0.735, 0.867, 0.835, 2.167), SH calibration 0.531 (toward light: True), grey card 1.197:1:0.658, white balance 0.60
+[LOV] ground: 152,780 vertices, 297,980 triangles, 191 ms
+[LOV] mountains: 240 x 1296 grid, 619,010 triangles, 0.9-22 km, 45 degrees each side
+[LOV] strewn: 15 boulders, 13 logs (76,13, 54,13, 66,12, 14,13, 24,13, 11,13, -12,13, -13,12, 19,13, 51,11, 55,-14, 59,13, 79,12, 27,12, 74,13, 61,13, -13,12, 54,12, 41,13, -13,13, -5,13, 66,12, 22,13, 32,13, 56,12, 79,-14, 23,-12, 5,13)
+[LOV] grass placed / refused (track, earth, density): foreground 3061 (0, 97, 2568) lanes 5071 (1177, 821, 1661) between 891 (2295, 19, 310) scrub 8246 (0, 151, 2148)
+[LOV] stores: 14 placed
+[LOV] plants: 21,760 of 17 species
+[LOV] outer world: 6,453 trees, 117,058 triangles, 4 hamlets, 4 paddy fields, 4,916 rice, 10 fires, 54 ms
+[LOV] match seed 3, firebase, Us (Standard); made in 2 ms
+[LOV] start screen: up 0.7 s after the player began
+[LOV] match seed 3, firebase, Us (Standard); made in 4 ms
+[LOV] warm-up: 12 soldiers, the aircraft and a burst drawn in 4 frames, 301 ms; 29 shader programs built
+[LOV] ready: the game shown 1.0 s after the player began
+[LOV] glyphs: 37 text styles, 64 characters each, drawn under the card
+[LOV] perf: called us-smoke:0:0
+[LOV] perf: fast-forwarded 600 ticks; ANGLE (Apple, ANGLE Metal Renderer: Apple M4 Pro, Unspecified Version) (OpenGL ES 3.0 (WebGL 2.0 (OpenGL ES 3.0 Chromium))), 2592x1293, the screen at 60 Hz
+[LOV] perf: 598 frames, mean 8.4 ms, median 8.0, p95 9.0, max 45; long 3 (0 with a collection, 1 with a tick), collections 0; sim 0.04 ms a frame, army view 0.83, combat view 0.36, hud 0.24; men 20 (16 alive), 5.9 stepped a frame, events 180; tick 707; drawn now: puffs 132, blasts 0, flashes 2; areas 1 (Smoke@0,7 wait 0 left 418)
+[LOV] perf: 566 frames, mean 8.8 ms, median 9.0, p95 11.0, max 25; long 3 (0 with a collection, 0 with a tick), collections 0; sim 0.05 ms a frame, army view 0.93, combat view 0.43, hud 0.23; men 20 (16 alive), 7.3 stepped a frame, events 212; tick 807; drawn now: puffs 56, blasts 0, flashes 0; areas 1 (Smoke@0,7 wait 0 left 318)
+[LOV] perf: 497 frames, mean 10.1 ms, median 10.0, p95 12.0, max 23; long 1 (0 with a collection, 1 with a tick), collections 0; sim 0.06 ms a frame, army view 1.35, combat view 0.45, hud 0.24; men 26 (21 alive), 10.9 stepped a frame, events 251; tick 907; drawn now: puffs 83, blasts 1, flashes 0; areas 2 (Smoke@0,7 wait 0 left 218 Trap@-32,-6 wait 0 left 2353)
+[LOV] perf: 456 frames, mean 11.0 ms, median 11.0, p95 13.0, max 59; long 4 (0 with a collection, 1 with a tick), collections 0; sim 0.07 ms a frame, army view 1.50, combat view 0.53, hud 0.25; men 26 (19 alive), 12.1 stepped a frame, events 289; tick 1007; drawn now: puffs 38, blasts 0, flashes 0; areas 2 (Smoke@0,7 wait 0 left 118 Trap@-32,-6 wait 0 left 2253)
+[LOV] perf: 490 frames, mean 10.2 ms, median 10.0, p95 12.0, max 22; long 1 (0 with a collection, 0 with a tick), collections 0; sim 0.06 ms a frame, army view 1.37, combat view 0.44, hud 0.24; men 26 (18 alive), 11.2 stepped a frame, events 336; tick 1107; drawn now: puffs 91, blasts 1, flashes 0; areas 1 (Smoke@0,7 wait 0 left 18)
+[LOV] perf: 469 frames, mean 10.7 ms, median 11.0, p95 13.0, max 20; long 4 (0 with a collection, 3 with a tick), collections 0; sim 0.07 ms a frame, army view 1.40, combat view 0.42, hud 0.25; men 31 (23 alive), 11.0 stepped a frame, events 386; tick 1207; drawn now: puffs 42, blasts 1, flashes 0; areas 0 ()
+[LOV] perf: 420 frames, mean 11.9 ms, median 12.0, p95 14.0, max 20; long 1 (0 with a collection, 0 with a tick), collections 0; sim 0.08 ms a frame, army view 1.67, combat view 0.47, hud 0.27; men 31 (20 alive), 13.1 stepped a frame, events 448; tick 1307; drawn now: puffs 157, blasts 0, flashes 0; areas 1 (Smoke@-30,-11 wait 0 left 119)
+[LOV] perf: 454 frames, mean 11.0 ms, median 11.0, p95 13.0, max 21; long 1 (0 with a collection, 1 with a tick), collections 1; sim 0.08 ms a frame, army view 1.39, combat view 0.72, hud 0.24; men 32 (21 alive), 9.8 stepped a frame, events 511; tick 1407; drawn now: puffs 66, blasts 1, flashes 0; areas 2 (Smoke@-30,-11 wait 0 left 19 Trap@7,7 wait 0 left 2373)
+[LOV] perf: 463 frames, mean 10.8 ms, median 11.0, p95 13.0, max 16; long 0 (0 with a collection, 0 with a tick), collections 0; sim 0.07 ms a frame, army view 1.32, combat view 0.54, hud 0.26; men 32 (18 alive), 9.5 stepped a frame, events 572; tick 1507; drawn now: puffs 187, blasts 3, flashes 0; areas 1 (Trap@7,7 wait 0 left 2273)
+[LOV] perf: 464 frames, mean 10.8 ms, median 11.0, p95 13.0, max 21; long 1 (0 with a collection, 0 with a tick), collections 0; sim 0.07 ms a frame, army view 1.35, combat view 0.71, hud 0.26; men 32 (17 alive), 9.7 stepped a frame, events 613; tick 1608; drawn now: puffs 207, blasts 0, flashes 2; areas 1 (Trap@7,7 wait 0 left 2172)
+[LOV] perf: 458 frames, mean 10.9 ms, median 11.0, p95 13.0, max 22; long 3 (0 with a collection, 1 with a tick), collections 0; sim 0.07 ms a frame, army view 1.32, combat view 0.72, hud 0.26; men 32 (15 alive), 9.3 stepped a frame, events 676; tick 1708; drawn now: puffs 100, blasts 2, flashes 0; areas 2 (Trap@7,7 wait 0 left 2072 Relief@0,7 wait 228 left 1)
+[LOV] perf: 472 frames, mean 10.6 ms, median 11.0, p95 13.0, max 16; long 0 (0 with a collection, 0 with a tick), collections 0; sim 0.07 ms a frame, army view 1.15, combat view 0.76, hud 0.27; men 32 (12 alive), 8.3 stepped a frame, events 726; tick 1808; drawn now: puffs 79, blasts 1, flashes 1; areas 2 (Trap@7,7 wait 0 left 1972 Relief@0,7 wait 128 left 1)
+[LOV] perf: 428 frames, mean 11.7 ms, median 12.0, p95 14.0, max 18; long 1 (0 with a collection, 0 with a tick), collections 0; sim 0.02 ms a frame, army view 1.18, combat view 0.71, hud 0.23; men 32 (11 alive), 9.7 stepped a frame, events 734; tick 1827; drawn now: puffs 54, blasts 1, flashes 0; areas 2 (Trap@7,7 wait 0 left 1953 Relief@0,7 wait 109 left 1)

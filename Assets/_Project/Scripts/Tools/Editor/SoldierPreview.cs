@@ -249,7 +249,11 @@ namespace LanesOfVietnam.Tools
         {
             Directory.CreateDirectory("captures/heads");
             const int W = 800, H = 600;
-            foreach (var side in SoldierBuilder.Us.Concat(SoldierBuilder.Vc))
+            // (-lovMen us_a,us_c: only those men.)
+            var args = System.Environment.GetCommandLineArgs();
+            int only = System.Array.IndexOf(args, "-lovMen");
+            var men = only >= 0 ? args[only + 1].Split(',') : SoldierBuilder.Us.Concat(SoldierBuilder.Vc).ToArray();
+            foreach (var side in men)
             {
                 EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
                 var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{SoldierBuilder.Dir}/soldier_{side}.prefab");
@@ -273,7 +277,7 @@ namespace LanesOfVietnam.Tools
                 cam.nearClipPlane = 0.5f;
                 cam.gameObject.AddComponent<UniversalAdditionalCameraData>();
                 var shot = new Texture2D(W, H, TextureFormat.RGB24, false);
-                foreach (var (name, posture, aim) in new[] { ("stand", 0, false), ("kneel", 1, false), ("aim", 0, true), ("kneelaim", 1, true) })
+                foreach (var (name, posture, aim) in new[] { ("stand", 0, false), ("kneel", 1, false), ("aim", 0, true), ("kneelaim", 1, true), ("bow", 1, false) })
                 {
                     var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
                     var f = go.GetComponent<SoldierFigure>();
@@ -286,6 +290,14 @@ namespace LanesOfVietnam.Tools
                     Vector3 fwd = go.transform.forward, right = go.transform.right;
                     var head = f.Animator.GetBoneTransform(HumanBodyBones.Head);
                     Vector3 hp = head != null ? head.position : Vector3.up * 1.3f;
+                    // (A bowed head, as the walk clips and a man looking at his ground hold it: 35 degrees, shared with the neck.)
+                    if (name == "bow" && head != null)
+                    {
+                        var neck = f.Animator.GetBoneTransform(HumanBodyBones.Neck);
+                        if (neck != null) neck.rotation = Quaternion.AngleAxis(15f, right) * neck.rotation;
+                        head.rotation = Quaternion.AngleAxis(neck != null ? 20f : 35f, right) * head.rotation;
+                        hp = head.position;
+                    }
                     var views = new System.Collections.Generic.List<(string, Vector3, Quaternion, float)>();
                     // (SoldierView: the pivot over his right shoulder, the camera back along the line he looks, 10 degrees down.)
                     float shoulder = posture == 1 ? 1.0f : 1.45f;
@@ -293,7 +305,7 @@ namespace LanesOfVietnam.Tools
                     var look = Quaternion.LookRotation(Quaternion.AngleAxis(10f, right) * fwd);
                     foreach (var (dist, tag) in new[] { (SoldierView.AimBack, "default"), ((float)SoldierShot.NearBack, "close") })
                         views.Add(($"{name}_{tag}", pivot - (look * Vector3.forward) * dist, look, (float)SoldierShot.Lens));
-                    if (name == "stand" || name == "kneel")
+                    if (name == "stand" || name == "kneel" || name == "bow")
                     {
                         // (Three-quarters from behind, close; and the battle view's long lens from 30 m, behind and to his left.)
                         var q = Quaternion.AngleAxis(-40f, Vector3.up) * -fwd;
