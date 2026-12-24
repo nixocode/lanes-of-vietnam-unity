@@ -104,6 +104,27 @@ namespace LanesOfVietnam.Tests
         }
 
         /// <summary>
+        /// AUTO under a 30 Hz limit (PLAN §12.167): Chrome's Energy Saver holds a page to 30 frames a second on battery.
+        /// Frames at that pace move nothing, though every one is slower than 60 Hz's 22 ms; frames too slow for 30 take it
+        /// down.
+        /// </summary>
+        [Test, Category("Shots")]
+        public void Auto_quality_under_a_30_hz_limit_does_not_drain_to_the_bottom()
+        {
+            AutoQuality.ScreenHz = 30;
+            AutoQuality.Reset();
+            float t = 0f;
+            void Run(float ms, float seconds) { for (float s = 0; s < seconds; s += ms / 1000f) { t += ms / 1000f; AutoQuality.Feed(ms, t); } }
+            Run(33.3f, 60f);
+            Assert.AreEqual(AutoQuality.Top, AutoQuality.Level, "frames at a 30 Hz limit's own pace took AUTO down");
+            Run(50f, 3f);
+            Assert.AreEqual(1, AutoQuality.Level, "50 ms frames under a 30 Hz limit did not take it a step down");
+            AutoQuality.ScreenHz = 60;
+            AutoQuality.Reset();
+            GameSettings.Apply(Detail.High);
+        }
+
+        /// <summary>
         /// QUALITY SHARP (PLAN §12.142): HIGH in everything, drawn at 1.5 times the screen's resolution and scaled down; a
         /// choice that keeps its number when saved (appended to the tiers), never a step AUTO goes to by itself.
         /// </summary>
@@ -140,7 +161,8 @@ namespace LanesOfVietnam.Tests
                 var a = L[k - 1]; var b = L[k];
                 Assert.LessOrEqual(b.Scale, a.Scale, $"step {k} draws more of the screen");
                 Assert.LessOrEqual(b.Shadows, a.Shadows, $"step {k} casts shadows farther");
-                Assert.IsFalse(b.Smaa && !a.Smaa, $"step {k} takes SMAA back");
+                // (Smoothed edges either way: SMAA, or HIGH's MSAA at the top, PLAN §12.160.)
+                Assert.IsFalse((b.Smaa || b.Msaa > 1) && !(a.Smaa || a.Msaa > 1), $"step {k} takes the edges' smoothing back");
                 Assert.GreaterOrEqual(b.Thin, a.Thin, $"step {k} draws more far plants");
                 Assert.IsFalse(a.Thrifty && !b.Thrifty, $"step {k} takes the smoke back");
                 bool same = b.Scale == a.Scale && b.Shadows == a.Shadows && b.Smaa == a.Smaa && b.Thin == a.Thin && b.Thrifty == a.Thrifty;

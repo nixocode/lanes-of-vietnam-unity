@@ -13566,3 +13566,33 @@ arrival, at most 10 ms against 17, in one run. To show more needs the slow case 
 
 So for a player the first thing is the machine: on battery, macOS and Chrome both slow a page down (Chrome's Energy
 Saver holds a page's frames lower; Low Power Mode clocks the chip down). Neither is the game's to change.
+
+### 12.167 On battery: AUTO under a 30 Hz limit, and the processor's time given back first (2026-12-24, a cloud session, `claude/project-thread-5f3c7u`; not yet built)
+
+**Asked.** The owner said yes to the slowdowns being mostly on battery; the next frame-rate job is the game holding up
+there, and in a slowed browser. Code first; nothing measured on the Mac until he says (he is on a weak charger).
+
+**Read.** Two things in AUTO made a slow machine worse:
+- *Under Chrome's Energy Saver,* a page on battery is held to 30 frames a second. The page counts that as the screen's
+  rate (`window.lovHz` 30, §12.142), but AUTO measured a step that changes the resolution against 60 Hz's 22 ms, and capped
+  every other step's measure at 22 too. At 30 frames a second every frame is 33 ms, so every frame was "slow", and AUTO
+  went down every step, to half the resolution and no shadows, for a limit that was never the graphics'.
+- *Its first steps gave up graphics' work* (the shadows' reach, the far plants), but §12.166 measured a fight's frame as the
+  processor's: 11 of 17 ms before the drawing. What gives the processor time back is thrifty: the far men posed every third
+  frame and off the screen every sixth, the faintest and farthest smoke left out. It came third.
+
+**Built.**
+- `AutoQuality.Feed`: a step that changes the resolution is measured against the slower of 60 Hz and the screen's own rate
+  (22 ms, or 1.32 of the screen's frame where that is longer); every other step against the screen's own frame alone. At
+  60 Hz and at 120 nothing changes (the two tests of §12.142 hold); at 30 Hz a step is taken at 44 ms frames.
+- `AutoQuality.Levels`: step 1 is HIGH's shadows and plants with thrifty smoke and far men; step 2 the shadows to 90 m;
+  step 3 to 75 m with the far plants, as before. Steps 4 to 8 unchanged.
+- `ShotTests`: a test at 30 Hz (`Auto_quality_under_a_30_hz_limit_does_not_drain_to_the_bottom`); and the steps' test
+  counts HIGH's MSAA as smoothed edges, so the step below it, with SMAA, is not read as taking the smoothing back (it
+  would have failed since §12.160 made the top step HIGH).
+- Checked with a Python port of `Feed` (not committed): 60 Hz and 120 Hz step for step as before; at 30 Hz, 33.3 ms
+  frames for a minute move nothing, 50 ms frames take it one step.
+
+**For the Mac.** `ShotTests`. Then, when the owner allows a run on battery with Energy Saver on: the firebase's stress match
+in his Chrome without the probe holding AUTO (play it), and the console's `auto quality` lines: it should say `aiming at 30
+Hz` and stay at the top unless frames go past 44 ms.
