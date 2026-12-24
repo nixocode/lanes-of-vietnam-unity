@@ -13433,7 +13433,7 @@ into anybody, and a little more of the 2026-12-11 room is lost at rest than kept
 bunched, the mend is a man's spaced place taken in a step as he stops, not eased.
 
 
-### Textures evened out (2026-12-23, on the Mac, `claude/project-thread-vu6jvr`; set, not yet reimported or built)
+### 12.173 Textures evened out (2026-12-23, on the Mac, `claude/project-thread-vu6jvr`; set, not yet reimported or built)
 
 (The commits f354fcc and 8981332 call this §12.160, a number §12.159-160 on `claude/project-thread-x8o3r8` already had;
 it takes its number when it is merged.)
@@ -13469,3 +13469,100 @@ Headless at the owner's screen, `?perf=1&seed=3&scenario=firebase&quality=high&s
 and other threads' simulations running (so not final): 5.6 ms mean before, 5.4 after. In the battle view the men's
 sharper colour is not to be seen at the game's distance (`captures/tex/men_before_after.jpg`, not committed); it is
 for the soldier's view.
+
+
+### 12.164 Shaders built in play, named (2026-12-23, a cloud session, `claude/project-thread-5f3c7u`; not yet built)
+
+**Asked.** The owner, 2026-12-23: "lets finish the game today, lets try and make it smooth … Really focusing on brining the
+FPS up". With it, from his playtest of the first map on the live demo (main 319f901), a reading of a Chrome trace by
+another AI, which he said to take with a grain of salt: the main thread blocked 148 ms in one frame of play in
+`_emscripten_glGetShaderiv`, with other frames of play over 16.7 ms.
+
+**Read.** `glGetShaderiv` is Unity asking the browser whether a shader compiled. The browser compiles it lazily, at that
+question, so the frame stops there for as long as the compile takes. It is not a query in our code: it is a shader program
+built the first time something is drawn with it, which the warm-up (`Warmup.cs`, §12.81, §12.138) exists to do before the
+game is shown. So the 148 ms frame is a variant the warm-up does not draw. The warm-up predates the soldier's view's
+country (§12.134), HIGH's MSAA and the plants by coverage (§12.159), the hit marker and tracers (§12.141), and the
+Razorback's works, mist and caves (§12.151 to §12.155); any of them could be it. A browser that has built a program once
+keeps it, so a second match, or the Mac's Chrome after a few runs, hides it; a new player meets it every time. The trace's
+other advice (a Web Worker for the simulation, async queries) does not fit: the simulation is 0.02 to 0.04 ms a frame
+(§12.142), and Unity's own GL calls are not ours to make asynchronous.
+
+**Built.** `LovInput.jslib`, where the page already counts programs built: after the game is shown (`Page.Ready`), each
+program built is said in the console, once, as
+`[LOV] shader built in play #n: waited <ms>; <its first own properties> | <its keywords>`. The wait is the time spent in
+the browser's compile and link questions for it; the properties name the shader (`_Albedo0` is the ground, `_LovThin` the
+plants); the keywords are the `#define`s Unity writes for the variant (`_ADDITIONAL_LIGHTS`, `_SHADOWS_SOFT`…). It costs a
+timer around each compile question; nothing is said before the game is shown. Checked against a mock of the GL calls in
+node, not in a browser.
+
+**For the Mac.** Build, open the firebase in the owner's Chrome, play the first two minutes (the first fight, the soldier's
+view, the sights, a call-in), and copy every `shader built in play` line: each is a variant for the warm-up to draw under
+the page's cover. Then the same on the Razorback and Rice Fields.
+
+**Paused** (2026-12-23, 17:49 UTC, the owner: "quit and pause everything and save this for the first thing when were
+back on"). Where it stands:
+- *Before, headless at 60 Hz on main 319f901* (the Mac, 2592 x 1370, the screen held to 60): the stress match on the
+  firebase, LZ X-Ray and the Razorback, p50 17, p99 18, at most 19 to 20 ms, none over 33, **no shader built in play**
+  (a new profile each run, so a cold cache). The probe's lines clean (at most 18, none long) on every map in both views
+  but three, which ran while the demo was being uploaded and a second headless Chrome ran, and are not to be relied on:
+  Up the Steps in the soldier's view (p95 27, at most 73), Broken Arrow in the soldier's view (mean 25.8, p95 58, at most
+  111), Rice Fields in the battle view (p95 23, at most 53). Their reruns on 6b0e59c were stopped by the pause.
+- *The owner's playtest of 17:33* shared the Mac with those runs and the upload, which may be all of "slow most of the
+  time". Smoke grenades are the case he named.
+- *First when he is back:* the measurement in his own Chrome at his window and his quality, nothing else running (the
+  stress match on the firebase; a smoke screen from the battle view and from inside it, with and without `off=smoke`).
+  Then the three spoiled runs again, and `ledger.sh` uncapped (headless) on the firebase and the Razorback, for where the
+  graphics' time goes. The texture thread's reimport (§ its own) waits until the before-runs are taken.
+
+### 12.166 The owner's own Chrome: the steady frame and the hitches, and the first two cuts (2026-12-24, a cloud session, `claude/project-thread-5f3c7u`; not yet built)
+
+**Measured** (the Mac, in the owner's everyday Chrome, AUTO, an M4 Pro on battery, the canvas 2592 x 1293; raw lines in
+`Docs/perf/2026-12-24-chrome/` on `claude/project-thread-x8o3r8`, e8ac48c). The stress match on the firebase, the second
+of two runs (the first overlapped another thread's work): **p50 12 ms, p95 19, p99 23, 37 frames over 33 ms of 12,265, 18
+over 50, the longest 253**. One shader built in play a run, 1.4 and 5 ms: shaders are not it. Headless had shown none of
+this. Smoke in the battle view costs nothing the probe can see (8.4 to 11.0 ms with it, 8.4 to 11.1 without).
+
+What the probe's stages say:
+- **The steady frame in a fight is the processor's.** A big fight: 17.4 ms mean, of it 11.1 before the drawing starts
+  (the men 3.3, the effects 1.6, the skinning 4.1, the scripts' Update 4.0), the drawing 5.3. The start screen draws in
+  8.4. So more men, not more pixels, is what slows it.
+- **Three kinds of hitch:**
+  1. *The men, all at once:* 64 ms in the men's own stage at the smoke's moment, 16.7 in a big fight's. A figure is made
+     (a copy of a rigged body with its animator) the frame its man first appears, and a squad raised is ten.
+  2. *The drawing:* 246 ms at the air strike and 106 at the smoke's first second in `FinishFrameRendering`, with no shader
+     built: the graphics waiting on something, not yet found.
+  3. *Outside the game's frame:* 178, 105, 98 ms after the drawing, matching the page's long tasks: the browser's own,
+     not yet found.
+
+**Built** (`ArmyView`):
+- **At most two figures made a frame** (`FreshPerFrame`); a squad's other men appear a frame or a few late where they
+  were raised. Not in a jump, before the game is shown, in a capture, or in the editor (the tests count men the frame
+  they are raised).
+- **Small men every other frame from 75 frames a second, not 90** (`BriskFrame`). At 90, a fight's 12 to 16 ms frames
+  were not "brisk", so every small man was posed every frame just when frames were slowest. Every other frame at 75 is
+  37 poses a second or more; a man 110 px tall or more is still posed every frame.
+- The probe holds AUTO off while it measures, so none of these numbers have AUTO's own steps in them: in play on a 120 Hz
+  screen AUTO gives up the shadows' reach, the far plants and then the thrifty smoke and far men (§12.142's order) when
+  frames are over 11 ms for a second and a half.
+
+**For the Mac.** Build, PlayMode (nothing should move: both cuts are browser-only or a threshold), then the same stress
+match in the owner's Chrome (`?perf=1&stress=1&seed=3&from=firebase&scenario=firebase`), plugged in this time, and set
+the men's stage and the long frames against `stress2.txt`. The two unexplained kinds of hitch want a Chrome performance
+trace of the air strike's moment (the drawing's 246 ms) and of a fight at 3x (the long tasks outside the frame).
+
+**Measured again, plugged in** (2026-12-24, the Mac, the owner's Chrome, on a 65 W charger at 46 to 47%, nothing else
+running; the old build and the new back to back, the firebase's stress match):
+
+| | median | p95 | over 33 ms | longest |
+|---|---|---|---|---|
+| before (51facaa's code) | 8 ms | 10 | 0 | 29 |
+| after (987e872) | 8 ms | 11 | 1 | 35 |
+
+The morning's hitches (37 and 48 frames over 33 ms, the longest 253 and 1,034) did not come back on either build. They
+were the machine's state that morning, on battery and sharing it with other work; the two were not told apart. Held to
+the screen's 120 Hz, the game draws at its rate plugged in. 987e872 does no harm; the one sign of its good is the squads'
+arrival, at most 10 ms against 17, in one run. To show more needs the slow case (on battery).
+
+So for a player the first thing is the machine: on battery, macOS and Chrome both slow a page down (Chrome's Energy
+Saver holds a page's frames lower; Low Power Mode clocks the chip down). Neither is the game's to change.
