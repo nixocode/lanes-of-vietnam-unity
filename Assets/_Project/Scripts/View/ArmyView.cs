@@ -1393,6 +1393,9 @@ namespace LanesOfVietnam.View
         private bool[] _aside = new bool[0];
         public const float StepAside = 3.5f;
 
+        /// <summary>Whether he is drawn on his way (his legs going), as of the frame before.</summary>
+        private bool Going(int i) => i < _going.Length && _going[i] || i < _moving.Length && _moving[i];
+
         /// <summary>Each man's body on the ground as drawn last frame, and how far aside each living man goes to be clear of the rest.</summary>
         private void Separate(SimState st, float dt)
         {
@@ -1435,11 +1438,15 @@ namespace LanesOfVietnam.View
                     // squad drawn shoulder to shoulder read as a crowd over a man's shoulder (the owner, 2026-12-11). Drawn only;
                     // the simulation's places are its own, and the crosshair finds a man where he is drawn.)
                     bool walked = st.Stride && (p.fixedPlace && st.Men[p.id].Held || q.fixedPlace && st.Men[q.id].Held);
-                    bool upright = p.a == p.b && q.a == q.b && (walked || !p.fixedPlace && !q.fixedPlace);
+                    // (Who is on his way: a man moved while he stands still glides, legs still, so the one walking takes the
+                    // step aside in his stride, and two men both at rest are only kept out of each other, not apart: the
+                    // Razorback's audit, standing men moved at a quarter of a metre a second with nothing walking them, PLAN §12.172.)
+                    bool goesP = Going(p.id), goesQ = Going(q.id);
+                    bool upright = p.a == p.b && q.a == q.b && (walked || !p.fixedPlace && !q.fixedPlace) && (walked || goesP || goesQ);
                     if (upright) over = Mathf.Max(over, (KeepApart - d) * (walked ? 1f : 0.5f));
                     if (over <= 0f) continue;
                     var away = d > 1e-4f ? gap / d : new Vector2(0f, p.id < q.id ? 1f : -1f);
-                    float shareP = q.fixedPlace ? 1f : p.fixedPlace ? 0f : 0.5f;
+                    float shareP = q.fixedPlace ? 1f : p.fixedPlace ? 0f : goesP == goesQ ? 0.5f : goesP ? 1f : 0f;
                     if (!p.fixedPlace) _sepWant[p.id] += away * over * shareP;
                     if (!q.fixedPlace) _sepWant[q.id] -= away * over * (1f - shareP);
                     if (walked) { if (_aside.Length < n) System.Array.Resize(ref _aside, n); _aside[p.fixedPlace ? q.id : p.id] = true; }
@@ -1456,8 +1463,9 @@ namespace LanesOfVietnam.View
                 if (i < _aside.Length && _aside[i]) { rate = Mathf.Max(rate, StepAside); _aside[i] = false; }
                 var want = _sep[i] + _sepWant[i];
                 if (want.magnitude > SeparateMost) want = want.normalized * SeparateMost;
-                // (Back to where the simulation has him when there is room.)
-                if (_sepWant[i] == Vector2.zero) want = Vector2.MoveTowards(_sep[i], Vector2.zero, 0.3f * dt);
+                // (Back to where the simulation has him when there is room: on his way, in his stride. Standing still, he is left
+                // where he was put, which is a few centimetres from his place, not a glide back to it.)
+                if (_sepWant[i] == Vector2.zero) want = Going(i) ? Vector2.MoveTowards(_sep[i], Vector2.zero, 0.3f * dt) : _sep[i];
                 _sep[i] = Vector2.MoveTowards(_sep[i], want, rate * dt);
             }
             Press();

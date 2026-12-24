@@ -307,7 +307,7 @@ namespace LanesOfVietnam.View.UI
             Btn(toggles, "dof", "DEPTH OF FIELD", () => { Root.Settings.DepthOfField = !Root.Settings.DepthOfField; Save(); }, "toggle");
             // Walking a man: squads bought for him into his lane; and, for testing, a man who cannot be killed (PLAN §12.170).
             Btn(toggles, "autodeploy", "AUTO DEPLOY", () => { Root.Settings.AutoDeploy = !Root.Settings.AutoDeploy; Save(); }, "toggle");
-            Btn(toggles, "god", "GOD MODE", () => { Root.Settings.God = !Root.Settings.God; }, "toggle");
+            Btn(toggles, "god", "GOD MODE", () => { Root.Settings.God = !Root.Settings.God; SyncChoices(); }, "toggle");
 
             Btn(right, "resume", "RESUME", Resume, "deploy");
             // Every key on the H sheet, written from Controls, where a key is changed by clicking it (PLAN §12.132).

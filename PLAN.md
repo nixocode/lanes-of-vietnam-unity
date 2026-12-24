@@ -13388,3 +13388,33 @@ branch touches his fight; `PossessWalkPin` `2260269183u` (Stride). editrun 218/2
 answered, as easy to undo: Marksman is on in the game again and `PossessFirePin` is `3994774223u`. To take it back is the one word
 in `Scenario.cs` and the pin `224730844u`.
 
+
+### 12.172 Sliding: men moved over the ground with their legs still (2026-12-24, a cloud session and the Mac, `claude/project-thread-6rjy0g`)
+
+**Asked.** The owner, 2026-12-24, watching the frame-time runs: "im seeing lots of sliding while prone and walking sliding".
+
+**Measured first.** `simcs slides razorback seeds=3` (new, `tools/simcs/Slides.cs`): the simulation barely moves a man flat, 25 of
+6,866 prone man-seconds moving and all of them under 0.5 m/s, so what slides is the view's. The motion audit on the Mac, 75 s of
+match at seed 3 (`MotionAuditTests`, with a new report-only `Men_on_the_razorback_walk_where_they_go`, `Logs/motion-razorback.txt`):
+
+| | firebase (main = this branch) | Razorback, main 319f901 | Razorback, d2a05b1 |
+|---|---|---|---|
+| gliding (travelling on a knee or flat) | 7.5 s, 1.0% | 14.8 s, 2.5% | 13.5 s, 2.1% |
+| crabbing (standing, sideways or back) | 6.8 s, 0.9% | 21.2 s, 3.5% | 37.3 s, 5.8% |
+| of it, not walked anywhere | 5.0 s | 15.9 s | 29.5 s |
+| drifting (0.05-0.4 m/s, legs still) | 28.3 s, 491 cm | 63.4 s, 873 cm | 82.8 s, 1151 cm |
+
+The two Razorback matches are not the same match (this branch's Stride and Marksman are off with nobody walked, but the view's
+Separate differs), so the columns are two samples, not a before and after. The crab "not walked anywhere" goes at 0.26 m/s at the
+middle: `ArmyView.Separate` easing a man back to his place at 0.3 m/s, and pushing two men at rest apart to KeepApart at 1.2 m/s,
+while neither walks. On the Razorback's narrow trails more men stand close.
+
+**Done.** In `Separate`: a man at rest is no longer eased back to his place (he is left where he was put, a few centimetres off it,
+until he walks, when the ease is in his stride); two men both at rest are kept out of each other but not held apart to KeepApart;
+and of a walking man and a still one, the walking man takes the whole step aside. Also two faults from the Mac's play: GOD MODE's
+button did not light when pressed (its click did not refresh the buttons), and the settings' FULL SCREEN took the top bar's
+`#btn-full` margin and sat off its column (`Hud.uss`, a rule scoped to `.toggle-grid`).
+
+**For the Mac.** viewcheck; the three Motion tests, and the Razorback's crabbing and drifting set against the table above; then,
+if they fall, limits for the Razorback test. Unverified until then. Still open from the table: the prone "between postures" and
+"changing state" gliding (a man going down or getting up, the simulation holding him still), which is most of what is left flat.
