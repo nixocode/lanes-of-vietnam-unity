@@ -13289,3 +13289,19 @@ What the probe's stages say:
 match in the owner's Chrome (`?perf=1&stress=1&seed=3&from=firebase&scenario=firebase`), plugged in this time, and set
 the men's stage and the long frames against `stress2.txt`. The two unexplained kinds of hitch want a Chrome performance
 trace of the air strike's moment (the drawing's 246 ms) and of a fight at 3x (the long tasks outside the frame).
+
+**Measured again, plugged in** (2026-12-24, the Mac, the owner's Chrome, on a 65 W charger at 46 to 47%, nothing else
+running; the old build and the new back to back, the firebase's stress match):
+
+| | median | p95 | over 33 ms | longest |
+|---|---|---|---|---|
+| before (51facaa's code) | 8 ms | 10 | 0 | 29 |
+| after (987e872) | 8 ms | 11 | 1 | 35 |
+
+The morning's hitches (37 and 48 frames over 33 ms, the longest 253 and 1,034) did not come back on either build. They
+were the machine's state that morning, on battery and sharing it with other work; the two were not told apart. Held to
+the screen's 120 Hz, the game draws at its rate plugged in. 987e872 does no harm; the one sign of its good is the squads'
+arrival, at most 10 ms against 17, in one run. To show more needs the slow case (on battery).
+
+So for a player the first thing is the machine: on battery, macOS and Chrome both slow a page down (Chrome's Energy
+Saver holds a page's frames lower; Low Power Mode clocks the chip down). Neither is the game's to change.
