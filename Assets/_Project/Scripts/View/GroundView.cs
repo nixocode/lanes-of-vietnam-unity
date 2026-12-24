@@ -47,6 +47,7 @@ namespace LanesOfVietnam.View
             var t0 = Time.realtimeSinceStartupAsDouble;
             foreach (Transform c in transform) Destroy(c.gameObject);
             Vertices = Triangles = 0;
+            _near.Clear();
             int chunks = (int)Math.Ceiling((XMax - XMin) / ChunkWidth);
             foreach (var band in Bands)
             {
@@ -152,7 +153,10 @@ namespace LanesOfVietnam.View
             mesh.SetTriangles(idx, 0);
             mesh.RecalculateBounds();
             mesh.RecalculateTangents();
-            mesh.UploadMeshData(true);
+            // (The playfield's chunks stay readable: a trench dug in a battle changes them, Redig. The rest are the card's alone.)
+            bool play = zNear == Bands[0].near && x1 > -Coords.HalfLength - 6 && x0 < Coords.HalfLength + 6;
+            if (play) _near.Add(new Chunk { Mesh = mesh, X0 = x0, ZNear = zNear, Dx = dx, Dz = dz, Nx = nx, Nz = nz });
+            mesh.UploadMeshData(!play);
 
             var go = new GameObject(mesh.name);
             go.transform.SetParent(transform, false);
@@ -167,6 +171,51 @@ namespace LanesOfVietnam.View
             mr.receiveShadows = true;
             Vertices += count;
             Triangles += idx.Count / 3;
+        }
+
+        private sealed class Chunk
+        {
+            public Mesh Mesh;
+            public double X0, ZNear, Dx, Dz;
+            public int Nx, Nz;
+        }
+        private readonly List<Chunk> _near = new List<Chunk>();
+        private readonly List<Vector3> _pos = new List<Vector3>(), _nrm = new List<Vector3>();
+        private readonly List<Color32> _col = new List<Color32>();
+
+        /// <summary>
+        /// The ground drawn again between x0 and x1, z0 and z1 (the simulation's), after it was dug (MapDef.Reshape): only the
+        /// vertices there worked out again, a few hundred, and the one or two chunks they are in sent to the card.
+        /// </summary>
+        public void Redig(Ground g, double x0, double x1, double z0, double z1)
+        {
+            foreach (var c in _near)
+            {
+                int i0 = Math.Max(0, (int)Math.Floor((x0 - c.X0) / c.Dx)), i1 = Math.Min(c.Nx - 1, (int)Math.Ceiling((x1 - c.X0) / c.Dx));
+                int j0 = Math.Max(0, (int)Math.Floor((c.ZNear - z1) / c.Dz)), j1 = Math.Min(c.Nz - 1, (int)Math.Ceiling((c.ZNear - z0) / c.Dz));
+                if (i0 > i1 || j0 > j1) continue;
+                c.Mesh.GetVertices(_pos); c.Mesh.GetNormals(_nrm); c.Mesh.GetColors(_col);
+                int skirts = c.Nx * c.Nz + 4 * c.Nx;
+                for (int j = j0; j <= j1; j++)
+                    for (int i = i0; i <= i1; i++)
+                    {
+                        double x = c.X0 + i * c.Dx, z = c.ZNear - j * c.Dz;
+                        int k = j * c.Nx + i;
+                        _pos[k] = Coords.World(x, z, (float)g.HeightAt(x, z));
+                        float gx = (float)((g.HeightAt(x + c.Dx, z) - g.HeightAt(x - c.Dx, z)) / (2 * c.Dx));
+                        float gz = (float)((g.HeightAt(x, z + c.Dz) - g.HeightAt(x, z - c.Dz)) / (2 * c.Dz));
+                        _nrm[k] = new Vector3(-gx, 1f, gz).normalized;
+                        _col[k] = Masks(g, x, z);
+                        // The skirt down the chunk's west or east edge goes down with it, or it stands across the trench.
+                        // (BuildChunk's order: near and far edges, then west, then east, two vertices each.)
+                        if (i != 0 && i != c.Nx - 1) continue;
+                        int s = skirts + 2 * ((i == 0 ? 0 : c.Nz) + j);
+                        _pos[s] = _pos[k]; _pos[s + 1] = _pos[k] - new Vector3(0, Skirt, 0);
+                        _nrm[s] = _nrm[s + 1] = _nrm[k];
+                        _col[s] = _col[s + 1] = _col[k];
+                    }
+                c.Mesh.SetVertices(_pos); c.Mesh.SetNormals(_nrm); c.Mesh.SetColors(_col);
+            }
         }
 
         /// <summary>The ground's material masks at a point. See the class comment.</summary>

@@ -47,65 +47,84 @@ namespace LanesOfVietnam.View
             Walls.Clear();
             _pieces.Clear();
             _wrecked.Clear();
-            foreach (var c in cover)
-            {
-                int from = Built.Count;
-                One(c);
-                _pieces[c.Id] = (from, Built.Count);
-            }
+            _wallsOf.Clear();
+            foreach (var c in cover) Raise(c, g);
+        }
 
-            void One(Cover c)
+        /// <summary>A position made another in a battle (DigView): what stood there gone, and what it is now put up.</summary>
+        public void Rebuild(Cover c, Ground g)
+        {
+            Show(c.Id, false);
+            if (_wallsOf.TryGetValue(c.Id, out var old))
+                for (int k = old.from; k < old.to; k++) Walls[k] = (0, 0, Gone, 0);
+            _wrecked.Remove(c.Id);
+            Raise(c, g);
+        }
+
+        /// <summary>Where a wall that is no more is put, out of everyone's way (its place in the list kept, for the others').</summary>
+        private const double Gone = 1e6;
+        private readonly Dictionary<int, (int from, int to)> _wallsOf = new Dictionary<int, (int, int)>();
+
+        private void Raise(Cover c, Ground g)
+        {
+            int from = Built.Count, walls = Walls.Count;
+            One(c, g);
+            _pieces[c.Id] = (from, Built.Count);
+            _wallsOf[c.Id] = (walls, Walls.Count);
+        }
+
+        /// <summary>One position's walls, by its kind.</summary>
+        private void One(Cover c, Ground g)
+        {
+            if (LandingZone && Structures.Ready && Structures.Of("termite_a") != null && Grown(g, c)) return;
+            if (Bags.Ready && c.Kind != CoverKind.Crater && c.Kind != CoverKind.Berm)
             {
-                if (LandingZone && Structures.Ready && Structures.Of("termite_a") != null && Grown(g, c)) return;
-                if (Bags.Ready && c.Kind != CoverKind.Crater && c.Kind != CoverKind.Berm)
-                {
-                    // The walls as sandbags; the bunker keeps its timber roof.
-                    double w = c.X - c.Length / 2, e = c.X + c.Length / 2;
-                    // A wall stands behind the men it shelters, as the lens sees them, and behind where
-                    // the lane's files walk too: the three files of a lane march in a band 1.9 m either
-                    // side of its middle, and a wall drawn 1.3 m behind its own cover stood in that band
-                    // (the owner, playtest 6: "soldiers clipping next to the US spawn (sandbags)"; the
-                    // third squad into a lane walked the length of the perimeter wall inside it).
-                    double wall = System.Math.Min(c.Z - 1.3, LaneOf(c) - WallBehind);
-                    switch (c.Kind)
-                    {
-                        case CoverKind.Sandbag: Bags.Wall(transform, Built, g, w, wall, e, wall, 0.95f, false, c.Id); Walls.Add((w, e, wall, TallHalf)); break;
-                        case CoverKind.Bunker:
-                            Bags.Wall(transform, Built, g, w, wall, e, wall, 1.45f, false, c.Id);
-                            Walls.Add((w, e, wall, TallHalf));
-                            // Timbers across on posts, and bags on top of them: overhead cover a man can stand under.
-                            if (Structures.Ready) { Roof(g, c, w, e, wall); break; }
-                            float depth = (float)(c.Z + 0.9 - wall) + 0.4f;
-                            double mid = (c.Z + 0.9 + wall) * 0.5 - 0.2;
-                            Box(g, c.X, mid, (float)c.Length + 0.6f, 0.2f, depth, TimberMaterial, $"bunker roof {c.Id}", lift: 2.05f);
-                            foreach (double px in new[] { w - 0.1, e + 0.1 })
-                                Box(g, px, c.Z + 0.9, 0.18f, 2.05f, 0.18f, TimberMaterial, $"bunker post {c.Id}", lift: 0.1f);
-                            Bags.Wall(transform, Built, g, w - 0.2, c.Z + 0.6, e + 0.2, c.Z + 0.6, 0.45f, true, c.Id + 7, lift: 2.23f);
-                            break;
-                        case CoverKind.Trench: Bags.Wall(transform, Built, g, w, c.Z - 1.05, e, c.Z - 1.05, 0.45f, true, c.Id); Walls.Add((w, e, c.Z - 1.05, LowHalf)); break;
-                    }
-                    return;
-                }
+                // The walls as sandbags; the bunker keeps its timber roof.
+                double w = c.X - c.Length / 2, e = c.X + c.Length / 2;
+                // A wall stands behind the men it shelters, as the lens sees them, and behind where
+                // the lane's files walk too: the three files of a lane march in a band 1.9 m either
+                // side of its middle, and a wall drawn 1.3 m behind its own cover stood in that band
+                // (the owner, playtest 6: "soldiers clipping next to the US spawn (sandbags)"; the
+                // third squad into a lane walked the length of the perimeter wall inside it).
+                double wall = System.Math.Min(c.Z - 1.3, LaneOf(c) - WallBehind);
                 switch (c.Kind)
                 {
-                    case CoverKind.Sandbag:
-                        // The wall on the far side of the position: men crouch in
-                        // front of it, where the camera can see them.
-                        Box(g, c.X, c.Z - 1.3, (float)c.Length, 0.95f, 0.75f, SandbagMaterial, $"sandbags {c.Id}");
-                        Walls.Add((c.X - c.Length * 0.5, c.X + c.Length * 0.5, c.Z - 1.3, 0.375));
-                        Box(g, c.X - c.Length * 0.5, c.Z - 0.4, 0.7f, 0.8f, 1.8f, SandbagMaterial, $"sandbag return {c.Id}");
-                        Box(g, c.X + c.Length * 0.5, c.Z - 0.4, 0.7f, 0.8f, 1.8f, SandbagMaterial, $"sandbag return {c.Id}");
-                        break;
+                    case CoverKind.Sandbag: Bags.Wall(transform, Built, g, w, wall, e, wall, 0.95f, false, c.Id); Walls.Add((w, e, wall, TallHalf)); break;
                     case CoverKind.Bunker:
-                        Box(g, c.X, c.Z - 1.2, (float)c.Length, 1.25f, 1.1f, SandbagMaterial, $"bunker wall {c.Id}");
-                        Walls.Add((c.X - c.Length * 0.5, c.X + c.Length * 0.5, c.Z - 1.2, 0.55));
-                        Box(g, c.X, c.Z - 0.4, (float)c.Length + 0.6f, 0.35f, 2.6f, TimberMaterial, $"bunker roof {c.Id}", lift: 1.45f);
+                        Bags.Wall(transform, Built, g, w, wall, e, wall, 1.45f, false, c.Id);
+                        Walls.Add((w, e, wall, TallHalf));
+                        // Timbers across on posts, and bags on top of them: overhead cover a man can stand under.
+                        if (Structures.Ready) { Roof(g, c, w, e, wall); break; }
+                        float depth = (float)(c.Z + 0.9 - wall) + 0.4f;
+                        double mid = (c.Z + 0.9 + wall) * 0.5 - 0.2;
+                        Box(g, c.X, mid, (float)c.Length + 0.6f, 0.2f, depth, TimberMaterial, $"bunker roof {c.Id}", lift: 2.05f);
+                        foreach (double px in new[] { w - 0.1, e + 0.1 })
+                            Box(g, px, c.Z + 0.9, 0.18f, 2.05f, 0.18f, TimberMaterial, $"bunker post {c.Id}", lift: 0.1f);
+                        Bags.Wall(transform, Built, g, w - 0.2, c.Z + 0.6, e + 0.2, c.Z + 0.6, 0.45f, true, c.Id + 7, lift: 2.23f);
                         break;
-                    case CoverKind.Trench:
-                        Box(g, c.X, c.Z - 1.05, (float)c.Length, 0.45f, 0.6f, SandbagMaterial, $"trench parapet {c.Id}");
-                        Walls.Add((c.X - c.Length * 0.5, c.X + c.Length * 0.5, c.Z - 1.05, 0.3));
-                        break;
+                    case CoverKind.Trench: Bags.Wall(transform, Built, g, w, c.Z - 1.05, e, c.Z - 1.05, 0.45f, true, c.Id); Walls.Add((w, e, c.Z - 1.05, LowHalf)); break;
                 }
+                return;
+            }
+            switch (c.Kind)
+            {
+                case CoverKind.Sandbag:
+                    // The wall on the far side of the position: men crouch in
+                    // front of it, where the camera can see them.
+                    Box(g, c.X, c.Z - 1.3, (float)c.Length, 0.95f, 0.75f, SandbagMaterial, $"sandbags {c.Id}");
+                    Walls.Add((c.X - c.Length * 0.5, c.X + c.Length * 0.5, c.Z - 1.3, 0.375));
+                    Box(g, c.X - c.Length * 0.5, c.Z - 0.4, 0.7f, 0.8f, 1.8f, SandbagMaterial, $"sandbag return {c.Id}");
+                    Box(g, c.X + c.Length * 0.5, c.Z - 0.4, 0.7f, 0.8f, 1.8f, SandbagMaterial, $"sandbag return {c.Id}");
+                    break;
+                case CoverKind.Bunker:
+                    Box(g, c.X, c.Z - 1.2, (float)c.Length, 1.25f, 1.1f, SandbagMaterial, $"bunker wall {c.Id}");
+                    Walls.Add((c.X - c.Length * 0.5, c.X + c.Length * 0.5, c.Z - 1.2, 0.55));
+                    Box(g, c.X, c.Z - 0.4, (float)c.Length + 0.6f, 0.35f, 2.6f, TimberMaterial, $"bunker roof {c.Id}", lift: 1.45f);
+                    break;
+                case CoverKind.Trench:
+                    Box(g, c.X, c.Z - 1.05, (float)c.Length, 0.45f, 0.6f, SandbagMaterial, $"trench parapet {c.Id}");
+                    Walls.Add((c.X - c.Length * 0.5, c.X + c.Length * 0.5, c.Z - 1.05, 0.3));
+                    break;
             }
         }
 

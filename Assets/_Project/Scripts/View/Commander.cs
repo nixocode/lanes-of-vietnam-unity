@@ -232,6 +232,7 @@ namespace LanesOfVietnam.View
             // with Tactics a squad in contact moves by bounds by itself. 4 was fall back then, and still is.)
             if (Controls.Down(Controls.Act.Fallback)) Give(Order.Fallback);
             if (Controls.Down(Controls.Act.Auto)) Give(null);
+            if (Controls.Down(Controls.Act.DigIn)) DigIn();
             // Field glasses (F). Held, they are up until it is let go; tapped, until F again or Escape. The owner,
             // 2026-11-20: "the F feature doesnt quite work": a tap raised them and dropped them in the same moment.
             // While the key has them up they look where the pointer is, as a head turns with the eyes. Press and
@@ -1034,6 +1035,17 @@ namespace LanesOfVietnam.View
             if (Selected < 0) return false;
             Root.Driver.Match.Issue(Command.OrderSquad(Root.PlayerSide, Selected, order));
             Log.Add($"order squad {Selected}: {(order.HasValue ? order.Value.ToString() : "auto")}");
+            return true;
+        }
+
+        /// <summary>The selected squad digs in where it is (MatchOptions.Works, Digging). False if it cannot: Roster says why on its button.</summary>
+        public bool DigIn()
+        {
+            if (Selected < 0 || State == null || !State.Works) return false;
+            var d = Digging.Offer(State, State.Squads[Selected], out string why);
+            if (d == null) { Log.Add($"dig in {Selected}: {why}"); return false; }
+            Root.Driver.Match.Issue(Command.DigIn(Root.PlayerSide, Selected));
+            Log.Add($"dig in {Selected}: {d.Kind}");
             return true;
         }
 

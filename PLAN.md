@@ -13238,11 +13238,20 @@ when paused, no result yet: a work shelters the enemy only as the ground it was 
 Lay over Quality), costs only a hole's morale to lose (`Fieldcraft`, GroundMorale), shelters its builder 1.25 times, and
 halves what pins a man of his in it. Measure each on the firebase, The Wire, First Light, The Crossing and The Dikes.
 
-**Begun, compiles, never run:** digging in a battle (`Sim/Digging.cs`, `CommandKind.Dig`, `EventKind.WorkBegun`): a squad told
-to dig in makes a trench of where it is in 30 s (engineers and sappers 15, and they roof sandbags), 10 points, on HOLD, stopped
-while pinned; the computer digs as many as the player has. `Marks` reads and writes it as it stands.
+**Digging in a battle (2026-12-24).** `Sim/Digging.cs`, `CommandKind.Dig`, `EventKind.WorkBegun`: a squad told to dig in (5, or
+DIG IN under its orders) makes a trench of where it is in 30 s (engineers and sappers 15, and they roof sandbags), 10 points,
+on HOLD, stopped while pinned; told again there, a squad goes on with it for nothing. The computer digs as many as the player
+has and no more, so a match nobody digs in is the one it was: all thirteen pins again, `determinism` ok, and `the-wire hash 1
+dig=3` as pinned. Three tests (`tools/editrun/run.sh dig`). `Marks` reads and writes it as it stands. A work dug in a campaign
+battle on its side's own half and standing at the end is kept, free.
 
-**Next.** The balance above; the thirteen pins and the whole suite again; tests for digging; its button in the order bar and
-the ground dug as it is watched (only the vertices round the work, the near band's meshes kept readable); a build for the
-owner to play. When merged with the soldier's-view work, `Dig` goes after `God` in `CommandKind`. The other thread's
+Drawn (compiled against Unity's DLLs, **not yet run in Unity**): `View/DigView.cs` (new, wants its .meta) takes the ground down in
+twelve steps as they dig (`MapDef.Reshape`, `Ground.Reshape`, `GroundView.Redig`: only the vertices round it; the playfield's
+chunks now stay readable, some megabytes to measure), its plants gone (`_LOV_Dug` in `Foliage.shader`), its parapet or roof up at
+the end (`CoverView.Rebuild`), its plate made again; the next match builds the world afresh. The men kneel at it: the `dig` clip
+is imported and not wired (it wants a state in the soldiers' controller, and a shovel).
+
+**Next.** The balance above; the whole suite; digging looked at in Unity (a trench at a chunk's seam, in open grass, from a crater and a bank, a bunker
+roofed; the order bar on a computer and a phone; frame time while it is dug; a replay); the digging clip; a build for the owner
+to play. When merged with the soldier's-view work, `Dig` goes after `God` in `CommandKind`. The other thread's
 `NearLens.cs.meta` is not committed here.

@@ -119,9 +119,9 @@ namespace LanesOfVietnam.Sim
     {
         public readonly GroundParams Params;
         private readonly double[] _o = new double[8];
-        private readonly Crater[] _craters;
-        private readonly Mound[] _mounds;
-        private readonly Trench[] _trenches;
+        private Crater[] _craters;
+        private Mound[] _mounds;
+        private Trench[] _trenches;
 
         public Ground(GroundParams p, IReadOnlyList<Crater> craters,
                       IReadOnlyList<Mound> mounds = null, IReadOnlyList<Trench> trenches = null, IReadOnlyList<BridgeDeck> decks = null)
@@ -145,6 +145,15 @@ namespace LanesOfVietnam.Sim
         }
 
         private bool _ramps;
+
+        /// <summary>
+        /// The ground dug as it is watched (Digging; the view's): its holes, banks and trenches put in place of what it had,
+        /// for everything that holds this ground. Its decks stay where they were laid.
+        /// </summary>
+        public void Reshape(IReadOnlyList<Crater> craters, IReadOnlyList<Mound> mounds, IReadOnlyList<Trench> trenches)
+        {
+            _craters = Copy(craters); _mounds = Copy(mounds); _trenches = Copy(trenches);
+        }
 
         private readonly BridgeDeck[] _decks;
         public IReadOnlyList<BridgeDeck> Decks => _decks;

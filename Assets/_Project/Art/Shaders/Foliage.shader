@@ -174,10 +174,27 @@ Shader "LOV/Foliage"
             half across : TEXCOORD5;         // 0 at one edge of the card, 1 at the other (0 on a mesh without it)
         };
 
+        float4 _LOV_Dug[12];
+        float _LOV_DugCount;
+        bool Dug(float2 root)
+        {
+            int n = (int)_LOV_DugCount;
+            if (n <= 0) return false;
+            [loop] for (int k = 0; k < 12; k++)
+            {
+                if (k >= n) break;
+                float4 r = _LOV_Dug[k];
+                if (root.x > r.x && root.x < r.y && root.y > r.z && root.y < r.w) return true;
+            }
+            return false;
+        }
+
         Varyings Vert(Attributes i)
         {
             Varyings o;
             float3 p = TransformObjectToWorld(i.positionOS.xyz);
+            // Dug up (DigView, up to 12 stretches of world x and z): a plant rooted where a trench was dug in the battle is gone.
+            bool dug = Dug(float2(p.x - i.card.x, p.z));
             // Turned to face the soldier's view: round the root, by the camera's turn from the lens. The card's right
             // (+x as built) goes to (cos, 0, -sin), as a turn about Unity's up turns it.
             float2 right = float2(1, 0);
@@ -210,7 +227,7 @@ Shader "LOV/Foliage"
             o.across = i.across.x;
             o.fog = ComputeFogFactor(o.positionCS.z);
             // (Left out: its triangles drawn to a point, which draws nothing.)
-            if (Thinned(p, i.color.a)) o.positionCS = float4(0, 0, 0, 1);
+            if (dug || Thinned(p, i.color.a)) o.positionCS = float4(0, 0, 0, 1);
             return o;
         }
 
@@ -330,7 +347,8 @@ Shader "LOV/Foliage"
                 float3 facing = float3(0, 0, -1);
                 if (_LovCardTurn != 0) facing = float3(-sin(_LovCardTurn), 0, -cos(_LovCardTurn));
                 o.positionCS = LOV_ShadowPositionCS(o.positionWS, facing);
-                if (Thinned(o.positionWS, i.color.a)) o.positionCS = float4(0, 0, 0, 1);
+                float3 at = TransformObjectToWorld(i.positionOS.xyz);
+                if (Dug(float2(at.x - i.card.x, at.z)) || Thinned(o.positionWS, i.color.a)) o.positionCS = float4(0, 0, 0, 1);
                 return o;
             }
             half4 ShadowFrag(Varyings i) : SV_Target

@@ -262,6 +262,37 @@ namespace LanesOfVietnam.Sim
         /// <summary>The ground with its cover as it stands (Works.On): what was built on it dug into it.</summary>
         public Ground Ground(IReadOnlyList<Cover> stands) => new Ground(GroundShape, Craters(stands), Mounds(stands), Trenches(stands), Decks());
 
+        /// <summary>
+        /// The ground made what a match has made of it: its cover as it stands, and the works being dug as far as they are, the
+        /// hole or the bank a trench is dug through going as the trench comes. (A roof digs nothing.)
+        /// </summary>
+        public void Reshape(Ground g, IReadOnlyList<Cover> stands, IReadOnlyList<DigWork> digs)
+        {
+            var trenches = Trenches(stands);
+            // (A position's holes and its bank are found again by where they lie: Craters, Mounds.)
+            var craters = Craters(stands);
+            var mounds = Mounds(stands);
+            foreach (var d in digs)
+            {
+                if (d.Kind != WorkKind.Trench || d.Done <= 0) continue;
+                double part = Math.Min(1, (double)d.Done / Digging.Whole);
+                for (int i = 0; i < craters.Count; i++)
+                {
+                    var c = craters[i];
+                    if (d.Cover < 0 || Math.Abs(c.X - d.X) > d.Length * 0.5 || Math.Abs(c.Z - d.Z) > 0.61) continue;
+                    c.Depth *= 1 - part; craters[i] = c;
+                }
+                for (int i = 0; i < mounds.Count; i++)
+                {
+                    var b = mounds[i];
+                    if (d.Cover < 0 || b.X != d.X || Math.Abs(b.Z + 1.1 - d.Z) > 1e-6) continue;
+                    b.Height *= 1 - part; mounds[i] = b;
+                }
+                trenches.Add(new Trench { X = d.X, Z = d.Z, Length = d.Length, Depth = 1.05 * part, Width = 1.3 });
+            }
+            g.Reshape(craters, mounds, trenches);
+        }
+
         /// <summary>Its bridges' decks, for whoever walks on them.</summary>
         public List<BridgeDeck> Decks()
         {

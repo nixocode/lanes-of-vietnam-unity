@@ -6493,6 +6493,96 @@ namespace LanesOfVietnam.Tests
             c.Battle = 6; Assert.AreEqual(Side.Us, CampaignWorks.Standing(c).Single().Side);
         }
 
+        // --- digging in a battle (Digging)
+
+        /// <summary>The Wire with nobody to disturb it: a squad of the Americans' on open ground or on a position of theirs, told to hold there.</summary>
+        private static LiveMatch Digger(out Squad sq, string card = "us-rifle")
+        {
+            var o = Scenarios.TheWire.Options(1, Side.Us, Difficulty.Veteran);
+            var lm = new LiveMatch(o);
+            var st = lm.State;
+            st.Cp[(int)Side.Us] = 500;
+            int before = st.Squads.Count;
+            lm.Issue(Command.Buy(Side.Us, card, Map.Far, 0));
+            for (int t = 0; t < 20 && st.Squads.Count == before; t++) lm.Step();
+            sq = st.Squads.Last(s => s.Side == Side.Us && s.Card == card);
+            for (int t = 0; t < 1200 && Digging.Offer(st, sq, out _) == null; t++) lm.Step();
+            return lm;
+        }
+
+        /// <summary>Told to dig in, a squad holds where it is, pays once, and after its time there is a trench there with room for it.</summary>
+        [Test]
+        public void A_squad_told_to_dig_in_digs_a_trench_where_it_is()
+        {
+            var lm = Digger(out var sq);
+            var st = lm.State;
+            var d = Digging.Offer(st, sq, out string why);
+            Assert.IsNotNull(d, why);
+            Assert.AreEqual(WorkKind.Trench, d.Kind);
+            double cp = st.Cp[(int)Side.Us];
+            Assert.IsTrue(Digging.Begin(st, Side.Us, sq.Id));
+            Assert.AreEqual(cp - Tune.DigCp, st.Cp[(int)Side.Us], 1e-9);
+            Assert.AreEqual(Order.Hold, sq.PlayerOrder);
+            Assert.AreEqual(0, Digging.Cost(st, Digging.Offer(st, sq, out _)), "a work begun is paid for twice");
+            var work = st.Digs.Single();
+            // (Its own time: nobody near enough to pin it, or the work waits.)
+            sq.AnchorX = work.X;
+            for (int t = 0; t < Digging.Whole; t++)
+            {
+                foreach (var m in st.Men) if (m.Squad == sq.Id) m.Pin = 0;
+                Assert.AreEqual(t, work.Done);
+                Digging.Tick(st);
+            }
+            Assert.IsEmpty(st.Digs);
+            var c = st.Cover.Single(x => x.Work == WorkKind.Trench && x.X == work.X);
+            Assert.AreEqual(CoverKind.Trench, c.Kind);
+            Assert.AreEqual(Side.Us, c.BuiltBy);
+            Assert.AreEqual(1, st.Dug[(int)Side.Us]);
+            Assert.IsTrue(st.Events.Any(e => e.Kind == EventKind.WorkBuilt && e.Id == c.Id && e.Tick > 0));
+            Assert.IsNull(Digging.Offer(st, sq, out why));
+            Assert.AreEqual("dug in already", why);
+        }
+
+        /// <summary>Pinned, or gone from it, nobody digs, and what was done stays; engineers dig twice as fast.</summary>
+        [Test]
+        public void The_digging_stops_under_fire_and_engineers_are_quicker()
+        {
+            foreach (var (card, each) in new[] { ("us-rifle", 1), ("us-engineer", 2) })
+            {
+                var lm = Digger(out var sq, card);
+                var st = lm.State;
+                Assert.IsTrue(Digging.Begin(st, Side.Us, sq.Id), card);
+                var work = st.Digs.Single();
+                sq.AnchorX = work.X;
+                void Pinned(double pin) { foreach (var m in st.Men) if (m.Squad == sq.Id) m.Pin = pin; }
+                Pinned(0); Digging.Tick(st);
+                Assert.AreEqual(each, work.Done, card);
+                Pinned(Tune.PinDrop + 1); Digging.Tick(st);
+                Assert.AreEqual(each, work.Done, "digging under fire");
+                Pinned(0); sq.AnchorX += Digging.Reach(work.Length) + 1; Digging.Tick(st);
+                Assert.AreEqual(each, work.Done, "digging from afar");
+                sq.AnchorX = work.X; sq.PlayerOrder = Order.Advance; Digging.Tick(st);
+                Assert.AreEqual(each, work.Done, "digging while told to advance");
+                sq.PlayerOrder = Order.Hold; Digging.Tick(st);
+                Assert.AreEqual(2 * each, work.Done, "what was done is lost");
+            }
+        }
+
+        /// <summary>The computer digs nothing until the player has, and never more than he has.</summary>
+        [Test]
+        public void The_computer_digs_only_as_much_as_the_player()
+        {
+            var lm = new LiveMatch(Scenarios.TheWire.Options(1, Side.Us, Difficulty.Veteran));
+            var st = lm.State;
+            while (!st.Over && st.Tick < 2400) lm.Step();
+            Assert.IsEmpty(st.Digs);
+            Assert.AreEqual(0, st.Dug[(int)Side.Vc]);
+            st.Dug[(int)Side.Us] = 1;
+            int most = 0;
+            while (!st.Over && st.Tick < 6000) { lm.Step(); most = Math.Max(most, st.Dug[(int)Side.Vc] + st.Digs.Count(d => d.Side == Side.Vc)); }
+            Assert.LessOrEqual(most, 1);
+        }
+
         /// <summary>With nothing built, the rule on is the match as it was.</summary>
         [Test]
         public void With_nothing_built_a_match_is_as_it_was()

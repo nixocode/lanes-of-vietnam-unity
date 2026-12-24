@@ -23,7 +23,7 @@ namespace LanesOfVietnam.View.UI
         /// <summary>Seconds within which a second click on a row is a double click: the camera follows the squad.</summary>
         public const float DoubleClick = 0.4f;
         /// <summary>A row's height and the gap under it, panel pixels, in full and compact; the orders' bar's height.</summary>
-        public const float RowHeight = 54f, CompactHeight = 26f, OrdersHeight = 34f;
+        public const float RowHeight = 54f, CompactHeight = 26f, OrdersHeight = 34f, DigHeight = 31f;
 
         public readonly VisualElement Column;
         /// <summary>The rows, shown or not; the first <see cref="Count"/> are shown, a squad each.</summary>
@@ -81,11 +81,44 @@ namespace LanesOfVietnam.View.UI
                 OrderBar.Add(b);
                 OrderButtons[id] = b;
             }
+            // Works in a battle (Digging): what this squad would dig, how far along it is, or why it cannot, on its button.
+            {
+                var b = new Button(() => { if (_cmd != null && _cmd.enabled) _cmd.DigIn(); }) { name = "order-dig", focusable = false };
+                b.AddToClassList("roster-order"); b.AddToClassList("roster-dig");
+                _digName = new Label("DIG IN") { pickingMode = PickingMode.Ignore }; _digName.AddToClassList("roster-order-name");
+                _digKey = new Label("5") { pickingMode = PickingMode.Ignore }; _digKey.AddToClassList("roster-order-key");
+                b.Add(_digName); b.Add(_digKey);
+                OrderBar.Add(b);
+                OrderButtons["dig"] = b;
+            }
             OrderBar.style.display = DisplayStyle.None;
             Column.Add(OrderBar);
             // (One row made now, hidden: a match that begins with none of your squads still has a row's text styles for
             // GlyphPrimer to draw under the card.)
             RowAt(0);
+        }
+
+        private readonly Label _digName, _digKey;
+        private string _digSaid;
+
+        /// <summary>The dig button's word: DIG IN and its cost; 40% while it is dug; why not, greyed, where it cannot be.</summary>
+        private void ShowDig(SimState st, Squad sq)
+        {
+            var b = OrderButtons["dig"];
+            b.style.display = st.Works ? DisplayStyle.Flex : DisplayStyle.None;
+            if (!st.Works) return;
+            var d = Digging.Offer(st, sq, out string why);
+            bool begun = d != null && Digging.Cost(st, d) == 0;
+            bool dear = d != null && !begun && st.Cp[(int)sq.Side] < Tune.DigCp;
+            bool at = begun && d.At && d.Squad == sq.Id;
+            int part = begun ? Mathf.Clamp(100 * d.Done / Digging.Whole, 0, 99) : 0;
+            string said = d == null ? why.ToUpperInvariant() : begun ? $"{part}%{(at ? "" : " · STOPPED")}" : $"5 · {Tune.DigCp:0} CP";
+            if (said == _digSaid && b.enabledSelf == (d != null && !dear)) return;
+            _digSaid = said;
+            _digName.text = d != null && d.Kind == WorkKind.Bunker ? "ROOF IT" : "DIG IN";
+            _digKey.text = said;
+            b.SetEnabled(d != null && !dear);
+            b.EnableInClassList("on", at);
         }
 
         /// <summary>The row showing a squad, or null.</summary>
@@ -232,7 +265,7 @@ namespace LanesOfVietnam.View.UI
             float room = Column.resolvedStyle.height;
             if (!float.IsNaN(room) && room > 0)
             {
-                bool compact = n * RowHeight + (selectedRow >= 0 ? OrdersHeight : 0) > room;
+                bool compact = n * RowHeight + (selectedRow >= 0 ? OrdersHeight + (st.Works ? DigHeight : 0f) : 0) > room;
                 if (compact != Compact) { Compact = compact; Column.EnableInClassList("compact", compact); }
             }
 
@@ -251,6 +284,7 @@ namespace LanesOfVietnam.View.UI
             }
             if (after >= 0)
             {
+                ShowDig(st, st.Squads[selected]);
                 var order = st.Squads[selected].PlayerOrder;
                 if (!_orderShownAny || order != _orderShown)
                 {

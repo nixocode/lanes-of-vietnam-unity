@@ -20,7 +20,7 @@ namespace LanesOfVietnam.View
         public enum Act
         {
             // Both modes.
-            Take, Menu, Pause, Sheet, Glasses, Advance, Hold, Fallback, Auto, Thinking, Mark, FullScreen,
+            Take, Menu, Pause, Sheet, Glasses, Advance, Hold, Fallback, Auto, DigIn, Thinking, Mark, FullScreen,
             // Commanding.
             PanLeft, PanRight, NextView, Follow, FightCamera, NextSquad, PrevSquad, HoldHere, GoHere, LaneUp, LaneDown,
             Call1, Call2, Call3, Call4, Call5, Call6, Unit1, Unit2, Unit3, Unit4, Unit5, Unit6, Unit7,
@@ -92,6 +92,7 @@ namespace LanesOfVietnam.View
             B(Act.Hold, Mode.Both, GroupSquads, "HOLD", null, KeyCode.Alpha2, KeyCode.Keypad2),
             B(Act.Fallback, Mode.Both, GroupSquads, "FALL BACK", null, KeyCode.Alpha3, KeyCode.Alpha4, KeyCode.Keypad3),
             B(Act.Auto, Mode.Both, GroupSquads, "AUTO: THEIR OWN JUDGEMENT", null, KeyCode.Alpha0, KeyCode.Keypad0),
+            B(Act.DigIn, Mode.Both, GroupSquads, "DIG IN WHERE THEY ARE", null, KeyCode.Alpha5, KeyCode.Keypad5),
 
             B(Act.Unit1, Mode.Command, GroupCards, "YOUR FIRST UNIT", null, KeyCode.Z),
             B(Act.Unit2, Mode.Command, GroupCards, "THE SECOND", null, KeyCode.X),

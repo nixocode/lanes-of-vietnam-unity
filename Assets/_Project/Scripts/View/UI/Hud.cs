@@ -1230,6 +1230,7 @@ namespace LanesOfVietnam.View.UI
                 case EventKind.CallIn when e.Rounds == Inbound.Lift: return "HELICOPTERS COMING IN TO THEIR LZ";
                 case EventKind.ShotDown: return mine ? "THE HELICOPTER IS DOWN" : "WE BROUGHT THEIR HELICOPTER DOWN";
                 case EventKind.Collapsed: return "THE WATCHTOWER IS DOWN";
+                case EventKind.WorkBuilt when mine && e.Tick > 0: return e.Rounds == (int)WorkKind.Bunker ? "THE BUNKER IS ROOFED" : "THE TRENCH IS DUG";
                 case EventKind.BridgeFell: return "A BRIDGE IS DOWN";
                 case EventKind.BridgeRebuilt: return mine ? "THE BRIDGE IS UP AGAIN" : "THEY HAVE PUT THE BRIDGE BACK";
             }

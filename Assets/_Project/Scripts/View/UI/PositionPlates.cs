@@ -250,9 +250,14 @@ namespace LanesOfVietnam.View.UI
             parent.Add(_layer);
             var st = root.Driver?.State;
             if (st == null || !st.Fieldcraft) return;
-            foreach (var c in st.Cover)
+            foreach (var c in st.Cover) Add(c, st);
+        }
+
+        /// <summary>A position's plate made (again, if what it is has changed: a hole dug out to a trench, Digging).</summary>
+        private void Add(Cover c, SimState st)
+        {
             {
-                if (!Fieldcraft.IsPosition(c)) continue;
+                if (!Fieldcraft.IsPosition(c)) return;
                 int lane = 0;
                 for (int k = 1; k < st.Lanes.Length; k++) if (System.Math.Abs(c.Z - st.Lanes[k]) < System.Math.Abs(c.Z - st.Lanes[lane])) lane = k;
                 var p = new PositionPlate(c, lane, KindName(c.Kind), Pull);
@@ -262,7 +267,11 @@ namespace LanesOfVietnam.View.UI
                 _layer.Add(p);
                 Plates.Add(p);
             }
+            _plated[c.Id] = c.Kind;
         }
+
+        private readonly Dictionary<int, CoverKind> _plated = new Dictionary<int, CoverKind>();
+        private int _built;
 
         /// <summary>What a position is, in a word: TRENCH, SANDBAGS, BUNKER, CRATER, BANK.</summary>
         public static string KindName(CoverKind k) => k switch
@@ -301,6 +310,19 @@ namespace LanesOfVietnam.View.UI
             var st = _root.Driver?.State;
             var cam = _root.CameraRig != null ? _root.CameraRig.Camera : null;
             if (st == null || cam == null || _layer.panel == null) return;
+            // (Works finished in the battle: their plates say what they are now.)
+            int dug = st.Dug[0] + st.Dug[1];
+            if (st.Fieldcraft && dug != _built)
+            {
+                _built = dug;
+                foreach (var c in st.Cover)
+                {
+                    if (_plated.TryGetValue(c.Id, out var kind) && kind == c.Kind) continue;
+                    var old = Of(c.Id);
+                    if (old != null) { if (OpenPlate == old) OpenPlate = null; old.RemoveFromHierarchy(); Plates.Remove(old); }
+                    Add(c, st);
+                }
+            }
             var me = _root.PlayerSide;
             var mouse = Input.mousePosition;
             var pointer = Pointer ?? RuntimePanelUtils.ScreenToPanel(_layer.panel, new Vector2(mouse.x, Screen.height - mouse.y));

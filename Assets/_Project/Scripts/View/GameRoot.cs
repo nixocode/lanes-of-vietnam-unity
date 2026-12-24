@@ -37,6 +37,8 @@ namespace LanesOfVietnam.View
         public MapDef WorldMap { get; private set; }
         /// <summary>What a campaign has built on it (Sim.Works), as it was when the world was built; "" for the map as it is.</summary>
         public string WorldWorks { get; private set; } = "";
+        /// <summary>What is dug in a battle, drawn (Digging).</summary>
+        public DigView Digs { get; private set; }
         public Theatre WorldTheatre { get; private set; }
         /// <summary>The world's water and bridges (Rice Fields), made when the world is first built.</summary>
         public RiverView River { get; private set; }
@@ -255,6 +257,14 @@ namespace LanesOfVietnam.View
             var cover = Works.On(map, built);
             Ground = map.Ground(cover);
             GroundView.Build(Ground);
+            // (Nothing dug in it yet: DigView draws what is, in a battle.)
+            if (Digs == null)
+            {
+                Digs = new GameObject("digs").AddComponent<DigView>();
+                Digs.transform.SetParent(transform, false);
+                Digs.Attach(this);
+            }
+            Digs.Clear();
             // (A landing zone has no base: its positions are termite mounds and holes, not sandbags.)
             // (LZ X-Ray's positions were termite mounds and thrown-up earth, PLAN §12.85; since the owner's pictures of
             // 2026-11-26 they are dug in as the firebase's are, sandbags and a log bunker, and the termite mounds stand
@@ -390,7 +400,7 @@ namespace LanesOfVietnam.View
             var built = given != null ? given.Built : campaign != null ? CampaignWorks.Standing(campaign) : null;
             string byHand = cap?.Built ?? PerfProbe.Param("built");
             if (byHand != null && given == null && marked == null) built = Works.Read(byHand);
-            if (WorldMap != Scenario.Map || WorldWorks != Works.Write(built)) BuildWorld(Scenario.Map, built);
+            if (WorldMap != Scenario.Map || WorldWorks != Works.Write(built) || (Digs != null && Digs.Changed)) BuildWorld(Scenario.Map, built);
             // An operation fought at night is drawn at night (PLAN §12.119); the next by day again.
             var sky = FindAnyObjectByType<SkyLighting>();
             bool night = Scenario.TimeOfDay == "night";
