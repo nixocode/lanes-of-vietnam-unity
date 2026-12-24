@@ -13249,7 +13249,22 @@ built 576, one standard error about 15; in a copy of the simulation, none of it 
   away singly from the works as built: the climb 588, the flank 580, the trench's end 594; all but the wall 594, and with the
   morale and the shelter as well 600. None of these is past the noise, so no one rule is shown to be the cause.
 
-Next: each of the five put back alone, the other four seeing the old ground, then the pair that costs most.
+Next: each of the five put back alone, the other four seeing the old ground, then the pair that costs most. The switches are not
+on this branch: they are on `cloud/works-experiment` (from `468f649`, never to be merged), and there
+
+    tools/works/rules.sh
+
+runs it all: `R` is a mask of the rules shown the old ground (1 morale, 2 climb, 4 flank, 8 a trench's end, 16 wall), so `R=0` as
+built, 31 none of them, 30 morale alone, 29 climb, 27 flank, 23 the trench's end, 15 the wall; each `simcs scenario 48 <id>
+side=<side> level=veteran from=<1|49|97|145> dig=3`, seeds 1 to 192, on the firebase, The Wire, First Light and The Crossing as
+the US and The Dikes as the VC: 6,720 matches. To check a build first, `R=<n> ... scenario first-light hash 1 dig=3`: `R=0` 8400 ticks
+`3646196134u`, `R=31` 7604 `3626670476u`; with nothing built, 8400 `2407942743u`.
+
+**Should attackers be steered off digging?** (My view, not decided and nothing built for it.) The computer should not dig before a
+battle it attacks in: it gains nothing by it, and it should not play worse for the player having built. The player should be told
+and not stopped. His supplies keep and his works stay on their map, so what he digs before an attack may serve him when he holds
+that ground later; the DIG IN screen can say, before an attack, that works hold ground and do not take it. A penalty of 15 or 20
+wins in 192 is not a thing to warn of, though, but to mend first: a trench behind the line of departure should cost an attack nothing.
 
 **Digging in a battle (2026-12-24).** `Sim/Digging.cs`, `CommandKind.Dig`, `EventKind.WorkBegun`: a squad told to dig in (5, or
 DIG IN under its orders) makes a trench of where it is in 30 s (engineers and sappers 15, and they roof sandbags), 10 points,
