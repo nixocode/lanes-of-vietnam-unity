@@ -108,6 +108,16 @@ namespace LanesOfVietnam.Tests
         }
 
         /// <summary>
+        /// The Razorback, watched and reported, not held to limits yet: the owner, 2026-12-24, watching it, "lots of sliding
+        /// while prone and walking sliding". Its tables say whose and where (PLAN §12.172), so the fix is measured first.
+        /// </summary>
+        [UnityTest, Category("Motion")]
+        public IEnumerator Men_on_the_razorback_walk_where_they_go()
+        {
+            yield return Audit(Scenarios.ById("razorback"), "Logs/motion-razorback.txt", new Feet(), check: false);
+        }
+
+        /// <summary>
         /// One match watched (the firebase when sc is null), its tables written to log, and (check) held to the limits. A
         /// man may glide on a knee or flat for glideMost of the time men travel: LZ X-Ray's men glide 2.0% of it against
         /// the firebase's 1.7%, three in four of its seconds a man drawn sliding on, kneeling, to where the simulation has

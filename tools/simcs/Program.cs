@@ -66,6 +66,7 @@ namespace LanesOfVietnam.SimCs
                     "pace" => PaceTable(args),
                     "crowd" => Crowd(args),
                     "climb" => Climb.Run(args),
+                "slides" => Slides.Run(args),
                     "backturns" => BackTurns(args),
                     "advance" => AdvanceTable(args),
                     "together" => TogetherTable(args),
