@@ -34,7 +34,8 @@ GRAIN = 0.16       # how far a texel's brightness wanders from the hair's colour
 
 
 # One texel of each body's hair (x, y from the top of the 2048 albedo), from SoldierPreview.Pick.
-SEEDS = {"us_a": (1208, 1340), "us_b": (707, 1036), "us_c": (1111, 1460),
+# (us_a: moved on 2026-12-24. The vest rebuild, 1e43f53, gave him new maps and put his flat hair back.)
+SEEDS = {"us_a": (83, 888), "us_b": (707, 1036), "us_c": (1111, 1460),
          "vc_a": (794, 954), "vc_b": (80, 962), "vc_c": (67, 1196)}
 
 

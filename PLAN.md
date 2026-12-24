@@ -13235,3 +13235,31 @@ First thing when nico is back, in this order:
 4. The `tools/browser/ledger.sh` batch on 5f3c7u merged with the texture branch, firebase and razorback.
 5. The fix-later list, starting with the helmet on a bowed head and the front hand's grip. The scratch weight test is
    kept in the session scratchpad as ScratchHelmet.cs. Then the STATE.md items.
+
+### 12.173 The helmet on a bowed head (2026-12-24, on the Mac, `claude/project-thread-x8o3r8`)
+
+The owner, 2026-12-22: "Look at the head and helmet" (`Docs/shots/helmet-off-head-2026-12-22.png`). Two causes, both his files'
+and neither the animation's:
+
+- **The helmet was too big, not loose.** Every point of it is the head bone's alone, so it went with him. But it was 29.2 cm
+  wide and 34 long over a skull of about 16, its crown 26.1 cm over the head's joint, its rim level: bowed, the back of his
+  head was bare under it. `tools/art/helmet_fit.py` makes it 0.84 of the size, tipped 14 degrees back and set lower: 24.5 cm
+  wide, the crown 20.2 cm over the joint. It writes the points and normals inside the FBX and nothing else, so the rig, the
+  weights, the atlas and Unity's ids are what they were. The two men with a steel helmet, `us_a` and `us_c`; `us_b` wears a
+  bush hat and the VC's pith helmets already fit.
+- **`us_a`'s hair had gone back to a flat dark cap with stair steps.** The vest rebuild (1e43f53) made his maps again after
+  eda2fa5 had done his hair, and only `us_c`'s was redone. `hair.py` run on him again, his hair's texel now (83, 888).
+
+`SoldierBuilder.Heads -lovMen us_a,us_c` (new) brings a changed FBX in and cuts the flung head again into the asset there is,
+without building all the soldiers. `SoldierPreview.RenderHeads` takes `-lovMen` and has a bowed man, his neck 15 degrees and
+his head 20 forward. Before and after: `Docs/shots/helmet-fit-2026-12-24.png`. Bowed far over, a little of the shell's inside
+still shows at the back.
+
+**PlayMode on 987e872** (the whole suite, 408 s): 77 passed, 2 failed, 1 skipped.
+- `Low_and_auto_give_up_one_thing_at_a_time_and_say_what` was out of date: HIGH has MSAA in place of SMAA since §12.159, and
+  the step below it goes back to SMAA by design. The test ranks the two now.
+- `Paused_men_are_still_and_the_match_moves_them`: "a paused man moved", 67 degrees. It passed in both later runs of the
+  soldiers' and shots' tests (14 of 14 each); the match it is played in is a random one.
+
+**For the owner to decide:** bamboo hides a man and does not stop a round (the rule `Screens`, §12.151), so a man can be shot
+through a clump by somebody who has seen him or fires at where he was. That is the rule as designed; left as it is.
