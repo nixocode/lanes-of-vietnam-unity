@@ -97,7 +97,7 @@ namespace LanesOfVietnam.Sim
             for (int i = 0; i < st.Cover.Count; i++)
             {
                 var c = st.Cover[i];
-                if (!Fieldcraft.Dug(c) || c.Wrecked) continue;
+                if (!Fieldcraft.Dug(c, 8) || c.Wrecked || Works.S > 0 && c.Work != WorkKind.None) continue;
                 if (m.PlaceCover == c.Id && m.Place >= 0) continue;
                 if (Math.Abs(z - c.Z) >= Tune.SpreadBank) continue;
                 double along = Math.Abs(x - c.X);
@@ -122,9 +122,9 @@ namespace LanesOfVietnam.Sim
                 var c = st.Cover[i];
                 if (st.Strike && c.Wrecked) continue;
                 if (Fieldcraft.In(x, z, c)) return true;
-                if (c.Kind == CoverKind.Crater || c.Kind == CoverKind.Berm) continue;
+                if (Works.See(c, 16) == CoverKind.Crater || Works.See(c, 16) == CoverKind.Berm || Works.N > 0 && c.Work != WorkKind.None) continue;
                 if (Math.Abs(x - c.X) > c.Length * 0.5 + Tune.SpreadWallRoom) continue;
-                bool dug = Fieldcraft.Dug(c);
+                bool dug = Fieldcraft.Dug(c, 16);
                 double lane = st.Lanes[0];
                 for (int l = 1; l < st.Lanes.Length; l++) if (Math.Abs(st.Lanes[l] - c.Z) < Math.Abs(lane - c.Z)) lane = st.Lanes[l];
                 double wall = dug ? c.Z - Tune.ParapetBehind : Math.Min(c.Z - Tune.WallBehind, lane - Tune.WallBehindLane);

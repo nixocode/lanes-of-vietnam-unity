@@ -50,6 +50,11 @@ namespace LanesOfVietnam.Sim
     /// </summary>
     public static class Works
     {
+        static double E(string k, double d) => double.TryParse(Environment.GetEnvironmentVariable(k), out var v) ? v : d;
+        public static readonly double W = E("W",1), En = E("E",0), M = E("M",0), P = E("P",1), K = E("K",0), Q = E("Q",0), C = E("C",0), V = E("V",0), S = E("S",0), F = E("F",0), N = E("N",0);
+        static readonly int R = (int)E("R",0);
+        /// bits: 1 built(morale) 2 climb 4 flank 8 endof 16 nolip
+        public static CoverKind See(Cover c, int bit) => c.Work != WorkKind.None && (R & bit) != 0 ? c.Was : c.Kind;
         public static CoverKind KindOf(WorkKind k) => k == WorkKind.Trench ? CoverKind.Trench : k == WorkKind.Bunker ? CoverKind.Bunker : CoverKind.Sandbag;
 
         /// <summary>How built up a kind of cover is: what is built has to be more so than what is there.</summary>
@@ -144,9 +149,11 @@ namespace LanesOfVietnam.Sim
             }
             // (What was there, for the mind: Mind.Add. A work over a work keeps the ground's own.)
             if (c.Work == WorkKind.None) c.Lay = at.Cover >= 0 ? c.Quality : (CoverSpec.For(CoverKind.Crater).qLo + CoverSpec.For(CoverKind.Crater).qHi) * 0.5;
-            c.Kind = kind;
-            c.Quality = (spec.qLo + spec.qHi) * 0.5;
-            c.Capacity = Math.Max(2, (int)JsMath.Round(c.Length / spec.metresPerMan));
+            bool was_ = at.Cover >= 0;
+            c.Was = was_ ? c.Kind : CoverKind.Crater;
+            if (!(was_ && K > 0)) c.Kind = kind;
+            if (!(was_ && Q > 0)) c.Quality = (spec.qLo + spec.qHi) * 0.5;
+            if (!(was_ && C > 0)) c.Capacity = Math.Max(2, (int)JsMath.Round(c.Length / spec.metresPerMan));
             c.Wrecked = false; c.Breached = 0;
             c.Work = w.Kind; c.BuiltBy = w.Side;
             st.Events.Add(new SimEvent { Kind = EventKind.WorkBuilt, Tick = st.Tick, Side = w.Side, Id = c.Id, X = c.X, Z = c.Z, Rounds = (int)w.Kind });

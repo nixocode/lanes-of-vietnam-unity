@@ -884,6 +884,7 @@ namespace LanesOfVietnam.Sim
                 // Into a trench or out of one is a climb.
                 bool into = m.Cover >= 0 && Fieldcraft.Dug(st.Cover[m.Cover]);
                 bool outOf = was >= 0 && Fieldcraft.Dug(st.Cover[was]);
+                if (Works.V > 0) { into = into && st.Cover[m.Cover].BuiltBy != m.Side; outOf = outOf && st.Cover[was].BuiltBy != m.Side; }
                 if (into || outOf)
                 {
                     m.Vault = Gunnery.VaultTicks(st, into, m);

@@ -69,10 +69,10 @@ namespace LanesOfVietnam.Sim
 
         /// <summary>Built by somebody, and worth more to lose than a hole in the ground.</summary>
         public static bool Built(Cover c)
-            => c.Kind == CoverKind.Trench || c.Kind == CoverKind.Sandbag || c.Kind == CoverKind.Bunker;
+            { var k = Works.See(c, 1); return k == CoverKind.Trench || k == CoverKind.Sandbag || k == CoverKind.Bunker; }
 
         /// <summary>Dug into the ground: one man wide, and a man climbs into it and out of it.</summary>
-        public static bool Dug(Cover c) => c.Kind == CoverKind.Trench;
+        public static bool Dug(Cover c, int bit = 2) => Works.See(c, bit) == CoverKind.Trench;
 
         public static Lever LeverOf(Cover c, Side side) => side == Side.Us ? c.LeverUs : c.LeverVc;
 
@@ -767,7 +767,7 @@ namespace LanesOfVietnam.Sim
                 if (c.Owner.HasValue)
                 {
                     var lost = c.Owner.Value;
-                    double hit = (Built(c) ? Tune.PositionMorale : Tune.GroundMorale) * st.MoraleScale * st.Will[(int)lost];
+                    double hit = (Built(c) && !(Works.M > 0 && c.Work != WorkKind.None) ? Tune.PositionMorale : Tune.GroundMorale) * st.MoraleScale * st.Will[(int)lost];
                     st.Morale[(int)lost] = Math.Max(0, st.Morale[(int)lost] - hit);
                     st.MoraleLostToGround[(int)lost] += hit;
                     st.Events.Add(new SimEvent { Kind = EventKind.PositionTaken, Tick = st.Tick, Side = now, Id = c.Id, X = c.X, Z = c.Z });

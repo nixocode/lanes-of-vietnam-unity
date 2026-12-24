@@ -108,6 +108,7 @@ namespace LanesOfVietnam.Sim
             if (c != null && !(st.Fieldcraft && d < Tune.ChargeRange * 0.5))
             {
                 double worth = CoverValue(st, c);
+                if (c.Work != WorkKind.None) worth = c.BuiltBy == b.Side ? Math.Min(0.92, worth * Works.W) : Works.En > 0 ? worth * Math.Min(1, c.Lay / c.Quality) : worth;
                 // Doctrine: a side taught to dig makes more of its holes.
                 if (st.Doctrine != null) worth = Math.Min(0.95, worth * Doctrine.M(st, b.Side, Effect.CoverWorth));
                 // Flank: a position faces the enemy; from the flank it is worth less, and the round finds him more often.
@@ -358,6 +359,7 @@ namespace LanesOfVietnam.Sim
         {
             double before = m.Pin;
             double resist = 1 - Tune.VetPinResist * m.Veterancy;
+            if (m.Cover >= 0 && st.Cover[m.Cover].Work != WorkKind.None && st.Cover[m.Cover].BuiltBy == m.Side) resist *= Works.P;
             // Fortune: and some men's heads go down sooner than others'.
             if (st.Fortune) amount = Fortune.Shaken(m, amount);
             m.Pin = Math.Min(1, m.Pin + amount * resist);

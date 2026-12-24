@@ -96,7 +96,7 @@ namespace LanesOfVietnam.Sim
         {
             double cos = Cos(st, a, b);
             if (cos >= Tune.FlankFront) return 1;
-            double round = AllRound(c.Kind);
+            double round = (Works.F > 0 && c.Work != WorkKind.None ? Math.Max(Tune.FlankCrater, AllRound(Works.See(c, 4))) : AllRound(Works.See(c, 4)));
             if (cos <= Tune.FlankRear) return round;
             double t = (Tune.FlankFront - cos) / (Tune.FlankFront - Tune.FlankRear);
             return 1 - t * (1 - round);

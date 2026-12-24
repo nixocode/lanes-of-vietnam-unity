@@ -463,7 +463,7 @@ namespace LanesOfVietnam.Sim
         public Side? Owner;
 
         /// <summary>What was built here, and by whom (MatchOptions.Works); None: the map's own.</summary>
-        public WorkKind Work;
+        public WorkKind Work; public CoverKind Was;
         public Side? BuiltBy;
         /// <summary>The Quality of the ground a work was built on (a gap's: a shell hole's): what a squad choosing where to go counts it as (Mind).</summary>
         public double Lay;
