@@ -290,6 +290,8 @@ namespace LanesOfVietnam.Tools
                     Vector3 fwd = go.transform.forward, right = go.transform.right;
                     var head = f.Animator.GetBoneTransform(HumanBodyBones.Head);
                     Vector3 hp = head != null ? head.position : Vector3.up * 1.3f;
+                    var off = f.HandsOffGun();
+                    Debug.Log($"[LOV] heads: {side} {name}: right hand {off.right * 100:F0} cm off the grip, left {off.left * 100:F0} off the fore-end");
                     // (A bowed head, as the walk clips and a man looking at his ground hold it: 35 degrees, shared with the neck.)
                     if (name == "bow" && head != null)
                     {
@@ -314,9 +316,16 @@ namespace LanesOfVietnam.Tools
                         var far = hp + q * 30f + Vector3.up * 12f;
                         views.Add(($"{name}_battle", far, Quaternion.LookRotation(hp + Vector3.down * 0.5f - far), 6f));
                     }
+                    // (His front hand on his gun, close: from ahead on his left, from ahead on his right, from below.)
+                    var hold = f.HandL.position;
+                    foreach (var (tag, dir) in new[] { ("handl", fwd - right + Vector3.up * 0.4f), ("handr", fwd + right + Vector3.up * 0.4f), ("handu", fwd * 0.3f - Vector3.up) })
+                    {
+                        var at = hold + dir.normalized * 0.75f;
+                        views.Add(($"{name}_{tag}", at, Quaternion.LookRotation(hold - at), 32f));
+                    }
                     foreach (var (vname, pos, rot, fov) in views)
                     {
-                        cam.fieldOfView = fov;
+                        cam.fieldOfView = fov; cam.nearClipPlane = vname.Contains("_hand") ? 0.1f : 0.5f;
                         cam.transform.SetPositionAndRotation(pos, rot);
                         cam.Render();
                         RenderTexture.active = rt;
