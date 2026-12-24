@@ -13225,18 +13225,31 @@ what stands on it (`Works.On`, `MapDef.Ground(stands)`): trench dug, walls up, n
 
 **Checked.** With nothing built, `simcs scenario hash 1` is every operation's pin, all thirteen (before stage 4's code). The
 ground and the screen looked at in Unity, computer and phone layouts; the PlayMode test of DIG IN and the campaign's pass.
-Pinned: `simcs scenario the-wire hash 1 dig=3`, 3020 ticks, `1996235741u`. The full EditMode suite was stopped at 206 tests
-passed, none failed, when the owner paused.
+Pinned: `simcs scenario the-wire hash 1 dig=3`, 3020 ticks, `1996235741u`. The full EditMode suite, with digging in: 225 passed, none failed
+(2026-12-24, `tools/editrun/run.sh`).
 
 **Works do not yet pay for themselves.** A squad weighed a work at its full worth and left its line for it (three forward on
 The Wire: 104 of 192, against 120 with nothing built); weighed as the ground it was dug in (`Cover.Lay`, `Mind.Add`), 130.
 But over the ten campaign battles, 192 seeds each at Veteran, with nothing built / the player's three (`dig=3`) / three
 each (`dig=3 foedig=3`): the firebase US 122 / 116 / 100; The Wire 120 / 128 / 127; First Light 123 / 102 / 103; LZ X-Ray
 121 / 120 / 137; The Creek Bed 127 / 118 / 113; Broken Arrow 128 / 131 / 152; The Earth Fights 125 / 134 / 125; Rice Fields
-VC 125 / 117 / 113; The Crossing 124 / 118 / 108; The Dikes 124 / 112 / 113. No better than nothing on the whole. Being tried
-when paused, no result yet: a work shelters the enemy only as the ground it was (its parapet faces him: `Combat.HitChance`,
-Lay over Quality), costs only a hole's morale to lose (`Fieldcraft`, GroundMorale), shelters its builder 1.25 times, and
-halves what pins a man of his in it. Measure each on the firebase, The Wire, First Light, The Crossing and The Dikes.
+VC 125 / 117 / 113; The Crossing 124 / 118 / 108; The Dikes 124 / 112 / 113. No better than nothing on the whole. What was tried
+on the firebase, The Wire, First Light, The Crossing and The Dikes (`dig=3`, 192 seeds each, wins of 960; nothing built 613, as
+built 576, one standard error about 15; in a copy of the simulation, none of it in the game):
+
+- More shelter does not do it. A work sheltering the enemy only as the ground it was and costing a hole's morale to lose, 585;
+  its builder sheltered 1.25 times as well, 585; half of what pins him, 586; both, 587.
+- What costs is what the position becomes, not its shelter or room. Its kind changed alone (a crater now a trench), 573; its kind
+  left as it was, with the shelter and the room of a work, 621; the shelter alone 618, the room alone 638.
+- It is the attacks that lose by it: First Light 101 to 111 of 192 in every version that changes the kind but one (92), 120 to
+  131 in every one that does not (123 with nothing built). The Wire, a defence, gains: 128 to 147, against 120.
+- Five rules ask a position's kind: the morale of losing it (`Fieldcraft.Built`), the climb in and out (`Fieldcraft.Dug`), what it
+  keeps from the flank (`Flank.AllRound`), and Spread's two (men at a trench's end; no lip on a wall). With all five shown the
+  ground as it was, First Light's seed 1 ends on the tick it ends on with the kind left alone, so the cause is among them. Taken
+  away singly from the works as built: the climb 588, the flank 580, the trench's end 594; all but the wall 594, and with the
+  morale and the shelter as well 600. None of these is past the noise, so no one rule is shown to be the cause.
+
+Next: each of the five put back alone, the other four seeing the old ground, then the pair that costs most.
 
 **Digging in a battle (2026-12-24).** `Sim/Digging.cs`, `CommandKind.Dig`, `EventKind.WorkBegun`: a squad told to dig in (5, or
 DIG IN under its orders) makes a trench of where it is in 30 s (engineers and sappers 15, and they roof sandbags), 10 points,
