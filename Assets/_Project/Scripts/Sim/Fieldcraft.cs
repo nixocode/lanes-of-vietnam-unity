@@ -433,7 +433,7 @@ namespace LanesOfVietnam.Sim
                     // No cover yet, or it has had its pause in this one and is to go on.
                     bool moving = sq.Order == Order.Advance || sq.Order == Order.Bound;
                     // Senses: a squad closing has had its pause, in the firefight it is leaving.
-                    bool paused = tc != null && (sq.Held >= (Dug(tc) && tc.Work == WorkKind.None ? Tune.DugPause : Tune.CoverPause)
+                    bool paused = tc != null && (sq.Held >= (Dug(tc) && (Works.LongPause || tc.Work == WorkKind.None) ? Tune.DugPause : Tune.CoverPause)
                                                  || (st.Senses && (sq.Task == SquadTask.Close || sq.Task == SquadTask.Assault)));
                     if (tc == null || (arrived && moving && paused))
                     {

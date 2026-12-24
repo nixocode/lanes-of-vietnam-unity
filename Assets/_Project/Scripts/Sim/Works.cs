@@ -53,6 +53,9 @@ namespace LanesOfVietnam.Sim
     /// </summary>
     public static class Works
     {
+        // The experiment's switches (tools/works/parts.sh): 1 no shelter beside a trench, 2 the trench's long pause, 4 no climb for its builder.
+        private static readonly int Off = int.TryParse(Environment.GetEnvironmentVariable("OFF"), out int v) ? v : 0;
+        public static readonly bool NoBrink = (Off & 1) != 0, LongPause = (Off & 2) != 0, NoClimb = (Off & 4) != 0;
         public static CoverKind KindOf(WorkKind k) => k == WorkKind.Trench ? CoverKind.Trench : k == WorkKind.Bunker ? CoverKind.Bunker : CoverKind.Sandbag;
 
         /// <summary>How built up a kind of cover is: what is built has to be more so than what is there.</summary>
@@ -170,7 +173,7 @@ namespace LanesOfVietnam.Sim
         /// no climb. Never for the map's own trenches, or one dug in a gap.
         /// </summary>
         public static bool Brink(double x, double z, Cover c)
-            => c.Over && c.Work == WorkKind.Trench && !c.Wrecked && Combat.InCover(x, z, c) && !Fieldcraft.In(x, z, c);
+            => !NoBrink && c.Over && c.Work == WorkKind.Trench && !c.Wrecked && Combat.InCover(x, z, c) && !Fieldcraft.In(x, z, c);
 
         /// <summary>What a man in a position has of its worth: all of it, but beside a trench that was built, the old ground's.</summary>
         public static double Share(Man m, Cover c) => m.Brink && c.Quality > c.Lay ? c.Lay / c.Quality : 1;
