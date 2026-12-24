@@ -174,9 +174,33 @@ namespace LanesOfVietnam.Tests
             // at its own speed; 0.6 is a walk in slow motion and 1.6 a man scurrying.
             var cadence = new List<float>();
             const float dt = 1f / 60f;
+            // How close the men on their feet or a knee are drawn to the nearest other: man-seconds within 0.5 m and within
+            // KeepApart, at rest and on the move (the owner, 2026-12-11, a squad shoulder to shoulder; PLAN §12.172 left men at
+            // rest where they are, so this says whether they now stand into each other).
+            float closeRest = 0, apartRest = 0, uprightRest = 0, closeGoing = 0, uprightGoing = 0;
+            var upright = new List<(Vector3 at, bool rest)>();
             for (int frame = 0; frame < 60 * 75 && !st.Over; frame++)
             {
                 yield return null;
+                upright.Clear();
+                for (int i = 0; i < st.Men.Count; i++)
+                {
+                    var m = st.Men[i]; var f = army.FigureOf(i);
+                    if (f == null || !m.Alive || m.Posture == Posture.Prone || m.Climb != 0 || m.High > 0) continue;
+                    upright.Add((f.transform.position, f.Legs < 0.05f));
+                }
+                for (int j = 0; j < upright.Count; j++)
+                {
+                    float near = float.MaxValue;
+                    for (int k = 0; k < upright.Count; k++)
+                    {
+                        if (k == j) continue;
+                        var d = upright[k].at - upright[j].at; d.y = 0f;
+                        near = Mathf.Min(near, d.magnitude);
+                    }
+                    if (upright[j].rest) { uprightRest += dt; if (near < 0.5f) closeRest += dt; if (near < ArmyView.KeepApart) apartRest += dt; }
+                    else { uprightGoing += dt; if (near < 0.5f) closeGoing += dt; }
+                }
                 for (; fires < st.Events.Count; fires++)
                 {
                     var e = st.Events[fires];
@@ -395,6 +419,7 @@ namespace LanesOfVietnam.Tests
                 $"      which is this much of what the clip carries     {Middle(crabRatio):F2} at the middle, {Middle(crabRatio, 0.05f):F2} and {Middle(crabRatio, 0.95f):F2} at the ends (taken between {SoldierFigure.ScaleFloor:F2} and {SoldierFigure.ScaleCeiling:F2})",
                 $"    of it, the view offered him a side step for      {crabOffered:F1} man-seconds, {100 * crabOffered / Mathf.Max(0.01f, crabbing):F0}%",
                 $"    of it, on his own side step rather than his walk {crabStepped:F1} man-seconds, {100 * crabStepped / Mathf.Max(0.01f, crabbing):F0}%",
+                $"  crowded (on his feet or a knee, the nearest other)  at rest {uprightRest:F0} man-seconds: within 0.5 m {100 * closeRest / Mathf.Max(1, uprightRest):F1}%, within {ArmyView.KeepApart:F1} m {100 * apartRest / Mathf.Max(1, uprightRest):F1}%; on the move {uprightGoing:F0}: within 0.5 m {100 * closeGoing / Mathf.Max(1, uprightGoing):F1}%",
                 $"  walking on the spot (at rest, legs going)     {onTheSpot:F1} man-seconds, {100 * onTheSpot / Mathf.Max(1, atRest):F1}% of standing or kneeling at rest",
                 $"  carried (ground covered without the legs)     {carried:F0} m of {travelled:F0} m travelled, {100 * carried / Mathf.Max(1, travelled):F1}%",
                 $"  climbing (into a trench or out of one)        {climbing:F1} man-seconds, not counted above",
