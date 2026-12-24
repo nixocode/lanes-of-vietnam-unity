@@ -13425,3 +13425,9 @@ settings. The Razorback, the same match at seed 3: crabbing 37.3 -> 11.5 man-sec
 GOD MODE lights and goes out when pressed; FULL SCREEN in its column. Not measured: whether two men at rest now stand into each other
 more, since only overlap holds them apart: a look in play. What gliding is left is 7.8 s with the simulation holding the man still,
 most of it going down or getting up.
+
+**The spacing kept (029ee86, the audit's new "crowded" line, against d2a05b1 with the same test, one match a map).** Men on their feet or
+a knee at rest, the nearest other within 0.5 m: the Razorback 0.4% -> 0.4%, LZ X-Ray 1.5% -> 2.3%, the firebase 0.0% -> 0.0%; within
+KeepApart (0.8 m): 8.9% -> 12.1%, 11.6% -> 12.4%, 0.3% -> 0.5%. On the move within 0.5 m: 0.8% -> 0.9% and 0.9% -> 1.1%. So nobody stands
+into anybody, and a little more of the 2026-12-11 room is lost at rest than kept; kept, for the slide it ends. If the owner sees men
+bunched, the mend is a man's spaced place taken in a step as he stops, not eased.
