@@ -311,7 +311,7 @@ namespace LanesOfVietnam.Tools
             AssetDatabase.StartAssetEditing();
             try
             {
-                foreach (var guid in AssetDatabase.FindAssets("t:Texture2D", new[] { "Assets/_Project/Art/Plants", "Assets/_Project/Art/Terrain", "Assets/_Project/Art/Structures" }))
+                foreach (var guid in AssetDatabase.FindAssets("t:Texture2D", new[] { "Assets/_Project/Art/Plants", "Assets/_Project/Art/Terrain", "Assets/_Project/Art/Structures", "Assets/_Project/Art/Soldiers3D", "Assets/_Project/Art/Weapons" }))
                 {
                     AssetDatabase.ImportAsset(AssetDatabase.GUIDToAssetPath(guid), ImportAssetOptions.ForceUpdate);
                     n++;
