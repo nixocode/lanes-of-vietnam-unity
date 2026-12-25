@@ -13733,3 +13733,22 @@ Pictures in `Docs/shots/`: `ready-walk-2026-12-25.png` (above, 3 to 4 s after co
 then three after it, 0.2 s apart; the log has the man felled).
 
 Left: this branch has neither `main`'s slower world (§12.178) nor the new vest (§12.179); the walk should be looked at again with both.
+
+### 12.184 The stoop kept while he aims, and sights that stay up on a tap (2026-12-25, a cloud session, `claude/project-thread-6rjy0g`)
+
+Asked (the owner, 2026-12-25): "make it so its lock on sights so trackpad users can also play without having to hold down left
+mouse"; and §12.183 left a man aiming on the move leaning back about 5 degrees.
+
+Built (view only, so no `hash` moves; unverified until the Mac compiles it):
+- **The stoop while he aims** (`SoldierFigure.PostPose`, `HunchAiming` 1): while he aims on his feet, his stoop goes a second time
+  into the bones below his shoulders, and his shoulders are levelled by the same amount. His weight comes forward and the rifle
+  stays where the aim puts it.
+- **Sights on a tap** (`Commander.AimHeld`): with AIM: HOLD (the default), a press of the right button shorter than `GlassesTap`
+  (0.3 s) leaves the sights up until the next press, the way F already did; a longer press is held as before and drops them when it
+  is let go. AIM: TOGGLE is unchanged. On a trackpad a two-finger tap raises the sights and a one-finger tap fires.
+- **A tapped trigger fires** (`Commander.TapHolds` 0.25 s): a left click shorter than a simulation tick could be let go before
+  the tick saw it. The trigger now stays pulled until a round has gone, or for 0.25 s.
+
+Left for the Mac: viewcheck, then the Shots tests (they drive the right button through `RightButtonForTest`). In play, check that a
+two-finger tap keeps the sights up, a second tap lowers them, and a held right click still drops them on release. A one-finger tap
+should fire one round. Also check the stance of a man aiming on the move.
