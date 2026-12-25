@@ -13804,7 +13804,7 @@ other took turns to be the last, and blinked. The last 40 now thin out to nothin
 nothing, and a smoke screen's own clouds are always drawn. Compiled and in a build; the blink itself was **not** measured, nor looked at on LOW.
 
 **The release** (049af67, §12.177 and §12.179, on main c861df4, of which it is a direct descendant): PlayMode 84 of 84, EditMode 219 of 219, built and staged,
-not deployed: it waits for the owner's word. It is without §12.181 and this section.
+and in `main` and on the demo since 23:08 UTC on the owner's word, the live files the staged ones byte for byte. It is without §12.181 and this section.
 
 **Skin at the shoulder.** The brown patch at the top of the right shoulder was his own skin, a centimetre under the shirt and moved
 some 40% by the upper arm: arm well forward, it came through. `tools/art/webbing_fit.py` now takes away the skin under the shirt (us_a
