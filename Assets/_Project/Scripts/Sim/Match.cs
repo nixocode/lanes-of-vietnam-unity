@@ -236,6 +236,9 @@ namespace LanesOfVietnam.Sim
         public bool Terraces;
         /// <summary>Part 2: rocks stop sight and rounds, bamboo stops sight (<see cref="SightScreens"/>, PLAN §12.151). Nothing on a map without them.</summary>
         public bool Screens;
+        /// <summary>Part 2: a belt of undergrowth across each lane at the jungle's end, so the two ends are not seen from each
+        /// other (the owner, 2026-12-25; PLAN §12.185). Needs Screens; nothing on a map without belts.</summary>
+        public bool Belts;
         /// <summary>Part 2: a morning mist; men seen at MistSight of the way, a muzzle flash as far as ever (a scenario's Weather "mist"; with Senses).</summary>
         public bool Mist;
         /// <summary>Part 2: squads muster at the ground their side holds and at its caves (<see cref="Sim.Rally"/>; on a map that musters forward, MapDef.Rally).</summary>
@@ -496,7 +499,7 @@ namespace LanesOfVietnam.Sim
             if (opts.Heights || opts.Slopes) foreach (var h in map.Hills) st.Hills.Add(h.Clone());
             // Terraces: its lanes' heights and the walls between them; Screens: its rocks and bamboo; Rally: its caves.
             if (opts.Terraces) { st.LaneRise = map.LaneRise; foreach (var w in map.Walls) st.Walls.Add(w.Clone()); }
-            if (opts.Screens) foreach (var s in map.Screens) st.Screens.Add(s.Clone());
+            if (opts.Screens) foreach (var s in map.Screens) if (!s.Belt || opts.Belts) st.Screens.Add(s.Clone());
             if (st.Rally) foreach (var k in map.Caves) st.Caves.Add(k.Clone());
             if (st.Strike) foreach (var f in map.Forests) st.Forests.Add(new Forest { X0 = f.X0, X1 = f.X1, Z0 = f.Z0, Z1 = f.Z1 });
             // Where each side's front starts: at its own end (MapDef.UsEast: a map may have the Americans in the east).

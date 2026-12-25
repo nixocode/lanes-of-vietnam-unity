@@ -1800,6 +1800,8 @@ namespace LanesOfVietnam.SimCs
             if (a.Contains("noterraces")) o.Terraces = false;
             if (a.Contains("screens")) o.Screens = true;
             if (a.Contains("noscreens")) o.Screens = false;
+            if (a.Contains("belts")) o.Belts = true;
+            if (a.Contains("nobelts")) o.Belts = false;
             if (a.Contains("mist")) o.Mist = true;
             if (a.Contains("nomist")) o.Mist = false;
             if (a.Contains("rally")) o.Rally = true;

@@ -230,6 +230,15 @@ and say so:
   words `marksman`, `stride`): `PossessWalkPin` `2260269183u` (the walk 1.8 m/s), `PossessFirePin`
   `3994774223u` (`224730844u`, main's, with Marksman off). `simcs scenario razorback 48 side=us level=veteran gunner=sights clear`: 46.6% of his rounds at a man (16.4%
   with `nomarksman nostride`).
+- On `claude/project-thread-6r3nfo` (PLAN §12.185: the rule `Belts`, `MatchOptions.Belts`, on in the game and needing
+  Screens: a belt of undergrowth across each lane at the jungle's end on the firebase, Rice Fields and LZ X-Ray, which hides
+  one end from the other past `Tune.BeltNear`, 30 m, and not from a post; every `hash` line above unmoved, `scenario hash 1`
+  with `nobelts` the pins before it): `scenario hash 1` the firebase 2628 `3814091595u`; The Wire 3729 `2538645822u`; First
+  Light 8400 `678320080u`; The Earth Fights 7569 `2444059305u`; rice-fields 3029 `2906931947u`; lz-x-ray 4481 `3075466314u`;
+  creek-bed 3568 `2665208064u`; broken-arrow 4600 `216530967u`; the-crossing 4442 `3395859460u`; sappers 7200 `3474516485u`;
+  the other three unmoved. Balance at 192: the firebase US 121 / VC 137; The Wire 120; First Light 122; The Earth Fights 138;
+  Rice Fields 114 / 119; LZ X-Ray 115; The Creek Bed 128; Broken Arrow 129; The Crossing 117; The Dikes 119; The Sappers 117.
+  `PossessWalkPin` `4180231529u`, `PossessFirePin` `4184551165u`. Words `belts`, `nobelts`.
 - **To find out why a squad does something, use `simcs follow`, not the `turn=`/`why` sample lines.**
   `tools/simcs/run.sh follow <seed> <squad> <from> <to> <every> squad think ${=BASE} mind` prints the whole squad
   tick by tick — anchor, every man's X/Z, his place and cover, and the squad's line as the thinking view shows it.
@@ -245,7 +254,7 @@ and say so:
 - **Every Part 2 rule sits behind a `MatchOptions` flag** (Frag, SquadSmoke,
   Drill, Fieldcraft, Arms, Senses, Gunnery, Ammo, Tactics, Fortune, FireControl, Ballistics,
   Vantage, Commander, Cohesion, Bearing, Inbound, FragCard, Emplace, Satchel, Destruction, Shootdown, Water, Heights, Strike, Soldiering,
-  Flank, Shock, Airframe, Mind, Slopes, AirCav, Armour, Formation, Eyes, Overwatch, Spread, Possess, Marksman, Stride, Hulls, Night: all on in the game, Night where a scenario is at night: The Dikes and The Sappers). With a
+  Flank, Shock, Airframe, Mind, Slopes, AirCav, Armour, Formation, Eyes, Overwatch, Spread, Possess, Marksman, Stride, Hulls, Belts, Night: all on in the game, Night where a scenario is at night: The Dikes and The Sappers). With a
   flag off the match is what it was to the bit: check with `simcs hash` that
   only the layers you meant to change have moved.
 - **A scenario is data** (`Sim/Scenario.cs`, on a map from `Sim/Maps.cs`), and

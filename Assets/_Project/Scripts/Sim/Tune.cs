@@ -546,6 +546,9 @@ namespace LanesOfVietnam.Sim
         /// stand hides what is past it. (A man at a stand's edge sees out of it, and two men inside one see each other.)
         /// </summary>
         public const double BambooSeen = 1.5;
+        /// <summary>Belts (PLAN §12.185): a line of sight shorter than this goes through a belt; a longer one through more
+        /// than BambooSeen metres of it does not. Long sight down a lane is cut; a fight across the belt is not.</summary>
+        public const double BeltNear = 30;
         /// <summary>
         /// Terraces (PLAN §12.151): a stair through a terrace wall is StairHalf metres either side of its middle; the wall's
         /// top stands WallLip over the ground above it (logs and earth along its edge).

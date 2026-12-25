@@ -13814,3 +13814,56 @@ them; the stock in the sleeve 465 before, 7 after in that run (2 to 4 in the one
 `Docs/shots/shoulder-skin-2026-12-25.jpg`. The release (049af67) still has the patch.
 
 **Left.** The belts' look (§12.181); the smoke's blink looked at on LOW; the whole of PlayMode with these bodies.
+
+### 12.185 The ends hidden from each other: a belt of undergrowth across each lane (2026-12-25, a cloud session, `claude/project-thread-6r3nfo`)
+
+**Asked.** The owner, 2026-12-25: "You also shouldnt be able to see enemies from spawn of eacother esecaially at the start. Try and
+use bushes, jungle and terrain to fix that." `simcs sightlines` had the firebase and Rice Fields open for 89 of their 90 m along every
+lane, and LZ X-Ray for 79 (§12.181).
+
+**Built.** The rule `Belts`, `MatchOptions.Belts`, on in the game (`Scenario.Options`) and needing Screens: a `SightScreen` marked
+`Belt`, the undergrowth across a lane, which stops sight as the Razorback's bamboo does (more than `BambooSeen`, 1.5 m, of it between
+two men and neither sees the other, in `Senses.Sees`, through `SightScreens.Bamboo`), with two differences. A line shorter than
+`Tune.BeltNear`, 30 m, goes through it: the belt cuts the long look down a lane, not the fight across it (a belt of two staggered rows,
+as the view draws it, is seen through at close range where the trail bends). And a man up on a post (`Vantage.Up`) sees over it. One a
+lane, at the jungle's end, in a gap between the first positions there, 1.8 to 2.6 m deep and 4.5 m either side of the lane's line
+(`Maps.Belt`): the firebase at x 31.1 to 33.4 (near lane), 22.2 to 24.8 (far), 18.1 to 19.9 (back); Rice Fields in the VC's forest at
+-31.3 to -29.2, -28.8 to -26.7 and -17.8 to -15.2; LZ X-Ray at the PAVN's treeline at 20.1 to 22.7 and 24.1 to 25.9. One belt is
+enough: a line from one end to the other crosses it whichever end it is seen from, and the base's own ground, the paddies and the
+clearing stay open, as they were. The Razorback has none. `simcs` words `belts`, `nobelts`.
+
+A first try had a belt at each end and no `BeltNear`: The Creek Bed went from 127 of 192 to 163, Rice Fields as the VC 125 to 166, The
+Wire 120 to 95. Both ends with `BeltNear` 30: The Sappers 99, The Crossing 110, both out of the band; with 40, Rice Fields as the US 111.
+One belt a lane at 30, the operations at their own means, is what is built.
+
+**Measured.** `simcs scenario 192 <id> [side=] level=veteran`, before (the pins of §12.110 to §12.125, every `scenario hash 1` with
+`nobelts` the same to the bit) and after: the firebase as the US 122 → 121, as the VC 128 → 137; The Wire 120 → 120; First Light 123 →
+122; The Earth Fights 125 → 138; Rice Fields as the US 121 → 114, as the VC 125 → 119; LZ X-Ray 121 → 115; The Creek Bed 127 → 128;
+Broken Arrow 128 → 129; The Crossing 124 → 117; The Dikes 124 → 119; The Sappers 119 → 117. All in the band (112 to 160); the
+Americans' own operations at its low end. The Razorback and Up the Steps unmoved. `simcs determinism` ok; `simcs mirror 12 rice-fields`
+and `lz-x-ray` a mirror throughout 12/12; `tools/editrun` 220 of 220. Every `hash` line in CLAUDE.md is unmoved: they are played on
+the two-lane firebase, which has no belts, and without the word. `hash 1 frag smoke drill fieldcraft arms senses gunnery ammo tactics
+fortune firecontrol ballistics vantage commander cohesion bearing inbound map emplace satchel destruction shootdown water heights screens
+belts map=ricefields`: 3788 `4115013412u` (4146 `4094085984u` without `screens belts`).
+
+`scenario hash 1` now: the firebase 2628 `3814091595u`; The Wire 3729 `2538645822u`; First Light 8400 `678320080u`; The Earth Fights 7569
+`2444059305u`; rice-fields 3029 `2906931947u`; lz-x-ray 4481 `3075466314u`; creek-bed 3568 `2665208064u`; broken-arrow 4600 `216530967u`;
+the-crossing 4442 `3395859460u`; sappers 7200 `3474516485u`; the-dikes, razorback and up-the-steps unmoved. The pins in `SimTests` are
+those, and First Light's seeds 7 (taken) and 10 (wiped out) for 11 and 4, both now held; the assault's seed 9 for 11; the veterans'
+match 3060 `327826248u` (the doctrine's unmoved); `PossessWalkPin` `4180231529u`, `PossessFirePin` `4184551165u`. Two tests measured,
+not pinned, were moved by the belts' matches and are counted more carefully: going in together counts the odds half a metre inside a
+squad's reach (seed 2 had a man 18.95 m ahead of a reach of 19: in at 3 to 1, counted after the tick at 3 to 2), and Spread's pile is
+weighed over sixteen of LZ X-Ray's seeds, not eight (the first eight 0.62 with the belts, the next eight 0.09; the sixteen 0.24, and
+0.22 without them). New test: `A_belt_hides_one_end_of_a_lane_from_the_other`.
+
+**The view** (unverified: compiled with `tools/viewcheck`, 0 errors, not built or looked at). `WorldDressing.BeltsDrawn` plants each
+belt in two staggered rows, its west half from the box's edge to 1.2 m past the lane's line (`BeltOverlap`) and its east half from
+1.2 m short of it to the other edge, so that no straight line along the lane misses both and the trail bends between them: elephant
+grass 2 to 3 m, bush 1.3 to 2.1 m, young bamboo 3 to 4.5 m, about half a metre apart, after every other plant so that none moves. A map
+with belts and no ridge no longer runs the Razorback's dressing (its banyan, its burnt hut) only because it has screens. The figures are
+drawn whether seen or not: the foliage is what hides them. The minimap and an enemy squad's tag already go by `Seen`.
+
+**Left for the Mac.** Build and look: the firebase, Rice Fields and LZ X-Ray from the start, in the soldier's view and from the camera,
+from each end; that a walked man goes through a belt without the leaves filling the lens (`SoldierLook`'s near-lens fade is the
+bamboo's: it may need the grass and bush too); the belt's plants against the cost of drawing them (about 50 a belt). Then a playtest
+of each map's start from both sides.
