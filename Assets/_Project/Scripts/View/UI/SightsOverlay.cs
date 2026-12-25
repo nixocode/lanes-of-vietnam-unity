@@ -151,8 +151,10 @@ namespace LanesOfVietnam.View.UI
                 GUI.color = why == "COVER" ? new Color(1f, 0.72f, 0.25f, 0.95f) : new Color(0.78f, 0.78f, 0.75f, 0.95f);
                 Label(cx + 26f * u, cy + 10f * u, why, u, 15);
             }
+            // (No mark for a hit: the owner, 2026-12-25, "Remove hit markers when i hit enemies, i just meant hitboxes and hits
+            // werent being registered before". ShowHitMark brings the X back for a test. PLAN §12.176.)
             float since = Time.unscaledTime - _hitAt;
-            if (since < HitShown)
+            if (ShowHitMark && since < HitShown)
             {
                 float k = 1f - since / HitShown, g = 7f * u, l = 9f * u + 4f * u * (1f - k), w = Mathf.Max(1.5f, 2.5f * u);
                 GUI.color = new Color(1f, 1f, 1f, 0.95f * k);
@@ -187,6 +189,8 @@ namespace LanesOfVietnam.View.UI
         }
 
         private const float HitShown = 0.3f, FlashShown = 0.07f;
+        /// <summary>The white X on the crosshair for a round of his that killed: off (PLAN §12.176).</summary>
+        public static bool ShowHitMark;
         private float _firedAt = -10f;
         private Texture2D _glow;
 

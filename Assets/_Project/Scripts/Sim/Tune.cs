@@ -376,6 +376,11 @@ namespace LanesOfVietnam.Sim
         public const double HeldQuickHit = 0.6;
         /// <summary>The player's grenade: the ticks before he can throw another (2 s).</summary>
         public const int HeldThrowGap = 40;
+        /// <summary>
+        /// MatchOptions.Stride: how far the walked man throws, m. A soldier's throw with a lemon is thirty metres and more; the
+        /// computer's men throw to FragRange (20) as they always did. PLAN §12.176.
+        /// </summary>
+        public const double HeldFragRange = 32;
 
         /// <summary>
         /// MatchOptions.Marksman (PLAN §12.169; the owner, 2026-12-20: "we really need to improve movement, shooting, (hits)").

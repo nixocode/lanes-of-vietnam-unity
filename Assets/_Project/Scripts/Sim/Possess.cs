@@ -307,7 +307,9 @@ namespace LanesOfVietnam.Sim
             if (double.IsNaN(x) || double.IsNaN(z) || double.IsInfinity(x) || double.IsInfinity(z)) return false;
             double dx = x - m.X, dz = z - m.Z, d = JsMath.Hypot(dx, dz);
             if (d < 1e-6) return false;
-            if (d > Tune.FragRange) { x = m.X + dx / d * Tune.FragRange; z = m.Z + dz / d * Tune.FragRange; }
+            // (Under Stride the player's own arm: HeldFragRange, the owner 2026-12-25, "you should be able to throw grenades further".)
+            double reach = st.Stride ? Tune.HeldFragRange : Tune.FragRange;
+            if (d > reach) { x = m.X + dx / d * reach; z = m.Z + dz / d * reach; }
             Frag.Throw(st, m, x, z, -1, st.FragRng);
             m.FragCooldown = Tune.HeldThrowGap;
             return true;

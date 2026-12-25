@@ -1091,6 +1091,8 @@ namespace LanesOfVietnam.View
 
         /// <summary>How he carries himself on the march, his own: degrees his chest leans forward, and rolls to one side.</summary>
         public Vector2 Carriage;
+        /// <summary>Degrees more his chest is bent forward on his feet, as a man advancing on an enemy goes (ArmyView.ReadyStoop).</summary>
+        public float Stoop;
 
         /// <summary>How much of his carriage he keeps standing still, where a walking man has all of it.</summary>
         public const float AtRestCarriage = 0.5f;
@@ -1388,7 +1390,7 @@ namespace LanesOfVietnam.View
             if (_posture == 0 && _aim < 0.5f && Chest != null && Carriage != default)
             {
                 float much = Mathf.Max(AtRestCarriage, Mathf.Clamp01(_speed / 0.6f)) * (1f - 2f * _aim);
-                Chest.rotation = Quaternion.AngleAxis(Carriage.x * much, transform.right) * Quaternion.AngleAxis(Carriage.y * much, transform.forward) * Chest.rotation;
+                Chest.rotation = Quaternion.AngleAxis((Carriage.x + Stoop) * much, transform.right) * Quaternion.AngleAxis(Carriage.y * much, transform.forward) * Chest.rotation;
             }
             // His barrel onto his man, as far as his chest will bring it (the rifle goes with his arms).
             Vector3 wantBore = default;

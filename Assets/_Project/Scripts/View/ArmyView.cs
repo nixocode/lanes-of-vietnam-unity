@@ -136,7 +136,7 @@ namespace LanesOfVietnam.View
             _fall = new SoldierFigure.Fall[0]; _push = new float[0]; _burst = new Vector2[0]; _blown = new bool[0];
             _burned = new bool[0]; _shook = new byte[0]; _hitBy = new float[0]; _hitWay = new Vector2[0];
             _stood = new sbyte[0]; _idled = new int[0]; _task = new SquadTask[0]; _signal = new string[0];
-            _pending = new float[0]; _moving = new bool[0]; _front = new float[0]; _facing = new int[0];
+            _pending = new float[0]; _bornAt = new float[0]; _ownGait = new int[0]; _moving = new bool[0]; _front = new float[0]; _facing = new int[0];
             _shotRounds = new int[0]; _turned = new bool[0]; _struck = new bool[0]; _climbUntil = new int[0];
             _climbTicks = new int[0]; _climbStart = new int[0]; _climbWay = new int[0]; _climbFrom = new Vector2[0];
             _drawn = new Vector2[0]; _pace = new Vector2[0]; _going = new bool[0]; _pivot = new bool[0];
@@ -217,6 +217,15 @@ namespace LanesOfVietnam.View
         private float _matchTime = -1f;
         /// <summary>Match time each figure is owed, when it is stepped less than every frame.</summary>
         private float[] _pending = new float[0];
+        /// <summary>
+        /// When each man was first drawn (match seconds), and his own march (SoldierFigure.Gait). Past ReadyAfter he is on the
+        /// field and not on a stroll: he walks with his rifle up (the last of the marches, the point man's) and stooped by
+        /// ReadyStoop. The owner, 2026-12-25: "the walk is like a walk in the park, immediately after spawn ok but very soon after
+        /// they should military walk". Drawn only; the simulation's posture is its own. PLAN §12.176.
+        /// </summary>
+        private float[] _bornAt = new float[0];
+        private int[] _ownGait = new int[0];
+        public const float ReadyAfter = 6f, ReadyStoop = 11f, ReadyEase = 1.5f;
         private Camera _cam;
         /// <summary>A man drawn this many pixels tall or more is animated every frame; and so is every man in sight unless the frames come faster than this (seconds).
         /// 75 a second (PLAN §12.166; it was 90): a small man every other frame is then posed 37 times a second or more. At 90,
@@ -807,6 +816,7 @@ namespace LanesOfVietnam.View
             _matchTime = now;
             while (_figures.Count < st.Men.Count) _figures.Add(null);
             while (_pending.Length < _figures.Count) System.Array.Resize(ref _pending, _figures.Count * 2);
+            if (_bornAt.Length < _pending.Length) { System.Array.Resize(ref _bornAt, _pending.Length); System.Array.Resize(ref _ownGait, _pending.Length); }
             Separate(st, jump ? 1f : dt);
             // A squad that changes what it is doing: one of its men, on a knee and at rest, says so with his hand.
             // Going forward (closing, going in), its second man waves the rest on; gone to ground at first sight of
@@ -1060,6 +1070,17 @@ namespace LanesOfVietnam.View
                     bool point = m.Id == 0 || st.Men[m.Id - 1].Squad != m.Squad;
                     f.Gait = marches == 0 ? 0 : point && marches >= 3 ? marches - 1 : (int)(Hash(m.Id, 30) * others) % others;
                     f.Pace = f.DoubleSpeeds.Length == 0 ? 0 : (int)(Hash(m.Id, 31) * f.DoubleSpeeds.Length) % f.DoubleSpeeds.Length;
+                    _ownGait[i] = f.Gait;
+                    // (Raised at the start of a match or by a jump, he has been on the field a while.)
+                    _bornAt[i] = jump || st.Tick < 40 ? now - ReadyAfter * Hash(m.Id, 32) : now;
+                }
+                // On the field a few seconds: his rifle up and his back bent, not a stroll (ReadyAfter). Each man in his own
+                // second of it, so a squad does not change step as one.
+                {
+                    bool ready = m.Alive && now - _bornAt[i] > ReadyAfter * (0.8f + 0.4f * Hash(m.Id, 33));
+                    int marchesHad = f.MarchSpeeds.Length;
+                    f.Gait = ready && marchesHad >= 3 ? marchesHad - 1 : _ownGait[i];
+                    f.Stoop = jump ? (ready ? ReadyStoop : 0f) : Mathf.MoveTowards(f.Stoop, ready ? ReadyStoop : 0f, ReadyStoop * dt / ReadyEase);
                 }
                 // His feet. Going somewhere, they face it: turned at most TurnRate degrees a second of match
                 // time (a man setting off turns to where he is going at once, not over the first three paces
