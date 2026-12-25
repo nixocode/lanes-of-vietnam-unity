@@ -676,7 +676,7 @@ namespace LanesOfVietnam.View
                 Animator.transform.position = transform.position + _blown * (1f - (1f - t) * (1f - t)) + Vector3.up * (_hop * 4f * t * (1f - t));
             }
             // (A climb is played at the pace the simulation climbs at; a death at its own.)
-            Animator.Update(_deadFor >= 0 ? dt * _deathPace : _climbPace != 1f && !dead && Climbing ? dt * _climbPace : dt * Tempo);
+            Animator.Update(_deadFor >= 0 ? dt * _deathPace : _climbPace != 1f && !dead && Climbing ? dt * _climbPace : dt * Tempo * Haste);
             for (int k = 0; k < _off.Count; k++)
             {
                 // The clip does not know his arm is gone: drawn down to nothing again after every pose.
@@ -1097,6 +1097,8 @@ namespace LanesOfVietnam.View
         /// <summary>His own pace through his clips, a few in a hundred either side of theirs (ArmyView, by his id): with Offbeat,
         /// a squad does not breathe and shift its weight in step (the owner, 2026-12-11: men bunched and alike).</summary>
         [System.NonSerialized] public float Tempo = 1f;
+        /// <summary>And faster by this while he goes: the man the player walks, whose pace is not the slowed world's (Man.Haste).</summary>
+        [System.NonSerialized] public float Haste = 1f;
 
         public void Offbeat(float seconds)
         {
@@ -1107,6 +1109,8 @@ namespace LanesOfVietnam.View
         public Vector2 Carriage;
         /// <summary>Degrees more his back is bent forward on his feet, as a man advancing on an enemy goes (ArmyView.ReadyStoop).</summary>
         public float Stoop;
+        /// <summary>How much more of his stoop goes into his lower back while he aims on the move (PostPose).</summary>
+        public const float HunchAiming = 1f;
 
         /// <summary>How much of his carriage he keeps standing still, where a walking man has all of it.</summary>
         public const float AtRestCarriage = 0.5f;
@@ -1382,7 +1386,16 @@ namespace LanesOfVietnam.View
             {
                 var share = Quaternion.AngleAxis(leanBy / _spine.Length, transform.right);
                 for (int i = 0; i < _spine.Length; i++) _spine[i].rotation = share * _spine[i].rotation;
-                float level = leanBy * _aim;
+                // Aiming on the move, the walk_aim clip carries him a little back (5 degrees, measured on the Mac, §12.183): his
+                // stoop goes again into the bones below his shoulders, HunchAiming of it, and his shoulders are levelled by as much,
+                // so his weight comes forward over his front foot and the rifle stays where the aim puts it.
+                float hunch = _spine.Length > 1 ? stooped * HunchAiming * _aim : 0f;
+                if (Mathf.Abs(hunch) > 0.05f)
+                {
+                    var more = Quaternion.AngleAxis(hunch / (_spine.Length - 1), transform.right);
+                    for (int i = 0; i < _spine.Length - 1; i++) _spine[i].rotation = more * _spine[i].rotation;
+                }
+                float level = leanBy * _aim + hunch;
                 if (Mathf.Abs(level) > 0.05f)
                     _spine[_spine.Length - 1].rotation = Quaternion.AngleAxis(-level, transform.right) * _spine[_spine.Length - 1].rotation;
             }

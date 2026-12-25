@@ -450,7 +450,7 @@ namespace LanesOfVietnam.View
                 changed = turned > SteerTurn;
             }
             if (!changed) return;
-            Root.Driver.Match.Issue(Command.Steer(Root.PlayerSide, dx, dz, run, _stance));
+            Root.Driver.Match.Issue(Command.Steer(Root.PlayerSide, dx, dz, run, _stance, Root.WalkHaste));
             _sentMoving = moving; _sentRun = run; _sentStance = _stance; _sentDx = dx; _sentDz = dz; _sentAt = Time.unscaledTime;
         }
 
@@ -701,7 +701,7 @@ namespace LanesOfVietnam.View
                 Debug.Log(sb.ToString());
                 return;
             }
-            if (what == "Go") { Time.timeScale = 1f; _traceFreeze = false; Debug.Log("[LOV] trace go"); return; }
+            if (what == "Go") { Time.timeScale = GameRoot.WorldPace; _traceFreeze = false; Debug.Log("[LOV] trace go"); return; }
             if (what == "Where")
             {
                 if (_held < 0 || _held >= State.Men.Count) { Debug.Log("[LOV] trace where: nobody held"); return; }
