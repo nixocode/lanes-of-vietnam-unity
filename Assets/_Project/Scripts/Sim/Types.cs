@@ -241,6 +241,18 @@ namespace LanesOfVietnam.Sim
         public int AimAt = -1;
         public double AimOff;
 
+        // --- MatchOptions.Hearing, Refuse, Crossing ---------------------------------
+        /// <summary>The way he faces, a unit length (0 and 0 until his first tick: the way his side fights), and what he turns to look at until which tick (<see cref="Sim.Hearing.Face"/>).</summary>
+        public double FaceX, FaceZ;
+        public double LookX, LookZ;
+        public int LookUntil = Senses.Never;
+        /// <summary>By himself: the player walks him and none of his squad is near him, so the enemy notices him for himself (<see cref="Sim.Hearing"/>).</summary>
+        public bool Lone;
+        /// <summary>The tick he turned to face an enemy on his squad's flank, or Senses.Never (<see cref="Sim.Refuse"/>).</summary>
+        public int TurnedAt = Senses.Never;
+        /// <summary>The lane he is in, where that is not his squad's to say: the man the player walks is in the one he stands in. -1: his squad's (<see cref="Sim.Crossing.Lane"/>).</summary>
+        public int InLane = -1;
+
         /// <summary>
         /// Why he did not take a step this tick (<see cref="Idle"/>): for the measures (`simcs smooth`), which
         /// cannot see inside his move. No rule reads it and it is not hashed.
@@ -409,6 +421,26 @@ namespace LanesOfVietnam.Sim
         public int HadMen, Men;
         /// <summary>Why, in a line, for the thinking view (Thinking.Why).</summary>
         public string Thought = "";
+
+        // --- MatchOptions.Hearing ---------------------------------------------------------
+        /// <summary>
+        /// How sure it is that somebody is there it has not found (0 nothing, WaryAt it looks, 1 found), and where from: of
+        /// the enemy's man who is by himself (LoneHeed), and of anything else it has heard (Wary).
+        /// </summary>
+        public double LoneHeed, LoneX, LoneZ;
+        public double Wary, WaryX, WaryZ;
+        /// <summary>The tick it last had that man in sight, its own or by a man of its who had; and with its own eyes.</summary>
+        public int LoneKnownAt = Senses.Never, LoneSawAt = Senses.Never;
+        /// <summary>The man of it who is looking for what it heard, or -1; and is it wary now (for the event, once each time)?</summary>
+        public int Looker = -1;
+        public bool Alarmed;
+        /// <summary>Until which tick fire close by drowns a man's step; until which it has stopped on the march to listen; when it last did; when it was last fired on unawares.</summary>
+        public int DeafUntil = Senses.Never, ListenUntil = Senses.Never, AmbushedAt = Senses.Never;
+
+        // --- MatchOptions.Refuse ----------------------------------------------------------
+        /// <summary>The tick it last had an enemy on its flank to answer, who he is and where he was (<see cref="Sim.Refuse"/>).</summary>
+        public int FlankSeen = Senses.Never, FlankMan = -1;
+        public double FlankX, FlankZ;
     }
 
     /// <summary>
@@ -580,6 +612,15 @@ namespace LanesOfVietnam.Sim
         VehicleIn, VehicleHit, VehicleDisabled, VehicleDestroyed,
         // Armour: man Target of its squad takes carrier Id's gun, its gunner dead.
         GunManned,
+        // Hearing (MatchOptions.Hearing): squad Id of Side has heard or half seen something at X, Z, and man Target of it turns
+        // to look; Spotted: squad Id of Side has found man Target of the enemy, who was by himself, at X, Z; Ambushed: squad
+        // Id of Side is fired on, or a man of it struck down, by man Target, at X, Z, whom it did not know was there.
+        Wary, Spotted, Ambushed,
+        // Refuse (MatchOptions.Refuse): squad Id of Side turns Rounds of its men to face man Target on its flank, at X, Z.
+        FlankFaced,
+        // Crossing (MatchOptions.Crossing): man Id, whom the player walks, is in lane Rounds now, at X, Z; Target: his squad, if
+        // it has come over with him (the event is written again when it has).
+        LaneCrossed,
     }
 
     /// <summary>A carrier (MatchOptions.Armour, <see cref="Sim.Armour"/>): an M113 and the squad it carries.</summary>
@@ -773,6 +814,10 @@ namespace LanesOfVietnam.Sim
         public bool Possess;
         /// <summary>Part 2: the walked man's rounds go where his crosshair is (MatchOptions.Marksman), and he moves as a player wants him to (MatchOptions.Stride).</summary>
         public bool Marksman, Stride;
+        /// <summary>Part 2: men face a way, see that way best, and hear (MatchOptions.Hearing); a squad turns men to its flank (Refuse); the walked man is in the lane he stands in (Crossing).</summary>
+        public bool Hearing, Refuse, Crossing;
+        /// <summary>MatchOptions.Hearing: each side's man who is by himself (Man.Lone), or -1.</summary>
+        public readonly int[] LoneMan = { -1, -1 };
         /// <summary>Part 2: a morning mist, and forward musters (MatchOptions.Mist, Rally; PLAN §12.151). Terraces and Screens are their lists below.</summary>
         public bool Mist, Rally;
         /// <summary>MatchOptions.Terraces: each lane's height over the lowest (null: all level), and the walls between them.</summary>

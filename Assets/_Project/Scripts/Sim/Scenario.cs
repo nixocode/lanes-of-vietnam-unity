@@ -109,7 +109,7 @@ namespace LanesOfVietnam.Sim
                 Seed = seed, Map = Map, Cover = Map.Cover(), Length = len,
                 Frag = true, SquadSmoke = true, Drill = true, Fieldcraft = true, Arms = true, Senses = true,
                 Gunnery = true, Ammo = true, Tactics = true, Fortune = true, FireControl = true, Ballistics = true,
-                Vantage = true, Commander = true, Cohesion = true, Bearing = true, Inbound = true, FragCard = true, Emplace = true, Satchel = true, Destruction = true, Shootdown = true, Water = true, Heights = true, Strike = true, Soldiering = true, Flank = true, Shock = true, Airframe = true, Mind = true, Slopes = true, AirCav = true, Armour = Carriers, Formation = true, Spread = true, Possess = true, Marksman = true, Stride = true, Eyes = true, Overwatch = true, Hulls = true, Night = TimeOfDay == "night",
+                Vantage = true, Commander = true, Cohesion = true, Bearing = true, Inbound = true, FragCard = true, Emplace = true, Satchel = true, Destruction = true, Shootdown = true, Water = true, Heights = true, Strike = true, Soldiering = true, Flank = true, Shock = true, Airframe = true, Mind = true, Slopes = true, AirCav = true, Armour = Carriers, Formation = true, Spread = true, Possess = true, Marksman = true, Stride = true, Eyes = true, Overwatch = true, Hulls = true, Hearing = true, Refuse = true, Crossing = true, Night = TimeOfDay == "night",
                 Terraces = true, Screens = true, Mist = Weather == "mist", Rally = true,
                 MusterEvery = (int)JsMath.Round(MusterSeconds * Tune.TickHz), ForceCap = Cap,
                 CpRate = Cp, StartCp = StartCp, OpeningStrength = OpeningStrength,

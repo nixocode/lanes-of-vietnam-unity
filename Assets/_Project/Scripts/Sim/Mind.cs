@@ -457,7 +457,7 @@ namespace LanesOfVietnam.Sim
             for (int i = 0; i < st.Men.Count; i++)
             {
                 var e = st.Men[i];
-                if (!e.Alive || e.Side == sq.Side || !Senses.Remembers(st, sq, e.Squad)) continue;
+                if (!e.Alive || e.Side == sq.Side || !Senses.Remembers(st, sq, e)) continue;
                 var arm = Arms.Of(st, e);
                 double reach = arm.Range * 1.15, dx = e.X - x, dz = e.Z - z;
                 if (dx * dx + dz * dz > reach * reach) continue;
@@ -480,7 +480,7 @@ namespace LanesOfVietnam.Sim
             for (int i = 0; i < st.Men.Count; i++)
             {
                 var e = st.Men[i];
-                if (!e.Alive || e.Side == sq.Side || !Senses.Remembers(st, sq, e.Squad) || Math.Abs(e.Z - z) > 6.5) continue;
+                if (!e.Alive || e.Side == sq.Side || !Senses.Remembers(st, sq, e) || Math.Abs(e.Z - z) > 6.5) continue;
                 double dx = e.X - x, dz = e.Z - z;
                 nearest = Math.Min(nearest, Math.Sqrt(dx * dx + dz * dz));
             }
@@ -692,7 +692,7 @@ namespace LanesOfVietnam.Sim
             for (int i = 0; i < st.Men.Count; i++)
             {
                 var e = st.Men[i];
-                if (!e.Alive || e.Side == sq.Side || !Senses.Remembers(st, sq, e.Squad)) continue;
+                if (!e.Alive || e.Side == sq.Side || !Senses.Remembers(st, sq, e)) continue;
                 if (Math.Abs(e.Z - st.Lanes[sq.Lane]) > 6.5) continue;
                 double ahead = (e.X - sq.AnchorX) * dir;
                 if (ahead < -2) continue;
@@ -726,9 +726,9 @@ namespace LanesOfVietnam.Sim
             for (int i = 0; i < st.Men.Count; i++)
             {
                 var m = st.Men[i];
-                if (!m.Alive || st.Squads[m.Squad].Lane != sq.Lane) continue;
+                if (!m.Alive || Crossing.Lane(st, m) != sq.Lane) continue;
                 if (m.Side == sq.Side) ours++;
-                else if (Senses.Remembers(st, sq, m.Squad)) theirs++;
+                else if (Senses.Remembers(st, sq, m)) theirs++;
             }
             return theirs > Tune.MindOdds * Math.Max(ours, men);
         }
@@ -833,7 +833,9 @@ namespace LanesOfVietnam.Sim
             double was = sq.AnchorX;
             double dx = tx - sq.AnchorX, dz = tz - sq.AnchorZ, d = JsMath.Hypot(dx, dz);
             if (d < 0.6) { sq.Halted = true; sq.Held++; }
-            if (d > 0.05 && sq.Way != Way.Hold)
+            // Refuse, Hearing: it goes no further with an enemy on its flank, nor while it has stopped to listen.
+            if (Refuse.Holds(st, sq) || (st.Hearing && sq.Way == Way.March && Hearing.Listening(st, sq))) sq.Halted = true;
+            else if (d > 0.05 && sq.Way != Way.Hold)
             {
                 double step = Math.Min(d, Tune.MarchSpeed * Pace(st, sq) * (leap ? Tune.LeapPace : 1) * Tune.Dt);
                 sq.AnchorX += dx / d * step;
@@ -928,7 +930,9 @@ namespace LanesOfVietnam.Sim
 
         /// <summary>Is it his half's turn to stay where he is, down, and fire?</summary>
         public static bool Stays(SimState st, Squad sq, Man m)
-            => (sq.Way == Way.Bound || sq.Way == Way.Withdraw || (st.Overwatch && sq.Way == Way.Assault && sq.Men >= Tune.LeapMen)) && Half(m, sq.Men) != sq.Mover;
+            => (sq.Way == Way.Bound || sq.Way == Way.Withdraw || (st.Overwatch && sq.Way == Way.Assault && sq.Men >= Tune.LeapMen)) && Half(m, sq.Men) != sq.Mover
+               // (Refuse: and a man turned to his squad's flank.)
+               || (st.Refuse && Refuse.Turned(m));
 
         [ThreadStatic] private static List<Man> _byRank;
 
@@ -1137,7 +1141,7 @@ namespace LanesOfVietnam.Sim
             for (int i = 0; i < st.Men.Count; i++)
             {
                 var e = st.Men[i];
-                if (!e.Alive || e.Side == sq.Side || !Senses.Remembers(st, sq, e.Squad)) continue;
+                if (!e.Alive || e.Side == sq.Side || !Senses.Remembers(st, sq, e)) continue;
                 if (Math.Abs(e.Z - st.Lanes[sq.Lane]) > 6.5) continue;
                 double ahead = (e.X - sq.AnchorX) * dir;
                 if (ahead >= 0 && ahead < near) near = ahead;
@@ -1172,8 +1176,10 @@ namespace LanesOfVietnam.Sim
             if (Crawls(st, m, sq, away)) return Posture.Prone;
             bool there = away <= Tune.SetOff;
             if (!there) return m.Pin >= Tune.PinDrop && away <= Tune.MindCrawl ? Posture.Prone : Posture.Standing;
-            bool fight = sq.Task != SquadTask.March || Senses.InContact(sq);
+            bool fight = sq.Task != SquadTask.March || Senses.InContact(sq) || (st.Refuse && Refuse.Turned(m));
             if (!fight) return m.Rest >= Tune.RestToKneelQuiet * 4 ? Posture.Crouched : Posture.Standing;
+            // Refuse: turned to the flank, on a knee: flat, he would not see over the bank between the lanes.
+            if (st.Refuse && Refuse.Turned(m)) return m.Pin >= Tune.PinDrop && m.Cover < 0 ? Posture.Prone : Posture.Crouched;
             bool gun = st.Arms && (m.Weapon == Weapon.M60 || m.Weapon == Weapon.Rpd || m.Weapon == Weapon.Sniper);
             if (m.Pin >= Tune.PinDrop) return m.Cover >= 0 ? Posture.Crouched : Posture.Prone;
             return gun || m.Cover < 0 ? Posture.Prone : Posture.Crouched;

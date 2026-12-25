@@ -125,6 +125,7 @@ namespace LanesOfVietnam.Sim
             {
                 var m = st.Men[i];
                 if (!m.Alive || st.Squads[m.Squad].Lane != lane) continue;
+                if (m.Side != side && Hearing.Hidden(m)) continue;
                 if (m.Side == side)
                 {
                     v.Own++;
@@ -322,7 +323,7 @@ namespace LanesOfVietnam.Sim
             for (int i = 0; i < st.Men.Count; i++)
             {
                 var e = st.Men[i];
-                if (!e.Alive || e.Side == side || !_known[e.Squad]) continue;
+                if (!e.Alive || e.Side == side || !_known[e.Squad] || Hearing.Hidden(e)) continue;
                 if (Math.Abs(e.Z - c.Z) > 8) continue;
                 double ahead = (e.X - c.X) * dir;
                 if (ahead > -Tune.GroundClear && ahead < Tune.GoClear) return true;
@@ -346,7 +347,7 @@ namespace LanesOfVietnam.Sim
             for (int i = 0; i < st.Men.Count; i++)
             {
                 var b = st.Men[i];
-                if (!b.Alive || b.Side == side || !_seen[b.Squad]) continue;
+                if (!b.Alive || b.Side == side || !_seen[b.Squad] || Hearing.Hidden(b)) continue;
                 if (still && ComingOn(st, st.Squads[b.Squad])) continue;
                 int n = 0;
                 double sum = 0;
@@ -357,7 +358,7 @@ namespace LanesOfVietnam.Sim
                     if (!o.Alive) continue;
                     double dx = o.X - b.X, dz = o.Z - b.Z, d2 = dx * dx + dz * dz;
                     if (o.Side == side) { if (d2 < c2) own = true; }
-                    else if (d2 < r2 && _seen[o.Squad]) { n++; sum += o.X; }
+                    else if (d2 < r2 && _seen[o.Squad] && !Hearing.Hidden(o)) { n++; sum += o.X; }
                 }
                 if (own || n <= best) continue;
                 best = n; x = sum / n; lane = st.Squads[b.Squad].Lane;

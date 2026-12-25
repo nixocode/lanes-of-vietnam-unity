@@ -472,7 +472,7 @@ namespace LanesOfVietnam.Sim
             for (int i = 0; i < st.Men.Count; i++)
             {
                 var e = st.Men[i];
-                if (!e.Alive || e.Side == sq.Side || !(st.Senses ? Senses.Remembers(st, sq, e.Squad) : e.Seen)) continue;
+                if (!e.Alive || e.Side == sq.Side || !(st.Senses ? Senses.Remembers(st, sq, e) : e.Seen)) continue;
                 if (Math.Abs(e.Z - st.Lanes[sq.Lane]) > 6.5) continue;
                 double ahead = (e.X - sq.AnchorX) * dir;
                 if (ahead >= 0 && ahead < near) near = ahead;
@@ -564,7 +564,7 @@ namespace LanesOfVietnam.Sim
                 for (int i = 0; i < st.Men.Count; i++)
                 {
                     var e = st.Men[i];
-                    if (!e.Alive || e.Side == sq.Side || !(st.Senses ? Senses.Remembers(st, sq, e.Squad) : e.Seen)) continue;
+                    if (!e.Alive || e.Side == sq.Side || !(st.Senses ? Senses.Remembers(st, sq, e) : e.Seen)) continue;
                     if (Math.Abs(e.Z - st.Lanes[sq.Lane]) > 6.5)
                     {
                         // Senses: the squad it is fighting is in the other lane. It comes up level with it,
@@ -699,13 +699,15 @@ namespace LanesOfVietnam.Sim
                 if (!e.Alive || e.Side == m.Side) continue;
                 // Vantage: nobody goes for a man up on a post.
                 if (st.Vantage && e.High > 0) continue;
+                // Hearing: nor for a man by himself his squad has not found.
+                if (e.Lone && !Senses.Knows(st, sq, e)) continue;
                 // Armour: nor for a man in a carrier's hatch.
                 if (st.Armour && Armour.Mount(st, e) != null) continue;
                 double dx = e.X - m.X, dz = e.Z - m.Z, d2 = dx * dx + dz * dz;
                 if (d2 >= best2) continue;
                 double half = Tune.ChargeRange * 0.5;
                 if (goingIn && d2 > Tune.ChargeRange * Tune.ChargeRange
-                    && (Math.Abs(e.Z - st.Lanes[sq.Lane]) > 6.5 || !Senses.Remembers(st, sq, e.Squad))) continue;
+                    && (Math.Abs(e.Z - st.Lanes[sq.Lane]) > 6.5 || !Senses.Remembers(st, sq, e))) continue;
                 if (!goingIn && d2 > half * half && (!e.Seen || Combat.SmokeBlocks(st, m.X, m.Z, e.X, e.Z))) continue;
                 best = e; best2 = d2;
             }
@@ -726,6 +728,8 @@ namespace LanesOfVietnam.Sim
                 // Vantage: nor is a man up there within arm's length of one below him.
                 if (st.Vantage && !Vantage.Reaches(m.High, e)) continue;
                 if (st.Armour && Armour.Mount(st, e) != null) continue;
+                // Hearing: a man by himself whom his squad has not found is not there, for him.
+                if (e.Lone && !m.Held && !Senses.Knows(st, st.Squads[m.Squad], e)) continue;
                 double dx = e.X - m.X, dz = e.Z - m.Z, d2 = dx * dx + dz * dz;
                 if (d2 < best2) { best = e; best2 = d2; }
             }
@@ -736,6 +740,14 @@ namespace LanesOfVietnam.Sim
         public static void Strike(SimState st, Man a, Man b, Rng rng)
         {
             a.Cooldown = Tune.MeleeCooldown;
+            // Hearing: from behind, on a man who does not know he is there: he is dead, and nobody has heard it (Amount 1).
+            if (st.Hearing && Hearing.Unawares(st, a, b))
+            {
+                st.Events.Add(new SimEvent { Kind = EventKind.Melee, Tick = st.Tick, Side = a.Side, Id = a.Id, Target = b.Id, Amount = 1 });
+                Combat.Kill(st, b);
+                if (st.Flank) b.Flanked = true;
+                return;
+            }
             a.Seen = true; b.Seen = true;
             a.FiredAt = st.Tick;
             st.Events.Add(new SimEvent { Kind = EventKind.Melee, Tick = st.Tick, Side = a.Side, Id = a.Id, Target = b.Id });

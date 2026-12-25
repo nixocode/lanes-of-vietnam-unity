@@ -105,7 +105,7 @@ namespace LanesOfVietnam.Sim
             for (int i = 0; i < st.Men.Count; i++)
             {
                 var b = st.Men[i];
-                if (!b.Alive || b.Side == a.Side || !Senses.Knows(st, sq, b.Squad)) continue;
+                if (!b.Alive || b.Side == a.Side || !Senses.Knows(st, sq, b)) continue;
                 if (st.Gunnery && !Gunnery.InArc(st, a, b)) continue;
                 double dx = a.X - b.X, dz = a.Z - b.Z, d2 = dx * dx + dz * dz;
                 // (Vantage: a sniper's rifle reaches a man up on a post from anywhere.)
@@ -117,7 +117,10 @@ namespace LanesOfVietnam.Sim
                 double w = Worth(st, a, b, sq, marks);
                 // Gunnery: a man in the other lane, seen over the bank, is shot at only when there is nobody in his own.
                 // (Vantage: from up on a post both lanes are his.)
-                if (st.Gunnery && st.Squads[b.Squad].Lane != sq.Lane && !(st.Vantage && Vantage.Up(a))) { if (w > acrossW) { acrossW = w; across = b; } }
+                bool other = st.Gunnery && Crossing.Lane(st, b) != sq.Lane && !(st.Vantage && Vantage.Up(a));
+                // Refuse: a man turned to his squad's flank fires there, whichever lane that is, and ahead only with nobody there.
+                if (st.Refuse && Refuse.Turned(a)) { other = !Refuse.Side(st, a, b); if (!other) w *= Tune.RefuseFirst; }
+                if (other) { if (w > acrossW) { acrossW = w; across = b; } }
                 else if (w > bestW) { bestW = w; best = b; }
             }
             var pick = best ?? across;
@@ -194,7 +197,7 @@ namespace LanesOfVietnam.Sim
             for (int i = 0; i < st.Men.Count; i++)
             {
                 var e = st.Men[i];
-                if (!e.Alive || e.Side == sq.Side || !Senses.Remembers(st, sq, e.Squad)) continue;
+                if (!e.Alive || e.Side == sq.Side || !Senses.Remembers(st, sq, e)) continue;
                 if (Math.Abs(e.Z - st.Lanes[sq.Lane]) > 6.5) continue;
                 double ahead = (e.X - sq.AnchorX) * dir;
                 if (ahead < 0 || ahead > Tune.AssaultReach) continue;

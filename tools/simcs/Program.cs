@@ -1762,7 +1762,7 @@ namespace LanesOfVietnam.SimCs
             return 0;
         }
 
-        private static readonly string[] RuleWords = { "flank", "noflank", "shock", "noshock", "airframe", "noairframe", "mind", "nomind", "slopes", "noslopes", "noheights", "aircav", "noaircav", "armour", "noarmour", "formation", "noformation", "spread", "nospread", "possess", "nopossess", "eyesight", "noeyesight", "overwatch", "nooverwatch", "hulls", "nohulls", "night", "nonight", "terraces", "noterraces", "screens", "noscreens", "mist", "nomist", "rally", "norally", "marksman", "nomarksman", "stride", "nostride" };
+        private static readonly string[] RuleWords = { "hearing", "nohearing", "refuse", "norefuse", "crossing", "nocrossing", "flank", "noflank", "shock", "noshock", "airframe", "noairframe", "mind", "nomind", "slopes", "noslopes", "noheights", "aircav", "noaircav", "armour", "noarmour", "formation", "noformation", "spread", "nospread", "possess", "nopossess", "eyesight", "noeyesight", "overwatch", "nooverwatch", "hulls", "nohulls", "night", "nonight", "terraces", "noterraces", "screens", "noscreens", "mist", "nomist", "rally", "norally", "marksman", "nomarksman", "stride", "nostride" };
 
         /// <summary>The rules after Soldiering, as the words on the command line ask: on with the word, off with `no` before it.</summary>
         private static void Rules(MatchOptions o, string[] a)
@@ -1809,6 +1809,13 @@ namespace LanesOfVietnam.SimCs
             if (a.Contains("nomarksman")) o.Marksman = false;
             if (a.Contains("stride")) o.Stride = true;
             if (a.Contains("nostride")) o.Stride = false;
+            // (PLAN §12.190: what men see and hear, their flanks, and the lane the walked man is in.)
+            if (a.Contains("hearing")) o.Hearing = true;
+            if (a.Contains("nohearing")) o.Hearing = false;
+            if (a.Contains("refuse")) o.Refuse = true;
+            if (a.Contains("norefuse")) o.Refuse = false;
+            if (a.Contains("crossing")) o.Crossing = true;
+            if (a.Contains("nocrossing")) o.Crossing = false;
             // (`noheights`: a scenario without the higher ground's rule, to measure what it does there.)
             if (a.Contains("noheights")) o.Heights = false;
             // `usperks=<id>,<id>` and `vcperks=...`: each side's doctrine (Sim.Doctrine), as a campaign gives it.

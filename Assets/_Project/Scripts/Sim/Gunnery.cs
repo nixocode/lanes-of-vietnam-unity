@@ -113,7 +113,7 @@ namespace LanesOfVietnam.Sim
         /// <summary>The bank's height at x on the match's own map.</summary>
         public static double Bank(SimState st, double x) => Bank(st.BankHeight, st.BankPhase, x);
 
-        private static double Bank(double height, double phase, double x)
+        internal static double Bank(double height, double phase, double x)
         {
             double gaps = JsMath.Sin(x * 0.019 + phase) * 0.5 + 0.5;
             return height * Math.Max(0, Math.Min(1, (gaps - 0.34) * 3.2));

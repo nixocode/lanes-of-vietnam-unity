@@ -214,7 +214,7 @@ namespace LanesOfVietnam.Sim
             for (int i = 0; i < st.Men.Count; i++)
             {
                 var b = st.Men[i];
-                if (!b.Alive || b.Side == side || b.Squad < 0 || !seen[b.Squad]) continue;
+                if (!b.Alive || b.Side == side || b.Squad < 0 || !seen[b.Squad] || Hearing.Hidden(b)) continue;
                 var f = ForestAt(st, b.X, b.Z);
                 if (f == null) continue;
                 int n = 0;
@@ -225,7 +225,7 @@ namespace LanesOfVietnam.Sim
                     var o = st.Men[j];
                     if (!o.Alive || o.Squad < 0 || o.Z < f.Z0 || o.Z > f.Z1 || Math.Abs(o.X - b.X) > Tune.ForestRun * 0.5) continue;
                     if (o.Side == side) own = true;
-                    else if (seen[o.Squad] && o.X >= f.X0 && o.X <= f.X1) { n++; sum += o.X; }
+                    else if (seen[o.Squad] && !Hearing.Hidden(o) && o.X >= f.X0 && o.X <= f.X1) { n++; sum += o.X; }
                 }
                 if (own || n <= best) continue;
                 best = n; x = sum / n; lane = st.Squads[b.Squad].Lane;
@@ -296,7 +296,7 @@ namespace LanesOfVietnam.Sim
                 else if (m.X >= hi && tx < hi) tx = hi;
                 else continue;
                 // (Short of it, but not standing in a river: on its bank, his side of it.)
-                if (m.Squad >= 0 && m.Squad < st.Squads.Count) tx = Dry(st, st.Squads[m.Squad].Lane, tx, m.X);
+                if (m.Squad >= 0 && m.Squad < st.Squads.Count) tx = Dry(st, Crossing.Lane(st, m), tx, m.X);
             }
             return tx;
         }
@@ -327,7 +327,7 @@ namespace LanesOfVietnam.Sim
             for (int i = 0; i < st.Men.Count; i++)
             {
                 var b = st.Men[i];
-                if (!b.Alive || b.Side == side || b.Squad < 0 || !seen[b.Squad]) continue;
+                if (!b.Alive || b.Side == side || b.Squad < 0 || !seen[b.Squad] || Hearing.Hidden(b)) continue;
                 int n = 0;
                 double sum = 0;
                 bool own = false;
@@ -337,7 +337,7 @@ namespace LanesOfVietnam.Sim
                     if (!o.Alive || o.Squad < 0) continue;
                     double dx = Math.Abs(o.X - b.X), dz = Math.Abs(o.Z - b.Z);
                     if (o.Side == side) { if (dx < Tune.StrikeClear && dz < Tune.NapalmWide + 2) own = true; }
-                    else if (dx < Tune.StrikeRadius && dz < Tune.NapalmWide * 0.5 + 1 && seen[o.Squad]) { n++; sum += o.X; }
+                    else if (dx < Tune.StrikeRadius && dz < Tune.NapalmWide * 0.5 + 1 && seen[o.Squad] && !Hearing.Hidden(o)) { n++; sum += o.X; }
                 }
                 if (own || n == 0) continue;
                 int bl = st.Squads[b.Squad].Lane;

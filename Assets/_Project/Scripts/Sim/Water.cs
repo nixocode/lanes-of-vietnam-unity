@@ -62,7 +62,7 @@ namespace LanesOfVietnam.Sim
         public static bool In(SimState st, Man m)
         {
             if (!st.Water || st.Fords.Count == 0 || !m.Alive || m.High > 0 || m.Climb != 0 || m.Squad < 0) return false;
-            return Wet(st, st.Squads[m.Squad].Lane, m.X);
+            return Wet(st, Crossing.Lane(st, m), m.X);
         }
 
         /// <summary>Is any of these men in the water?</summary>
@@ -226,7 +226,7 @@ namespace LanesOfVietnam.Sim
             for (int i = 0; i < st.Men.Count; i++)
             {
                 var m = st.Men[i];
-                if (!m.Alive || m.High > 0 || m.Squad < 0 || st.Squads[m.Squad].Lane != b.Lane || m.X < b.X0 || m.X > b.X1) continue;
+                if (!m.Alive || m.High > 0 || m.Squad < 0 || Crossing.Lane(st, m) != b.Lane || m.X < b.X0 || m.X > b.X1) continue;
                 if (rng.Next() < Tune.BridgeFallKill) { Combat.Kill(st, m); continue; }
                 m.Pin = 1;
             }
@@ -239,7 +239,7 @@ namespace LanesOfVietnam.Sim
         public static (double x, double z)? Charge(SimState st, Man a)
         {
             if (!st.Water || !st.Destruction || st.Bridges.Count == 0 || a.Squad < 0) return null;
-            int lane = st.Squads[a.Squad].Lane;
+            int lane = Crossing.Lane(st, a);
             for (int i = 0; i < st.Bridges.Count; i++)
             {
                 var b = st.Bridges[i];
@@ -252,7 +252,7 @@ namespace LanesOfVietnam.Sim
                 for (int k = 0; k < st.Men.Count; k++)
                 {
                     var m = st.Men[k];
-                    if (!m.Alive || m.High > 0 || m.Squad < 0 || st.Squads[m.Squad].Lane != lane || m.X < b.X0 || m.X > b.X1) continue;
+                    if (!m.Alive || m.High > 0 || m.Squad < 0 || Crossing.Lane(st, m) != lane || m.X < b.X0 || m.X > b.X1) continue;
                     if (m.Side == a.Side) { ours = true; break; }
                     double d = Math.Abs(m.X - a.X);
                     if (d < best) { best = d; at = m; }

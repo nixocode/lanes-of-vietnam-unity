@@ -37,7 +37,7 @@ namespace LanesOfVietnam.Sim
         /// <summary>Has man b an enemy in the next lane behind him (MatchOptions.Flank)? His position is worth less.</summary>
         public static bool Exposed(SimState st, Man b)
         {
-            double deepest = st.FlankLine[(int)b.Side * Tune.MaxLanes + st.Squads[b.Squad].Lane];
+            double deepest = st.FlankLine[(int)b.Side * Tune.MaxLanes + Crossing.Lane(st, b)];
             return deepest < double.PositiveInfinity && b.X * Combat.Advance(st, b.Side) > deepest + Tune.OutflankBy;
         }
 
@@ -59,7 +59,8 @@ namespace LanesOfVietnam.Sim
                     for (int i = 0; i < st.Men.Count; i++)
                     {
                         var m = st.Men[i];
-                        if (!m.Alive) continue;
+                        // (Hearing: a lane is turned by a squad, not by one man who has slipped past it.)
+                        if (!m.Alive || m.Lone) continue;
                         int ml = st.Squads[m.Squad].Lane;
                         if (m.Side == side) { if (ml == lane) lead = Math.Max(lead, m.X * dir); }
                         else if (ml == lane - 1 || ml == lane + 1) deepest = Math.Min(deepest, m.X * dir);
@@ -95,7 +96,8 @@ namespace LanesOfVietnam.Sim
         public static double Facing(SimState st, Man a, Man b, Cover c)
         {
             double cos = Cos(st, a, b);
-            if (cos >= Tune.FlankFront) return 1;
+            // (Refuse: round the other side of it, he has most of it, not all.)
+            if (cos >= Tune.FlankFront) return st.Refuse && Refuse.Settled(st, b) ? Tune.RefuseCover : 1;
             double round = AllRound(c.Kind);
             if (cos <= Tune.FlankRear) return round;
             double t = (Tune.FlankFront - cos) / (Tune.FlankFront - Tune.FlankRear);
@@ -105,11 +107,12 @@ namespace LanesOfVietnam.Sim
         /// <summary>Is a round from a at b, who is in cover, from his flank (outside his front)?</summary>
         public static bool From(SimState st, Man a, Man b) => Cos(st, a, b) < Tune.FlankFront;
 
-        /// <summary>The cosine between where b faces (his enemy's end of the lane) and the way to a.</summary>
+        /// <summary>The cosine between where b faces (his enemy's end of the lane; Refuse: the flank he has turned to) and the way to a.</summary>
         public static double Cos(SimState st, Man a, Man b)
         {
             double dx = a.X - b.X, dz = a.Z - b.Z, d = Math.Sqrt(dx * dx + dz * dz);
             if (d < 1e-6) return 1;
+            if (st.Refuse && Refuse.Settled(st, b)) return (b.FaceX * dx + b.FaceZ * dz) / d;
             return Combat.Advance(st, b.Side) * dx / d;
         }
 

@@ -84,6 +84,23 @@ namespace LanesOfVietnam.Sim
                     if (m.Held) { h = MixI(h, m.Id); h = MixD(h, m.SteerX); h = MixD(h, m.SteerZ); h = MixB(h, m.SteerRun); h = MixI(h, (int)m.Stance); h = MixD(h, m.AimX); h = MixD(h, m.AimZ); h = MixI(h, (int)m.Sights); h = MixB(h, m.Trigger); h = MixB(h, m.Shot); h = MixI(h, m.AimFrom); h = MixI(h, m.AimAt); h = MixD(h, m.AimOff); if (m.Haste != 1) h = MixD(h, m.Haste); }
                 foreach (var s in st.Squads) if (s.OnMe) h = MixI(h, s.Id);
             }
+            if (st.Crossing)
+                foreach (var m in st.Men) if (m.InLane >= 0) { h = MixI(h, m.Id); h = MixI(h, m.InLane); }
+            if (st.Hearing)
+            {
+                foreach (var m in st.Men) { h = MixD(h, m.FaceX); h = MixD(h, m.FaceZ); h = MixD(h, m.LookX); h = MixD(h, m.LookZ); h = MixI(h, m.LookUntil); h = MixB(h, m.Lone); }
+                foreach (var s in st.Squads)
+                {
+                    h = MixD(h, s.LoneHeed); h = MixD(h, s.LoneX); h = MixD(h, s.LoneZ); h = MixI(h, s.LoneKnownAt); h = MixI(h, s.LoneSawAt);
+                    h = MixD(h, s.Wary); h = MixD(h, s.WaryX); h = MixD(h, s.WaryZ); h = MixI(h, s.Looker); h = MixB(h, s.Alarmed);
+                    h = MixI(h, s.DeafUntil); h = MixI(h, s.ListenUntil); h = MixI(h, s.AmbushedAt);
+                }
+            }
+            if (st.Refuse)
+            {
+                foreach (var m in st.Men) h = MixI(h, m.TurnedAt);
+                foreach (var s in st.Squads) { h = MixI(h, s.FlankSeen); h = MixI(h, s.FlankMan); h = MixD(h, s.FlankX); h = MixD(h, s.FlankZ); }
+            }
             if (st.Destruction)
                 foreach (var p in st.Posts) { h = MixD(h, p.Strength); h = MixB(h, p.Fallen); }
             if (st.Water)

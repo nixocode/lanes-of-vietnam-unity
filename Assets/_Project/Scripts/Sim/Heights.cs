@@ -18,7 +18,7 @@ namespace LanesOfVietnam.Sim
         public static double Level(SimState st, Man m)
         {
             if (m.Squad < 0) return 0;
-            int lane = st.Squads[m.Squad].Lane;
+            int lane = Crossing.Lane(st, m);
             double h = 0;
             for (int i = 0; i < st.Steps.Count; i++)
             {

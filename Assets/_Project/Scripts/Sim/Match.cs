@@ -230,6 +230,19 @@ namespace LanesOfVietnam.Sim
         /// </summary>
         public bool Stride;
         /// <summary>
+        /// Part 2: a man faces a way and sees that way best, and hears what is near him: a step, a run, a shot. The man the
+        /// player walks, by himself, is noticed for himself, by how he moves and by where they are looking
+        /// (<see cref="Sim.Hearing"/>, PLAN §12.190; with Senses). Off is the baseline.
+        /// </summary>
+        public bool Hearing;
+        /// <summary>Part 2: a squad come at from its flank turns men to face it, and they fire back (<see cref="Sim.Refuse"/>; with Hearing, Fieldcraft and the mind). Off is the baseline.</summary>
+        public bool Refuse;
+        /// <summary>
+        /// Part 2: the man the player walks is in the lane he stands in, not his squad's, and his squad "on me" comes over with
+        /// him, round by the stairs where there is a wall (<see cref="Sim.Crossing"/>; with Possess). Off is the baseline.
+        /// </summary>
+        public bool Crossing;
+        /// <summary>
         /// Part 2: a hillside in terraces, a lane on each, the walls between them climbed only at their stairs and not seen
         /// through (<see cref="Sim.Terraces"/>, PLAN §12.151). Nothing on a map without them: it is on in the game.
         /// </summary>
@@ -446,6 +459,9 @@ namespace LanesOfVietnam.Sim
                 Possess = opts.Possess,
                 Marksman = opts.Marksman && opts.Possess,
                 Stride = opts.Stride && opts.Possess,
+                Hearing = opts.Hearing && opts.Senses,
+                Refuse = opts.Refuse && opts.Hearing && opts.Mind && opts.Senses && opts.Fieldcraft,
+                Crossing = opts.Crossing && opts.Possess,
                 Mist = opts.Mist && opts.Senses,
                 Rally = opts.Rally && (opts.Map ?? Maps.FirebaseTwoLanes).Rally,
                 MusterEvery = opts.MusterEvery, ForceCap = opts.ForceCap,
@@ -701,14 +717,20 @@ namespace LanesOfVietnam.Sim
                 if (why != Idle.No) { tx = m.X; tz = m.Z; m.Idle = why; }
                 else if (Bearing.Balked(st, sq, m, tx, tz)) { tx = m.X; tz = m.Z; m.Idle = Idle.Blocked; }
             }
+            // Crossing: with a terrace's wall between him and his place, he goes round by its stairs.
+            if (st.Crossing && st.Walls.Count > 0 && quarry == null) Crossing.Round(st, m, ref tx, ref tz);
             // (For the measures: where he is making for, every rule having had its say.)
             m.GoX = tx; m.GoZ = tz;
+
+            // Hearing: a squad "on me" goes as quietly as the man it keeps with. (Crossing: and as fast.)
+            double with = 0;
+            bool hushed = sq.OnMe && quarry == null && !swim && !flee && m.Pin < Tune.PinDrop && Possess.Quietly(st, sq, out with);
 
             var want = Posture.Standing;
             // Mind: how he carries himself is the mind's.
             if (st.Mind)
                 want = Mind.Carry(st, m, sq, JsMath.Hypot(tx - m.X, tz - m.Z), quarry != null,
-                                  st.Arms && sq.Reach <= Tune.Stalks && !m.Seen && quarry == null && m.Pin < Tune.PinDrop);
+                                  hushed || st.Arms && sq.Reach <= Tune.Stalks && !m.Seen && quarry == null && m.Pin < Tune.PinDrop);
             else if (m.Pin >= Tune.PinStop) want = Posture.Prone;
             else if (m.Pin >= Tune.PinDrop) want = Posture.Crouched;
             else if (sq.Order == Order.Hold && Combat.CoverOf(st, m) != null) want = Posture.Crouched;
@@ -744,7 +766,7 @@ namespace LanesOfVietnam.Sim
             }
             // Gunnery: up to move, down when he has stopped; and nobody travels on a knee or flat
             // except a sapper coming up unseen.
-            bool stalking = st.Arms && sq.Reach <= Tune.Stalks && !m.Seen && quarry == null && sq.Order != Order.Fallback && m.Pin < Tune.PinDrop;
+            bool stalking = hushed || st.Arms && sq.Reach <= Tune.Stalks && !m.Seen && quarry == null && sq.Order != Order.Fallback && m.Pin < Tune.PinDrop;
             // (Mind: nor a man crawling to his place a few paces off.)
             if (st.Gunnery) want = Gunnery.Carry(st, m, sq, want, quarry != null, stalking || (st.Mind && quarry == null && Mind.Crawls(st, m, sq, JsMath.Hypot(tx - m.X, tz - m.Z))), JsMath.Hypot(tx - m.X, tz - m.Z));
             // Bearing: and a man who is flat is not got onto a knee and put flat again.
@@ -790,6 +812,8 @@ namespace LanesOfVietnam.Sim
                 double d = JsMath.Hypot(dx, dz);
                 // Cohesion: a man left behind runs to his place.
                 if (st.Cohesion && m.Posture == Posture.Standing && quarry == null && d > Tune.RejoinBeyond) speed = Math.Max(speed, Tune.SpeedRush);
+                // (Crossing: "on me", as fast as the man he keeps with, and a little more.)
+                if (st.Crossing && with > 0 && (hushed || m.Posture == Posture.Standing && d > Tune.OnMeLag)) speed = Math.Max(speed, with * Tune.OnMePace);
                 // Water: swimming, a third of a walk.
                 if (swim) speed = Tune.SpeedWalk * Tune.SwimPace;
                 // Strike: out of the fire at a run.
@@ -930,6 +954,8 @@ namespace LanesOfVietnam.Sim
             // other. `opening` is read once, so the rest of this tick still
             // behaves as the opening even if contact happens now.
             bool opening = st.Phase == Phase.Opening;
+            // Part 2 (MatchOptions.Crossing): the lane the man the player walks is in, and his squad with him.
+            if (st.Crossing) Crossing.Step(st);
             // Part 2 (MatchOptions.Senses): who has whom in sight, before anyone acts on it.
             if (st.Senses) Senses.Look(st);
             if (opening)
@@ -939,6 +965,8 @@ namespace LanesOfVietnam.Sim
                 {
                     var m = st.Men[i];
                     if (m.Alive && m.Side == st.Attacker && m.Seen) { spotted = true; break; }
+                    // (Hearing: or the man the player walks has pulled his trigger: with nobody found yet, that begins it.)
+                    if (st.Hearing && m.Alive && m.Held && (m.Trigger || m.Shot)) { spotted = true; break; }
                 }
                 if (spotted || st.Tick >= Tune.OpeningMaxSeconds * Tune.TickHz)
                 {
@@ -999,6 +1027,8 @@ namespace LanesOfVietnam.Sim
                 if (st.Fieldcraft)
                 {
                     // Part 2 (MatchOptions.Fieldcraft): the squad's cover, anchor and places, its own way. (Mind: the mind's.)
+                    // Part 2 (MatchOptions.Refuse): an enemy on its flank, and who of it turns to him.
+                    if (st.Refuse && !opening) Refuse.Step(st, sq, live);
                     if (st.Mind && !opening) Mind.Move(st, sq, live, plan, slots);
                     else Fieldcraft.Move(st, sq, live, plan, prev, slots);
                     // Part 2 (MatchOptions.Possess): a squad told "on me" keeps with the man the player walks.
@@ -1039,6 +1069,9 @@ namespace LanesOfVietnam.Sim
             if (st.Satchel && !opening) Satchel.Tick(st);
             if (st.Water && !opening) Water.Tick(st);
             if (st.SquadSmoke && !opening) SquadSmoke.Tick(st);
+
+            // --- the way each man faces (Part 2, MatchOptions.Hearing) ----------------
+            if (st.Hearing) Hearing.Face(st);
 
             // --- fire ------------------------------------------------------------
             // The shooter list is taken once, before anyone fires, as the
@@ -1309,6 +1342,7 @@ namespace LanesOfVietnam.Sim
             if (squadId < 0 || squadId >= st.Squads.Count) return false;
             var sq = st.Squads[squadId];
             // (An order given ends "on me": MatchOptions.Possess.)
+            Crossing.Leave(st, sq);
             sq.OnMe = false;
             // A broken squad is not taking orders. Letting the player override
             // a fallback would make morale a suggestion, and §8 makes it the clock.

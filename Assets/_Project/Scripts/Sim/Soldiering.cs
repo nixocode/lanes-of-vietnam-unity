@@ -223,7 +223,7 @@ namespace LanesOfVietnam.Sim
                 for (int k = 0; k < st.Men.Count && !want; k++)
                 {
                     var e = st.Men[k];
-                    want = e.Alive && e.Side != side && e.Seen && e.Squad >= 0 && st.Squads[e.Squad].Lane == lane && e.X > b.X0 && e.X < b.X1;
+                    want = e.Alive && e.Side != side && e.Seen && e.Squad >= 0 && Sim.Crossing.Lane(st, e) == lane && e.X > b.X0 && e.X < b.X1;
                 }
                 if (!want) continue;
                 for (int q = 0; q < st.Squads.Count; q++)
@@ -246,7 +246,7 @@ namespace LanesOfVietnam.Sim
             {
                 var e = st.Men[i];
                 if (!e.Alive || e.Side == sq.Side || e.Pin >= Tune.PinDrop || (e.X - near) * dir <= 0) continue;
-                if (!Senses.Knows(st, sq, e.Squad)) continue;
+                if (!Senses.Knows(st, sq, e)) continue;
                 double d = JsMath.Hypot(e.X - mx, e.Z - mz), reach = Arms.Of(st, e).Range;
                 if (d > reach || d >= bestD || Combat.SmokeBlocks(st, e.X, e.Z, mx, mz)) continue;
                 best = e; bestD = d;

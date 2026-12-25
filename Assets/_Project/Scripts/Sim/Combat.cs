@@ -121,6 +121,8 @@ namespace LanesOfVietnam.Sim
                 p *= 1 - worth * (1 - arm.Pierce);
                 if (c.RangedIn >= 1) p *= Tune.RangedInBonus;
             }
+            // Hearing: a man who does not know he is being shot at is easier to hit.
+            if (st.Hearing && Hearing.Unawares(st, a, b)) p *= Tune.AmbushHit;
             // Armour: behind a carrier's hull, or in its hatch behind the gun's shield.
             if (st.Armour) p *= Sim.Armour.Shelter(st, a, b, arm.Pierce);
             // Vantage: a man up on a post has its bags round him (one on its ladder has nothing).
@@ -236,6 +238,8 @@ namespace LanesOfVietnam.Sim
                 if (st.Ammo) Ammo.Lull(st, a);
                 return false;
             }
+            // Hearing: a man fires the way he faces. At one to his side he turns first.
+            if (st.Hearing && !Hearing.Bears(st, a, target)) { a.Cooldown = Tune.ScanTurn; return false; }
 
             double pinFrac = Math.Min(1, a.Pin / Tune.PinStop);
             double rate = 1 - (1 - Tune.PinnedFireRate) * pinFrac;
@@ -270,6 +274,8 @@ namespace LanesOfVietnam.Sim
         /// </summary>
         internal static bool Loose(SimState st, Man a, Man target, double p, int rounds, bool automatic, bool blind, bool longShot, Arm arm, Rng rng, double pinScale = 1, Func<(double x, double z)> missAt = null)
         {
+            // Hearing: at a man who did not know he was there (asked before the shot tells him).
+            bool unawares = st.Hearing && Hearing.Unawares(st, a, target);
             // Firing gives away concealment.
             a.Seen = true;
             a.FiredAt = st.Tick;
@@ -297,7 +303,7 @@ namespace LanesOfVietnam.Sim
             if (hit)
             {
                 // Flank: in cover, and hit from his flank (asked before he falls out of it).
-                bool flanked = st.Flank && CoverOf(st, target) != null && Flank.From(st, a, target);
+                bool flanked = st.Flank && (unawares || CoverOf(st, target) != null && Flank.From(st, a, target));
                 Kill(st, target);
                 if (st.Fieldcraft) Fieldcraft.Through(st, a, target, rng);
                 // Ballistics: the rounds of the burst that did not hit him were walked up to him.
@@ -307,8 +313,10 @@ namespace LanesOfVietnam.Sim
                     if (ud > 1e-6) Ballistics.Strays(st, a, target, rounds - 1, rounds, target.X - ux / ud * Tune.StitchStep, target.Z - uz / ud * Tune.StitchStep);
                 }
                 if (flanked) Flank.Killed(st, a, target);
+                if (unawares) Hearing.Ambush(st, a, target);
                 return true;
             }
+            if (unawares) Hearing.Ambush(st, a, target);
             // Ballistics: it missed him, and comes down somewhere: whoever is there may be hit.
             if (st.Ballistics && !blind && atX.HasValue) Ballistics.Strays(st, a, target, Math.Max(1, rounds), Math.Max(1, rounds), atX.Value, atZ.Value);
 

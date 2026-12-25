@@ -69,8 +69,8 @@ namespace LanesOfVietnam.Sim
             {
                 var e = st.Men[i];
                 if (!e.Alive || e.Side == sq.Side) continue;
-                if (st.Squads[e.Squad].Lane != sq.Lane) continue;
-                if (st.Senses ? Senses.Remembers(st, sq, e.Squad) : e.Seen) n++;
+                if (Crossing.Lane(st, e) != sq.Lane) continue;
+                if (st.Senses ? Senses.Remembers(st, sq, e) : e.Seen) n++;
             }
             return n;
         }

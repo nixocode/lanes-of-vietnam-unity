@@ -1077,6 +1077,75 @@ namespace LanesOfVietnam.Sim
         /// <summary>How near the carrier a man of its squad has to be to take its gun, and how long climbing up takes him.</summary>
         public const double GunRelief = 8.0;
         public const int GunReliefTicks = TickHz * 2;
+
+        // --- hearing, flanks, lanes (MatchOptions.Hearing, Refuse, Crossing; PLAN §12.190) ----------------
+        /// <summary>
+        /// The man by himself: further than AloneFrom metres from every man of his squad, until he is within AloneUntil of one.
+        /// A squad that has found him has him for LoneKeep ticks after it last saw him (3 s), and shoots blind at where that was
+        /// for LoneMemory (8 s) while he is within LoneStray metres of it; the squads within LoneWord of it look for him there.
+        /// </summary>
+        public const double AloneFrom = 8, AloneUntil = 6, LoneStray = 5, LoneWord = 22;
+        public const int LoneKeep = 60, LoneMemory = 160;
+        /// <summary>
+        /// What a man sees of his sight away from his front: all of it within sixty degrees (the cosine ConeFront), ConeSide of it
+        /// square to his side, ConeBack from a hundred and twenty degrees round; up on a post, never less than ConePost.
+        /// </summary>
+        public const double ConeFront = 0.5, ConeSide = 0.45, ConeBack = 0.1, ConePost = 0.6;
+        /// <summary>
+        /// Noticing a man by himself: at once inside NoticeNear of the way he is seen from, in NoticeTicks at the end of it (1.2 s).
+        /// </summary>
+        public const double NoticeNear = 0.5;
+        public const int NoticeTicks = 24;
+        /// <summary>
+        /// How sure a squad is that somebody is there, 0 to 1: at WaryAt a man looks, at WaryMore half of it with no fight on its
+        /// hands; what it hears takes it to HeedHeard and no further (he has to be seen to be found), another squad's word to
+        /// HeedWord; with nothing more it fades by HeedFade a second. In a fight only what is within WaryInFight metres turns a head.
+        /// </summary>
+        public const double WaryAt = 0.35, WaryMore = 0.65, HeedHeard = 0.85, HeedWord = 0.6, HeedFade = 0.2, WaryInFight = 15;
+        /// <summary>
+        /// How far a man is heard, in metres: crawling, bent double, walking with his rifle up, walking, running; climbing,
+        /// changing a magazine, wading. Of that, NoiseBank over a bank at least NoiseBankHigh tall, NoiseWall over a terrace's
+        /// wall, NoiseMasked with fire close by.
+        /// </summary>
+        public const double NoiseCrawl = 2, NoiseCrouch = 4, NoiseStalk = 6, NoiseWalk = 10, NoiseRun = 18, NoiseClimb = 8, NoiseReload = 5, NoiseWater = 9;
+        public const double NoiseBank = 0.75, NoiseBankHigh = 0.3, NoiseWall = 0.6, NoiseMasked = 0.5;
+        /// <summary>How much surer a second of it makes a squad: at its feet, and as far off as it is heard.</summary>
+        public const double HearNear = 1.0, HearFar = 0.4;
+        /// <summary>A shot within DrownWithin metres of a squad drowns a step for DrownTicks, a blast within BlastDrown for BlastDrownTicks.</summary>
+        public const double DrownWithin = 14, BlastDrown = 30;
+        public const int DrownTicks = 15, BlastDrownTicks = 30;
+        /// <summary>
+        /// A shot by an enemy it does not know of makes a squad surer by ShotHeed within ShotNear metres, down to ShotHeedFar at
+        /// ShotFar, and by ShotAtUs more if it is the one shot at; a blast within BlastHeard draws its eyes. A man of it falling
+        /// within FallSeen metres of one looking that way: by FallHeed.
+        /// </summary>
+        public const double ShotNear = 20, ShotFar = 45, ShotHeed = 0.5, ShotHeedFar = 0.25, ShotAtUs = 0.5, BlastHeard = 25, FallSeen = 12, FallHeed = 0.6;
+        /// <summary>Ticks a man set to look at something goes on looking; and faces the man he last fired at. Its last man looks round for GlanceTicks in GlanceEvery.</summary>
+        public const int LookOn = 10, FaceMark = 60, ScanTurn = 2, GlanceEvery = TickHz * 12, GlanceTicks = TickHz * 3 / 2;
+        /// <summary>On the march, as sure as ListenAt, it stops for ListenTicks to listen, and not again for ListenAgain.</summary>
+        public const double ListenAt = 0.5;
+        public const int ListenTicks = TickHz * 2, ListenAgain = TickHz * 10;
+        /// <summary>A tick's turn: nine degrees, or five lying flat (their cosines and sines, written out). A man fires at what is within 37 degrees of his front (BearCos).</summary>
+        public const double TurnCos = 0.98768834059513777, TurnSin = 0.15643446504023087, TurnFlatCos = 0.99619469809174555, TurnFlatSin = 0.087155742747658166, BearCos = 0.8;
+        /// <summary>
+        /// Taken unawares (shot at from where he was not looking by a man his squad did not know of): hit AmbushHit as often, his
+        /// cover worth AmbushCover against the player's aimed round, and his squad within AmbushWithin metres pinned by
+        /// AmbushPin, once a squad in AmbushEvery ticks.
+        /// </summary>
+        public const double AmbushHit = 1.3, AmbushCover = 0.5, AmbushPin = 0.3, AmbushWithin = 8;
+        public const int AmbushEvery = TickHz * 10;
+        /// <summary>
+        /// Refuse: an enemy on a squad's flank is answered within RefuseWithin metres if he is by himself, RefuseFiredWithin if he
+        /// has fired at it in the last RefuseFired ticks, RefuseBehind if he is behind it in its lane; for RefuseHold ticks after
+        /// he was last there. Looked for every RefuseEvery ticks. A man turned RefuseSettle ticks has RefuseCover of his cover on
+        /// that side, and fires at an enemy there RefuseFirst times as readily.
+        /// </summary>
+        public const double RefuseWithin = 35, RefuseFiredWithin = 45, RefuseBehind = 25, RefuseCover = 0.75, RefuseFirst = 3;
+        public const int RefuseFired = TickHz * 4, RefuseHold = TickHz * 8, RefuseEvery = 4, RefuseSettle = TickHz * 2;
+        /// <summary>Crossing: the walked man is in another lane once he is LaneNearer metres nearer it than the last; the foot of a stair is StairFoot from its wall.</summary>
+        public const double LaneNearer = 3, StairFoot = 0.9;
+        /// <summary>"On me": a man of the squad further than OnMeLag metres from his place goes OnMePace of the pace of the man it keeps with.</summary>
+        public const double OnMeLag = 2.5, OnMePace = 1.1;
     }
 
     /// <summary>

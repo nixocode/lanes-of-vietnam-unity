@@ -72,6 +72,8 @@ namespace LanesOfVietnam.Sim
             int id = HeldBy(st, side);
             if (id < 0) return false;
             var m = st.Men[id];
+            // (Crossing: his squad "on me" stays in the lane he has brought it to.)
+            if (m.Squad >= 0 && m.Squad < st.Squads.Count) Crossing.Leave(st, st.Squads[m.Squad]);
             m.Held = false;
             m.SteerX = m.SteerZ = 0;
             m.SteerRun = false;
@@ -198,6 +200,7 @@ namespace LanesOfVietnam.Sim
             var sq = st.Squads[m.Squad];
             // (A broken squad is not taking orders, this one no more than any: Match.OrderSquad.)
             if (on && sq.Order == Order.Fallback && sq.PlayerOrder == null) return false;
+            if (!on) Crossing.Leave(st, sq);
             sq.OnMe = on;
             return true;
         }
@@ -229,6 +232,24 @@ namespace LanesOfVietnam.Sim
                 slots[i] = new Slot { X = Math.Max(-st.HalfLength, Math.Min(st.HalfLength, x)), Z = z };
                 k++;
             }
+        }
+
+        /// <summary>
+        /// "On me", how a man of the squad goes when he is not at his place: as quietly as the man he keeps with, bent double while
+        /// that one is down (Hearing; not in a fight, when he goes as anyone does); and left behind, as fast (Crossing).
+        /// </summary>
+        /// <param name="pace">How fast the man they keep with is going when he is on his feet, or how fast he goes on a knee.</param>
+        /// <returns>Do they go bent double?</returns>
+        internal static bool Quietly(SimState st, Squad sq, out double pace)
+        {
+            pace = 0;
+            if (!sq.OnMe) return false;
+            int id = HeldBy(st, sq.Side);
+            if (id < 0 || st.Men[id].Squad != sq.Id) return false;
+            var me = st.Men[id];
+            if (me.Posture == Posture.Standing) { pace = me.Rest == 0 ? Pace(me) * me.Haste : 0; return false; }
+            pace = Tune.StrideCrouch * me.Haste;
+            return st.Hearing && !(sq.ThreatSeen && Senses.InContact(sq));
         }
 
         /// <summary>
@@ -381,6 +402,8 @@ namespace LanesOfVietnam.Sim
                 double worth = Combat.CoverValue(st, c);
                 if (st.Doctrine != null) worth = Math.Min(0.95, worth * Doctrine.M(st, target.Side, Effect.CoverWorth));
                 if (st.Flank) { worth *= Flank.Facing(st, a, target, c); if (Flank.Exposed(st, target)) worth *= Tune.OutflankCover; }
+                // Hearing: a man who does not know he is there has more of himself out of it.
+                if (st.Hearing && Hearing.Unawares(st, a, target)) worth *= Tune.AmbushCover;
                 if (st.Marksman)
                 {
                     // Marksman: what the cover leaves of him is a smaller mark (his head and shoulders over a parapet), which a
@@ -495,7 +518,9 @@ namespace LanesOfVietnam.Sim
             {
                 if (a.Vault > 0) return false;
                 var close = Fieldcraft.InReach(st, a);
-                if (close != null) { Fieldcraft.Strike(st, a, close, rng); return true; }
+                // (Hearing: at one who does not know he is there he strikes when the player pulls the trigger, and not before.)
+                if (close != null && (!st.Hearing || a.Trigger || a.Shot || Senses.Knows(st, st.Squads[close.Squad], a)))
+                { if (st.Hearing) a.Shot = false; Fieldcraft.Strike(st, a, close, rng); return true; }
             }
             if (!a.Trigger && !a.Shot) return false;
             if (st.Ammo && !Ammo.Ready(st, a)) { if (a.Reloading > 0) a.Shot = false; return false; }

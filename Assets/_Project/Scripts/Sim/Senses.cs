@@ -65,7 +65,9 @@ namespace LanesOfVietnam.Sim
         public static double Sight(SimState st, Man observer, Man target)
         {
             double r = st.Eyes ? Tune.EyesRange(target.Posture) : Tune.SpotRange(target.Posture);
-            if (Squads.IsMoving(target)) r += st.Eyes ? Tune.EyesMoving : Tune.SpotMovingBonus;
+            // (Hearing: a man bent double or crawling draws no more eyes than one who is still; and one going across the lanes is going.)
+            if (st.Hearing ? target.Posture == Posture.Standing && (target.Rest == 0 || Squads.IsMoving(target)) : Squads.IsMoving(target))
+                r += st.Eyes ? Tune.EyesMoving : Tune.SpotMovingBonus;
             if (target.Cover >= 0 && target.Posture != Posture.Standing) r *= Tune.SightInCover;
             // Night: seen less far, but a muzzle flash as far as ever (the line below).
             if (st.Night) r *= Tune.NightSight;
@@ -90,7 +92,12 @@ namespace LanesOfVietnam.Sim
         {
             double r = Sight(st, observer, target);
             double dx = observer.X - target.X, dz = observer.Z - target.Z;
-            if (dx * dx + dz * dz > r * r) return false;
+            return dx * dx + dz * dz <= r * r && Open(st, observer, target);
+        }
+
+        /// <summary>Is there nothing between them that hides him: no bank, no crest, no bamboo, no smoke?</summary>
+        public static bool Open(SimState st, Man observer, Man target)
+        {
             // Gunnery: and not through the bank between the lanes.
             if (st.Gunnery && !Gunnery.Sightline(st, observer, target)) return false;
             // Slopes: and not over a hill's crest.
@@ -109,9 +116,9 @@ namespace LanesOfVietnam.Sim
             return false;
         }
 
-        private static int At(List<int> l, int i) => i < l.Count ? l[i] : Never;
+        internal static int At(List<int> l, int i) => i < l.Count ? l[i] : Never;
 
-        private static void Set(List<int> l, int i, int tick)
+        internal static void Set(List<int> l, int i, int tick)
         {
             while (l.Count <= i) l.Add(Never);
             l[i] = tick;
@@ -122,6 +129,10 @@ namespace LanesOfVietnam.Sim
 
         /// <summary>Does it still know where that squad was?</summary>
         public static bool Remembers(SimState st, Squad sq, int enemy) => st.Tick - At(sq.KnownAt, enemy) <= Tune.SenseMemory;
+
+        /// <summary>The same of a man: of his squad, or, for one who is by himself (Hearing), of him.</summary>
+        public static bool Knows(SimState st, Squad sq, Man enemy) => enemy.Lone ? Sim.Hearing.Knows(st, sq) : Knows(st, sq, enemy.Squad);
+        public static bool Remembers(SimState st, Squad sq, Man enemy) => enemy.Lone ? Sim.Hearing.Remembers(st, sq, enemy) : Remembers(st, sq, enemy.Squad);
 
         /// <summary>
         /// Is the enemy it knows of near enough to act on: inside its weapons'
@@ -148,8 +159,10 @@ namespace LanesOfVietnam.Sim
             for (int i = 0; i < st.Squads.Count; i++) rosters[i].Clear();
             for (int i = 0; i < st.Men.Count; i++) if (st.Men[i].Alive) rosters[st.Men[i].Squad].Add(st.Men[i]);
 
+            // Hearing: its own eyes, the way its men face, and its ears; and the enemy's man who is by himself.
+            if (st.Hearing) Sim.Hearing.Look(st, rosters);
             // Its own eyes.
-            for (int a = 0; a < st.Squads.Count; a++)
+            else for (int a = 0; a < st.Squads.Count; a++)
             {
                 if (rosters[a].Count == 0) continue;
                 var sa = st.Squads[a];
@@ -178,10 +191,12 @@ namespace LanesOfVietnam.Sim
                 }
             }
 
+            if (st.Hearing) Sim.Hearing.Word(st, rosters);
+
             for (int i = 0; i < st.Men.Count; i++)
             {
                 var m = st.Men[i];
-                if (m.Alive) m.Seen = st.Tick - st.Squads[m.Squad].SeenAt <= Tune.SenseKeep;
+                if (m.Alive) m.Seen = m.Lone ? Sim.Hearing.Found(st, m) : st.Tick - st.Squads[m.Squad].SeenAt <= Tune.SenseKeep;
             }
 
             // The squad each is dealing with: the nearest it knows of, its own lane's first.
@@ -212,7 +227,8 @@ namespace LanesOfVietnam.Sim
                     double score = near + (sb.Lane != sa.Lane ? (st.Gunnery ? Tune.LaneShun : Tune.LanePenalty) : 0);
                     if (score < bestScore) { bestScore = score; best = b; bestGap = near; }
                 }
-                sa.Threat = best; sa.ThreatGap = bestGap; sa.ThreatSeen = best >= 0 && Knows(st, sa, best);
+                bool him = st.Hearing && Sim.Hearing.Threat(st, sa, rosters[a], ref best, bestScore, ref bestGap);
+                sa.Threat = best; sa.ThreatGap = bestGap; sa.ThreatSeen = him ? Sim.Hearing.Knows(st, sa) : best >= 0 && Knows(st, sa, best);
             }
         }
 
@@ -234,13 +250,13 @@ namespace LanesOfVietnam.Sim
             for (int i = 0; i < st.Men.Count; i++)
             {
                 var b = st.Men[i];
-                if (!b.Alive || b.Side == a.Side || !Knows(st, sq, b.Squad)) continue;
+                if (!b.Alive || b.Side == a.Side || !Knows(st, sq, b)) continue;
                 if (st.Gunnery && !Gunnery.InArc(st, a, b)) continue;
                 double dx = a.X - b.X, dz = a.Z - b.Z;
                 double d2 = dx * dx + dz * dz;
                 // Gunnery: a man in the other lane, seen over the bank, is shot at only when there is nobody in his own.
                 // (Vantage: from up on a post both lanes are his.)
-                bool far = st.Gunnery && st.Squads[b.Squad].Lane != sq.Lane && !(st.Vantage && Vantage.Up(a));
+                bool far = st.Gunnery && Crossing.Lane(st, b) != sq.Lane && !(st.Vantage && Vantage.Up(a));
                 bool theirs = !far && b.Squad == sq.Threat;
                 if (d2 > (far ? acrossD2 : theirs ? bestD2 : otherD2)) continue;
                 if (Combat.SmokeBlocks(st, a.X, a.Z, b.X, b.Z)) continue;
@@ -270,7 +286,7 @@ namespace LanesOfVietnam.Sim
             for (int i = 0; i < st.Men.Count; i++)
             {
                 var b = st.Men[i];
-                if (!b.Alive || b.Side == a.Side || b.Cover < 0 || !Remembers(st, sq, b.Squad)) continue;
+                if (!b.Alive || b.Side == a.Side || b.Cover < 0 || !Remembers(st, sq, b)) continue;
                 if (st.Gunnery && !Gunnery.InArc(st, a, b)) continue;
                 double dx = a.X - b.X, dz = a.Z - b.Z;
                 double d2 = dx * dx + dz * dz;
@@ -298,7 +314,7 @@ namespace LanesOfVietnam.Sim
             for (int i = 0; i < st.Men.Count; i++)
             {
                 var b = st.Men[i];
-                if (!b.Alive || b.Side == a.Side || !Remembers(st, sq, b.Squad)) continue;
+                if (!b.Alive || b.Side == a.Side || !Remembers(st, sq, b)) continue;
                 if (st.Gunnery && !Gunnery.InArc(st, a, b)) continue;
                 double dx = a.X - b.X, dz = a.Z - b.Z, d2 = dx * dx + dz * dz;
                 if (d2 > bestD2) continue;
@@ -345,7 +361,7 @@ namespace LanesOfVietnam.Sim
             for (int i = 0; i < st.Men.Count; i++)
             {
                 var e = st.Men[i];
-                if (!e.Alive || e.Side == sq.Side || !Remembers(st, sq, e.Squad)) continue;
+                if (!e.Alive || e.Side == sq.Side || !Remembers(st, sq, e)) continue;
                 if (Math.Abs(e.Z - st.Lanes[sq.Lane]) > 6.5) continue;
                 double ahead = (e.X - sq.AnchorX) * dir;
                 if (ahead < 0) continue;
@@ -565,7 +581,7 @@ namespace LanesOfVietnam.Sim
                 var e = st.Men[i];
                 if (!e.Alive || e.Side == sq.Side) continue;
                 if (e.Cover == c.Id) return false;
-                if (!Remembers(st, sq, e.Squad)) continue;
+                if (!Remembers(st, sq, e)) continue;
                 double dx = e.X - sx, dz = e.Z - c.Z;
                 if (dx * dx + dz * dz < Tune.GroundClear * Tune.GroundClear) return false;
             }
