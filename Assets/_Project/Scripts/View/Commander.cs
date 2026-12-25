@@ -656,7 +656,7 @@ namespace LanesOfVietnam.View
                 Debug.Log(sb.ToString());
                 return;
             }
-            if (what == "Go") { Time.timeScale = 1f; _traceFreeze = false; Debug.Log("[LOV] trace go"); return; }
+            if (what == "Go") { Time.timeScale = GameRoot.WorldPace; _traceFreeze = false; Debug.Log("[LOV] trace go"); return; }
             if (what == "Where")
             {
                 if (_held < 0 || _held >= State.Men.Count) { Debug.Log("[LOV] trace where: nobody held"); return; }

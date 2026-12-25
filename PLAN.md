@@ -13326,3 +13326,16 @@ The dead no longer float to speak of. Two causes read off the cases for the livi
 **Left:** run the audit again (`LOV_CLIP_MAPS=lz-x-ray LOV_CLIP_SEED=3`, then all three maps; `LOV_CLIP_SECONDS` for a shorter
 look), the Motion, GunHold and Soldiers tests, and look at crawling men's legs on a slope. If it does not lower the table above,
 take it out. Men lying across a hole with a shoulder or the head on the rim are not helped by it.
+
+### 12.178 A slower world (2026-12-25, on the Mac, `claude/project-thread-x8o3r8`)
+
+The owner: "we need to slow down gameplay as well its too fast for most maps, try reducing by 0,2". At 1x the world now goes
+at 0.8 of what it did, on every map (`GameRoot.WorldPace`; read as 20% slower).
+
+- It is the engine's clock (`Time.timeScale`) and not the match's alone (6e194e3, replaced here): the men's steps, falls and
+  reloads, the smoke, the flashes and the fires are drawn on the engine's clock, and with the match alone slowed they would
+  have run a quarter fast against it. The camera, the mouse and the interface were on real time already and stay there.
+- The simulation is untouched: no pin and no balance number moves. A match of ten minutes on its clock takes twelve and a half.
+- 2x and 3x are twice and three times 0.8. A capture is drawn at 1.
+- Sounds sent ahead (shells coming in, the jet, the helicopter, the tower falling) are told in real seconds: `GameRoot.Pace`.
+- To compare: `?pace=1` in the page address is the game as it was, and any number from 0.5 to 1.5 is taken.
