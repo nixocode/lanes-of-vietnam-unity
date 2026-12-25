@@ -1051,7 +1051,7 @@ namespace LanesOfVietnam.Sim
         /// </summary>
         public const double DigSeconds = 30, DigCp = 10, DigLength = 6, DigReach = 2.5;
         /// <summary>Works: what each of a side's own that stands takes off what it loses heart by, and how many count (Works.Steady).</summary>
-        public const double WorkSteady = 0.06;
+        public static readonly double WorkSteady = double.TryParse(System.Environment.GetEnvironmentVariable("STEADY"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double sv) ? sv : 0.06;   // the experiment's switch
         public const int WorkSteadyMost = 3;
 
         /// <summary>
