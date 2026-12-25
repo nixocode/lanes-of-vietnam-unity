@@ -882,7 +882,7 @@ namespace LanesOfVietnam.Sim
         /// Which cover a man is in now he has moved, and the climb into a trench or out of it that changes it (and the
         /// events): for every man every tick, pinned or not, after his step (MoveMan; Possess.Move for a man the player walks).
         /// </summary>
-        internal static void TakeCover(SimState st, Man m, Plan plan, bool swim)
+        public static void TakeCover(SimState st, Man m, Plan plan, bool swim)
         {
             // Cover, for every man every tick, pinned or not. This once sat
             // after an early return taken by exactly the men being shot at, so

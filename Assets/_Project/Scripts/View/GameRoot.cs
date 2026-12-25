@@ -178,6 +178,11 @@ namespace LanesOfVietnam.View
                 if (!float.IsNaN(cap.Back)) CameraRig.Back = cap.Back;
                 CameraRig.Focus(cap.CameraX, instant: true);
                 CameraRig.SetZoom(cap.Dolly, instant: true);
+                if (cap.Pick)
+                {
+                    var first = Driver.State.Squads.FirstOrDefault(q => q.Side == PlayerSide && Squads.AnyAlive(Driver.State, q.Id));
+                    if (first != null) FindAnyObjectByType<Commander>()?.SelectSquad(first.Id);
+                }
                 if (cap.Arm != null)
                 {
                     var held = Deck.For(cap.Arm.StartsWith("us-") ? Side.Us : Side.Vc).FirstOrDefault(c => c.Id == cap.Arm);

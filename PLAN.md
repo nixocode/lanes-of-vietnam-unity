@@ -13862,3 +13862,11 @@ the player's three works, 192 seeds: the firebase 122, The Wire 133, First Light
 The Earth Fights 140, Rice Fields 133, The Crossing 135, The Dikes 131: 1296 of 1920, against 1239 with nothing built and 1188 before the
 fix. So men using a work as the ground it was is enough by itself to make it pay; how much `WorkSteady` should add, if anything, waits on
 three each and on 6% and 12%. (59d5c9b: the thirteen pins as recorded, the suite 230 of 230.)
+
+**Seen in Unity (2026-12-25).** PlayMode `DigTests` (two tests) and `A_trench_is_dug_from_the_campaign_and_is_there_in_the_battle` pass;
+pictures in `captures/dig/`. A shell hole on The Wire's back lane goes from -0.33 m at a quarter of the work to -1.29 m at the end, its
+parapet comes with the last of it, and a new match has the hole again; the longest frame while digging was 12 ms in the editor, at five
+ticks to a frame. The belts lie across the lane and open in the middle; the stakes were blunt brown pegs and are sharpened cane now, one
+mesh to a belt. DIG IN's row fits with room for the VC's fifth button, on the computer and on the phone. DIG IN when it cannot be done
+was too faint over the world, on both, and has a ground of its own now (not seen since). `pick=1` in a capture chooses the first squad.
+Not seen yet: digging from a bank, in open ground or over a seam of the ground's chunks; a bunker roofed in a battle; a replay.

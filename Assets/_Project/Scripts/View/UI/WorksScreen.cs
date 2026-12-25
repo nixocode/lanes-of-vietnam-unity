@@ -92,7 +92,7 @@ namespace LanesOfVietnam.View.UI
         private void DigForCapture()
         {
             Campaign.Supplies[(int)Sim.Campaign.Playing(Campaign)] = 7;
-            foreach (var k in new[] { WorkKind.Trench, WorkKind.Bunker })
+            foreach (var k in new[] { WorkKind.Trench, WorkKind.Bunker, WorkKind.Wire })
             {
                 var at = CampaignWorks.Sites(Campaign).LastOrDefault(s => CampaignWorks.Blocked(Campaign, s, k) == null);
                 if (at != null) CampaignWorks.Build(Campaign, at, k);

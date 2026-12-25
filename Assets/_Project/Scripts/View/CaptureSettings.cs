@@ -210,6 +210,8 @@ namespace LanesOfVietnam.View
         public bool Wear = true;
         public string Arm;
         public int ArmLane;
+        /// <summary>pick=1: the player's first squad still standing is chosen, its orders beside its row.</summary>
+        public bool Pick;
         public double ArmX;
         /// <summary>Fire down the lane, from a knee or flat, never on the move (MatchOptions.Gunnery); the game's default (on) if not given.</summary>
         public bool? Gunnery;
@@ -291,6 +293,7 @@ namespace LanesOfVietnam.View
                     case "plantbias": c.PlantBias = float.Parse(v, inv); break;
                     case "usplan": c.UsPlan = v; break;
                     case "scenario": c.Scenario = v; break;
+                    case "pick": c.Pick = v == "1" || v == "true"; break;
                     case "built": c.Built = v.Replace('/', ','); break;
                     case "frag": c.Frag = v == "1" || v == "true"; break;
                     case "movie": c.Movie = float.Parse(v, inv); break;
