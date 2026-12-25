@@ -13918,3 +13918,17 @@ With none built the thirteen pins are as recorded. Test: `A_tower_is_built_and_m
 builds two (`simcs scenario <id> 48 ... raise=2 towers`): The Wire 26 against 29 without, The Creek Bed as the VC 44 against 32. Too few
 seeds to set its price by: `tools/works/measure.sh towers`. Not seen in Unity. New files that want their .meta: `Sim/Towers.cs`,
 `View/TowersView.cs`.
+
+**How much a work steadies its side: 2% (2026-12-25, the cloud, 192 seeds a battle, ten battles, `cloud/works-steady`).** Of 1920, against
+1239 with nothing built:
+
+| `WorkSteady` | the player's three works | both sides' three |
+|---|---|---|
+| 0 | 1296 | 1241 |
+| 0.02 | 1338 | 1247 |
+| 0.06 | 1396 | 1269 |
+
+It is 0.02 now, three works counting: the player's own are worth about ten more wins in 192 at each battle, and both
+sides digging is no harder than neither. Battle by battle it still moves about with both dug in (First Light 109 against 123, The Wire
+140 against 120). `the-wire hash 1 dig=3` 6000 `1685713080u`; the belts' lines and the thirteen pins unmoved. The faster digging of
+§12.181 came after these runs and is measured by `raise` and `towers`.

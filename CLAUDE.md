@@ -233,10 +233,10 @@ and say so:
 - On `claude/project-thread-works` (PLAN §12.180: the rule `Works`, `MatchOptions.Works`, on in the game: a side's trenches,
   bunkers and sandbags, built between campaign battles or dug in one (`Digging`, `CommandKind.Dig`); **with nothing built
   every line above is unmoved**, and Razorback and Up the Steps are main's): `scenario the-wire hash 1 dig=3` 6000
-  `1316054098u`. Belts (`Sim/Belts.cs`: wire, and the VC's punji stakes) are part of it: words `wire=N`, `punji=N`,
+  `1685713080u`. Belts (`Sim/Belts.cs`: wire, and the VC's punji stakes) are part of it: words `wire=N`, `punji=N`,
   `foewire=N`, `foepunji=N`. Words `dig=N` (the player's works) and `foedig=N` (the computer's). `tools/works/measure.sh` checks the
   thirteen pins and the ten campaign battles at 192. In a battle the player builds where he points (§12.181, `Sim/Building.cs`,
-  `CommandKind.Build`; the view's `BuildMode` and `BuildPanel`; word `raise=N`). Whether building pays is still being measured: read the end of §12.180.
+  `CommandKind.Build`; the view's `BuildMode` and `BuildPanel`; word `raise=N`). Three works each side is level with none; the player's alone, 99 battles of 1920 better (end of §12.182). Towers: `raise=2 towers`.
 - **To find out why a squad does something, use `simcs follow`, not the `turn=`/`why` sample lines.**
   `tools/simcs/run.sh follow <seed> <squad> <from> <to> <every> squad think ${=BASE} mind` prints the whole squad
   tick by tick — anchor, every man's X/Z, his place and cover, and the squad's line as the thinking view shows it.

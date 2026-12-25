@@ -1093,7 +1093,7 @@ namespace LanesOfVietnam.Sim
         /// <summary>Building: how near an enemy in sight nothing is begun (m), how far past its foremost squad a side builds, how far a squad is sent.</summary>
         public const double BuildClear = 12, BuildAhead = 8, BuildSend = 60;
         /// <summary>Works: what each of a side's own that stands takes off what it loses heart by, and how many count (Works.Steady).</summary>
-        public const double WorkSteady = 0.06;
+        public const double WorkSteady = 0.02;
         public const int WorkSteadyMost = 3;
         /// <summary>
         /// Works, a belt (Belts): how far in front of a position it is laid and the least room for one, its half depth along
