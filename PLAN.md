@@ -13225,7 +13225,8 @@ what stands on it (`Works.On`, `MapDef.Ground(stands)`): trench dug, walls up, n
 
 **Checked.** With nothing built, `simcs scenario hash 1` is every operation's pin, all thirteen (before stage 4's code). The
 ground and the screen looked at in Unity, computer and phone layouts; the PlayMode test of DIG IN and the campaign's pass.
-Pinned: `simcs scenario the-wire hash 1 dig=3`, 4403 ticks, `989880876u` (3020, `1996235741u` before the mending below). The full EditMode suite, with digging in: 225 passed, none failed
+Pinned: `simcs scenario the-wire hash 1 dig=3`, 6000 ticks, `1316054098u` (3020, `1996235741u` as first built; 4403, `989880876u`
+with the first mending below). The full EditMode suite, with digging in: 225 passed, none failed
 (2026-12-24, `tools/editrun/run.sh`).
 
 **Works do not yet pay for themselves.** A squad weighed a work at its full worth and left its line for it (three forward on
@@ -13274,21 +13275,48 @@ position is (0.9 m either side of a trench's line, 2.2 of a shell hole's: `Field
 behind one another in it; and how long a squad stays before it goes on (8 s, against 3). It is hardly the climb itself: with
 the builder's men spared it, First Light was still 105.
 
-**Mended (2026-12-24, not measured yet).** Digging a shell hole out to a trench put the men beside it in the open who had been in
-cover, and Spread puts on its lip just those with no place in it. So the men beside a trench dug in a hole or a bank keep that ground's
-shelter, at its worth and with no climb, either side's (`Works.Brink`, `Man.Brink`, `Cover.Over`); and a squad goes on from a work
-after the 3 s of the ground it was. That these two are the cause is my reading of the table and not shown: `cloud/works-parts` has
-each switched off by itself. Nothing changes for the map's own trenches, or with nothing built. Test:
-`A_trench_dug_in_a_shell_hole_shelters_the_men_beside_it_as_the_hole_did`.
+**The first mending did not mend it (2026-12-24).** My reading was that a trench, narrower than the hole it was dug in, put the men
+beside it in the open; they were given the old ground's shelter there (at its worth, no climb), and a squad went on from a work after
+3 s. Measured in the cloud (7730db3; the thirteen pins held, the suite 226 of 226), wins of 192, nothing built / the player's three /
+three each:
 
-To measure it: `tools/works/measure.sh` (the thirteen pins with nothing built, then the ten campaign battles at 192 seeds with
-nothing built, the player's three works, and three each), and on `cloud/works-parts` `tools/works/parts.sh`.
+| | | | |
+|---|---|---|---|
+| the firebase, US | 122 | 104 | 95 |
+| The Wire, US | 120 | 126 | 128 |
+| First Light, US | 123 | 106 | 119 |
+| LZ X-Ray, US | 121 | 120 | 139 |
+| The Creek Bed, VC | 127 | 120 | 110 |
+| Broken Arrow, US | 128 | 131 | 139 |
+| The Earth Fights, VC | 125 | 139 | 128 |
+| Rice Fields, VC | 125 | 106 | 116 |
+| The Crossing, US | 124 | 117 | 106 |
+| The Dikes, VC | 124 | 119 | 115 |
+| of 1920 | 1239 | 1188 | 1195 |
+
+Taken apart (`cloud/works-parts`, c860fbd; the five battles, of 960): as mended 572; without the shelter beside a trench 583; without
+the shorter pause 557; neither, as first built, 576; mended and no climb for the builder 569. So the reading was wrong: the shelter
+beside a trench did not help, the climb is not it, and none of these is past the noise.
+
+**What was chosen instead (2026-12-25, not measured yet).** Not another round of tuning: rounds of 960 matches cannot tell apart
+steps of ten wins. Two plain rules. First, **men use a work as they used the ground it was dug in** (`Fieldcraft.Dug` is the map's
+own trenches alone): as wide, two abreast, gone from as soon, Spread not asked; it has a work's whole shelter and room, and never
+keeps less from the flank than the ground did (`Cover.Was`). The table's `none` row, 621 against 613, is near this. They still climb
+into the hole and out of it, for that is seen (`Works.Brink`), and the climb was not what cost. Second, since 621 is not worth
+building for either, **a side that is dug in is steadier** (`Works.Steady`): it loses heart 6% less for each work of its own that
+stands and is not in the enemy's hands, three at most, either side's. That is the one thing a work can do for an attack, which leaves
+its works behind it. 6% is a guess to be measured.
+
+With nothing built the thirteen pins and `determinism` are unmoved. Tests: `A_trench_that_was_built_is_used_as_the_ground_it_was`,
+`Works_that_stand_steady_their_side`. To measure: `tools/works/steady.sh` on `cloud/works-steady` (never to be merged): the ten
+battles, the player's three works and three each, at 0, 6% and 12%. What is wanted: his three alone 60 to 120 wins of 1920 over
+nothing built, and three each no worse for him than nothing built. To look at in Unity: two men abreast in a trench 1.3 m wide.
 
 **Should attackers be steered off digging?** (My view, not decided and nothing built for it.) The computer should not dig before a
 battle it attacks in: it gains nothing by it, and it should not play worse for the player having built. The player should be told
 and not stopped. His supplies keep and his works stay on their map, so what he digs before an attack may serve him when he holds
-that ground later; the DIG IN screen can say, before an attack, that works hold ground and do not take it. A penalty of 15 or 20
-wins in 192 is not a thing to warn of, though, but to mend first: a trench behind the line of departure should cost an attack nothing.
+that ground later; the DIG IN screen can say, before an attack, that works hold ground and do not take it. With works that steady
+their side an attacker has a reason to build, and this may need no more than that line on the screen.
 
 **Digging in a battle (2026-12-24).** `Sim/Digging.cs`, `CommandKind.Dig`, `EventKind.WorkBegun`: a squad told to dig in (5, or
 DIG IN under its orders) makes a trench of where it is in 30 s (engineers and sappers 15, and they roof sandbags), 10 points,

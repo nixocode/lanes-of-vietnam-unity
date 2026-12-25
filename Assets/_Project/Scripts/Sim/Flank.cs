@@ -76,7 +76,7 @@ namespace LanesOfVietnam.Sim
                         if (st.Tick - st.OutflankShockAt[k] >= Tune.OutflankRearm)
                         {
                             st.OutflankShockAt[k] = st.Tick;
-                            hit = Tune.OutflankMorale * st.MoraleScale * st.Will[s] * Doctrine.M(st, side, Effect.FlankMorale);
+                            hit = Tune.OutflankMorale * st.MoraleScale * st.Will[s] * Works.Steady(st, side) * Doctrine.M(st, side, Effect.FlankMorale);
                             st.Morale[s] = Math.Max(0, st.Morale[s] - hit);
                             st.MoraleLostToGround[s] += hit;
                         }
@@ -97,6 +97,8 @@ namespace LanesOfVietnam.Sim
             double cos = Cos(st, a, b);
             if (cos >= Tune.FlankFront) return 1;
             double round = AllRound(c.Kind);
+            // (Works: never less than the ground it was built on kept.)
+            if (c.Work != WorkKind.None) round = Math.Min(1, Math.Max(round, AllRound(c.Was) * c.Lay / c.Quality));
             if (cos <= Tune.FlankRear) return round;
             double t = (Tune.FlankFront - cos) / (Tune.FlankFront - Tune.FlankRear);
             return 1 - t * (1 - round);

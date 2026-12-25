@@ -1050,6 +1050,9 @@ namespace LanesOfVietnam.Sim
         /// costs, how long one dug in the open is (m), and how far past a place's end a squad is still at it (m).
         /// </summary>
         public const double DigSeconds = 30, DigCp = 10, DigLength = 6, DigReach = 2.5;
+        /// <summary>Works: what each of a side's own that stands takes off what it loses heart by, and how many count (Works.Steady).</summary>
+        public const double WorkSteady = 0.06;
+        public const int WorkSteadyMost = 3;
 
         /// <summary>
         /// MatchOptions.Hulls (PLAN §12.111): a rocket man's reach at a carrier, against his reach at a man. Measured on the

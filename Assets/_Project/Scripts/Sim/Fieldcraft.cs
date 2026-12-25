@@ -71,8 +71,12 @@ namespace LanesOfVietnam.Sim
         public static bool Built(Cover c)
             => c.Kind == CoverKind.Trench || c.Kind == CoverKind.Sandbag || c.Kind == CoverKind.Bunker;
 
-        /// <summary>Dug into the ground: one man wide, and a man climbs into it and out of it.</summary>
-        public static bool Dug(Cover c) => c.Kind == CoverKind.Trench;
+        /// <summary>
+        /// Dug into the ground: one man wide, held in single file, and stayed in longer. The map's own trenches: one a side
+        /// built is used as the ground it was (MatchOptions.Works; used as a trench, it lost its builder 45 matches in 960,
+        /// PLAN §12.172), but for the climb into its hole and out (Works.Brink).
+        /// </summary>
+        public static bool Dug(Cover c) => c.Kind == CoverKind.Trench && c.Work == WorkKind.None;
 
         public static Lever LeverOf(Cover c, Side side) => side == Side.Us ? c.LeverUs : c.LeverVc;
 
@@ -143,7 +147,7 @@ namespace LanesOfVietnam.Sim
             if (f == null) return false;
             double sx = nx - m.X, sz = nz - m.Z;
             nx = m.X; nz = m.Z;
-            if (m.Cover >= 0 && m.Cover < st.Cover.Count && !m.Brink && Dug(st.Cover[m.Cover]))
+            if (m.Cover >= 0 && m.Cover < st.Cover.Count && Dug(st.Cover[m.Cover]))
             {
                 // One file down a trench: the man in his way has the place behind
                 // his own, so they change places rather than one wait for ever.
@@ -433,7 +437,7 @@ namespace LanesOfVietnam.Sim
                     // No cover yet, or it has had its pause in this one and is to go on.
                     bool moving = sq.Order == Order.Advance || sq.Order == Order.Bound;
                     // Senses: a squad closing has had its pause, in the firefight it is leaving.
-                    bool paused = tc != null && (sq.Held >= (Dug(tc) && tc.Work == WorkKind.None ? Tune.DugPause : Tune.CoverPause)
+                    bool paused = tc != null && (sq.Held >= (Dug(tc) ? Tune.DugPause : Tune.CoverPause)
                                                  || (st.Senses && (sq.Task == SquadTask.Close || sq.Task == SquadTask.Assault)));
                     if (tc == null || (arrived && moving && paused))
                     {
@@ -767,7 +771,7 @@ namespace LanesOfVietnam.Sim
                 if (c.Owner.HasValue)
                 {
                     var lost = c.Owner.Value;
-                    double hit = (Built(c) ? Tune.PositionMorale : Tune.GroundMorale) * st.MoraleScale * st.Will[(int)lost];
+                    double hit = (Built(c) ? Tune.PositionMorale : Tune.GroundMorale) * st.MoraleScale * st.Will[(int)lost] * Works.Steady(st, lost);
                     st.Morale[(int)lost] = Math.Max(0, st.Morale[(int)lost] - hit);
                     st.MoraleLostToGround[(int)lost] += hit;
                     st.Events.Add(new SimEvent { Kind = EventKind.PositionTaken, Tick = st.Tick, Side = now, Id = c.Id, X = c.X, Z = c.Z });

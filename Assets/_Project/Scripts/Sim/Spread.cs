@@ -124,7 +124,7 @@ namespace LanesOfVietnam.Sim
                 if (Fieldcraft.In(x, z, c)) return true;
                 if (c.Kind == CoverKind.Crater || c.Kind == CoverKind.Berm) continue;
                 if (Math.Abs(x - c.X) > c.Length * 0.5 + Tune.SpreadWallRoom) continue;
-                bool dug = Fieldcraft.Dug(c);
+                bool dug = c.Kind == CoverKind.Trench;
                 double lane = st.Lanes[0];
                 for (int l = 1; l < st.Lanes.Length; l++) if (Math.Abs(st.Lanes[l] - c.Z) < Math.Abs(lane - c.Z)) lane = st.Lanes[l];
                 double wall = dug ? c.Z - Tune.ParapetBehind : Math.Min(c.Z - Tune.WallBehind, lane - Tune.WallBehindLane);

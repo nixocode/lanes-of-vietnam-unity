@@ -107,7 +107,7 @@ namespace LanesOfVietnam.Sim
             // Fieldcraft: a parapet is no cover from a man standing on it.
             if (c != null && !(st.Fieldcraft && d < Tune.ChargeRange * 0.5))
             {
-                double worth = CoverValue(st, c) * Works.Share(b, c);
+                double worth = CoverValue(st, c);
                 // Doctrine: a side taught to dig makes more of its holes.
                 if (st.Doctrine != null) worth = Math.Min(0.95, worth * Doctrine.M(st, b.Side, Effect.CoverWorth));
                 // Flank: a position faces the enemy; from the flank it is worth less, and the round finds him more often.

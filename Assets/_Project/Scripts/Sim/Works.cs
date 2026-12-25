@@ -46,8 +46,8 @@ namespace LanesOfVietnam.Sim
     ///              Americans up out of their line and gave the VC somewhere to come on to: 104 of 192 with them, 120
     ///              without, 100 with the works on HOLD; weighed as the ground, 130 (PLAN §12.172)
     ///
-    ///   its men    the men beside a trench dug in a shell hole or a bank keep the shelter that was there (Brink), and a
-    ///              squad goes on from a work as soon as from the ground it was, not after a trench's longer pause
+    ///   its men    use it as they used the ground it was dug in: as wide, two abreast, and gone from as soon (Fieldcraft.Dug)
+    ///   heart      a side loses heart less for each work of its own that stands, three at most (Steady)
     ///
     /// No random draws, no transcendentals. Off, or with nothing built, the match is what it was to the bit.
     /// </summary>
@@ -152,7 +152,7 @@ namespace LanesOfVietnam.Sim
                 st.Cover.Add(c);
             }
             // (What was there, for the mind: Mind.Add. A work over a work keeps the ground's own.)
-            if (c.Work == WorkKind.None) c.Over = at.Cover >= 0;
+            if (c.Work == WorkKind.None) c.Was = at.Cover >= 0 ? c.Kind : CoverKind.Crater;
             if (c.Work == WorkKind.None) c.Lay = at.Cover >= 0 ? c.Quality : (CoverSpec.For(CoverKind.Crater).qLo + CoverSpec.For(CoverKind.Crater).qHi) * 0.5;
             c.Kind = kind;
             c.Quality = (spec.qLo + spec.qHi) * 0.5;
@@ -164,16 +164,28 @@ namespace LanesOfVietnam.Sim
         }
 
         /// <summary>
-        /// Is this point beside a trench that was dug in a shell hole or a bank, on what is left of it? A trench shelters the
-        /// men down in it, 0.9 m either side of its line, and a shell hole all within 2.2: digging one out to the other left the
-        /// men round it, who had been in cover, in the open (PLAN §12.172). They have the ground it was, at its worth, and
-        /// no climb. Never for the map's own trenches, or one dug in a gap.
+        /// Is a man at z, in a trench that was built, beside its hole, on the earth thrown up round it? It shelters him there
+        /// too: men use what they dug as they used the ground it was dug in (Fieldcraft.Dug). Only the climb asks: he
+        /// climbs where the hole is, 0.9 m either side of its line.
         /// </summary>
-        public static bool Brink(double x, double z, Cover c)
-            => c.Over && c.Work == WorkKind.Trench && !c.Wrecked && Combat.InCover(x, z, c) && !Fieldcraft.In(x, z, c);
+        public static bool Brink(double z, Cover c) => c.Work != WorkKind.None && c.Kind == CoverKind.Trench && Math.Abs(z - c.Z) > 0.9;
 
-        /// <summary>What a man in a position has of its worth: all of it, but beside a trench that was built, the old ground's.</summary>
-        public static double Share(Man m, Cover c) => m.Brink && c.Quality > c.Lay ? c.Lay / c.Quality : 1;
+        /// <summary>
+        /// A side that is dug in is steadier: what it loses heart by, less WorkSteady for each work of its own that stands
+        /// and is not in the enemy's hands, up to WorkSteadyMost of them. The one thing a work does for its side wherever the
+        /// fight is, an attack's as well, which leaves its works behind it. 1 with nothing built.
+        /// </summary>
+        public static double Steady(SimState st, Side side)
+        {
+            if (!st.Works) return 1;
+            int n = 0;
+            for (int i = 0; i < st.Cover.Count && n < Tune.WorkSteadyMost; i++)
+            {
+                var c = st.Cover[i];
+                if (c.Work != WorkKind.None && c.BuiltBy == side && !c.Wrecked && !(c.HeldBy.HasValue && c.HeldBy != side)) n++;
+            }
+            return n == 0 ? 1 : 1 - Tune.WorkSteady * n;
+        }
 
         /// <summary>A map's cover with these built on it, as a match given them begins (MatchOptions.Built): for the view, which builds its world from it.</summary>
         public static List<Cover> On(MapDef map, IReadOnlyList<Work> built)

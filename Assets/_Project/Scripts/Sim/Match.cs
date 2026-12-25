@@ -879,15 +879,13 @@ namespace LanesOfVietnam.Sim
                     bool inside = st.Fieldcraft ? Fieldcraft.In(m.X, m.Z, st.Cover[i]) : Combat.InCover(m.X, m.Z, st.Cover[i]);
                     if (inside) { m.Cover = st.Cover[i].Id; break; }
                 }
-                // Works: in no position, but beside a trench that was built, on the ground it was dug in.
-                for (int i = 0; st.Works && m.Cover < 0 && i < st.Cover.Count; i++)
-                    if (Works.Brink(m.X, m.Z, st.Cover[i])) { m.Cover = st.Cover[i].Id; m.Brink = true; }
+                m.Brink = m.Cover >= 0 && Works.Brink(m.Z, st.Cover[m.Cover]);
             }
             if (st.Fieldcraft && (m.Cover != was || m.Brink != brink))
             {
                 // Into a trench or out of one is a climb.
-                bool into = m.Cover >= 0 && !m.Brink && Fieldcraft.Dug(st.Cover[m.Cover]);
-                bool outOf = was >= 0 && !brink && Fieldcraft.Dug(st.Cover[was]);
+                bool into = m.Cover >= 0 && !m.Brink && st.Cover[m.Cover].Kind == CoverKind.Trench;
+                bool outOf = was >= 0 && !brink && st.Cover[was].Kind == CoverKind.Trench;
                 if (into || outOf)
                 {
                     m.Vault = Gunnery.VaultTicks(st, into, m);
@@ -1111,7 +1109,7 @@ namespace LanesOfVietnam.Sim
                 double penetration = Math.Max(0, st.Front[(int)enemy] * Combat.Advance(st, enemy));
                 if (penetration > 0)
                 {
-                    double loss = penetration * Tune.MoralePerGround * Tune.Dt * st.MoraleScale * st.Will[(int)side];
+                    double loss = penetration * Tune.MoralePerGround * Tune.Dt * st.MoraleScale * st.Will[(int)side] * Works.Steady(st, side);
                     st.Morale[(int)side] = Math.Max(0, st.Morale[(int)side] - loss);
                     st.MoraleLostToGround[(int)side] += loss;
                 }
@@ -1127,7 +1125,7 @@ namespace LanesOfVietnam.Sim
             {
                 var e = st.Events[i];
                 if (e.Kind != EventKind.Kill) continue;
-                double hit = Tune.MoralePerCasualty * st.MoraleScale * st.Will[(int)e.Side];
+                double hit = Tune.MoralePerCasualty * st.MoraleScale * st.Will[(int)e.Side] * Works.Steady(st, e.Side);
                 // Flank: a man killed from the flank costs more.
                 if (st.Flank && st.Men[e.Id].Flanked) hit *= Tune.FlankMorale * Doctrine.M(st, e.Side, Effect.FlankMorale);
                 // Doctrine: a side taught to take its losses.

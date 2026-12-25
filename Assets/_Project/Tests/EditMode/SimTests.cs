@@ -6417,8 +6417,8 @@ namespace LanesOfVietnam.Tests
             Assert.AreEqual(stands.Count(c => c.Kind == CoverKind.Trench), sc.Map.Ground(stands).Trenches.Count);
             Assert.AreEqual(Works.Write(o.Built), Works.Write(Works.Read(Works.Write(o.Built))));
             while (!lm.State.Over) lm.Step();
-            Assert.AreEqual(4403, lm.State.Tick);
-            Assert.AreEqual(989880876u, Parity.Hash(lm.State, 0));
+            Assert.AreEqual(6000, lm.State.Tick);
+            Assert.AreEqual(1316054098u, Parity.Hash(lm.State, 0));
         }
 
         /// <summary>In a gap, a new position after the map's own, inside its lane and touching nothing; an assault's ground stays where it was.</summary>
@@ -6493,29 +6493,45 @@ namespace LanesOfVietnam.Tests
             c.Battle = 6; Assert.AreEqual(Side.Us, CampaignWorks.Standing(c).Single().Side);
         }
 
-        /// <summary>A shell hole dug out to a trench shelters whoever the hole did: down in it as a trench, beside it as the hole it was, without a climb.</summary>
+        /// <summary>A shell hole dug out to a trench is as wide as it was, and its men climb only where the hole is.</summary>
         [Test]
-        public void A_trench_dug_in_a_shell_hole_shelters_the_men_beside_it_as_the_hole_did()
+        public void A_trench_that_was_built_is_used_as_the_ground_it_was()
         {
             var st = new LiveMatch(Dug(1, Of(WorkKind.Trench, Map.Far, -25))).State;
             var c = st.Cover.Single(x => x.Work == WorkKind.Trench);
-            Assert.IsTrue(c.Over);
+            Assert.AreEqual(CoverKind.Crater, c.Was);
             var m = st.Men.First(x => x.Alive);
             m.Cover = -1; m.Brink = false; m.Vault = 0;
             void At(double z) { m.X = c.X; m.Z = c.Z + z; Match.TakeCover(st, m, new Plan { UseCover = true }, false); }
             At(1.8);
             Assert.AreEqual(c.Id, m.Cover); Assert.IsTrue(m.Brink);
             Assert.AreEqual(0, m.Vault, "a climb onto the ground beside it");
-            Assert.AreEqual(c.Lay, c.Quality * Works.Share(m, c), 1e-12);
             At(0);
             Assert.AreEqual(c.Id, m.Cover); Assert.IsFalse(m.Brink);
             Assert.Greater(m.Vault, 0, "no climb down into it");
-            Assert.AreEqual(1, Works.Share(m, c));
+            m.Vault = 0; At(1.8);
+            Assert.Greater(m.Vault, 0, "no climb out of it");
             At(Tune.CoverRadius + 0.1);
             Assert.AreEqual(-1, m.Cover); Assert.IsFalse(m.Brink);
-            // The map's own trench is as it was: beside it is the open.
             var own = st.Cover.First(x => x.Kind == CoverKind.Trench && x.Work == WorkKind.None);
-            Assert.IsFalse(Works.Brink(own.X, own.Z + 1.8, own));
+            Assert.IsFalse(Fieldcraft.In(own.X, own.Z + 1.8, own), "the map's own trench is wider than it was");
+            Assert.IsTrue(Fieldcraft.Dug(own)); Assert.IsFalse(Fieldcraft.Dug(c));
+        }
+
+        /// <summary>Each work standing steadies its side, three at most; one wrecked or in the enemy's hands does not; nor for the other side.</summary>
+        [Test]
+        public void Works_that_stand_steady_their_side()
+        {
+            Assert.AreEqual(1, Works.Steady(new LiveMatch(Dug(1)).State, Side.Us));
+            var sc = Scenarios.TheWire;
+            var st = new LiveMatch(Dug(1, CampaignWorks.Dug(sc.Map, null, Side.Us, 4).ToArray())).State;
+            var works = st.Cover.Where(c => c.Work != WorkKind.None).ToList();
+            Assert.AreEqual(4, works.Count);
+            foreach (var c in works) c.HeldBy = null;
+            Assert.AreEqual(1 - 3 * Tune.WorkSteady, Works.Steady(st, Side.Us), 1e-12, "four works, and more than three count");
+            Assert.AreEqual(1, Works.Steady(st, Side.Vc));
+            Strike.Wreck(st, works[0], Side.Vc); works[1].HeldBy = Side.Vc;
+            Assert.AreEqual(1 - 2 * Tune.WorkSteady, Works.Steady(st, Side.Us), 1e-12);
         }
 
         // --- digging in a battle (Digging)
