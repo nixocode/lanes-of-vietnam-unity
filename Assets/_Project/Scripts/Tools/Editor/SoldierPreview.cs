@@ -64,6 +64,19 @@ namespace LanesOfVietnam.Tools
             States = orig;
         }
 
+        /// <summary>The Americans' vests and straps in what bends them (PLAN §12.179): captures/soldiers/&lt;man&gt;_kit.png.</summary>
+        public static void RenderKit()
+        {
+            Directory.CreateDirectory("captures/soldiers");
+            var orig = States;
+            States = new[] { ("aim", 0f, 0, true, false, 0, 1f), ("aim", 0f, 0, true, false, 0, 1f), ("run", 2.0f, 0, false, false, 0, 0.3f), ("throw", 0f, 0, false, false, -3, 0.8f),
+                             ("kneel aim", 0f, 1, true, false, 0, 1f), ("prone aim", 0f, 2, true, false, 0, 1f), ("dead 3", 0f, 0, false, true, 3, 5f) };
+            foreach (var side in SoldierBuilder.Us) Sheet(side, 1.8f, "_kit", 0.85f);
+            Shoulder = true;                                  // (and from behind, near)
+            try { foreach (var side in SoldierBuilder.Us) Sheet(side, 1.8f, "_kitback", 0.6f); } finally { Shoulder = false; }
+            States = orig;
+        }
+
         private static bool Shoulder, BoltView;
 
         /// <summary>Each man's head and shoulders from behind, as near as the soldier's view (2026-12-10, the owner: "the back
