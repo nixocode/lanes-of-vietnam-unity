@@ -509,6 +509,9 @@ namespace LanesOfVietnam.View
         private float _sightsFrom;
         /// <summary>The right button as a test holds it (null: the mouse's own).</summary>
         public static bool? RightButtonForTest;
+        /// <summary>The left button, his trigger, the same way.</summary>
+        public static bool? LeftButtonForTest;
+        private bool _leftWas;
         private int _onSent = -1;
         private double _offSent;
         private double _aimX, _aimZ;
@@ -582,12 +585,15 @@ namespace LanesOfVietnam.View
             CameraRig.HidePointer(hide);
             // (On a phone the field is for looking about: the HUD's FIRE is the trigger, SoldierPad.)
             bool finger = Root.CameraRig.Finger;
-            if (!finger && Input.GetMouseButtonDown(0) && !onHud && !AwaitingClick && Time.frameCount != _resumedFrame)
+            bool left = LeftButtonForTest ?? Input.GetMouseButton(0);
+            bool pulled = LeftButtonForTest.HasValue ? left && !_leftWas : Input.GetMouseButtonDown(0) && !onHud;
+            _leftWas = left;
+            if (!finger && pulled && !AwaitingClick && Time.frameCount != _resumedFrame)
             { _firing = true; _tapRounds = me.Rounds; _tapUntil = Time.unscaledTime + TapHolds; }
             // A tap (a trackpad's click is a short one) still fires his round: the trigger is held until a round has gone or
             // TapHolds has passed, rather than let go before the simulation's next tick saw it pulled (PLAN §12.184).
             bool tapping = _tapUntil > Time.unscaledTime && me.Rounds >= _tapRounds && me.Reloading <= 0;
-            if (finger || !Input.GetMouseButton(0) && !tapping) _firing = false;
+            if (finger || !left && !tapping) _firing = false;
             if (Controls.FireByTouch && !AwaitingClick) _firing = true;
             if (_traceShots > 0) TraceShoot(eye, me);
 
