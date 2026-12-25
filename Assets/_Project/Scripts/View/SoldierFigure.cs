@@ -1682,7 +1682,8 @@ namespace LanesOfVietnam.View
         /// <summary>ArmyView's word that he lies on the ground near enough to be seen: his legs are bent to it (PlaceLegs).</summary>
         public bool PlaceLegsOn;
         /// <summary>His legs were bent to the ground in the last pose: they do not hold the rest of him off it (ArmyView.Need).</summary>
-        public bool LegsPlaced { get; private set; }
+        public bool LegsPlaced => _legsPlaced && PlaceLegsOn && _deadFor < 0 && !_baked;   // (a dead man is laid by all of him again)
+        private bool _legsPlaced;
         /// <summary>The most a lying man's thigh is raised, and let down, and his shin is raised, degrees (PlaceLegs).</summary>
         public const float ThighUp = 40f, ThighDown = 25f, ShinUp = 75f;
 
@@ -1701,12 +1702,12 @@ namespace LanesOfVietnam.View
         /// </summary>
         private void PlaceLegs()
         {
-            LegsPlaced = false;
+            _legsPlaced = false;
             if (!PlaceLegsOn || FloorAt == null || _baked || _deadFor >= 0 || _posture != 2 || _held != Held.None || Hips == null
                 || _calfL == null || _calfR == null || _footL == null || _footR == null) return;
             LayLeg(_calfL, _footL);
             LayLeg(_calfR, _footR);
-            LegsPlaced = true;
+            _legsPlaced = true;
         }
 
         private void LayLeg(Transform calf, Transform foot)

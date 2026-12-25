@@ -125,6 +125,7 @@ namespace LanesOfVietnam.Tests
             army.StepAll = true;
             int was = Time.captureFramerate;
             Time.captureFramerate = 60;                 // a sixtieth of a second a frame, however fast the frames come
+            Time.timeScale = 1f;                         // (the world's own pace, not the game's 0.8)
             Root.Driver.FastForward(300);
             yield return null; yield return null;
 

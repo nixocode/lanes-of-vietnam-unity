@@ -13303,29 +13303,36 @@ and GROUND only past 1, on the lens's own zoom, so the battle view as it opens i
 Tests, category `Lens`: 2 of 2. `Docs/shots/bamboo-lens-2026-12-24.png`. **Left**: at HIGH's and ALONG's middle zoom the gap's
 edge is seen as a circle through the crown; the frame time is not measured (a few more instructions a plant's pixel, zoomed in).
 
-### 12.177 Men in the ground, and held up over it (2026-12-24, on the Mac, `claude/project-thread-x8o3r8`): built, NOT tested
+### 12.177 Men in the ground, and held up over it (2026-12-25, on the Mac, `claude/project-thread-x8o3r8`)
 
-The clip audit (`ClipAuditTests`, seed 3, three minutes a map) at 190c459, the share of the man-seconds in each state:
+The clip audit (`ClipAuditTests`, seed 3, three minutes a map), at 190c459 and now, the share of the man-seconds in each state:
 
 | | firebase | Rice Fields | LZ X-Ray |
 |---|---|---|---|
-| in the ground, on a knee | 7.2% | 4.6% | 8.9% (152.8 s) |
-| in the ground, flat | 13.2% | 6.7% | 9.4% (166.2 s) |
-| floating, flat | 2.4% | 6.9% | 9.6% (169.2 s) |
-| floating, dead | 0.0% | 0.0% | 0.1% (3.4 s; 25.4 in §12.100) |
+| in the ground, on his feet | 1.8% to 0.8 | 2.3 to 1.3 | 4.7 to 2.3 |
+| in the ground, on a knee | 7.2 to 4.7 | 4.6 to 3.6 | 8.9 to 6.6 |
+| in the ground, flat | 13.2 to 8.5 | 6.7 to 4.8 | 9.4 to 7.7 |
+| floating, flat | 2.4 to 0.4 | 6.9 to 7.6 | 9.6 to 4.0 |
+| in another man, flat | 2.5 to 2.5 | 10.8 to 9.4 | 6.0 to 9.4 |
 
-The dead no longer float to speak of. Two causes read off the cases for the living:
+The dead float no more than they did (3.4 s on LZ X-Ray; 25.4 in §12.100). Two causes read off the cases for the living:
 
 - **On a knee:** many of the cases have hips 0.16 m up, often a metre behind the man. He is on his back, thrown by a burst
   (`KnockDown`, `BlastFall`), while the simulation has him kneeling, and `ArmyView.Rest` set only his knees on the ground. He is
   now set on it by all of him while he is so (`SoldierFigure.Sprawled`). That the throw is the cause is read from the code.
-- **Flat:** he is laid as one stiff piece, so one foot or hand on a rim held up all of him. His legs are now bent to the ground
-  at the hip and the knee (`SoldierFigure.PlaceLegs`), do not hold him up (`LegIn`), and a hand may be 12 cm into a bank
-  (`HandIn`). The living only; `Lie`, `Step` and `Separate` are not touched.
+- **Flat:** he is laid as one stiff piece, so one foot on a rim held up all of him. His legs are now bent to the ground at the
+  hip and the knee (`SoldierFigure.PlaceLegs`), and what they cannot clear may be 4 cm in at the knee and 10 at the foot
+  (`KneeIn`, `FootIn`) before he is lifted for it. The living only; `Lie`, `Step` and `Separate` are not touched.
 
-**Left:** run the audit again (`LOV_CLIP_MAPS=lz-x-ray LOV_CLIP_SEED=3`, then all three maps; `LOV_CLIP_SECONDS` for a shorter
-look), the Motion, GunHold and Soldiers tests, and look at crawling men's legs on a slope. If it does not lower the table above,
-take it out. Men lying across a hole with a shoulder or the head on the rim are not helped by it.
+**Tried and measured first:** legs that did not hold him up at all (60 cm) and hands 12 cm in: 55 to 73% of the lying men were in
+the ground to the wrists, and the dead with them, the mark that a man's legs were placed outliving him. Hands back at 2.5 cm: LZ
+X-Ray's lying 17.7%. Knee 10 and foot 25: 14.9%. The worst left are men across a hole or a trench's lip with a hand, an
+arm or the head on the rim, and men on their way down.
+
+**Worse:** lying men are in one another more of the time on LZ X-Ray (6.0 to 9.4%); not looked into.
+
+Tests: Soldiers, GunHold and Shots 19 of 19; Motion and Lens 4 of 4. The audits set the clock to 1 (§12.178), so their
+numbers compare with the old ones. Not looked at: a man crawling on a slope, the frame time.
 
 ### 12.178 A slower world (2026-12-25, on the Mac, `claude/project-thread-x8o3r8`)
 

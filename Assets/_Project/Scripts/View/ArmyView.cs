@@ -1635,11 +1635,12 @@ namespace LanesOfVietnam.View
         public const float LimbIn = 0.025f;
         /// <summary>
         /// And how far a living man's may be while his legs are bent to the ground by themselves (SoldierFigure.PlaceLegs): his
-        /// legs do not hold him up at all, a hand may be a hand's breadth into a bank before he is lifted for it.
+        /// legs do not hold him up at all. (His hands, a hand's breadth in at first: every man lying down sank 5 cm to his wrists.)
         /// </summary>
-        public const float HandIn = 0.12f, LegIn = 0.6f;
+        public const float KneeIn = 0.04f, FootIn = 0.10f;
         private static float In(SoldierFigure f, HumanBodyBones bone, bool limb) =>
-            !limb ? 0f : !f.LegsPlaced ? LimbIn : bone == HumanBodyBones.LeftHand || bone == HumanBodyBones.RightHand ? HandIn : LegIn;
+            !limb ? 0f : !f.LegsPlaced ? LimbIn : bone == HumanBodyBones.LeftFoot || bone == HumanBodyBones.RightFoot ? FootIn
+            : bone == HumanBodyBones.LeftLowerLeg || bone == HumanBodyBones.RightLowerLeg ? KneeIn : LimbIn;
 
         /// <summary>A man on his feet or a knee, where he touches the ground: his feet, and on a knee his knees.</summary>
         private static readonly (HumanBodyBones bone, float skin, bool limb)[] Standing =
