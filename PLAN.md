@@ -13790,3 +13790,27 @@ as `SightScreen`s (Screens is on in the game already) marked as belts, which a m
 passing `Vantage.Up`); drawn by WorldDressing in two overlapping rows so the trail winds through. Not in Tune. LZ X-Ray's American belt
 goes ahead of the landing zone (x -34). Then `scenario hash 1`, the pins and 192 seeds for every operation on each map
 touched. (3) The whole PlayMode suite and a look in the browser at the sleeve.
+
+### 12.184 The stock out of the sleeve lying down too, and smoke that does not blink at the lower details (2026-12-25)
+
+**Stock.** §12.181 left 72 looks of 2,308 and its test failing. Crawling, the rifle was laid along the middle of the forearm: now on
+top of it. Lying and aiming, the arm is all but straight along the stock and swinging the elbow clears nothing:
+`SoldierFigure.OffTheArm` moves the rifle off the arm across its own line, 4 cm at most, the left hand with it; the aim does not turn.
+The elbow swings 40 degrees at most, 15 on a knee or lying. Over 2 cm in, the same frames: 464 of 2,307 before, 3 after (worst
+3.0 cm). GunHold and Shots 15 of 15; Soldiers passed with the limits at 50 and 15. Pictures: `Docs/shots/stock-sleeve-2026-12-25.jpg`.
+
+**Smoke that blinked.** Below the top detail only the 150 nearest puffs were drawn, cut off short: two about as far off as each
+other took turns to be the last, and blinked. The last 40 now thin out to nothing (`CombatView.ThriftyShown`), the faintest come up from
+nothing, and a smoke screen's own clouds are always drawn. Compiled and in a build; the blink itself was **not** measured, nor looked at on LOW.
+
+**The release** (049af67, §12.177 and §12.179, on main c861df4, of which it is a direct descendant): PlayMode 84 of 84, EditMode 219 of 219, built and staged,
+and in `main` and on the demo since 23:08 UTC on the owner's word, the live files the staged ones byte for byte. It is without §12.181 and this section.
+
+**Skin at the shoulder.** The brown patch at the top of the right shoulder was his own skin, a centimetre under the shirt and moved
+some 40% by the upper arm: arm well forward, it came through. `tools/art/webbing_fit.py` now takes away the skin under the shirt (us_a
+48 faces, us_b 62, us_c 53), all but two faces' width in from the collar and the cuffs, and keeps the shirt under the vest for 8 cm in
+from the vest's edge instead of 3.5. Files made again from those of c861df4, limbs cut again. GunHold, Soldiers and Shots 21 of 21 with
+them; the stock in the sleeve 465 before, 7 after in that run (2 to 4 in the ones before). Before and after:
+`Docs/shots/shoulder-skin-2026-12-25.jpg`. The release (049af67) still has the patch.
+
+**Left.** The belts' look (§12.181); the smoke's blink looked at on LOW; the whole of PlayMode with these bodies.

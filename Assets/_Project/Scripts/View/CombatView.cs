@@ -184,6 +184,8 @@ namespace LanesOfVietnam.View
             public bool Flip;
             public Color Col;
             public float Dist;
+            /// <summary>A smoke screen's: always drawn (Upload).</summary>
+            public bool Keep;
         }
 
         /// <summary>Below this a puff cannot be seen and is not drawn (its alpha, of 1).</summary>
@@ -195,6 +197,10 @@ namespace LanesOfVietnam.View
         /// </summary>
         public const float ThriftyFaint = 0.05f;
         public const int ThriftyPuffs = 150;
+        /// <summary>How many of those, the farthest, thin out to nothing.</summary>
+        public const int ThriftyFade = 40;
+        /// <summary>How much of a puff is drawn with so many nearer than it: all, and less and less to none at ThriftyPuffs.</summary>
+        public static float ThriftyShown(int nearer) => Mathf.Clamp01((ThriftyPuffs - nearer) / (float)ThriftyFade);
 
         private void Awake()
         {
@@ -2644,8 +2650,8 @@ namespace LanesOfVietnam.View
                     var col = new Color(0.60f, 0.60f, 0.58f, (rolls ? 0.9f : 0.8f) * density * (0.35f + 0.65f * own));
                     float turn = (H(seed, 4) - 0.5f) * 0.6f + (k % 4 < 2 ? 0.05f : -0.05f) * since;
                     bool flip = H(seed, 7) > 0.5f;
-                    if (rolls) AddPuff(Sheet.Wisp, (H(seed, 4) * 64f + since * WispRate) % 64f, pos, size, size, col, turn, flip, Mathf.Clamp(size * 0.3f, 0.05f, 1.5f));
-                    else AddPuff(Sheet.Dust, 11f + 4f * Mathf.Sin(t * 0.12f + 6.2832f * H(seed, 5)), pos, size, size, col, turn, flip, Mathf.Clamp(size * 0.3f, 0.05f, 1.2f));
+                    if (rolls) AddPuff(Sheet.Wisp, (H(seed, 4) * 64f + since * WispRate) % 64f, pos, size, size, col, turn, flip, Mathf.Clamp(size * 0.3f, 0.05f, 1.5f), keep: true);
+                    else AddPuff(Sheet.Dust, 11f + 4f * Mathf.Sin(t * 0.12f + 6.2832f * H(seed, 5)), pos, size, size, col, turn, flip, Mathf.Clamp(size * 0.3f, 0.05f, 1.2f), keep: true);
                 }
             }
         }
@@ -2963,7 +2969,7 @@ namespace LanesOfVietnam.View
         /// </summary>
         private float _soldierWeight;
 
-        private void AddPuff(Sheet sheet, float frame, Vector3 pos, float wide, float tall, Color col, float rot, bool flip, float soft)
+        private void AddPuff(Sheet sheet, float frame, Vector3 pos, float wide, float tall, Color col, float rot, bool flip, float soft, bool keep = false)
         {
             // Over a man's shoulder, smoke and dust thinned out as it nears the lens (PLAN §12.138): the man's own firing
             // threw a cloud a metre or two in front of the camera, half the screen, there for a frame or three and gone with
@@ -2975,7 +2981,9 @@ namespace LanesOfVietnam.View
                 col.a *= Mathf.Lerp(1f, Mathf.SmoothStep(0f, 1f, (near - 1f) / 5f), sw);
             }
             if (col.a < (GameSettings.Now.Thrifty ? ThriftyFaint : FaintBelow)) { Faint++; return; }
-            _puffs.Add(new Puff { Pos = pos, Wide = wide, Tall = tall, Rot = rot, Soft = soft, Sheet = sheet, Frame = frame, Flip = flip, Col = col,
+            // (Up from nothing at the faintest drawn, not in at a twentieth: thin smoke came and went in a blink.)
+            if (GameSettings.Now.Thrifty) col.a = Mathf.Min(col.a, 2f * (col.a - ThriftyFaint));
+            _puffs.Add(new Puff { Pos = pos, Wide = wide, Tall = tall, Rot = rot, Soft = soft, Sheet = sheet, Frame = frame, Flip = flip, Col = col, Keep = keep,
                                   Dist = (pos - _camPos).sqrMagnitude });
         }
 
@@ -3172,10 +3180,21 @@ namespace LanesOfVietnam.View
             // Smoke far to near, so each puff blends over what is behind it.
             _puffs.Sort((x, y) => y.Dist.CompareTo(x.Dist));
             _sp.Clear(); _sc.Clear(); _suv.Clear(); _suv2.Clear(); _si.Clear();
-            int from = GameSettings.Now.Thrifty ? Mathf.Max(0, _puffs.Count - ThriftyPuffs) : 0;
-            for (int n = from; n < _puffs.Count; n++)
+            // Below the top detail the nearest ThriftyPuffs alone are drawn, the last ThriftyFade of them thinning out to
+            // nothing (PLAN §12.184): cut off short, two puffs about as far off as each other took turns to be the last one drawn,
+            // a frame each, and blinked. A smoke screen's are always drawn, and not counted: it is what hides men.
+            int nearer = 0, drawn = 0;
+            if (GameSettings.Now.Thrifty) foreach (var p in _puffs) if (!p.Keep) nearer++;
+            for (int n = 0; n < _puffs.Count; n++)
             {
                 var p = _puffs[n];
+                if (GameSettings.Now.Thrifty && !p.Keep)
+                {
+                    float shown = ThriftyShown(--nearer);     // (how many of them are nearer than this one)
+                    if (shown <= 0f) continue;
+                    p.Col.a *= shown;
+                }
+                drawn++;
                 float cos = Mathf.Cos(p.Rot), sin = Mathf.Sin(p.Rot);
                 var r = (_right * cos + _up * sin) * (p.Wide * 0.5f);
                 var u = (-_right * sin + _up * cos) * (p.Tall * 0.5f);
@@ -3197,7 +3216,7 @@ namespace LanesOfVietnam.View
                 _suv2.Add(new Vector4(next.z, next.w, p.Soft)); _suv2.Add(new Vector4(next.x, next.w, p.Soft));
                 _si.Add(i); _si.Add(i + 1); _si.Add(i + 2); _si.Add(i); _si.Add(i + 2); _si.Add(i + 3);
             }
-            Puffs = _puffs.Count - from;
+            Puffs = drawn;
             Set(_glowMesh, _gp, _gc, _guv, _guv2, _gi);
             Set(_smokeMesh, _sp, _sc, _suv, _suv2, _si);
         }
