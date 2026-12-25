@@ -13702,4 +13702,8 @@ at 0.8 of what it did, on every map (`GameRoot.WorldPace`; read as 20% slower).
 - The simulation is untouched: no pin and no balance number moves. A match of ten minutes on its clock takes twelve and a half.
 - 2x and 3x are twice and three times 0.8. A capture is drawn at 1.
 - Sounds sent ahead (shells coming in, the jet, the helicopter, the tower falling) are told in real seconds: `GameRoot.Pace`.
+- **The man the player walks keeps his old pace** (the owner's choice, the same day: "Ship it, walked man at full"). A steer
+  now says how much faster than his own pace he goes (`Command.Steer`'s `haste`, `Man.Haste`; 1 unless said, and hashed only
+  when it is not, so no pin moves), and the game says 1/0.8 (`GameRoot.WalkHaste`): 1.8 m/s walking and 3.3 running, in real
+  time. His legs are chosen for his own pace and played faster by as much. His rifle, his reloads and his men are the world's.
 - To compare: `?pace=1` in the page address is the game as it was, and any number from 0.5 to 1.5 is taken.

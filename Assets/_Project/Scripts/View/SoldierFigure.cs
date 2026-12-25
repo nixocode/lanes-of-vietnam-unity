@@ -662,7 +662,7 @@ namespace LanesOfVietnam.View
                 Animator.transform.position = transform.position + _blown * (1f - (1f - t) * (1f - t)) + Vector3.up * (_hop * 4f * t * (1f - t));
             }
             // (A climb is played at the pace the simulation climbs at; a death at its own.)
-            Animator.Update(_deadFor >= 0 ? dt * _deathPace : _climbPace != 1f && !dead && Climbing ? dt * _climbPace : dt * Tempo);
+            Animator.Update(_deadFor >= 0 ? dt * _deathPace : _climbPace != 1f && !dead && Climbing ? dt * _climbPace : dt * Tempo * Haste);
             for (int k = 0; k < _off.Count; k++)
             {
                 // The clip does not know his arm is gone: drawn down to nothing again after every pose.
@@ -1083,6 +1083,8 @@ namespace LanesOfVietnam.View
         /// <summary>His own pace through his clips, a few in a hundred either side of theirs (ArmyView, by his id): with Offbeat,
         /// a squad does not breathe and shift its weight in step (the owner, 2026-12-11: men bunched and alike).</summary>
         [System.NonSerialized] public float Tempo = 1f;
+        /// <summary>And faster by this while he goes: the man the player walks, whose pace is not the slowed world's (Man.Haste).</summary>
+        [System.NonSerialized] public float Haste = 1f;
 
         public void Offbeat(float seconds)
         {

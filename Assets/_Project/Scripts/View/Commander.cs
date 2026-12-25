@@ -450,7 +450,7 @@ namespace LanesOfVietnam.View
                 changed = turned > SteerTurn;
             }
             if (!changed) return;
-            Root.Driver.Match.Issue(Command.Steer(Root.PlayerSide, dx, dz, run, _stance));
+            Root.Driver.Match.Issue(Command.Steer(Root.PlayerSide, dx, dz, run, _stance, Root.WalkHaste));
             _sentMoving = moving; _sentRun = run; _sentStance = _stance; _sentDx = dx; _sentDz = dz; _sentAt = Time.unscaledTime;
         }
 
