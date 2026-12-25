@@ -60,12 +60,18 @@ namespace LanesOfVietnam.View
 
         /// <summary>Simulation speed: 1x, 2x, 3x. The sim still ticks at 20 Hz of match time.</summary>
         public float Speed = 1f;
-        public bool Paused;
 
-        /// <summary>The match clock against the wall clock at 1x: the owner found the game too fast on most
-        /// maps (2026-12-25) and asked for it 0.2 slower. It slows the clock alone, so a match is the same
-        /// match to the bit, only longer to watch; 2x and 3x are this times two and three.</summary>
-        public const float Pace = 0.8f;
+        /// <summary>
+        /// How fast the world goes at 1x (the owner, 2026-12-25: "its too fast for most maps, try reducing by 0,2"). It is
+        /// the engine's own clock, so the match, the men's steps, their falls, the smoke and the fires slow together, and
+        /// the simulation, its numbers and its balance are what they were. The camera, the mouse and the interface keep
+        /// real time. <c>?pace=1</c> in the page address is the game as it was.
+        /// </summary>
+        public const float WorldPace = 0.8f;
+
+        /// <summary>Match seconds to a real one: for a sound sent ahead of what it belongs to.</summary>
+        public float Pace => Mathf.Max(0.25f, Speed * Time.timeScale);
+        public bool Paused;
 
         /// <summary>The view's clock: wind, flicker, anything animated. Frozen in a capture.</summary>
         public float ViewTime { get; private set; }
@@ -77,6 +83,7 @@ namespace LanesOfVietnam.View
             Instance = this;
             var cap = CaptureSettings.Active;
             Application.targetFrameRate = -1;
+            Time.timeScale = cap != null ? 1f : PagePace();
 
             // A capture and the frame-time probe may name the scenario (scenario=the-wire); else the firebase. (The stress
             // match may open on another, from=firebase, to measure a change of map at DEPLOY.)
@@ -467,6 +474,13 @@ namespace LanesOfVietnam.View
             return Environment.TickCount & 0x7fffffff;
         }
 
+        /// <summary>The page's own pace, <c>?pace=0.9</c>, 0.5 to 1.5; else the game's.</summary>
+        private static float PagePace()
+            => float.TryParse(PerfProbe.Param("pace"), NumberStyles.Float, CultureInfo.InvariantCulture, out float v)
+                ? Mathf.Clamp(v, 0.5f, 1.5f) : WorldPace;
+
+        private void OnDestroy() { if (Instance == this) Time.timeScale = 1f; }
+
         /// <summary>Capture only: move the match and the view's clock on by some seconds, as a played frame would.</summary>
         public void AdvanceForCapture(float seconds)
         {
@@ -485,7 +499,7 @@ namespace LanesOfVietnam.View
             if (CaptureSettings.Active == null)
             {
                 _simClock.Restart();
-                if (!Paused) Driver.Advance(Time.deltaTime * Speed * Pace);
+                if (!Paused) Driver.Advance(Time.deltaTime * Speed);
                 LastSimMs = (float)_simClock.Elapsed.TotalMilliseconds;
                 ViewTime += Time.deltaTime;
             }
