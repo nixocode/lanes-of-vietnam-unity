@@ -41,7 +41,7 @@ namespace LanesOfVietnam.Sim
             for (int i = 0; i < st.Digs.Count; i++)
             {
                 var d = st.Digs[i];
-                if (d.Side != sq.Side || d.Lane != sq.Lane || Math.Abs(d.X - sq.AnchorX) > Reach(d.Length) || Belts.Is(d.Kind)) continue;
+                if (d.Side != sq.Side || d.Lane != sq.Lane || Math.Abs(d.X - sq.AnchorX) > Reach(d.Length) || Belts.Is(d.Kind) || Towers.Is(d.Kind)) continue;
                 if (d.Kind != WorkKind.Position && (d.Squad == sq.Id || !Building.Crewed(st, d))) return d;
                 why = "being built already"; return null;
             }
@@ -123,6 +123,14 @@ namespace LanesOfVietnam.Sim
                 if (d.Done < Whole(d.Kind)) continue;
                 st.Digs.RemoveAt(i--);
                 Building.Done(st, d);
+                if (Towers.Is(d.Kind))
+                {
+                    var post = Towers.Put(st, d.Side, d.Lane, d.X);
+                    if (post == null) continue;
+                    Towers.Man(st, sq, post);
+                    st.Dug[(int)d.Side]++;
+                    continue;
+                }
                 if (Belts.Is(d.Kind))
                 {
                     if (Belts.Put(st, d.Kind, d.Side, d.Lane, d.X, rng) == null) continue;

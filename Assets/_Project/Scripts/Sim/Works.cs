@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace LanesOfVietnam.Sim
 {
     /// <summary>What a side can build (MatchOptions.Works). Appended to, never reordered: the number is hashed and saved.</summary>
-    public enum WorkKind { None, Position, Trench, Bunker, Wire, Punji }
+    public enum WorkKind { None, Position, Trench, Bunker, Wire, Punji, Tower }
 
     /// <summary>One thing built: what, by whom, in which lane, where along it, how long. Plain data: a campaign keeps it (Sim.Campaign).</summary>
     [Serializable]
@@ -131,6 +131,7 @@ namespace LanesOfVietnam.Sim
         public static Cover Raise(SimState st, Work w)
         {
             if (!st.Works || w.Ruined || Belts.Is(w.Kind)) return null;
+            if (Towers.Is(w.Kind)) { Towers.Put(st, w.Side, w.Lane, w.X); return null; }
             if (w.Lane < 0 || w.Lane >= st.Lanes.Length) return null;
             // (A work a campaign kept goes back where it was: in a gap, wherever it fits, for what stood beside it and
             // made that gap's middle may be gone.)
@@ -261,6 +262,7 @@ namespace LanesOfVietnam.Sim
                 outv.Add(new Work { Kind = c.Work, Side = c.BuiltBy.Value, Lane = lane, X = c.X, Length = c.Length, Ruined = c.Wrecked });
             }
             foreach (var b in st.Belts) outv.Add(new Work { Kind = b.Kind, Side = b.Side, Lane = b.Lane, X = b.X, Ruined = b.Open });
+            foreach (var p in st.Posts) if (p.Built) outv.Add(new Work { Kind = WorkKind.Tower, Side = p.Side, Lane = p.Lane, X = p.X, Ruined = p.Fallen });
             return outv;
         }
     }

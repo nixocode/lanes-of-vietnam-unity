@@ -426,7 +426,7 @@ namespace LanesOfVietnam.View
             for (; _cursor < st.Events.Count; _cursor++)
             {
                 var e = st.Events[_cursor];
-                if (e.Id != 0 || e.X == null) continue;
+                if (e.Id != 0 || e.X == null || st.Posts.Count > 0 && st.Posts[0].Built) continue;
                 if (e.Kind == EventKind.Damaged) Damaged(e);
                 else if (e.Kind == EventKind.Collapsed) { _fallEvent = _cursor; _fall = new Fall(e, _dressing, _root.Ground); _shook = false; Plan(); }
             }

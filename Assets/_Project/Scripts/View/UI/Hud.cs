@@ -368,7 +368,7 @@ namespace LanesOfVietnam.View.UI
             }
             // And one for the post (the firebase's watchtower), above the far lane's: shown when the card in hand
             // is a squad that can go up it and nobody is on it.
-            PostTag = new Button(() => Deployer.ChoosePost(0)) { name = "post-tag-0", text = "WATCHTOWER", focusable = false };
+            PostTag = new Button(() => Deployer.ChoosePost(Deployer.PostFor(Deployer.Armed))) { name = "post-tag-0", text = "WATCHTOWER", focusable = false };
             PostTag.AddToClassList("lane-tag"); PostTag.AddToClassList("arrowed");
             _ = new Glyph.Mark(PostTag, Glyph.Shape.Up, TagArrowAt);
             PostTag.style.display = DisplayStyle.None;
@@ -1088,14 +1088,15 @@ namespace LanesOfVietnam.View.UI
                 highest = Mathf.Min(highest, top);
             }
             // The post's tag, above the lanes': there only when the card in hand can go up it.
-            bool post = armed && Deployer.PostFor(Deployer.Armed) == 0;
+            int postAt = armed ? Deployer.PostFor(Deployer.Armed) : -1;
+            bool post = postAt >= 0;
             var postDisplay = post ? DisplayStyle.Flex : DisplayStyle.None;
             if (PostTag.style.display != postDisplay) PostTag.style.display = postDisplay;
             if (post)
             {
-                if (PostTag.text != PostName(0)) PostTag.text = PostName(0);
+                if (PostTag.text != PostName(postAt)) PostTag.text = PostName(postAt);
                 PostTag.style.translate = new Translate(0, highest - LaneTagHeight - 6f);
-                PostTag.EnableInClassList("lit", Deployer.TargetPost == 0);
+                PostTag.EnableInClassList("lit", Deployer.TargetPost == postAt);
             }
             var aimDisplay = armed && CaptureSettings.Active == null ? DisplayStyle.Flex : DisplayStyle.None;
             if (AimTag.style.display != aimDisplay) AimTag.style.display = aimDisplay;
@@ -1239,7 +1240,7 @@ namespace LanesOfVietnam.View.UI
                 case EventKind.WorkBuilt when mine && e.Tick > 0: return (WorkKind)e.Rounds switch
                 {
                     WorkKind.Bunker => "THE BUNKER IS ROOFED", WorkKind.Position => "THE SANDBAGS ARE UP", WorkKind.Wire => "THE WIRE IS OUT",
-                    WorkKind.Punji => "THE STAKES ARE IN", _ => "THE TRENCH IS DUG",
+                    WorkKind.Punji => "THE STAKES ARE IN", WorkKind.Tower => "THE TOWER IS UP", _ => "THE TRENCH IS DUG",
                 };
                 case EventKind.BeltOpened when e.Rounds == (int)WorkKind.Wire: return mine ? "WE ARE THROUGH THEIR WIRE" : "THEY ARE THROUGH THE WIRE";
                 case EventKind.BridgeFell: return "A BRIDGE IS DOWN";

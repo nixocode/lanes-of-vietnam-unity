@@ -147,6 +147,7 @@ namespace LanesOfVietnam.View
         {
             var st = State;
             Site = Building.Place(st, Root.PlayerSide, Kind, lane, x);
+            if (Site.Why == null && Towers.Is(Kind)) { var s = Site; s.Why = TowersView.InTheWay(Root, s.X, s.Z); Site = s; }
             HasSite = true;
             double away = 0;
             Crew = Site.Why == null ? Building.Crew(st, Root.PlayerSide, Site, Asked(), out away) : -1;
@@ -220,6 +221,7 @@ namespace LanesOfVietnam.View
             var st = State;
             if (Belts.Is(at.Kind))
                 Root.Belts.Model(new Belt { Id = st.Belts.Count, Kind = at.Kind, Side = Root.PlayerSide, Lane = at.Lane, X = at.X, Z = at.Z }, g.At, g.Parts, g.Parts, g.Made);
+            else if (Towers.Is(at.Kind)) TowersView.Model(Root, at.X, at.Z, g.At, g.Parts);
             else
                 Model(Root, at, at.Cover >= 0 ? at.Cover : st.Cover.Count, g.At, 1f).ForEach(g.Parts.Add);
             foreach (var r in g.Parts)
@@ -234,6 +236,7 @@ namespace LanesOfVietnam.View
             bool belt = Belts.Is(at.Kind);
             float half = (float)at.Length * 0.5f + (belt ? 0.15f : 0.1f);
             float near = belt ? (float)Tune.BeltHalf : 1.5f, far = belt ? (float)Tune.BeltHalf : 1.9f;
+            if (Towers.Is(at.Kind)) { near = 0.4f; far = 2.7f; }
             g.Foot.SetVector(SizeId, new Vector4(half * 2, near + far, 0, 0));
             var mesh = Patch(Root.Ground, at.X - half, at.X + half, at.Z - far, at.Z + near);
             g.Made.Add(mesh);

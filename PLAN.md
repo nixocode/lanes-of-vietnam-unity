@@ -13899,3 +13899,22 @@ With nothing ordered built the thirteen pins are as recorded. Tests: `A_squad_se
 `A_build_left_is_gone_on_with_for_nothing`, `Nothing_is_built_where_it_cannot_be`; PlayMode
 `What_is_built_is_shown_before_it_is_and_as_it_goes_up`. Captures: `build=Trench,buildlane=1,buildx=-20` holds one there, and
 `buildticks=N` has it ordered N ticks before the picture. There is no clip of a man digging: they kneel at it.
+
+### 12.182 A watchtower built in a battle (2026-12-25)
+
+Towers were in the owner's first words on this ("building trenches, towers, etc that can be built"). The sixth thing on the build menu
+(`WorkKind.Tower`, `Sim/Towers.cs`): 24 points and 15 seconds of a squad's work, on the side's own half, 4.6 m behind a lane, its deck
+4.6 m up. It is a post as the firebase's tower is (`Vantage`), so a card can be sent up it and its men see and shoot as from that one; the
+squad that built it goes up it if it is rifles, a machine gun or snipers, and comes down when told to advance or fall back. One to a
+lane, two to a side. It starts at 0.6 of the firebase tower's strength, so two rockets at its foot bring it down, and a sapper goes for
+it. A campaign keeps one that stands, not a wreck; the DIG IN screen does not offer it, and one built as the other side does not stand
+against the player, the computer not manning towers.
+
+Drawn (`View/TowersView.cs`) from the firebase tower's legs, bracing, deck and ladder with bags round the deck, going up in that order;
+it falls whole by `TowerView.Fall`, with that fall's dust and sound. Not drawn: scorching or leaning when hit. A parked truck in its way
+is refused by the view, which alone knows of it.
+
+With none built the thirteen pins are as recorded. Test: `A_tower_is_built_and_manned_and_brought_down`. First look, 48 seeds, a player who
+builds two (`simcs scenario <id> 48 ... raise=2 towers`): The Wire 26 against 29 without, The Creek Bed as the VC 44 against 32. Too few
+seeds to set its price by: `tools/works/measure.sh towers`. Not seen in Unity. New files that want their .meta: `Sim/Towers.cs`,
+`View/TowersView.cs`.

@@ -3026,9 +3026,7 @@ namespace LanesOfVietnam.View
         private void Splinters(List<SimEvent> ev, int i, float age)
         {
             var e = ev[i];
-            var dressing = _root.Dressing;
-            if (e.X == null || age > SplintersFor || dressing == null || dressing.Tower == null) return;
-            var foot = dressing.TowerFoot;
+            if (e.X == null || age > SplintersFor || !TowersView.FootOf(_root, e, out var foot)) return;
             // How high: the burst's own event, written just before (a rocket fired at the men on the platform bursts up there).
             float high = 0f;
             for (int k = i - 1; k >= 0 && ev[k].Tick == e.Tick; k--)
@@ -3063,12 +3061,10 @@ namespace LanesOfVietnam.View
         /// </summary>
         private void Collapse(SimEvent e, float age)
         {
-            var dressing = _root.Dressing;
-            if (dressing == null || dressing.Tower == null) return;
-            var fall = new TowerView.Fall(e, dressing, _root.Ground);
+            if (!TowersView.FootOf(_root, e, out var foot)) return;
+            var fall = TowersView.FallOf(_root, e);
             int seed = fall.Seed;
             var side = Vector3.Cross(Vector3.up, fall.Dir);
-            var foot = dressing.TowerFoot;
             // Its legs giving: dust burst out round its foot, rising.
             if (age < 4f)
             {
@@ -3084,7 +3080,7 @@ namespace LanesOfVietnam.View
             }
             // Where each piece strikes: a puff, the bigger for the bigger piece.
             _towerView ??= FindAnyObjectByType<TowerView>();
-            if (_towerView != null && _towerView.Falling)
+            if (_towerView != null && _towerView.Falling && !_root.Driver.State.Posts[e.Id].Built)
             {
                 var landed = _towerView.Landings;
                 for (int k = 0; k < landed.Count; k++)

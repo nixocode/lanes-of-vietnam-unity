@@ -94,6 +94,12 @@ namespace LanesOfVietnam.View
             if (r.Step == step) return;
             r.Step = step;
             if (Belts.Is(d.Kind)) { for (int i = 0; i < r.Parts.Count; i++) if (r.Parts[i] != null) r.Parts[i].enabled = i * Courses < step * r.Parts.Count; }
+            else if (Towers.Is(d.Kind))
+            {
+                foreach (var p in r.Parts) if (p != null) Destroy(p.gameObject);
+                r.Parts.Clear();
+                TowersView.Model(_root, d.X, d.Z, r.At, r.Parts, step / (float)(Courses + 1));
+            }
             else BuildMode.Model(_root, new BuildSite { Kind = d.Kind, Lane = d.Lane, Cover = d.Cover, X = d.X, Z = d.Z, Length = d.Length },
                                  d.Cover >= 0 ? d.Cover : _root.Driver.State.Cover.Count, r.At, step / (float)Courses);
         }

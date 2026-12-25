@@ -6827,10 +6827,52 @@ namespace LanesOfVietnam.Tests
                 while (st.Digs.Count > 0 && took < 60 * Tune.TickHz && !st.Over) { foreach (var m in st.Men) if (m.Squad == sq.Id) m.Pin = 0; lm.Step(); took++; }
                 Assert.IsEmpty(st.Digs, $"{kind}: never finished");
                 Assert.Less(took * Tune.Dt, most, $"{kind}: slow");
-                Assert.IsNull(sq.Job); Assert.IsNull(sq.PlayerOrder, "left on HOLD");
+                Assert.IsNull(sq.Job);
+                if (Towers.Is(kind)) { Assert.IsTrue(st.Posts.Any(p => p.Built && p.Side == Side.Us && Math.Abs(p.X - at.X) < 1e-9)); continue; }
+                Assert.IsNull(sq.PlayerOrder, "left on HOLD");
                 if (Belts.Is(kind)) Assert.IsTrue(st.Belts.Any(b => b.Kind == kind && b.Side == Side.Us && Math.Abs(b.X - at.X) < 1e-9));
                 else Assert.IsTrue(st.Cover.Any(c => c.Work == kind && c.BuiltBy == Side.Us && Math.Abs(c.X - at.X) < 1e-9), $"{kind} is not there");
             }
+        }
+
+        /// <summary>A tower: who builds it goes up it and comes down when told to; one to a lane; a campaign has it again; and rockets bring it down.</summary>
+        [Test]
+        public void A_tower_is_built_and_manned_and_brought_down()
+        {
+            var lm = Digger(out var sq);
+            var st = lm.State;
+            double dir = Combat.Advance(st, Side.Us);
+            Assert.AreEqual("only on your own half", Building.Place(st, Side.Us, WorkKind.Tower, sq.Lane, 6 * dir).Why);
+            sq.Card = "us-rifle";
+            var at = Room(st, Side.Us, WorkKind.Tower, sq.Lane, sq.AnchorX * dir - 6);
+            lm.Issue(Command.Build(Side.Us, WorkKind.Tower, sq.Lane, at.X, sq.Id));
+            Post p = null;
+            bool Up() => st.Men.Any(m => m.Alive && m.Squad == sq.Id && Vantage.Up(m));
+            for (int t = 0; t < 120 * Tune.TickHz && !(p != null && Up()); t++)
+            {
+                foreach (var m in st.Men) if (m.Squad == sq.Id) m.Pin = 0; else if (m.Side == Side.Vc) m.Cooldown = 40;
+                lm.Step();
+                p ??= st.Posts.FirstOrDefault(q => q.Built);
+            }
+            Assert.IsNotNull(p, "never built"); Assert.IsTrue(Up(), "nobody went up it");
+            Assert.AreEqual(p.Id, sq.Post);
+            Assert.AreEqual(Tune.TowerHeight, st.Men.First(m => m.Squad == sq.Id && Vantage.Up(m)).High, 1e-9);
+            Assert.AreEqual("one tower to a lane", Building.Place(st, Side.Us, WorkKind.Tower, sq.Lane, p.X + 8 * dir).Why);
+
+            // Kept by a campaign, and there again.
+            var kept = Works.Standing(st).Where(w => w.Kind == WorkKind.Tower).ToList();
+            Assert.AreEqual(1, kept.Count);
+            var o = Scenarios.TheWire.Options(3, Side.Us, Difficulty.Veteran);
+            o.Built = Works.Read(Works.Write(kept));
+            Assert.IsTrue(new LiveMatch(o).State.Posts.Any(q => q.Built && Math.Abs(q.X - p.X) < 0.01));
+
+            // Told to advance, it comes down.
+            Assert.IsTrue(Match.OrderSquad(st, sq.Id, Order.Advance));
+            for (int t = 0; t < 90 * Tune.TickHz && sq.Post >= 0; t++) { foreach (var m in st.Men) if (m.Side == Side.Vc) m.Cooldown = 40; lm.Step(); }
+            Assert.AreEqual(-1, sq.Post, "still up it");
+            Destruction.Burst(st, p.X, p.Z, 0, Tune.TowerRocket); Assert.IsFalse(p.Fallen);
+            Destruction.Burst(st, p.X, p.Z, 0, Tune.TowerRocket); Assert.IsTrue(p.Fallen);
+            Assert.AreEqual("a wreck is in the way", Building.Place(st, Side.Us, WorkKind.Tower, sq.Lane, p.X).Why);
         }
 
         /// <summary>Another order ends it, what was done stays, and whoever is sent next goes on with it for nothing.</summary>

@@ -40,6 +40,7 @@ namespace LanesOfVietnam.View
         /// <summary>What is dug in a battle, drawn (Digging).</summary>
         public DigView Digs { get; private set; }
         public BeltView Belts { get; private set; }
+        public TowersView Towers { get; private set; }
         public Theatre WorldTheatre { get; private set; }
         /// <summary>The world's water and bridges (Rice Fields), made when the world is first built.</summary>
         public RiverView River { get; private set; }
@@ -302,6 +303,8 @@ namespace LanesOfVietnam.View
                 Digs.transform.SetParent(transform, false);
                 Digs.Attach(this);
                 Belts = new GameObject("belts").AddComponent<BeltView>();
+                Towers = new GameObject("built towers").AddComponent<TowersView>();
+                Towers.Attach(this);
                 Belts.transform.SetParent(transform, false);
                 Belts.Attach(this);
             }

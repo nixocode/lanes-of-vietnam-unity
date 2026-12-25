@@ -29,7 +29,7 @@ namespace LanesOfVietnam.View.UI
 
         public static string Name(WorkKind k) => k switch
         {
-            WorkKind.Position => "SANDBAGS", WorkKind.Trench => "TRENCH", WorkKind.Bunker => "BUNKER", WorkKind.Wire => "BARBED WIRE", WorkKind.Punji => "PUNJI STAKES", _ => "",
+            WorkKind.Position => "SANDBAGS", WorkKind.Trench => "TRENCH", WorkKind.Bunker => "BUNKER", WorkKind.Wire => "BARBED WIRE", WorkKind.Punji => "PUNJI STAKES", WorkKind.Tower => "WATCHTOWER", _ => "",
         };
 
         private static string Says(WorkKind k) => k switch
@@ -39,6 +39,7 @@ namespace LanesOfVietnam.View.UI
             WorkKind.Bunker => "A ROOF AGAINST SHELLS: OVER SANDBAGS, A BANK OR A SHELL HOLE",
             WorkKind.Wire => "HOLDS THEM UP UNDER YOUR FIRE: ACROSS THE LANE, IN FRONT OF YOUR MEN",
             WorkKind.Punji => "HIDDEN IN THE GRASS: SOME WHO WALK ON THEM FALL, THE REST GO TO GROUND",
+            WorkKind.Tower => "SEES AND SHOOTS FURTHER: WHO BUILDS IT GOES UP. ADVANCE BRINGS THEM DOWN",
             _ => "CHOOSE WHAT TO BUILD, THEN WHERE. THE NEAREST SQUAD RUNS THERE AND PUTS IT UP",
         };
 
@@ -237,6 +238,13 @@ namespace LanesOfVietnam.View.UI
                     for (int i = -3; i <= 3; i++) { p.BeginPath(); p.Arc(At(i * 0.45f, 0.15f), s * 0.5f, 0, 360); p.Stroke(); }
                     Line(At(-1.9f, 0.7f), At(1.9f, 0.7f));
                     Line(At(-1.7f, -0.7f), At(-1.7f, 0.7f)); Line(At(1.7f, -0.7f), At(1.7f, 0.7f));
+                    break;
+                case WorkKind.Tower:
+                    Line(At(-0.75f, 0.95f), At(-0.45f, -0.35f)); Line(At(0.75f, 0.95f), At(0.45f, -0.35f));
+                    Line(At(-0.7f, 0.7f), At(0.5f, -0.1f)); Line(At(0.7f, 0.7f), At(-0.5f, -0.1f));
+                    Line(At(-0.8f, -0.35f), At(0.8f, -0.35f)); Bags(-0.52f, 2, 0);
+                    Line(At(1.05f, 0.95f), At(0.8f, -0.35f)); Line(At(1.3f, 0.95f), At(1.05f, -0.35f));
+                    for (int i = 0; i < 4; i++) Line(At(1.02f - i * 0.055f, 0.75f - i * 0.3f), At(1.26f - i * 0.055f, 0.75f - i * 0.3f));
                     break;
                 case WorkKind.Punji:
                     for (int i = -3; i <= 3; i++)

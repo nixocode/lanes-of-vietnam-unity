@@ -33,8 +33,8 @@ namespace LanesOfVietnam.Sim
     public static class Building
     {
         /// <summary>What a side can build, as the menu has them.</summary>
-        public static readonly WorkKind[] ForUs = { WorkKind.Position, WorkKind.Trench, WorkKind.Bunker, WorkKind.Wire },
-                                          ForVc = { WorkKind.Position, WorkKind.Trench, WorkKind.Bunker, WorkKind.Wire, WorkKind.Punji };
+        public static readonly WorkKind[] ForUs = { WorkKind.Position, WorkKind.Trench, WorkKind.Bunker, WorkKind.Wire, WorkKind.Tower },
+                                          ForVc = { WorkKind.Position, WorkKind.Trench, WorkKind.Bunker, WorkKind.Wire, WorkKind.Punji, WorkKind.Tower };
         public static WorkKind[] For(Side side) => side == Side.Us ? ForUs : ForVc;
 
         /// <summary>Where this would go, pointed at x in a lane, and why it cannot if it cannot. Nothing is made: the view asks this along a whole lane.</summary>
@@ -46,9 +46,16 @@ namespace LanesOfVietnam.Sim
             bool belt = Belts.Is(kind);
             at.Length = belt ? 2 * Tune.BeltDeep : Tune.DigLength;
 
-            // What it would go over, or between what.
-            var on = Round(st, at.Z, x, out double left, out double right);
-            if (belt)
+            // What it would go over, or between what. (A tower stands beside the lane, whatever is on it.)
+            double left = 0, right = 0;
+            bool tower = Towers.Is(kind);
+            var on = tower ? null : Round(st, at.Z, x, out left, out right);
+            if (tower)
+            {
+                at.Length = Tune.BuildLeast; at.Z = Towers.Z(st, lane);
+                at.Why = Towers.Blocked(st, side, lane, x);
+            }
+            else if (belt)
             {
                 // (Pointed at a position: in front of it, on the enemy's side.)
                 double dir = Combat.Advance(st, side);
@@ -81,11 +88,13 @@ namespace LanesOfVietnam.Sim
             for (int i = 0; i < st.Digs.Count; i++)
             {
                 var d = st.Digs[i];
+                if (tower != Towers.Is(d.Kind)) continue;
+                if (tower && d.Side == side && d.Lane == lane && Math.Abs(d.X - x) >= at.Length) { at.Why = "one tower to a lane"; return at; }
                 if (d.Side != side || d.Lane != lane || Math.Abs(d.X - at.X) >= (d.Length + at.Length) * 0.5) continue;
                 if (d.Kind != kind || d.At || Crewed(st, d)) { at.Why = "being built already"; return at; }
                 at.Begun = d; at.X = d.X; at.Z = d.Z; at.Length = d.Length; at.Cover = d.Cover;
             }
-            for (int i = 0; i < st.Belts.Count; i++)
+            for (int i = 0; i < st.Belts.Count && !tower; i++)
             {
                 var b = st.Belts[i];
                 if (b.Open || b.Lane != lane || Math.Abs(b.X - at.X) >= at.Length * 0.5 + Tune.BeltDeep) continue;
@@ -229,6 +238,8 @@ namespace LanesOfVietnam.Sim
                 // (At a belt, across the lane behind it; at a position, along it.)
                 double k = i - (n - 1) * 0.5;
                 if (Belts.Is(d.Kind)) { x = d.X - dir * 1.1; z = d.Z + k * Math.Min(1.3, 2 * Tune.BeltHalf / Math.Max(1, n)); }
+                // (At a tower, on the near side of its foot, two deep.)
+                else if (Towers.Is(d.Kind)) { x = d.X + (i % 3 - 1) * 1.2; z = d.Z + 1.3 + i / 3 * 1.0; }
                 else
                 {
                     double gap = Math.Min(1.4, (d.Length - 0.8) / Math.Max(1, n - 1));

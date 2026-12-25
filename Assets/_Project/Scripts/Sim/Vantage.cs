@@ -23,6 +23,8 @@ namespace LanesOfVietnam.Sim
         /// <summary>How much of it is left (MatchOptions.Destruction): 1 whole, 0 fallen; where the last burst that hurt it was.</summary>
         public double Strength = 1, LastHitX, LastHitZ;
         public bool Fallen;
+        /// <summary>Put up in a battle, or in a campaign's (Sim.Towers), not the map's own.</summary>
+        public bool Built;
 
         public Post Clone() => (Post)MemberwiseClone();
     }

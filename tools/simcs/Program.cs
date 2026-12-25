@@ -1150,7 +1150,7 @@ namespace LanesOfVietnam.SimCs
                             while (!m.State.Over && m.State.Tick < m.Cap)
                             {
                                 if (!idle) StandIn(m, side, card, frag, towerCard, a);
-                                if (builds > 0) Raiser(m, side, builds);
+                                if (builds > 0) Raiser(m, side, builds, a.Contains("towers"));
                                 // `gunner=hip|sights|scope`: he walks a man himself and fires him (MatchOptions.Possess, stage 2).
                                 if (gunner != null) Gunner(m, side, gunner.Value, gunStats, taken, a.Contains("clear"));
                                 // `calls` (and always in Broken Arrow, which is its aircraft): he calls his side's fire too.
@@ -1768,13 +1768,13 @@ namespace LanesOfVietnam.SimCs
         private static readonly string[] RuleWords = { "flank", "noflank", "shock", "noshock", "airframe", "noairframe", "mind", "nomind", "slopes", "noslopes", "noheights", "aircav", "noaircav", "armour", "noarmour", "formation", "noformation", "spread", "nospread", "possess", "nopossess", "eyesight", "noeyesight", "overwatch", "nooverwatch", "hulls", "nohulls", "night", "nonight", "terraces", "noterraces", "screens", "noscreens", "mist", "nomist", "rally", "norally", "marksman", "nomarksman", "stride", "nostride" };
 
         /// <summary>A player who builds as he fights: in the lane of his foremost free squad, a trench, sandbags, wire in turn, by where it stands.</summary>
-        private static void Raiser(LiveMatch m, Side side, int most)
+        private static void Raiser(LiveMatch m, Side side, int most, bool towers)
         {
             var st = m.State;
-            if (st.Tick % (15 * Tune.TickHz) != 7 || st.Cp[(int)side] < 14) return;
+            if (st.Tick % (15 * Tune.TickHz) != 7 || st.Cp[(int)side] < (towers ? 24 : 14)) return;
             int done = st.Events.Count(e => e.Kind == EventKind.WorkBegun && e.Side == side);
             if (done >= most) return;
-            var kinds = new[] { WorkKind.Trench, WorkKind.Position, WorkKind.Wire };
+            var kinds = towers ? new[] { WorkKind.Tower } : new[] { WorkKind.Trench, WorkKind.Position, WorkKind.Wire };
             double dir = Combat.Advance(st, side);
             foreach (var sq in st.Squads.Where(q => q.Side == side && Squads.AnyAlive(st, q.Id)).OrderByDescending(q => q.AnchorX * dir))
                 for (int k = 0; k < kinds.Length; k++)

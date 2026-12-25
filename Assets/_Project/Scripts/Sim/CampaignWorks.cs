@@ -31,7 +31,7 @@ namespace LanesOfVietnam.Sim
     {
         public const int OpeningSupplies = 3, WinSupplies = 3, LossSupplies = 1, EnemyKeeps = 2, ComputerMost = 3;
 
-        public static int Cost(WorkKind k) => k == WorkKind.Bunker ? 3 : k == WorkKind.Trench ? 2 : k == WorkKind.Position || Belts.Is(k) ? 1 : 0;
+        public static int Cost(WorkKind k) => k == WorkKind.Bunker || Towers.Is(k) ? 3 : k == WorkKind.Trench ? 2 : k == WorkKind.Position || Belts.Is(k) ? 1 : 0;
 
         /// <summary>What a side can build on a map: at a landing zone, reached by helicopter, holes in the ground and nothing else (the VC's stakes among them).</summary>
         public static bool Offers(MapDef map, WorkKind k, Side side)
@@ -69,7 +69,7 @@ namespace LanesOfVietnam.Sim
         }
 
         /// <summary>Is this work the one a side has at this place: a belt in front of it is not the position behind.</summary>
-        private static bool There(Work w, int lane, double x, WorkKind k) => w.Lane == lane && Belts.Is(w.Kind) == Belts.Is(k) && Math.Abs(w.X - x) <= Tune.WorkNear;
+        private static bool There(Work w, int lane, double x, WorkKind k) => w.Lane == lane && Belts.Is(w.Kind) == Belts.Is(k) && Towers.Is(w.Kind) == Towers.Is(k) && Math.Abs(w.X - x) <= Tune.WorkNear;
 
         /// <summary>The belt the player has laid in front of this place, or null.</summary>
         public static Work BeltAt(CampaignState c, WorkSite at)
@@ -121,7 +121,7 @@ namespace LanesOfVietnam.Sim
             var side = Campaign.Playing(c);
             var foe = Combat.Other(side);
             var mine = Of(c, side).Where(w => !w.Ruined).ToList();
-            var theirs = Of(c, foe).Where(w => !w.Ruined).OrderByDescending(w => Cost(w.Kind)).ThenBy(w => w.Lane).ThenBy(w => w.X).Take(EnemyKeeps).ToList();
+            var theirs = Of(c, foe).Where(w => !w.Ruined && !Towers.Is(w.Kind)).OrderByDescending(w => Cost(w.Kind)).ThenBy(w => w.Lane).ThenBy(w => w.X).Take(EnemyKeeps).ToList();
             var all = mine.Concat(theirs).ToList();
             int more = Math.Min(ComputerMost, mine.Count) - theirs.Count;
             if (more <= 0) return all;
@@ -169,7 +169,7 @@ namespace LanesOfVietnam.Sim
         {
             c.Supplies[(int)side] += won ? WinSupplies : LossSupplies;
             if (!won) return;
-            var ended = Works.Standing(st).Where(w => w.Side == side).ToList();
+            var ended = Works.Standing(st).Where(w => w.Side == side && !(w.Ruined && Towers.Is(w.Kind))).ToList();
             if (ended.Count == 0 && Of(c, side).Count == 0) return;
             var on = On(c, Campaign.Next(c).Map.Id, true);
             // (What was wrecked in an earlier battle and not put back is still to be had at half price.)

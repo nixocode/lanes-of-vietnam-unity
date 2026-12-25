@@ -1079,11 +1079,17 @@ namespace LanesOfVietnam.Sim
         /// </summary>
         public const double DigLength = 6, BuildLeast = 3.2, DigReach = 2.5;
         /// <summary>
-        /// Works in a battle, by WorkKind (none, sandbags, trench, bunker, wire, stakes): seconds of a squad's work (engineers
+        /// Works in a battle, by WorkKind (none, sandbags, trench, bunker, wire, stakes, tower): seconds of a squad's work (engineers
         /// and sappers half), and the points it costs. (30 s and 10 points each until the owner, 2026-12-25: "then the
         /// soldiers build it fast".)
         /// </summary>
-        public static readonly double[] BuildSeconds = { 0, 7, 10, 12, 6, 6 }, BuildCp = { 0, 8, 10, 14, 8, 8 };
+        public static readonly double[] BuildSeconds = { 0, 7, 10, 12, 6, 6, 15 }, BuildCp = { 0, 8, 10, 14, 8, 8, 24 };
+        /// <summary>
+        /// Works, a tower (Towers): how high its deck is (m), how far behind its lane it stands, how far from any other; how many
+        /// a side has at once, and what one starts with of the firebase tower's strength.
+        /// </summary>
+        public const double TowerHeight = 4.6, TowerBeside = 4.6, TowerApart = 7, TowerBuiltStrength = 0.6;
+        public const int TowerMost = 2;
         /// <summary>Building: how near an enemy in sight nothing is begun (m), how far past its foremost squad a side builds, how far a squad is sent.</summary>
         public const double BuildClear = 12, BuildAhead = 8, BuildSend = 60;
         /// <summary>Works: what each of a side's own that stands takes off what it loses heart by, and how many count (Works.Steady).</summary>

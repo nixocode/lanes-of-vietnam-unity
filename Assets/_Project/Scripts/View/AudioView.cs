@@ -766,9 +766,8 @@ namespace LanesOfVietnam.View
         /// </summary>
         private void Toppled(SimEvent e, SimState st)
         {
-            var dressing = _root.Dressing;
-            if (dressing == null || dressing.Tower == null) return;
-            var f = new TowerView.Fall(e, dressing, _root.Ground);
+            if (!TowersView.FootOf(_root, e, out _)) return;
+            var f = TowersView.FallOf(_root, e);
             float pace = _root.Pace;
             float hit = Mathf.Max(0f, (f.Hits - (float)((st.Tick - e.Tick) * Tune.Dt)) / pace);
             var top = f.Pivot + f.Dir * (0.75f * f.Reach);
