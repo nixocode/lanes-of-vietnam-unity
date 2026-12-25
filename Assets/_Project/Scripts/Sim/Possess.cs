@@ -145,6 +145,7 @@ namespace LanesOfVietnam.Sim
                     if (st.Stride) { double g = Slopes.Grade(st.Hills, m.X, m.Z, ux, uz); if (g > 0) speed *= Math.Max(Tune.StrideClimbFloor, 1 - Tune.StrideClimb * g); }
                     else speed *= Slopes.Pace(st.Hills, m.X, m.Z, ux, uz);
                 }
+                if (st.Belts.Count > 0) speed *= Belts.Pace(st, m);
                 double step = speed * Tune.Dt;
                 double nx = m.X + ux * step, nz = m.Z + uz * step;
                 // (Stride: his own men are out of his way, not he round them: the view draws them stepping aside, ArmyView.Separate.)

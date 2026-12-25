@@ -31,11 +31,11 @@ namespace LanesOfVietnam.Sim
     {
         public const int OpeningSupplies = 3, WinSupplies = 3, LossSupplies = 1, EnemyKeeps = 2, ComputerMost = 3;
 
-        public static int Cost(WorkKind k) => k == WorkKind.Bunker ? 3 : k == WorkKind.Trench ? 2 : k == WorkKind.Position ? 1 : 0;
+        public static int Cost(WorkKind k) => k == WorkKind.Bunker ? 3 : k == WorkKind.Trench ? 2 : k == WorkKind.Position || Belts.Is(k) ? 1 : 0;
 
-        /// <summary>What a side can build on a map: at a landing zone, reached by helicopter, holes in the ground and nothing else.</summary>
-        public static bool Offers(MapDef map, WorkKind k)
-            => k == WorkKind.Trench || (k != WorkKind.None && double.IsNaN(map.Lz));
+        /// <summary>What a side can build on a map: at a landing zone, reached by helicopter, holes in the ground and nothing else (the VC's stakes among them).</summary>
+        public static bool Offers(MapDef map, WorkKind k, Side side)
+            => k == WorkKind.Punji ? side == Side.Vc : k == WorkKind.Trench || (k != WorkKind.None && double.IsNaN(map.Lz));
 
         private static MapWorks On(CampaignState c, string map, bool make)
         {
@@ -59,10 +59,30 @@ namespace LanesOfVietnam.Sim
             return Works.Sites(Campaign.Next(c).Map, Of(c, side), side);
         }
 
+        /// <summary>The same place, for this kind: a belt goes in front of it (Belts.Before). Null if there is no room for one there.</summary>
+        private static WorkSite For(CampaignState c, WorkSite at, WorkKind k)
+        {
+            if (at == null || !Belts.Is(k)) return at;
+            var map = Campaign.Next(c).Map; var side = Campaign.Playing(c);
+            var x = Belts.Before(Works.On(map, Of(c, side)), map.Lanes, map.UsEast ? -1 : 1, side, at);
+            return x.HasValue ? new WorkSite { Lane = at.Lane, X = x.Value, Z = at.Z } : null;
+        }
+
+        /// <summary>Is this work the one a side has at this place: a belt in front of it is not the position behind.</summary>
+        private static bool There(Work w, int lane, double x, WorkKind k) => w.Lane == lane && Belts.Is(w.Kind) == Belts.Is(k) && Math.Abs(w.X - x) <= Tune.WorkNear;
+
+        /// <summary>The belt the player has laid in front of this place, or null.</summary>
+        public static Work BeltAt(CampaignState c, WorkSite at)
+        {
+            var p = For(c, at, WorkKind.Wire);
+            return p == null ? null : Of(c, Campaign.Playing(c)).Find(w => !w.Ruined && There(w, p.Lane, p.X, WorkKind.Wire));
+        }
+
         /// <summary>What this costs at this place: half, a point at the least, where the same was wrecked.</summary>
         public static int CostAt(CampaignState c, WorkSite at, WorkKind k)
         {
-            var was = Of(c, Campaign.Playing(c)).Find(w => w.Ruined && w.Lane == at.Lane && Math.Abs(w.X - at.X) <= Tune.WorkNear);
+            var p = For(c, at, k) ?? at;
+            var was = Of(c, Campaign.Playing(c)).Find(w => w.Ruined && There(w, p.Lane, p.X, k));
             return was != null && was.Kind == k ? Math.Max(1, Cost(k) / 2) : Cost(k);
         }
 
@@ -71,9 +91,14 @@ namespace LanesOfVietnam.Sim
         {
             var sc = Campaign.Next(c);
             if (sc == null) return "the campaign is over";
-            if (!Offers(sc.Map, k)) return "nothing came in to build it with";
+            if (!Offers(sc.Map, k, Campaign.Playing(c))) return "nothing came in to build it with";
             var why = Works.Blocked(at, k);
             if (why != null) return why;
+            if (Belts.Is(k))
+            {
+                if (For(c, at, k) == null) return "no room in front";
+                if (BeltAt(c, at) != null) return "laid already";
+            }
             return c.Supplies[(int)Campaign.Playing(c)] < CostAt(c, at, k) ? "not enough supplies" : null;
         }
 
@@ -83,8 +108,9 @@ namespace LanesOfVietnam.Sim
             if (Blocked(c, at, k) != null) return false;
             var side = Campaign.Playing(c);
             c.Supplies[(int)side] -= CostAt(c, at, k);
+            at = For(c, at, k);
             var on = On(c, Campaign.Next(c).Map.Id, true);
-            on.Built.RemoveAll(w => w.Side == side && w.Lane == at.Lane && Math.Abs(w.X - at.X) <= Tune.WorkNear);
+            on.Built.RemoveAll(w => w.Side == side && There(w, at.Lane, at.X, k));
             on.Built.Add(new Work { Side = side, Kind = k, Lane = at.Lane, X = at.X, Length = at.Length });
             return true;
         }
@@ -115,10 +141,25 @@ namespace LanesOfVietnam.Sim
                 if (outv.Count >= n) break;
                 foreach (var k in new[] { WorkKind.Trench, WorkKind.Position })
                 {
-                    if (!Offers(map, k) || Works.Blocked(at, k) != null) continue;
+                    if (!Offers(map, k, side) || Works.Blocked(at, k) != null) continue;
                     outv.Add(new Work { Side = side, Kind = k, Lane = at.Lane, X = at.X, Length = at.Length });
                     break;
                 }
+            }
+            return outv;
+        }
+
+        /// <summary>Belts in front of a side's places, n at most, those half way out first (`simcs scenario ... wire=N`, `punji=N`).</summary>
+        public static List<Work> Laid(MapDef map, IReadOnlyList<Work> standing, Side side, WorkKind k, int n)
+        {
+            var outv = new List<Work>();
+            if (!Offers(map, k, side)) return outv;
+            var cover = Works.On(map, standing);
+            foreach (var at in Works.Sites(map, standing, side).OrderBy(w => Math.Abs(Math.Abs(w.X) - map.HalfLength * 0.5)).ThenBy(w => w.Lane).ThenBy(w => w.X))
+            {
+                if (outv.Count >= n) break;
+                var x = Belts.Before(cover, map.Lanes, map.UsEast ? -1 : 1, side, at);
+                if (x.HasValue && !outv.Any(w => There(w, at.Lane, x.Value, k))) outv.Add(new Work { Side = side, Kind = k, Lane = at.Lane, X = x.Value });
             }
             return outv;
         }
@@ -132,7 +173,7 @@ namespace LanesOfVietnam.Sim
             if (ended.Count == 0 && Of(c, side).Count == 0) return;
             var on = On(c, Campaign.Next(c).Map.Id, true);
             // (What was wrecked in an earlier battle and not put back is still to be had at half price.)
-            var ruins = on.Built.Where(w => w.Side == side && w.Ruined && !ended.Any(e => e.Lane == w.Lane && Math.Abs(e.X - w.X) <= Tune.WorkNear)).ToList();
+            var ruins = on.Built.Where(w => w.Side == side && w.Ruined && !ended.Any(e => There(e, w.Lane, w.X, w.Kind))).ToList();
             on.Built.RemoveAll(w => w.Side == side);
             on.Built.AddRange(ended);
             on.Built.AddRange(ruins);

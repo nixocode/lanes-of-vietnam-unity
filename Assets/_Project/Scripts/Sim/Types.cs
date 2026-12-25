@@ -589,6 +589,8 @@ namespace LanesOfVietnam.Sim
         WorkBuilt,
         /// <summary>Works (Digging): squad Target begins on a work (Rounds: its WorkKind) at (X, Z), over position Id (-1: open ground).</summary>
         WorkBegun,
+        /// <summary>Works (Belts): belt Id, of kind Rounds (WorkKind), at (X, Z) holds nobody any more: Side cut it, trod it flat or blew it.</summary>
+        BeltOpened,
     }
 
     /// <summary>A carrier (MatchOptions.Armour, <see cref="Sim.Armour"/>): an M113 and the squad it carries.</summary>
@@ -780,6 +782,9 @@ namespace LanesOfVietnam.Sim
         public bool Works;
         /// <summary>Works being dug in the match (Digging), and how many each side has finished in it.</summary>
         public readonly List<DigWork> Digs = new List<DigWork>();
+        /// <summary>Works: the belts laid across the lanes (Sim.Belts), and their stream, there only when one is.</summary>
+        public readonly List<Belt> Belts = new List<Belt>();
+        public Rng BeltRng;
         public readonly int[] Dug = new int[2];
         /// <summary>Part 2: fought at night, seen less far but for a muzzle flash (MatchOptions.Night).</summary>
         public bool Night;

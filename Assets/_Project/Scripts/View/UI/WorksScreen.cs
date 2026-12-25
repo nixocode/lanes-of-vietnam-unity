@@ -22,7 +22,7 @@ namespace LanesOfVietnam.View.UI
         /// <summary>The place chosen on the plan (null: none yet), one of CampaignWorks.Sites.</summary>
         public WorkSite DigSite { get; private set; }
 
-        private static readonly WorkKind[] Kinds = { WorkKind.Position, WorkKind.Trench, WorkKind.Bunker };
+        private static readonly WorkKind[] Kinds = { WorkKind.Position, WorkKind.Trench, WorkKind.Bunker, WorkKind.Wire, WorkKind.Punji };
         /// <summary>What there was before each thing built since the last battle: the works and the supplies, as saved.</summary>
         private readonly Stack<string> _digBefore = new Stack<string>();
         /// <summary>The world has to be built again for the battle about to begin, for what is built on it has changed (Begin's card).</summary>
@@ -103,7 +103,7 @@ namespace LanesOfVietnam.View.UI
 
         // --- what it shows ------------------------------------------------------
 
-        private static string WorkName(WorkKind k) => k == WorkKind.Position ? "SANDBAGS" : k == WorkKind.Trench ? "TRENCH" : "BUNKER";
+        private static string WorkName(WorkKind k) => k == WorkKind.Position ? "SANDBAGS" : k == WorkKind.Trench ? "TRENCH" : k == WorkKind.Wire ? "WIRE" : k == WorkKind.Punji ? "STAKES" : "BUNKER";
 
         private static string GroundName(CoverKind? k) => k switch
         {
@@ -161,16 +161,20 @@ namespace LanesOfVietnam.View.UI
                 bool built = s.Cover >= 0 && cover[s.Cover].Work != WorkKind.None;
                 b.EnableInClassList("open", s.Cover < 0);
                 b.EnableInClassList("built", built);
-                b.EnableInClassList("wrecked", !built && mine.Any(w => w.Ruined && w.Lane == s.Lane && System.Math.Abs(w.X - s.X) <= Tune.WorkNear));
+                b.EnableInClassList("wrecked", !built && mine.Any(w => w.Ruined && !Belts.Is(w.Kind) && w.Lane == s.Lane && System.Math.Abs(w.X - s.X) <= Tune.WorkNear));
                 b.EnableInClassList("on", DigSite != null && DigSite.Lane == s.Lane && System.Math.Abs(DigSite.X - s.X) < 0.01);
             }
+            foreach (var w in mine)
+                if (Belts.Is(w.Kind))
+                    Put(new VisualElement { pickingMode = PickingMode.Ignore }, w.Lane, w.X, 2 * Tune.BeltDeep).AddToClassList(w.Ruined ? "dig-belt-cut" : "dig-belt");
 
             foreach (var k in Kinds)
             {
                 if (!Buttons.TryGetValue($"dig-{k.ToString().ToLowerInvariant()}", out var b)) continue;
                 string why = DigSite == null ? "CHOOSE A PLACE" : CampaignWorks.Blocked(c, DigSite, k);
                 int cost = DigSite == null ? CampaignWorks.Cost(k) : CampaignWorks.CostAt(c, DigSite, k);
-                b.text = Two($"{WorkName(k)} · {cost}", why != null ? why.ToUpperInvariant() : k == WorkKind.Position ? "A WALL TO KNEEL BEHIND" : k == WorkKind.Trench ? "DEEP: HARD TO HIT" : "A ROOF OVER IT");
+                b.text = Two($"{WorkName(k)} · {cost}", why != null ? why.ToUpperInvariant() : k == WorkKind.Position ? "A WALL TO KNEEL BEHIND" : k == WorkKind.Trench ? "DEEP: HARD TO HIT" : k == WorkKind.Wire ? "IN FRONT: SLOWS THEM" : k == WorkKind.Punji ? "IN FRONT: HURTS THEM" : "A ROOF OVER IT");
+                b.style.display = k == WorkKind.Punji && me != Side.Vc ? DisplayStyle.None : DisplayStyle.Flex;
                 b.SetEnabled(why == null);
             }
             if (Buttons.TryGetValue("dig-undo", out var undo)) undo.SetEnabled(_digBefore.Count > 0);

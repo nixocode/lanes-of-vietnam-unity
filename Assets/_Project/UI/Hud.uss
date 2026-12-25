@@ -839,7 +839,9 @@
 .dig-site:hover { border-color: rgb(216, 180, 98); }
 .dig-site.on { background-color: rgb(196, 160, 84); border-color: rgb(232, 198, 112); color: rgb(24, 21, 12); }
 .digin .choice-row { flex-wrap: nowrap; }
-.dig-kind { width: 290px; }
+.dig-kind { width: 232px; }
+.dig-belt { background-color: rgb(206, 196, 168); }
+.dig-belt-cut { background-color: rgba(190, 96, 66, 0.6); }
 .dig-kind:disabled { opacity: 0.55; }
 
 /* Signs drawn as shapes (Glyph): the fonts have no star, pause, gear or arrow, and a WebGL build has no fonts to fall back on. */
@@ -917,7 +919,7 @@
 .phone .digin { left: 16px; right: 16px; top: 8px; padding: 10px 14px; }
 .phone .dig-plan { height: 230px; margin-bottom: 8px; }
 .phone .dig-at { font-size: 13px; letter-spacing: 0; }
-.phone .dig-kind { width: 176px; }
+.phone .dig-kind { width: 134px; }
 .phone .choice { min-width: 110px; height: 44px; margin: 0 6px 6px 0; font-size: 17px; }
 .phone .choice-row .deploy { height: 44px; font-size: 22px; }
 /* The settings between the bars, as the column is (the top bar stays drawn over a paused match): 440 high from 96 to

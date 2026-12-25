@@ -100,6 +100,7 @@ namespace LanesOfVietnam.Sim
             if (st.Works)
                 foreach (var c in st.Cover) if (c.Work != WorkKind.None) { h = MixI(h, c.Id); h = MixI(h, (int)c.Work); h = MixI(h, c.BuiltBy.HasValue ? (int)c.BuiltBy.Value : -1); }
             if (st.Works) foreach (var m in st.Men) if (m.Brink) h = MixI(h, m.Id);
+            foreach (var b in st.Belts) { h = MixI(h, (int)b.Kind); h = MixD(h, b.X); h = MixI(h, b.Worn); h = MixB(h, b.Open); }
             foreach (var d in st.Digs) { h = MixI(h, d.Squad); h = MixI(h, d.Done); h = MixD(h, d.X); }
             if (st.Veterans != null)
                 foreach (var w in st.Veterans) h = MixI(h, w.Count);

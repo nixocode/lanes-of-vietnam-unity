@@ -13782,3 +13782,21 @@ to play. When merged with the soldier's-view work, `Dig` goes after `God` in `Co
 **With main (2026-12-25).** Merged with `main` at 61f05a8: the thirteen operations are what they are on main, and `dig=3` on The Wire
 is what it was before the merge, so what is measured on `cloud/works-steady` holds for this branch. `CommandKind.Dig` comes after `God`.
 The DIG IN screen says what a work does for its side.
+
+**Wire and punji stakes (2026-12-25, stage 5 begun; not measured, not seen in Unity).** `Sim/Belts.cs`, part of the rule `Works`. A belt
+is laid across the lane 2.5 m in front of a position on the side's own half, or in the middle of a gap, for one supply each. Wire is
+either side's: an enemy in it goes at 0.3 of his pace, and it is cut by 30 s of one man's time in it (about a squad's crossing), by a
+shell, a bomb, a rocket or a charge near it, or by a carrier. Stakes are the VC's: an enemy who walks onto them falls 12 times in 100,
+or goes to ground; twelve men tread them flat. A side is not held by its own. A belt is no cover, no squad weighs it, and it is not one of
+the works that steady a side. The computer lays none itself yet; the player's belts count among the works it answers, with trenches.
+A campaign keeps them, and one cut is a ruin (a point to lay again, for the least anything costs is a point). At a landing zone there are
+stakes and no wire.
+
+With no belt the thirteen pins are unmoved. `the-wire hash 1 wire=3` 2635 `2761635123u`, `foewire=3` 3050 `3736054930u`, `foepunji=3`
+3050 `414689271u`. Tests: `Wire_holds_the_enemy_until_it_is_cut`, `Punji_stakes_take_a_man_once_and_are_trodden_flat`,
+`A_campaign_lays_wire_in_front_of_a_trench`. New files that want their .meta: `Sim/Belts.cs`, `View/BeltView.cs`. All its numbers are
+guesses to be measured: `tools/works/measure.sh wire foewire punji foepunji`.
+
+In Unity: five buttons in the DIG IN row (232 px each, 134 on the phone) and that nothing runs over; the belts on its plan; the coils
+across the lane on level ground and on a bank, and their gap once cut; the stakes' size and lean; that the enemy's stakes are not seen
+until they are trodden on.

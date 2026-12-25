@@ -6593,7 +6593,7 @@ namespace LanesOfVietnam.Tests
             // Another map: nothing of it. The firebase again, as the VC: what he dug stands against him.
             CampaignWorks.Build(c, CampaignWorks.Sites(c).First(w => w.Cover == hole.Cover), WorkKind.Trench);
             c.Battle = 3; Assert.IsEmpty(CampaignWorks.Standing(c));
-            Assert.IsFalse(CampaignWorks.Offers(Campaign.Next(c).Map, WorkKind.Bunker), "a bunker built at a landing zone");
+            Assert.IsFalse(CampaignWorks.Offers(Campaign.Next(c).Map, WorkKind.Bunker, Side.Us), "a bunker built at a landing zone");
             c.Battle = 6; Assert.AreEqual(Side.Us, CampaignWorks.Standing(c).Single().Side);
         }
 
@@ -6636,6 +6636,63 @@ namespace LanesOfVietnam.Tests
             Assert.AreEqual(1, Works.Steady(st, Side.Vc));
             Strike.Wreck(st, works[0], Side.Vc); works[1].HeldBy = Side.Vc;
             Assert.AreEqual(1 - 2 * Tune.WorkSteady, Works.Steady(st, Side.Us), 1e-12);
+        }
+
+        // --- belts (Belts) ----------------------------------------------------
+
+        /// <summary>Wire holds the enemy and not its own side, and is cut by men's time in it, or by a burst.</summary>
+        [Test]
+        public void Wire_holds_the_enemy_until_it_is_cut()
+        {
+            var st = new LiveMatch(Dug(1, Of(WorkKind.Wire, Map.Far, -20))).State;
+            var b = st.Belts.Single();
+            Assert.IsEmpty(st.Cover.Where(c => c.Work != WorkKind.None), "a belt is not cover");
+            Assert.AreEqual(1, Works.Steady(st, Side.Us));
+            var ours = st.Men.First(m => m.Side == Side.Us); var his = st.Men.First(m => m.Side == Side.Vc);
+            foreach (var m in st.Men) m.X = 30;
+            ours.X = his.X = b.X; ours.Z = his.Z = b.Z;
+            Assert.AreEqual(1, Belts.Pace(st, ours)); Assert.AreEqual(Tune.WirePace, Belts.Pace(st, his));
+            int n = 0;
+            while (!b.Open && n < 10000) { Belts.Tick(st); n++; }
+            Assert.AreEqual(Tune.WireSeconds * Tune.TickHz, n, 1);
+            Assert.AreEqual(1, Belts.Pace(st, his));
+            Assert.AreEqual(EventKind.BeltOpened, st.Events.Last().Kind);
+            Assert.IsTrue(Works.Standing(st).Single().Ruined);
+            var again = new LiveMatch(Dug(1, Of(WorkKind.Wire, Map.Far, -20))).State;
+            Belts.Burst(again, again.Belts[0].X + 6, again.Belts[0].Z, Tune.BeltBurst, Side.Vc); Assert.IsFalse(again.Belts[0].Open);
+            Belts.Burst(again, again.Belts[0].X + 1, again.Belts[0].Z, Tune.BeltBurst, Side.Vc); Assert.IsTrue(again.Belts[0].Open);
+        }
+
+        /// <summary>Punji stakes: the VC's alone, a man's once, some fall, and enough men tread them flat.</summary>
+        [Test]
+        public void Punji_stakes_take_a_man_once_and_are_trodden_flat()
+        {
+            Assert.IsEmpty(new LiveMatch(Dug(1, Of(WorkKind.Punji, Map.Far, -20))).State.Belts, "the Americans laid stakes");
+            var st = new LiveMatch(Dug(1, Of(WorkKind.Punji, Map.Far, 20, Side.Vc))).State;
+            var b = st.Belts.Single();
+            foreach (var m in st.Men) m.X = -30;
+            var man = st.Men.First(m => m.Side == Side.Us && m.Alive); man.X = b.X; man.Z = b.Z;
+            Belts.Tick(st); Belts.Tick(st);
+            Assert.AreEqual(1, b.Worn);
+            Assert.IsTrue(!man.Alive || man.Pin > 0);
+            Assert.AreEqual(1, Belts.Pace(st, man), "stakes are not wire");
+        }
+
+        /// <summary>A campaign's belt goes in front of the place chosen, beside what is built there, and is kept with it.</summary>
+        [Test]
+        public void A_campaign_lays_wire_in_front_of_a_trench()
+        {
+            var c = new CampaignState();
+            c.Supplies[(int)Side.Us] = 9;
+            Assert.IsNotNull(CampaignWorks.Blocked(c, CampaignWorks.Sites(c)[0], WorkKind.Punji));
+            var at = CampaignWorks.Sites(c).First(w => CampaignWorks.Blocked(c, w, WorkKind.Trench) == null && CampaignWorks.Blocked(c, w, WorkKind.Wire) == null && w.Cover >= 0);
+            Assert.IsTrue(CampaignWorks.Build(c, at, WorkKind.Trench));
+            Assert.IsTrue(CampaignWorks.Build(c, at, WorkKind.Wire));
+            Assert.AreEqual(9 - 2 - 1, c.Supplies[(int)Side.Us]);
+            Assert.AreEqual("laid already", CampaignWorks.Blocked(c, at, WorkKind.Wire));
+            CollectionAssert.AreEquivalent(new[] { WorkKind.Trench, WorkKind.Wire }, CampaignWorks.Of(c, Side.Us).Select(w => w.Kind));
+            var st = new LiveMatch(Campaign.Options(c, 1)).State;
+            Assert.AreEqual(1, st.Belts.Count(b => b.Side == Side.Us));
         }
 
         // --- digging in a battle (Digging)

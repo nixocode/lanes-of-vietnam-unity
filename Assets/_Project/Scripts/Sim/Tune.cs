@@ -1081,6 +1081,16 @@ namespace LanesOfVietnam.Sim
         /// <summary>Works: what each of a side's own that stands takes off what it loses heart by, and how many count (Works.Steady).</summary>
         public const double WorkSteady = 0.06;
         public const int WorkSteadyMost = 3;
+        /// <summary>
+        /// Works, a belt (Belts): how far in front of a position it is laid and the least room for one, its half depth along
+        /// the lane and half width across it (m); a man's pace in the wire, of his own, and the seconds of one man's time that cut it.
+        /// </summary>
+        public const double BeltAhead = 2.5, BeltRoom = 1.6, BeltDeep = 0.8, BeltHalf = 3.5, WirePace = 0.3, WireSeconds = 30;
+        /// <summary>Works, punji stakes: how often a man who walks onto them falls, how far down the rest go, and how many men tread them flat.</summary>
+        public const double PunjiKill = 0.12, PunjiPin = 0.45;
+        public const int PunjiMen = 12;
+        /// <summary>Works: how near a belt a burst opens it (m), and a bomb.</summary>
+        public const double BeltBurst = 1.5, BeltBomb = 5;
 
         /// <summary>
         /// MatchOptions.Hulls (PLAN §12.111): a rocket man's reach at a carrier, against his reach at a man. Measured on the

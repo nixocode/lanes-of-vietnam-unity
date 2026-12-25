@@ -1806,6 +1806,16 @@ namespace LanesOfVietnam.SimCs
                     o.Works = true; o.Built = o.Built == null ? new List<Work>() : new List<Work>(o.Built);
                     o.Built.AddRange(CampaignWorks.Dug(o.Map, o.Built, who, int.Parse(x.Substring(x.IndexOf('=') + 1))));
                 }
+            // (`wire=N`, `punji=N`: the player's side's belts, in front of its places, Sim.Belts; `foewire=N`, `foepunji=N`: the other's.)
+            foreach (var x in a)
+            {
+                int eq = x.IndexOf('='); if (eq < 0) continue;
+                string word = x.Substring(0, eq);
+                if (word != "wire" && word != "punji" && word != "foewire" && word != "foepunji") continue;
+                var who = o.Player ?? Side.Us; if (word[0] == 'f') who = Combat.Other(who);
+                o.Works = true; o.Built = o.Built == null ? new List<Work>() : new List<Work>(o.Built);
+                o.Built.AddRange(CampaignWorks.Laid(o.Map, o.Built, who, word.EndsWith("wire") ? WorkKind.Wire : WorkKind.Punji, int.Parse(x.Substring(eq + 1))));
+            }
             if (a.Contains("night")) o.Night = true;
             if (a.Contains("nonight")) o.Night = false;
             // (PLAN §12.151: The Razorback's four, each on with its word and off with `no` before it.)

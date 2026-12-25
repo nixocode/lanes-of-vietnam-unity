@@ -518,7 +518,10 @@ namespace LanesOfVietnam.Sim
             for (int i = 0; i < cover.Count; i++) cover[i].Id = i;
             st.Cover.AddRange(cover);
             // Works: what was built before the match, standing before anyone comes on.
-            if (st.Works && opts.Built != null) foreach (var w in opts.Built) Sim.Works.Raise(st, w);
+            if (st.Works && opts.Built != null) foreach (var w in opts.Built)
+            {
+                if (Sim.Belts.Is(w.Kind)) Sim.Belts.Lay(st, w, rng); else Sim.Works.Raise(st, w);
+            }
 
             // Fortune: the lane the match opens in is drawn, the same for both sides, so that they meet in it.
             int opens = Fortune.OpeningLane(st);
@@ -802,6 +805,8 @@ namespace LanesOfVietnam.Sim
                 else if (flee) speed = Tune.SpeedRush;
                 // Slopes: up a hill, slower the steeper.
                 if (st.Slopes && !swim && st.Hills.Count > 0 && d > 1e-9) speed *= Slopes.Pace(st.Hills, m.X, m.Z, dx / d, dz / d);
+                // Works: in the enemy's wire.
+                if (st.Belts.Count > 0) speed *= Belts.Pace(st, m);
                 // With drill a man close enough to his place stays put (falling back, he always moves).
                 // Fieldcraft: and once at rest he stays at rest until his place has moved a good pace off,
                 // then goes all the way to it: no shuffling a step at a time after a slot that drifts.
@@ -1047,6 +1052,7 @@ namespace LanesOfVietnam.Sim
             if (st.Satchel && !opening) Satchel.Tick(st);
             if (st.Water && !opening) Water.Tick(st);
             if (st.Works && !opening) Digging.Tick(st);
+            if (st.Belts.Count > 0) Belts.Tick(st);
             if (st.SquadSmoke && !opening) SquadSmoke.Tick(st);
 
             // --- fire ------------------------------------------------------------
@@ -1390,6 +1396,7 @@ namespace LanesOfVietnam.Sim
             });
             // Destruction: a shell's or a bomb's burst at a structure's foot (a bomb has twice a shell's power and more).
             if (st.Destruction) Destruction.Burst(st, bx, bz, 0, Tune.TowerShell * a.Power / Tune.TowerShellPower);
+            if (st.Belts.Count > 0) Belts.Burst(st, bx, bz, Tune.BeltBurst, a.Side);
             if (st.Armour) Armour.Burst(st, bx, bz, Tune.ArmourShell * a.Power / Tune.TowerShellPower);
             for (int j = 0; j < st.Men.Count; j++)
             {

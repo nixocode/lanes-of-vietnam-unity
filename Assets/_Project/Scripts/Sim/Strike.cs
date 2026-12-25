@@ -62,6 +62,7 @@ namespace LanesOfVietnam.Sim
                 if (st.Doctrine != null) lethal *= Doctrine.Belt(st, m);
                 if (rng.Next() < lethal) Combat.Kill(st, m);
             }
+            if (st.Belts.Count > 0) Belts.Burst(st, bx, bz, Tune.BeltBomb, a.Side);
             // The positions it lands among are gone: a crater where each was.
             for (int i = 0; i < st.Cover.Count; i++)
             {

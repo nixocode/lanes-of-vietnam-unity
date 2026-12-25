@@ -39,6 +39,7 @@ namespace LanesOfVietnam.View
         public string WorldWorks { get; private set; } = "";
         /// <summary>What is dug in a battle, drawn (Digging).</summary>
         public DigView Digs { get; private set; }
+        public BeltView Belts { get; private set; }
         public Theatre WorldTheatre { get; private set; }
         /// <summary>The world's water and bridges (Rice Fields), made when the world is first built.</summary>
         public RiverView River { get; private set; }
@@ -263,8 +264,12 @@ namespace LanesOfVietnam.View
                 Digs = new GameObject("digs").AddComponent<DigView>();
                 Digs.transform.SetParent(transform, false);
                 Digs.Attach(this);
+                Belts = new GameObject("belts").AddComponent<BeltView>();
+                Belts.transform.SetParent(transform, false);
+                Belts.Attach(this);
             }
             Digs.Clear();
+            Belts.Clear();
             // (A landing zone has no base: its positions are termite mounds and holes, not sandbags.)
             // (LZ X-Ray's positions were termite mounds and thrown-up earth, PLAN §12.85; since the owner's pictures of
             // 2026-11-26 they are dug in as the firebase's are, sandbags and a log bunker, and the termite mounds stand

@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace LanesOfVietnam.Sim
 {
     /// <summary>What a side can build (MatchOptions.Works). Appended to, never reordered: the number is hashed and saved.</summary>
-    public enum WorkKind { None, Position, Trench, Bunker }
+    public enum WorkKind { None, Position, Trench, Bunker, Wire, Punji }
 
     /// <summary>One thing built: what, by whom, in which lane, where along it, how long. Plain data: a campaign keeps it (Sim.Campaign).</summary>
     [Serializable]
@@ -101,6 +101,7 @@ namespace LanesOfVietnam.Sim
         public static string Blocked(WorkSite at, WorkKind kind)
         {
             if (at == null || kind == WorkKind.None) return "nothing to build";
+            if (Belts.Is(kind)) return null;
             if (at.Is.HasValue && Rank(KindOf(kind)) <= Rank(at.Is.Value)) return "as good already";
             // (A trench is dug from open ground, not under a wall of bags.)
             if (kind == WorkKind.Trench && at.Is == CoverKind.Sandbag) return "sandbagged already";
@@ -129,7 +130,7 @@ namespace LanesOfVietnam.Sim
         /// </summary>
         public static Cover Raise(SimState st, Work w)
         {
-            if (!st.Works || w.Ruined) return null;
+            if (!st.Works || w.Ruined || Belts.Is(w.Kind)) return null;
             if (w.Lane < 0 || w.Lane >= st.Lanes.Length) return null;
             // (A work a campaign kept goes back where it was: in a gap, wherever it fits, for what stood beside it and
             // made that gap's middle may be gone.)
@@ -259,6 +260,7 @@ namespace LanesOfVietnam.Sim
                 for (int l = 1; l < st.Lanes.Length; l++) if (Math.Abs(st.Lanes[l] - c.Z) < Math.Abs(st.Lanes[lane] - c.Z)) lane = l;
                 outv.Add(new Work { Kind = c.Work, Side = c.BuiltBy.Value, Lane = lane, X = c.X, Length = c.Length, Ruined = c.Wrecked });
             }
+            foreach (var b in st.Belts) outv.Add(new Work { Kind = b.Kind, Side = b.Side, Lane = b.Lane, X = b.X, Ruined = b.Open });
             return outv;
         }
     }
