@@ -238,8 +238,9 @@ namespace LanesOfVietnam.View
             var at = new Vector3(0f, -400f, 0f);
             var sun = RenderSettings.sun;
             var toSun = sun != null ? Flat(-sun.transform.forward) : Vector3.forward;
-            var backdrop = GameObject.CreatePrimitive(PrimitiveType.Quad);
-            Object.Destroy(backdrop.GetComponent<Collider>());
+            // (Not CreatePrimitive: it adds a MeshCollider, and the build has no physics, so it logged an error.)
+            var backdrop = new GameObject("portrait backdrop", typeof(MeshFilter), typeof(MeshRenderer));
+            backdrop.GetComponent<MeshFilter>().sharedMesh = Resources.GetBuiltinResource<Mesh>("Quad.fbx");
             backdrop.layer = Layer;
             backdrop.transform.localScale = new Vector3(4f, 3f, 1f);
             var paint = new Material(Shader.Find("Universal Render Pipeline/Unlit"));

@@ -85,6 +85,12 @@ namespace LanesOfVietnam.View
         public float MistDensity = 0.0052f;
         [Range(0, 1)] public float MistWhite = 0.22f;
         public Color MistColour = new Color(0.80f, 0.82f, 0.80f);
+        /// <summary>
+        /// In a mist the light comes from the whole sky, not the sun alone: the ambient times this. (The Razorback's soldier's
+        /// view, 2026-12-16, in its bamboo and under its bunkers: L* p50 14.7 at 1, 20.6 at 1.5, 25.5 at 2; the battle view
+        /// 44.5, 48.0, 51.1. A lower cliff moved neither: it is not what darkens the picture.)
+        /// </summary>
+        [Range(1, 3)] public float MistAmbient = 2f;
         private float _sceneFog = -1f;
         [Range(0, 1)] public float NightLight = 0.45f;
         public float NightSkyStops = -2f;
@@ -159,6 +165,7 @@ namespace LanesOfVietnam.View
             Calibrate();
             var g = info.radiance_grid;
             var sh = new SphericalHarmonicsL2();
+            float share = AmbientShare * (Mist ? MistAmbient : 1f);
             float dAz = 2 * Mathf.PI / g.width, dEl = Mathf.PI / g.height;
             for (int y = 0; y < g.height; y++)
             {
@@ -171,12 +178,12 @@ namespace LanesOfVietnam.View
                     int i = (y * g.width + x) * 3;
                     var L = new Color(g.rgb[i], g.rgb[i + 1], g.rgb[i + 2]);   // stored as radiance, not / k
                     sh.AddDirectionalLight(ShDirectionTowardLight ? dir : -dir, L * tint,
-                                           dOmega / Mathf.PI * Scale * AmbientShare * ShCalibration * moon);
+                                           dOmega / Mathf.PI * Scale * share * ShCalibration * moon);
                 }
             }
             RenderSettings.ambientMode = AmbientMode.Custom;
             RenderSettings.ambientProbe = sh;
-            if (ReflectSky) Reflection(g, Scale * AmbientShare * moon);
+            if (ReflectSky) Reflection(g, Scale * share * moon);
 
             // The grey card: the ambient an upward face samples, plus the sun on it.
             var up = new Color[1];

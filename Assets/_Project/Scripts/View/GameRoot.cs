@@ -71,6 +71,12 @@ namespace LanesOfVietnam.View
 
         /// <summary>Match seconds to a real one: for a sound sent ahead of what it belongs to.</summary>
         public float Pace => Mathf.Max(0.25f, Speed * Time.timeScale);
+        /// <summary>
+        /// The man the player walks keeps the pace he had before the world was slowed (the owner, 2026-12-25: "Ship it,
+        /// walked man at full"): so much faster in the match's time, so the same in real time.
+        /// </summary>
+        public float WalkHaste { get; private set; } = 1f;
+
         public bool Paused;
 
         /// <summary>The view's clock: wind, flicker, anything animated. Frozen in a capture.</summary>
@@ -84,6 +90,7 @@ namespace LanesOfVietnam.View
             var cap = CaptureSettings.Active;
             Application.targetFrameRate = -1;
             Time.timeScale = cap != null ? 1f : PagePace();
+            WalkHaste = 1f / Time.timeScale;
 
             // A capture and the frame-time probe may name the scenario (scenario=the-wire); else the firebase. (The stress
             // match may open on another, from=firebase, to measure a change of map at DEPLOY.)

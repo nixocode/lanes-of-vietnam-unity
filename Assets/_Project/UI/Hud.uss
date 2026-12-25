@@ -939,3 +939,7 @@
 .lov-root.walking .bottombar { display: none; }
 .lov-root.walking .radio { visibility: hidden; } /* (RadioLog sets its display inline, which a rule cannot beat) */
 .lov-root.walking .roster { scale: 0.7 0.7; transform-origin: left top; }
+
+/* The settings' FULL SCREEN shares its name with the top bar's FULL (btn-full), and took that one's margin, sitting off its
+   column (PLAN §12.172). Last in the file, so it wins over the bar's rules for a narrow window and a phone too. */
+.toggle-grid #btn-full { margin-left: 0; }

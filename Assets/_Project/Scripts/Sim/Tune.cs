@@ -378,6 +378,34 @@ namespace LanesOfVietnam.Sim
         public const int HeldThrowGap = 40;
 
         /// <summary>
+        /// MatchOptions.Marksman (PLAN §12.169; the owner, 2026-12-20: "we really need to improve movement, shooting, (hits)").
+        /// With the old dials a walked rifleman steady down his sights on a man found him with 16% of his rounds (`simcs
+        /// scenario razorback 24 side=us level=veteran gunner=sights`): the man's cover took four fifths of the chance as a
+        /// throw of a die whatever the crosshair was on, and the scatter at 32 m was half a man's breadth again. So: the
+        /// scatter of a steady rifle (metres at the man for every metre to him, by the hold, as AimScatter, and the shake of
+        /// fear and of a first sight picture, as AimScatterPinned and AimSettling); what a follow-up round at once after the
+        /// last keeps of the chance (in place of HeldQuickHit); and a man in cover is a smaller mark, not a coin: the width of
+        /// him the cover leaves is AimHitRadius less MarksCoverShrink of it for each whole of the cover's worth, but never less
+        /// than MarksCoverLeast of it (a head and shoulders over a parapet), and a round that pierces still counts as before.
+        /// </summary>
+        public static readonly double[] MarksScatter = { 0.025, 0.004, 0.0015, 0.001 };
+        public const double MarksScatterPinned = 0.012, MarksQuickHit = 0.85, MarksCoverShrink = 0.7, MarksCoverLeast = 0.4;
+        public static readonly double[] MarksSettling = { 0.02, 0.015, 0.015, 0.015 };
+        /// <summary>Marksman: walking, the scatter is the more by this (in place of AimScatterWalking): a moving rifle is not a steady one.</summary>
+        public static readonly double[] MarksScatterWalking = { 0.02, 0.025, 0.03, 0.035 };
+
+        /// <summary>
+        /// MatchOptions.Stride (PLAN §12.169): the walked man's paces (m/s) on his feet at a walk and at a run (the run the
+        /// quickest of the doubles' clips, 2.65 m/s, at 1.25 of its cadence: a soldier with his kit at a jog), on a knee and
+        /// flat; down the sights or in a scope he goes no faster than MarksAimPace, and does not run; getting up takes this
+        /// share of what it takes anyone (Gunnery.RiseTicks); up a hill, his pace is cut by StrideClimb a metre up a metre
+        /// along (anyone's, Tune.Climb, is 1.1), never under StrideClimbFloor (0.5). The walk was 1.6 until the map thread's
+        /// playtest of 2026-12-20 found the walk up The Razorback's stairs slow.
+        /// </summary>
+        public const double StrideClimb = 0.6, StrideClimbFloor = 0.7;
+        public const double StrideWalk = 1.8, StrideRun = 3.3, StrideCrouch = 1.35, StrideProne = 0.6, StrideAimPace = 1.1, StrideRise = 0.5;
+
+        /// <summary>
         /// Hit multiplier on a man moving with no cover. 1.4 by sweep: at 2.2
         /// the tool-using plan beat the floor 98% of the time, which makes the
         /// tools compulsory rather than valuable.

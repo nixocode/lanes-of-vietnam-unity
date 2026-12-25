@@ -216,6 +216,11 @@ namespace LanesOfVietnam.Sim
         /// <summary>Held: the way the player steers him (sim x and z, a unit length, or 0 and 0 to stand), whether he runs, and how he is to carry himself.</summary>
         public double SteerX, SteerZ;
         public bool SteerRun;
+        /// <summary>
+        /// Held: how much faster than his own pace he goes. 1, but in the game, whose world goes at 0.8 of the clock (PLAN
+        /// §12.178) while the man the player walks keeps the pace he had (the owner, 2026-12-25): 1.25 there.
+        /// </summary>
+        public double Haste = 1;
         public Posture Stance;
         /// <summary>
         /// Held: where the player aims (a point on the ground, sim x and z, where the crosshair is), how (<see cref="Sim.Sight"/>:
@@ -750,6 +755,8 @@ namespace LanesOfVietnam.Sim
         public List<Veteran>[] Veterans;
         /// <summary>MatchOptions.Shock: the tick until which each side's calls are slow, its radio man dead.</summary>
         public readonly int[] NetDown = { 0, 0 };
+        /// <summary>God mode, for testing (CommandKind.God, PLAN §12.170): each side's walked man cannot be killed while it is on.</summary>
+        public readonly bool[] God = { false, false };
         /// <summary>Part 2: one mind decides, for a squad and its men, where to be and how to get there (MatchOptions.Mind).</summary>
         public bool Mind;
         /// <summary>Part 2: on line in contact, the file opened on the march, no fire through a friend (MatchOptions.Formation).</summary>
@@ -764,6 +771,8 @@ namespace LanesOfVietnam.Sim
         public bool Night;
         /// <summary>Part 2: the player may take one of his men and walk him himself (MatchOptions.Possess).</summary>
         public bool Possess;
+        /// <summary>Part 2: the walked man's rounds go where his crosshair is (MatchOptions.Marksman), and he moves as a player wants him to (MatchOptions.Stride).</summary>
+        public bool Marksman, Stride;
         /// <summary>Part 2: a morning mist, and forward musters (MatchOptions.Mist, Rally; PLAN §12.151). Terraces and Screens are their lists below.</summary>
         public bool Mist, Rally;
         /// <summary>MatchOptions.Terraces: each lane's height over the lowest (null: all level), and the walls between them.</summary>

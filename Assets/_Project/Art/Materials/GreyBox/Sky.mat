@@ -35,8 +35,11 @@ Material:
     m_Ints: []
     m_Floats:
     - _K: 0.84035975
+    - _Night: 0
+    - _NightCap: 0.15
     - _Scale: 4.287094
     m_Colors:
+    - _NightTint: {r: 0.62, g: 0.74, b: 1, a: 1}
     - _WindowAz: {r: -32, g: 32, b: 0, a: 0}
     - _WindowEl: {r: -2, g: 24, b: 0, a: 0}
   m_BuildTextureStacks: []
