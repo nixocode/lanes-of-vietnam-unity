@@ -245,9 +245,9 @@ namespace LanesOfVietnam.Sim
                     double gap = Math.Min(1.4, (d.Length - 0.8) / Math.Max(1, n - 1));
                     x = d.X + k * gap; z = d.Z + (gap < 0.9 ? (i % 2 == 0 ? -0.45 : 0.45) : 0);
                 }
-                // (On the way they keep their file, and go to their spots as they come up.)
-                double back = sq.Halted ? 0 : sq.AnchorX - goX;
-                slots.Add(new Slot { X = Math.Max(-st.HalfLength, Math.Min(st.HalfLength, x + back)), Z = z });
+                // (Each man makes for his spot from where he is. Kept in file behind the anchor, which is leashed to them, a squad
+                // of two had its next step a hand's breadth off, less than a man gets going for, and stood there.)
+                slots.Add(new Slot { X = Math.Max(-st.HalfLength, Math.Min(st.HalfLength, x)), Z = z });
             }
             return true;
         }

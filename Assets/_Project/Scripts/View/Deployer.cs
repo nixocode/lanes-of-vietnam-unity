@@ -27,9 +27,18 @@ namespace LanesOfVietnam.View
         public Material LaneMaterial;
         public LaneMarks Marks { get; private set; }
         /// <summary>Building in a battle: its menu and its preview. One thing is in hand at a time, a card or a work.</summary>
-        public BuildMode Build { get; private set; }
+        public BuildMode Build
+        {
+            get
+            {
+                // (Made by whoever asks first: the HUD may wake before this does.)
+                if (_build == null) { _build = gameObject.AddComponent<BuildMode>(); _build.Deployer = this; _build.Root = Root; }
+                return _build;
+            }
+        }
+        private BuildMode _build;
         /// <summary>Is the left click spoken for: a card or a work in hand, or one put away this frame?</summary>
-        public bool TakesClick => Armed != null || DisarmedFrame == Time.frameCount || Build != null && (Build.InHand || Build.ClosedFrame == Time.frameCount);
+        public bool TakesClick => Armed != null || DisarmedFrame == Time.frameCount || (Build.InHand || Build.ClosedFrame == Time.frameCount);
 
         // (Y: NAPALM, on the forest, MatchOptions.Strike.)
         public static readonly Controls.Act[] CallKeys = { Controls.Act.Call1, Controls.Act.Call2, Controls.Act.Call3, Controls.Act.Call4, Controls.Act.Call5, Controls.Act.Call6 };
@@ -71,8 +80,6 @@ namespace LanesOfVietnam.View
             var go = new GameObject("lane marks");
             go.transform.SetParent(transform, false);
             Marks = go.AddComponent<LaneMarks>();
-            Build = gameObject.AddComponent<BuildMode>();
-            Build.Deployer = this; Build.Root = Root;
         }
 
         public Card[] Hand(CardGroup? group = null)
@@ -96,7 +103,7 @@ namespace LanesOfVietnam.View
         {
             if (card == null || State.Over) return false;
             Armed = card;
-            if (Build != null) Build.Close();
+            Build.Close();
             return true;
         }
 

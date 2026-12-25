@@ -83,6 +83,7 @@ namespace LanesOfVietnam.View.UI
                 row.Add(b);
                 Choices[kind] = b;
             }
+            Menu.EnableInClassList("six", n > 6);
             var foot = new VisualElement(); foot.AddToClassList("build-foot"); box.Add(foot);
             Line = new Label("") { pickingMode = PickingMode.Ignore }; Line.AddToClassList("build-line"); foot.Add(Line);
             Here = new Button(() => mode.Place()) { name = "build-here", text = "BUILD HERE", focusable = false }; Here.AddToClassList("build-here"); foot.Add(Here);
@@ -120,7 +121,7 @@ namespace LanesOfVietnam.View.UI
 
         public void Update(SimState st, bool replay)
         {
-            Show(Card, st.Works && st.Mind && !replay);
+            Show(Card, _mode.Allowed && !replay);
             Card.EnableInClassList("armed", _mode.Open);
             Show(Menu, _mode.Open);
             bool tag = _mode.InHand && _mode.HasSite;

@@ -73,7 +73,7 @@ namespace LanesOfVietnam.View
         {
             if (!Open && !Begin()) return;
             Kind = kind == Kind ? WorkKind.None : kind;
-            HasSite = false; _pinned = false; _cell = 0; _round = 0;
+            HasSite = false; _pinned = false; _cell = 0; _round = 0; _placedAt = null;
         }
 
         private bool _pinned, _fingerDown, _fingerMoved;
@@ -132,9 +132,17 @@ namespace LanesOfVietnam.View
         }
 
         private double _pointX;
+        /// <summary>Where the pointer was when something was ordered: nothing is held out again until it has moved off. (Left
+        /// up, it stood red over the work just begun, "being built already", and read as a refusal.)</summary>
+        private Vector2? _placedAt;
 
         public void Aim(Vector2 screen)
         {
+            if (_placedAt.HasValue)
+            {
+                if ((screen - _placedAt.Value).sqrMagnitude < Screen.height * 0.03f * Screen.height * 0.03f) { HasSite = false; return; }
+                _placedAt = null;
+            }
             if (!Deployer.Point(screen, _laneBy, out int lane, out double x)) { HasSite = false; return; }
             if (_laneBy >= 0 && (screen - _laneByAt).sqrMagnitude > Deployer.ChoiceHolds * Deployer.ChoiceHolds) _laneBy = -1;
             // (In open ground it goes by half metres: it does not creep under the pointer.)
@@ -162,6 +170,7 @@ namespace LanesOfVietnam.View
             Root.Driver.Match.Issue(Command.Build(Root.PlayerSide, Kind, Site.Lane, Site.X, Asked()));
             Ordered?.Invoke(Site);
             _pinned = false; HasSite = false; _cell = 0;
+            if (!Root.CameraRig.Finger) _placedAt = Input.mousePosition;
             return true;
         }
 
@@ -210,7 +219,7 @@ namespace LanesOfVietnam.View
             if (shader == null) return false;
             _model = new Material(shader) { name = "Ghost" };
             _foot = new Material(shader) { name = "Ghost footprint" }; _foot.SetFloat(ShapeId, 2);
-            _lanes = new Material(shader) { name = "Ghost lanes" }; _lanes.SetFloat(ShapeId, 1);
+            _lanes = new Material(shader) { name = "Ghost lanes" }; _lanes.SetFloat(ShapeId, 1); _lanes.SetFloat("_Occluded", 0.1f);
             return true;
         }
 

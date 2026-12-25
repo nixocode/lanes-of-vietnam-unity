@@ -989,7 +989,7 @@
 .build-foot { flex-direction: row; justify-content: center; align-items: center; min-height: 26px; margin-top: 4px; }
 .build-line { font-size: 16px; letter-spacing: 1.5px; color: rgb(206, 196, 166); -unity-text-align: middle-center; }
 .build-here { height: 40px; margin: 2px 0 2px 14px; padding: 0 20px; font-size: 20px; letter-spacing: 2px; color: rgb(24, 28, 12); background-color: rgb(146, 205, 104); border-width: 1px; border-color: rgb(200, 240, 160); border-radius: 0; }
-.build-tag { position: absolute; left: 0; top: 0; padding: 4px 12px 5px 12px; align-items: center; background-color: rgba(13, 15, 11, 0.8); border-width: 1px; border-color: rgba(146, 225, 104, 0.8); border-top-width: 3px; }
+.build-tag { position: absolute; left: 0; top: 0; padding: 4px 12px 5px 12px; align-items: center; background-color: rgba(13, 15, 11, 0.95); border-width: 1px; border-color: rgba(146, 225, 104, 0.8); border-top-width: 3px; }
 .build-tag-name { font-size: 19px; letter-spacing: 1.5px; color: rgb(244, 236, 210); margin: 0; padding: 0; }
 .build-tag-line { font-size: 16px; letter-spacing: 1px; color: rgb(170, 232, 130); margin: 0; padding: 0; }
 .build-tag.wait { border-color: rgba(255, 196, 90, 0.9); }
@@ -1008,3 +1008,6 @@
 .phone .build-name { font-size: 17px; }
 .phone .build-cost { font-size: 14px; }
 .phone .build-line { font-size: 14px; letter-spacing: 0; }
+.phone .build-card { position: absolute; right: 0; bottom: 134px; width: 92px; height: 84px; margin: 0; }
+.phone .build-card .card-art { height: 48px; }
+.phone .six .build-choice { width: 102px; }

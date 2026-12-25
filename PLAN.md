@@ -13941,3 +13941,15 @@ man up one (`Man.Perch`) has `TowerGain`, 0.3, of what that tower adds to his re
 The Wire 29, 25; Rice Fields 33, 36; The Creek Bed 32, 31; and over 96, First Light 62, 74; The Crossing 61, 78; The Dikes 54, 43; The
 Earth Fights 65, 41. So it is a defender's, and an attacker who leaves a squad up one at home pays for it. At 0.5 and 44 m The Crossing was
 44 of 48; at nothing at all it was 20. The full ten at 192 are the cloud's to run. The firebase's own tower is as it was.
+The cloud's ten at 192 with it (`tools/works/measure.sh towers` at 14a07b8): the firebase 127, The Wire 113, First Light 141, LZ X-Ray 126,
+The Creek Bed 129, Broken Arrow 106, The Earth Fights 79, Rice Fields 145, The Crossing 150, The Dikes 91: 1207 of 1920 against 1239. None
+over the band, three attacks under it. The stand-in puts two up every match and leaves their squads in them, which a player need not.
+
+**Seen on the Mac (2026-12-25).** All five are held out, ordered, seen going up and seen done (`DigTests.What_is_built_is_shown_before_it_is_
+and_as_it_goes_up`, pictures in `captures/dig`), the longest frame 13 ms in the editor; the phone's HUD test passes with the BUILD card
+over the row's right end, which took a finger's width from the call-ins when it stood in it. In the WebGL build in Chrome the menu opens
+on U, the ghost follows, a click takes the points and the squad runs out and builds; there it was shot down to two with the wall three
+quarters up, and the wall says STOPPED. Two faults found and put right: the HUD woke before the Deployer and had no build mode to ask;
+and a squad of two, apart, sent back a few metres stood still, its next step in file shorter than a man gets going for, so each man now makes for
+his own spot (`Two_men_left_of_a_squad_still_go_and_build`). After an order nothing is held out until the pointer moves off: written after
+that build, and not seen in Unity. Not measured: frame time in the WebGL build with the lanes marked.

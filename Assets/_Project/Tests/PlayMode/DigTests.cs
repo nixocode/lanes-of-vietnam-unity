@@ -135,10 +135,10 @@ namespace LanesOfVietnam.Tests
                         if (p.Why != null && !none) { bad = p; none = true; }
                     }
                 Assert.IsTrue(any && none, $"{kind}: nowhere it can go, or nowhere it cannot");
-                build.At(bad.Lane, bad.X); yield return new WaitForEndOfFrame();
+                build.At(bad.Lane, bad.X); yield return null; build.At(bad.Lane, bad.X);
                 Assert.IsFalse(build.Ready);
                 build.At(good.Lane, good.X);
-                for (int i = 0; i < 20; i++) { build.At(good.Lane, good.X); yield return null; }
+                for (float s0 = Time.realtimeSinceStartup; Time.realtimeSinceStartup - s0 < 1f;) { build.At(good.Lane, good.X); yield return null; }
                 Assert.IsTrue(build.Marked, "the lanes are not marked");
                 Assert.IsNotNull(build.transform.Find($"ghost {kind}"), $"{kind}: no model of it");
                 build.At(good.Lane, good.X); Assert.IsTrue(build.Ready, kind.ToString());
@@ -156,7 +156,8 @@ namespace LanesOfVietnam.Tests
                     worst = Mathf.Max(worst, Time.realtimeSinceStartup - t0);
                     if (!half && d.Done * 2 >= Digging.Whole(kind)) { half = true; Shoot(good.X, good.Z, $"build-{kind}-1-half", 10f, 6f); }
                 }
-                Assert.IsFalse(st.Digs.Contains(d), $"{kind}: never finished");
+                var who = st.Squads[d.Squad];
+                Assert.IsFalse(st.Digs.Contains(d), $"{kind}: never finished: {d.Done} of {Digging.Whole(kind)} at x {d.X:F1} lane {d.Lane}, squad {who.Id} {who.Card} at {who.AnchorX:F1} lane {who.Lane} order {who.Order}, told {who.PlayerOrder}, its job {who.Job == d}, {st.Men.Count(m => m.Alive && m.Squad == who.Id)} men at {string.Join(" ", st.Men.Where(m => m.Alive && m.Squad == who.Id).Select(m => $"{m.X:F1}/{m.Z:F1}/{m.Posture}/{m.Pin:F1}"))}, over {st.Over}, tick {st.Tick}");
                 yield return null; yield return null;
                 Shoot(good.X, good.Z, $"build-{kind}-2-done", 10f, 6f);
                 Debug.Log($"[LOV] build: {kind} at {good.X:F1} in lane {good.Lane}, longest frame {worst * 1000:F0} ms");

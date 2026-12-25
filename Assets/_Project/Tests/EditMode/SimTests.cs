@@ -6835,6 +6835,22 @@ namespace LanesOfVietnam.Tests
             }
         }
 
+        /// <summary>Two men left of a squad, apart, go back a few metres to build as a whole one does.</summary>
+        [Test]
+        public void Two_men_left_of_a_squad_still_go_and_build()
+        {
+            var lm = Digger(out var sq);
+            var st = lm.State;
+            double dir = Combat.Advance(st, Side.Us);
+            var men = st.Men.Where(m => m.Alive && m.Squad == sq.Id).ToList();
+            foreach (var m in men.Skip(2)) m.Alive = false;
+            men[1].X = men[0].X + 4.8 * dir;
+            var at = Room(st, Side.Us, WorkKind.Position, sq.Lane, sq.AnchorX * dir - 5);
+            Assert.IsTrue(Building.Order(st, Side.Us, WorkKind.Position, sq.Lane, at.X, sq.Id));
+            for (int t = 0; t < 40 * Tune.TickHz && st.Digs.Count > 0; t++) { foreach (var m in st.Men) if (m.Squad == sq.Id) m.Pin = 0; else if (m.Side == Side.Vc) m.Cooldown = 40; lm.Step(); }
+            Assert.IsEmpty(st.Digs, "they never got there");
+        }
+
         /// <summary>A tower: who builds it goes up it and comes down when told to; one to a lane; a campaign has it again; and rockets bring it down.</summary>
         [Test]
         public void A_tower_is_built_and_manned_and_brought_down()
