@@ -235,7 +235,8 @@ and say so:
   every line above is unmoved**, and Razorback and Up the Steps are main's): `scenario the-wire hash 1 dig=3` 6000
   `1316054098u`. Belts (`Sim/Belts.cs`: wire, and the VC's punji stakes) are part of it: words `wire=N`, `punji=N`,
   `foewire=N`, `foepunji=N`. Words `dig=N` (the player's works) and `foedig=N` (the computer's). `tools/works/measure.sh` checks the
-  thirteen pins and the ten campaign battles at 192. Whether building pays is still being measured: read the end of §12.180.
+  thirteen pins and the ten campaign battles at 192. In a battle the player builds where he points (§12.181, `Sim/Building.cs`,
+  `CommandKind.Build`; the view's `BuildMode` and `BuildPanel`; word `raise=N`). Whether building pays is still being measured: read the end of §12.180.
 - **To find out why a squad does something, use `simcs follow`, not the `turn=`/`why` sample lines.**
   `tools/simcs/run.sh follow <seed> <squad> <from> <to> <every> squad think ${=BASE} mind` prints the whole squad
   tick by tick — anchor, every man's X/Z, his place and cover, and the squad's line as the thinking view shows it.

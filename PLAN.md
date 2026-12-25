@@ -13870,3 +13870,32 @@ ticks to a frame. The belts lie across the lane and open in the middle; the stak
 mesh to a belt. DIG IN's row fits with room for the VC's fifth button, on the computer and on the phone. DIG IN when it cannot be done
 was too faint over the world, on both, and has a ground of its own now (not seen since). `pick=1` in a capture chooses the first squad.
 Not seen yet: digging from a bank, in open ground or over a seam of the ground's chunks; a bunker roofed in a battle; a replay.
+
+### 12.181 Building in a battle: pointed at, seen first, up in seconds (2026-12-25)
+
+The owner, 2026-12-25, of the wire and the stakes: "yes make a NICE UI that previews the build and where you can cant build, then the
+soldiers build it fast".
+
+**The rule** (`Sim/Building.cs`, part of `Works`; `CommandKind.Build`). Sandbags, a trench, a bunker, wire, and stakes for the VC, in any
+lane, on the side's own half or up to 8 m past its foremost squad there. `Building.Place` finds the place from the point: over the
+position under it, or in the open ground round it, moved along and made shorter to fit; and says why not: in the river, no room, as good
+already, a bunker with nothing to roof, past your men, an enemy in sight within 12 m, one going up there already. The squad selected is
+sent if it is free and in the lane, else the nearest within 60 m (engineers and sappers counted as half as far off); it runs there, each man has
+his spot at it, and it has the order it had before when it is done. Any order, or breaking, and it leaves it; the next one sent goes on
+with it for nothing. Half the squad has to be there, and it stops while they are pinned, as digging did.
+
+**Fast.** `Tune.BuildSeconds` and `BuildCp`, by kind: sandbags 7 s and 8 points, a trench 10 and 10, a bunker 12 and 14, wire and stakes
+6 and 8; engineers and sappers in half. Digging in with 5 goes by them too (it was 30 s and 10 points). All of these are guesses to be
+measured: `tools/works/measure.sh raise` is a stand-in player who has four things built as he fights.
+
+**Seen** (`View/BuildMode.cs`, `View/UI/BuildPanel.cs`, `Resources/Build/Ghost.shader`). U, or the BUILD card at the end of the deck,
+opens the menu; 1 to 5 or a click takes one in hand. Every lane's ground is marked, clear and railed where it can go, hatched red where
+it cannot, asked of `Building.Place` metre by metre. Under the pointer the thing itself, see-through, made by what makes the real one
+(`CoverView`, `BeltView.Model`), green, amber for want of points or a squad, or red, and a tag over it with who goes and how far they
+are, or why not. A click builds it, and it stays in hand for the next. On a phone a tap shows it and a second tap, or BUILD HERE, builds
+it. While it goes up its outline stays, the walls rise a course at a time (`DigView.Raise`), and a bar over it says how far it is.
+
+With nothing ordered built the thirteen pins are as recorded. Tests: `A_squad_sent_to_build_runs_there_and_builds_it`,
+`A_build_left_is_gone_on_with_for_nothing`, `Nothing_is_built_where_it_cannot_be`; PlayMode
+`What_is_built_is_shown_before_it_is_and_as_it_goes_up`. Captures: `build=Trench,buildlane=1,buildx=-20` holds one there, and
+`buildticks=N` has it ordered N ticks before the picture. There is no clip of a man digging: they kneel at it.
