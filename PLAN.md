@@ -13335,3 +13335,43 @@ there, and in a slowed browser. Code first; nothing measured on the Mac until he
 **For the Mac.** `ShotTests`. Then, when the owner allows a run on battery with Energy Saver on: the firebase's stress match
 in his Chrome without the probe holding AUTO (play it), and the console's `auto quality` lines: it should say `aiming at 30
 Hz` and stay at the top unless frames go past 44 ms.
+
+### 12.168 Planned: the laptop's heat, in four days (2026-12-25, a cloud session, `claude/project-thread-5f3c7u`; nothing run)
+
+**Asked.** The owner, 2026-12-25: "we need to adress the other issue, how hot my laptop gets. We need to bench mark loads
+and tests. But this will need to be a planned batch … through a few days schedule … So many ways to save resouces, we
+just need to find them while keeping the graphics tight and better than they are now."
+
+Heat has two sources here, and both are measured: **the game while it is played**, and **our own work on the Mac**
+(Unity batch runs, test suites and headless Chromes from several threads at once, §12.164's overlap among them).
+Heat is power over time, so the measure is the watts drawn over a sustained run, not a frame's milliseconds alone. The
+baseline is taken on `claude/project-thread-6rjy0g` (the combined update, with the flicker thread's AUTO and the cheaper
+smoke) once it lands.
+
+**What is measured, every run the same way** (`tools/browser/heat.sh`, built on day 1):
+- A fixed scene a run, 5 minutes each, sustained: the start screen; a match paused; the menus over a match; the battle view
+  in a fight (the stress match's big fight, held); the soldier's view walking and firing; the tab in the background.
+- On each map in turn for the fight: the firebase, Rice Fields, LZ X-Ray, the Razorback.
+- Per run: the probe's frame time, its stages (the processor before the drawing, the drawing), frames a second; and from
+  macOS, the package's, the processor's and the graphics' watts and the temperature (`powermetrics`, which needs the
+  owner's password once a session; or, without it, the battery's own draw from `ioreg` on battery, and `pmset -g therm`).
+- Plugged into the full charger, nothing else running, the same window and quality (AUTO), Energy Saver off; and one run
+  on battery to see Chrome's limits.
+
+**The days** (each: measured before and after for heat, and a look pair from `tools/lookmaps.sh` for the picture; a
+change that loses on looks is not kept):
+1. *Day 1, the baseline.* Build `heat.sh` and its sum; take every scene above on `6rjy0g`. Read where the watts go.
+2. *Day 2, what the game does when nothing needs it.* The likeliest large saving. A frame limit (the game draws ~120 a
+   second on a 120 Hz screen where 60 may look the same in the battle view: a setting, FRAME LIMIT, its default the owner's
+   call with the numbers in front of him); the start screen, menus and a paused match drawn at a low rate, or the world
+   behind them not drawn again while nothing moves; the background tab doing nothing.
+3. *Day 3, a fight's own cost, the picture kept.* The processor's share first (§12.166: 11 of 17 ms before the drawing):
+   the men's posing and skinning, the scripts' Update; then the graphics' (what casts shadows, the outer country outside
+   the soldier's view, MSAA against SMAA in watts), each cut alone.
+4. *Day 4, our own work on the Mac, and the report.* One Unity build shared by the threads that need it instead of one
+   each; test suites and headless runs only when the Mac is idle and plugged in, one at a time; what moves to a cloud
+   session (simcs, `tools/viewcheck` compiles, `tools/editrun`). The heat of a build and of a suite measured as the game's
+   is. Then the before and after of all four days in one table, and the owner's choices (the frame limit's default).
+
+**Rules for it.** Each day the coordinator is told before any Unity work on the Mac. Changes go on this branch; nothing
+reaches `main` or the demo without the owner's yes.
