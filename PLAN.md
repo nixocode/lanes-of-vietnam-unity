@@ -11264,7 +11264,7 @@ The Dikes seed 3 tick 900): mean 121, max 229 before; at the cap 0.3 105 / 199; 
 71 / 129 (flat). The open sky 100 at every cap, the trees around it 12. `NightSkyCap` is 0.15: the cloud under the open
 sky, a gap in the trees rather than a glare. Flashes, in two movies of 40 frames (`movie=20,frames=40` from ticks 460
 and 760): one or more in about 11 frames of 40, 210 to 231, warm, with a halo; without one the brightest thing on the
-ground is 140 to 150. So at night a flash is the brightest thing on the screen, as the rule (§12.117) says it gives a man
+ground is 140 to 150. So at night a flash is the brightest thing on the screen, as the rule (§12.117) says it see and shoot further, though less than from that one (below)
 away. Tracers read nearly white. One flash came up from the river in frames 760.23 and 760.25, a rifle and no man: the
 simulation never fires from the water (`the-dikes` seeds 1 to 8, 11,112 shots, none from a man in a ford, by his
 squad's lane or where he stands), so it is the view: a man on the bank or the bridge drawn into the water's surface. For
@@ -13932,3 +13932,12 @@ It is 0.02 now, three works counting: the player's own are worth about ten more 
 sides digging is no harder than neither. Battle by battle it still moves about with both dug in (First Light 109 against 123, The Wire
 140 against 120). `the-wire hash 1 dig=3` 6000 `1685713080u`; the belts' lines and the thirteen pins unmoved. The faster digging of
 §12.181 came after these runs and is measured by `raise` and `towers`.
+
+**The built tower made weaker (2026-12-25).** As first built its men had all that the firebase tower's have, 60 m of sight and a rifle that
+reaches 52, from a tower bought for 24 points: the cloud had `towers` at 1593 of 1920 (192 seeds, at 36fef04, `WorkSteady` still 0.06)
+against 1239 with none, First Light, The Creek Bed, The Earth Fights, Rice Fields, The Crossing and The Dikes at 177 to 190 each. Now a
+man up one (`Man.Perch`) has `TowerGain`, 0.3, of what that tower adds to his reach, his hits and his fire over cover, and `TowerSight`,
+36 m; a sniper has his own rifle's reach and not the whole map. Locally, 48 seeds, wins without and with two towers: the firebase 24, 28;
+The Wire 29, 25; Rice Fields 33, 36; The Creek Bed 32, 31; and over 96, First Light 62, 74; The Crossing 61, 78; The Dikes 54, 43; The
+Earth Fights 65, 41. So it is a defender's, and an attacker who leaves a squad up one at home pays for it. At 0.5 and 44 m The Crossing was
+44 of 48; at nothing at all it was 20. The full ten at 192 are the cloud's to run. The firebase's own tower is as it was.

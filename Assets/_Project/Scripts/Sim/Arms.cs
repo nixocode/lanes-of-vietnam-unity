@@ -107,7 +107,7 @@ namespace LanesOfVietnam.Sim
         {
             var arm = st.Arms ? Of(m.Weapon) : Baseline;
             // Vantage: from up on a post it reaches further, hits oftener and goes into cover.
-            return st.Vantage && Vantage.Up(m) ? Vantage.From(arm, m.Weapon) : arm;
+            return st.Vantage && Vantage.Up(m) ? Vantage.From(arm, m.Weapon, m.Perch) : arm;
         }
 
         private static Kit K(string card, double reach, bool assaults, params Weapon[] men)

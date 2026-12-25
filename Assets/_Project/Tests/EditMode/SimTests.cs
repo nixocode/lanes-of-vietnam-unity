@@ -6544,7 +6544,7 @@ namespace LanesOfVietnam.Tests
             Assert.AreEqual(Works.Write(o.Built), Works.Write(Works.Read(Works.Write(o.Built))));
             while (!lm.State.Over) lm.Step();
             Assert.AreEqual(6000, lm.State.Tick);
-            Assert.AreEqual(1316054098u, Parity.Hash(lm.State, 0));
+            Assert.AreEqual(1685713080u, Parity.Hash(lm.State, 0));
         }
 
         /// <summary>In a gap, a new position after the map's own, inside its lane and touching nothing; an assault's ground stays where it was.</summary>

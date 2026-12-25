@@ -270,6 +270,8 @@ namespace LanesOfVietnam.Sim
         public int UnderAt = -100000;
         /// <summary>Metres he is above the ground: on a post's platform, or part of the way up its ladder (MatchOptions.Vantage). 0 on the ground.</summary>
         public double High;
+        /// <summary>Works: the post he is on is a tower built in a battle (Sim.Towers), half as high as a map's own: he gains TowerGain of what one of those gives.</summary>
+        public bool Perch;
         /// <summary>Ticks of the ladder he has left: counting down to 0 going up, up to 0 coming down (MatchOptions.Vantage). 0 off it.</summary>
         public int Climb;
     }

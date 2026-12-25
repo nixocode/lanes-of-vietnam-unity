@@ -1090,6 +1090,8 @@ namespace LanesOfVietnam.Sim
         /// </summary>
         public const double TowerHeight = 4.6, TowerBeside = 4.6, TowerApart = 7, TowerBuiltStrength = 0.6;
         public const int TowerMost = 2;
+        /// <summary>What a man up a built tower gains of what one up a map's own does (reach, hits, over cover), and the metres he sees and is seen from.</summary>
+        public const double TowerGain = 0.3, TowerSight = 36;
         /// <summary>Building: how near an enemy in sight nothing is begun (m), how far past its foremost squad a side builds, how far a squad is sent.</summary>
         public const double BuildClear = 12, BuildAhead = 8, BuildSend = 60;
         /// <summary>Works: what each of a side's own that stands takes off what it loses heart by, and how many count (Works.Steady).</summary>

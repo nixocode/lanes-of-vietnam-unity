@@ -156,9 +156,17 @@ namespace LanesOfVietnam.Sim
             => (post.X + (k % 3 - 1) * Tune.PostSpacing * st.UsSign, post.Z - 0.35 - (k / 3) * 0.8);
 
         /// <summary>His weapon as it is from up there: further, surer, and into cover.</summary>
-        public static Arm From(Arm a, Weapon w)
+        public static Arm From(Arm a, Weapon w, bool perch = false)
         {
             if (a.Bursts) return a;
+            if (perch)
+            {
+                double g = Tune.TowerGain;
+                bool mg = w == Weapon.M60 || w == Weapon.Rpd;
+                double More(double by) => 1 + (by - 1) * g;
+                return new Arm(a.Range * (w == Weapon.Sniper ? 1 : More(mg ? Tune.PostGunReach : Tune.PostReach)), a.Cooldown, a.Hit * (w == Weapon.Sniper ? 1 : More(mg ? Tune.PostGunHit : Tune.PostHit)), a.Pin,
+                               a.AtRange, 1 - (1 - a.Pierce) * More(Tune.PostOverCover), a.MinRange, a.Blast, a.Kill, a.CoverFactor, a.Flight, a.Scatter);
+            }
             bool sniper = w == Weapon.Sniper, gun = w == Weapon.M60 || w == Weapon.Rpd;
             return new Arm(sniper ? Tune.PostSniperReach : a.Range * (gun ? Tune.PostGunReach : Tune.PostReach), a.Cooldown,
                            a.Hit * (gun ? Tune.PostGunHit : sniper ? Tune.PostSniperHit : Tune.PostHit), a.Pin, sniper ? a.AtRange * Tune.PostSniperFar : a.AtRange,
@@ -168,9 +176,10 @@ namespace LanesOfVietnam.Sim
         /// <summary>How far one man sees another, given what it was on the ground: further from up there, and a man up there is seen from further.</summary>
         public static double Sight(Man observer, Man target, double r)
         {
-            if (Up(observer)) r = Math.Max(r, observer.Weapon == Weapon.Sniper ? Tune.PostSniperReach : Tune.PostSight);
+            if (observer.Perch && Up(observer) || target.Perch && target.High > 0) r = Math.Max(r, Tune.TowerSight);
+            if (Up(observer) && !observer.Perch) r = Math.Max(r, observer.Weapon == Weapon.Sniper ? Tune.PostSniperReach : Tune.PostSight);
             // (As far as he sees, he is seen: against the sky, with nothing in front of him. A scope finds him anywhere.)
-            if (target.High > 0) r = Math.Max(r, observer.Weapon == Weapon.Sniper ? Tune.PostSniperReach : Tune.PostSight);
+            if (target.High > 0 && !target.Perch) r = Math.Max(r, observer.Weapon == Weapon.Sniper ? Tune.PostSniperReach : Tune.PostSight);
             return r;
         }
 
@@ -182,7 +191,7 @@ namespace LanesOfVietnam.Sim
             => Duel(a, b) ? Math.Max(reach2, Tune.PostSniperReach * Tune.PostSniperReach) : reach2;
 
         /// <summary>A sniper on the ground firing at a man up on a post.</summary>
-        public static bool Duel(Man a, Man b) => a.Weapon == Weapon.Sniper && b.High > 0;
+        public static bool Duel(Man a, Man b) => a.Weapon == Weapon.Sniper && b.High > 0 && !b.Perch;
 
         /// <summary>Whether a burst at one height reaches a man at another.</summary>
         public static bool Reaches(double burstHigh, Man m) => Math.Abs(m.High - burstHigh) <= Tune.PostBlastHigh;
@@ -217,6 +226,7 @@ namespace LanesOfVietnam.Sim
             {
                 var m = live[i];
                 m.Dwell++;
+                m.Perch = post.Built;
                 m.Cover = -1; m.Brink = false; m.Place = -1; m.PlaceCover = -1;
                 double wasX = m.X, wasZ = m.Z, wasHigh = m.High;
                 var want = m.Pin >= Tune.PinStop ? Posture.Prone : m.Pin >= Tune.PinDrop ? Posture.Crouched : Posture.Standing;
