@@ -58,6 +58,7 @@ namespace LanesOfVietnam.Sim
             Release(st, side);
             var m = st.Men[id];
             m.Held = true;
+            m.Haste = 1;
             m.SteerX = m.SteerZ = 0;
             m.SteerRun = false;
             m.Stance = m.Posture;
@@ -85,7 +86,7 @@ namespace LanesOfVietnam.Sim
         /// What the player wants of his man now: a way along the ground (sim x and z; any length, 0 to stand where he is),
         /// running or not, and a posture. False if the side holds nobody, or he is dead.
         /// </summary>
-        public static bool Steer(SimState st, Side side, double dx, double dz, bool run, Posture stance)
+        public static bool Steer(SimState st, Side side, double dx, double dz, bool run, Posture stance, double haste = 1)
         {
             int id = HeldBy(st, side);
             if (id < 0 || !st.Men[id].Alive) return false;
@@ -94,6 +95,7 @@ namespace LanesOfVietnam.Sim
             if (double.IsNaN(d) || double.IsInfinity(d) || d < 1e-9) { m.SteerX = m.SteerZ = 0; }
             else { m.SteerX = dx / d; m.SteerZ = dz / d; }
             m.SteerRun = run;
+            m.Haste = haste > 0 ? Math.Max(0.5, Math.Min(2, haste)) : 1;
             m.Stance = stance;
             return true;
         }
@@ -145,6 +147,7 @@ namespace LanesOfVietnam.Sim
                     if (st.Stride) { double g = Slopes.Grade(st.Hills, m.X, m.Z, ux, uz); if (g > 0) speed *= Math.Max(Tune.StrideClimbFloor, 1 - Tune.StrideClimb * g); }
                     else speed *= Slopes.Pace(st.Hills, m.X, m.Z, ux, uz);
                 }
+                if (m.Haste != 1) speed *= m.Haste;
                 if (st.Belts.Count > 0) speed *= Belts.Pace(st, m);
                 double step = speed * Tune.Dt;
                 double nx = m.X + ux * step, nz = m.Z + uz * step;

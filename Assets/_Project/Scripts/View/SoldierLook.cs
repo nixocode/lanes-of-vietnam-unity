@@ -195,6 +195,7 @@ namespace LanesOfVietnam.View
             ClearTower(w > 0.5f);
             ClearLens(w > 0.5f);
             Shader.SetGlobalFloat(LensNearId, w > 0.5f ? LensNearNow() : 0f);
+            ClearLine(w);
             Adapt(w);
             Rings(w);
             if (w <= 0.001f && _root != null && _root.Outer != null && _root.Outer.Builds != _warmed && _sky != null) Warm(_root.Outer);
@@ -436,7 +437,49 @@ namespace LanesOfVietnam.View
             var f = cam != null && _root != null && _root.ArmyView != null ? _root.ArmyView.FigureOf(man) : null;
             if (f == null) return LensNear;
             float d = Vector3.Distance(cam.transform.position, f.transform.position + Vector3.up * 1.0f);
-            return Mathf.Clamp(d + 0.3f, LensNear, LensNearMost);
+            return Mathf.Max(Mathf.Clamp(d + 0.3f, LensNear, LensNearMost), SightsReach(cam.fieldOfView));
+        }
+
+        /// <summary>
+        /// How near the lens plants are let go down the sights, metres (PLAN §12.175): a narrower lens draws a plant that much
+        /// bigger, and a bamboo three metres off filled the sights. From LensNear at the hip's lens to about 5 m in the sights
+        /// and SightsNearMost in a scope; past that a stand hides what is behind it, as it does in the match (Screens).
+        /// </summary>
+        public static float SightsReach(float fov)
+        {
+            float closer = Mathf.Tan((float)SoldierShot.Lens * 0.5f * Mathf.Deg2Rad) / Mathf.Tan(Mathf.Max(1f, fov) * 0.5f * Mathf.Deg2Rad);
+            return Mathf.Clamp(LensNear + (closer - 1f) * 4.7f, LensNear, SightsNearMost);
+        }
+        public const float SightsNearMost = 8f;
+
+        private static readonly int ClearId = Shader.PropertyToID("_LovClear"), ClearTanId = Shader.PropertyToID("_LovClearTan");
+        /// <summary>The gap's half-width over its distance (7.5 degrees: the height of the picture zoomed in), how far short of the ground looked at it ends, metres.</summary>
+        public const float ClearTan = 0.13f, ClearShort = 1f;
+
+        /// <summary>
+        /// The command camera zoomed in (PLAN §12.176): it looks at the middle lane past the bamboo on the near side of it, 17 to
+        /// 24 m from the lens in HIGH and ALONG on The Razorback, and at the narrow end of the zoom it was up to 94% of the
+        /// picture. HIGH and ALONG from half the dolly; BATTLE and GROUND only past the dolly, on the lens's own zoom. A round gap is opened through the plants along the line looked, as far as ClearShort before the ground it
+        /// meets, wider as the view comes in and none of it from where it starts (Foliage.shader's ClearLine).
+        /// </summary>
+        private void ClearLine(float w)
+        {
+            var cam = Rig != null ? Rig.Camera : null;
+            var ground = _root != null ? _root.Ground : null;
+            bool above = Rig != null && (Rig.Mode == CameraRig.Look.High || Rig.Mode == CameraRig.Look.Along);
+            float k = cam != null && ground != null && w <= 0.001f ? Mathf.SmoothStep(0f, 1f, above ? (Rig.Zoomed - 0.4f) / 0.6f : (Rig.Zoomed - 1f) / 0.5f) : 0f;
+            Shader.SetGlobalFloat(ClearTanId, ClearTan * k);
+            if (k <= 0f) return;
+            // (As far as the ground, or the back lane where the line passes over it: from the battle view it is nearly level.)
+            float back = _root.WorldMap != null && _root.WorldMap.Lanes.Length > 0 ? (float)_root.WorldMap.Lanes[_root.WorldMap.Lanes.Length - 1] : -6f;
+            Vector3 eye = cam.transform.position, dir = cam.transform.forward;
+            float far = 60f;
+            for (float d = 6f; d < 60f; d += 1f)
+            {
+                var p = eye + dir * d;
+                if (p.y < ground.HeightAt(p.x, Coords.SimZ(p.z)) + 1f || Coords.SimZ(p.z) < back) { far = d; break; }
+            }
+            Shader.SetGlobalVector(ClearId, new Vector4(dir.x, dir.y, dir.z, far - ClearShort));
         }
         public const float LensNearMost = 4.5f;
 

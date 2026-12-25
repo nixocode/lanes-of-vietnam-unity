@@ -503,7 +503,7 @@ namespace LanesOfVietnam.View
                         break;
                     case EventKind.CallIn:
                         if (e.X == null) break;
-                        float lands = (float)((e.Amount ?? 0) * Tune.Dt);
+                        float slow = 1f / _root.Pace, lands = (float)((e.Amount ?? 0) * Tune.Dt) * slow;   // (in real seconds, as a sound is)
                         // The radio man's request, for a US player's own call: the voice and the net, under the fight.
                         if (e.Rounds != Inbound.Ranging && e.Side == Side.Us && _root.PlayerSide == Side.Us && e.Tick - _calledTick > 6 * Tune.TickHz)
                         {
@@ -519,7 +519,7 @@ namespace LanesOfVietnam.View
                             // And their rounds are heard coming in: a rush that grows and stops as they burst. Once for
                             // the ranging round, a second ahead, and once for the first of the rest.
                             string first = Pick("incoming"), rest = Pick("incoming");
-                            float ranging = lands - (float)(Tune.RangingAhead * Tune.Dt) - Incoming;
+                            float ranging = lands - (float)(Tune.RangingAhead * Tune.Dt) * slow - Incoming;
                             if (e.Rounds == Inbound.Guns && first != null && ranging >= 0)
                                 Out.Play(first, (float)e.X.Value, (float)e.Z.Value, 0.7f, Range(1.0f, 1.08f), 0f, true, ranging);
                             if (rest != null) Out.Play(rest, (float)e.X.Value, (float)e.Z.Value, 0.9f, Range(0.92f, 1.0f), 0f, true, Mathf.Max(0f, lands - Incoming));
@@ -532,7 +532,7 @@ namespace LanesOfVietnam.View
                             string rotor = Pick("rotor"), idle = Pick("rotor_idle"), away = Pick("rotor_away");
                             if (rotor != null) Out.Play(rotor, x, z, 1f, 1f, 0f, true, Mathf.Max(0f, lands - 8f));
                             if (idle != null) Out.Play(idle, x, z, 1.5f, 1f, 0f, true, lands + 0.3f);
-                            if (away != null) Out.Play(away, x, z, 1f, 1f, 0f, true, lands + CombatView.DustoffDown - 0.3f);
+                            if (away != null) Out.Play(away, x, z, 1f, 1f, 0f, true, lands + CombatView.DustoffDown * slow - 0.3f);
                         }
                         // The jet: its recording is loudest three seconds in, and that is when it is over the target.
                         // (Strike: the jet with the forest's napalm, as loud, over it as the forest catches.)
@@ -549,7 +549,7 @@ namespace LanesOfVietnam.View
                             if (st.Strike)
                             {
                                 string again = Pick("jet");
-                                float lit = lands + (float)((Tune.StickBombs * Tune.StickGap + Tune.NapalmDelay) * Tune.Dt);
+                                float lit = lands + (float)((Tune.StickBombs * Tune.StickGap + Tune.NapalmDelay) * Tune.Dt) * slow;
                                 if (again != null) Out.Play(again, (float)e.X.Value, (float)e.Z.Value, 1f, Range(0.92f, 0.98f), 0f, true, Mathf.Max(0f, lit - 3f));
                             }
                         }
@@ -559,7 +559,7 @@ namespace LanesOfVietnam.View
                         // Shootdown: the rocket's report where it was fired from, its burst on the helicopter, and its
                         // rotor gone quiet as it strikes the ground (the crash is a shell's burst: heard as one).
                         if (e.X == null) break;
-                        float pace = Mathf.Max(0.25f, _root.Speed);
+                        float pace = _root.Pace;
                         if (e.Id >= 0 && e.Id < st.Men.Count) Play(Pick("rpg"), st.Men[e.Id].X, st.Men[e.Id].Z, 1f, Range(0.95f, 1.05f), false);
                         string burst = Pick("grenade");
                         if (burst != null) Out.Play(burst, (float)e.X.Value, (float)e.Z.Value, 1f, 1.1f, 0f, false, CombatView.RocketFlight / pace);
@@ -574,7 +574,7 @@ namespace LanesOfVietnam.View
                         // Airframe (§12.76): the rocket's report and its burst on the helicopter, and its rotor fading as it
                         // goes home, out of hearing as it is out of sight.
                         if (e.X == null) break;
-                        float pace = Mathf.Max(0.25f, _root.Speed);
+                        float pace = _root.Pace;
                         if (e.Id >= 0 && e.Id < st.Men.Count) Play(Pick("rpg"), st.Men[e.Id].X, st.Men[e.Id].Z, 1f, Range(0.95f, 1.05f), false);
                         string burst = Pick("grenade");
                         if (burst != null) Out.Play(burst, (float)e.X.Value, (float)e.Z.Value, 0.8f, 1.15f, 0f, false, CombatView.RocketFlight / pace);
@@ -608,7 +608,7 @@ namespace LanesOfVietnam.View
                             float nx = (float)e.X.Value, nz = (float)e.Z.Value;
                             // (The forest's burns longer: its fire twice over, and louder, the whole wood going up.)
                             bool forest = e.Rounds == Inbound.Napalm;
-                            float burns = (float)((forest ? Tune.ForestTicks : Tune.NapalmTicks) * Tune.Dt);
+                            float burns = (float)((forest ? Tune.ForestTicks : Tune.NapalmTicks) * Tune.Dt) / _root.Pace;
                             if (forest)
                             {
                                 string more = Pick("fire");
@@ -769,7 +769,7 @@ namespace LanesOfVietnam.View
             var dressing = _root.Dressing;
             if (dressing == null || dressing.Tower == null) return;
             var f = new TowerView.Fall(e, dressing, _root.Ground);
-            float pace = Mathf.Max(0.25f, _root.Speed);
+            float pace = _root.Pace;
             float hit = Mathf.Max(0f, (f.Hits - (float)((st.Tick - e.Tick) * Tune.Dt)) / pace);
             var top = f.Pivot + f.Dir * (0.75f * f.Reach);
             var half = f.Pivot + f.Dir * (0.4f * f.Reach);

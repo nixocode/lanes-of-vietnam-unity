@@ -5958,6 +5958,28 @@ namespace LanesOfVietnam.Tests
             Assert.AreEqual(PossessWalkPin, Parity.Hash(m.State, 0), "the walk's pin moved: record it again only for a change meant to move it");
         }
 
+        [Test]
+        public void A_walked_man_told_to_hurry_goes_faster_by_as_much_and_replays()
+        {
+            // (The game's world goes at 0.8 and its walked man at 1/0.8, so his pace is what it was: PLAN §12.178.)
+            double Gone(double haste, out LiveMatch m)
+            {
+                Man man; (m, man) = Walker(7);
+                double fwd = Combat.Advance(m.State, Side.Us);
+                m.Issue(Command.Take(Side.Us, man.Id));
+                m.Issue(Command.Steer(Side.Us, -fwd, 0, false, Posture.Standing, haste));
+                for (int i = 0; i < 20; i++) m.Step();
+                double x = man.X, z = man.Z;
+                for (int i = 0; i < 20; i++) m.Step();
+                return JsMath.Hypot(man.X - x, man.Z - z);
+            }
+            double own = Gone(1, out _), quick = Gone(1.25, out var played);
+            Assert.Greater(own, 0.5, "he did not walk");
+            Assert.AreEqual(1.25, quick / own, 0.02, "a man told to go at 1.25 of his pace");
+            while (!played.State.Over && played.State.Tick < played.Cap) played.Step();
+            Assert.AreEqual(Parity.Hash(played.State, 0), Parity.Hash(LiveMatch.Replay(played.Options, played.Log).State, 0), "its replay is another match");
+        }
+
         /// <summary>A_walk_replays_to_the_bit_and_is_pinned's final hash (PLAN §12.107; recorded again in §12.108, when the man the player walks
         /// stopped firing of himself and fires only when the player does).</summary>
         private const uint PossessWalkPin = 2260269183u; // (3812648421u before the walk at 1.8, PLAN §12.169. 1316189929u before Stride, PLAN §12.169: his own walk and run, his own men out of his way. 2769385997u before the player's man squeezed past a friend he could not go round, PLAN §12.156. 2799094737u before the round went to the enemy under the crosshair, mucfl4 03f855e. 796759969u before the rounds went where he aims and the M60 at ten a second, PLAN §12.108 on mucfl4 a527276. 1641197880u before the firebase's third lane, PLAN §12.124. 371394452u before Spread met Eyes and Overwatch, PLAN §12.110: the match he walks in is another.)

@@ -115,6 +115,7 @@ namespace LanesOfVietnam.Tests
                 army.StepAll = true;
                 int was = Time.captureFramerate;
                 Time.captureFramerate = 60;
+                Time.timeScale = 1f;                         // (the world's own pace, not the game's 0.8)
                 Root.Driver.FastForward(300);
                 yield return null; yield return null;
                 var g = Root.Ground;
@@ -357,6 +358,7 @@ namespace LanesOfVietnam.Tests
             float arc = (float)(Tune.DustoffWait * Tune.Dt) + CombatView.DustoffDown + CombatView.DustoffAway + 2f;
             int wasFps = Time.captureFramerate;
             Time.captureFramerate = 60;
+            Time.timeScale = 1f;                         // (the world's own pace, not the game's 0.8)
             float seen = 0f, inGround = 0f, worstEver = 0f;
             var lines = new List<string> { $"the helicopter against the ground, LZ X-Ray, seed {Seed}: {places.Count} medevacs, each watched through its whole arc" };
             var byPhase = new Dictionary<string, (float secs, float worst)>();

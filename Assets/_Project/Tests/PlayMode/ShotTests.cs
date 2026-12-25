@@ -229,6 +229,7 @@ namespace LanesOfVietnam.Tests
             st.Player = null;                           // both sides raise their own squads: a full fight
             int was = Time.captureFramerate;
             Time.captureFramerate = 100;                // a hundredth of a second a frame: a flash is six of them
+            Time.timeScale = 1f;                         // (the world's own pace, not the game's 0.8)
             // On into the fight, until rounds are flying: eight shots in two and a half seconds. A fixed tick does not
             // keep up with how the squads fight. With the mind on (PLAN §12.77) this seed's fight builds from about tick
             // 1100, and the fifteen seconds measured from tick 700 held 17 shots (37 with the mind off).

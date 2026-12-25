@@ -85,6 +85,8 @@ Shader "LOV/Foliage"
         float _LovSharp;
         // (The soldier's view, SoldierLook: how near the lens a plant is let in, metres; 0 everywhere else.)
         float _LovLensNear;
+        float4 _LovClear;
+        float _LovClearTan;
         float _LovCoverage;
         bool Thinned(float3 p, half number)
         {
@@ -139,8 +141,22 @@ Shader "LOV/Foliage"
         // Over a man's shoulder a plant at the lens filled the picture (the terrace tops on The Razorback, 2026-12-16): within
         // _LovLensNear of it a plant is taken out, dithered over its last 0.3 m by the same per-pixel noise as the cutoff, so a
         // merged bed of plants opens round the lens where taking out a whole renderer would empty a slope.
+        // And in the views from above, zoomed in, a clump between the lens and the ground looked at filled the picture (PLAN
+        // §12.176): what is within _LovClearTan of the line looked along (a share of its distance), nearer than _LovClear.w, is
+        // left out, so a round gap opens through it. (_LovClear.xyz: the way the lens looks. Its shadow stays, as the lens's does.)
+        void ClearLine(float3 positionWS, float4 positionCS)
+        {
+            if (_LovClearTan <= 0) return;
+            float3 v = positionWS - GetCameraPositionWS();
+            float along = dot(v, _LovClear.xyz);
+            if (along <= 0 || along >= _LovClear.w) return;
+            float off = length(v - along * _LovClear.xyz) / (along * _LovClearTan);
+            float n = frac(52.9829189 * frac(dot(positionCS.xy, float2(0.06711056, 0.00583715))));
+            clip(max(saturate((off - 0.9) * 10), saturate(1 - 2.5 * (_LovClear.w - along))) - n);
+        }
         void LensFade(float3 positionWS, float4 positionCS)
         {
+            ClearLine(positionWS, positionCS);
             if (_LovLensNear <= 0) return;
             float d = length(positionWS - GetCameraPositionWS());
             float n = frac(52.9829189 * frac(dot(positionCS.xy, float2(0.06711056, 0.00583715))));

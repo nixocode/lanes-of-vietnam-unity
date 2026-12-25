@@ -956,7 +956,10 @@ namespace LanesOfVietnam.View
                 // may have set him off before he is: on his way, he turns to it and takes his rifle down.
                 // (A man going down as he arrives finishes his last pace in the going down; only one the
                 // simulation is moving on a knee or flat, a sapper coming up bent double, has a gait for it.)
-                float pace = _pace[i].magnitude;
+                // (The man the player walks goes faster in the match's time, GameRoot.WalkHaste: his legs are chosen for his own
+                // pace and played faster by as much, or his run would be over the fastest his clip may be played, and skate.)
+                float haste = st.Possess && m.Held && m.Alive && m.Haste > 0 ? (float)m.Haste : 1f;
+                float pace = _pace[i].magnitude / haste;
                 // Armour: a carrier's gunner stands in its hatch, facing his gun, and goes where it goes without a step.
                 bool mounted = false;
                 Vector3 hatch = default, gripL = default, gripR = default;
@@ -1394,6 +1397,7 @@ namespace LanesOfVietnam.View
                 _floorGround = g;
                 f.FloorAt = _floorAt ??= FloorAtWorld;
                 f.PlaceFeetOn = !NoFeet && seenClose && rests && posture <= 1;
+                f.Haste = going ? haste : 1f;
                 f.Step(_pending[i], speed, posture, aiming, dead, death, _fall[i], _push[i]);
                 _pending[i] = 0;
                 Stepped++;

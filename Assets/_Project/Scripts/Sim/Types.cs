@@ -218,6 +218,11 @@ namespace LanesOfVietnam.Sim
         /// <summary>Held: the way the player steers him (sim x and z, a unit length, or 0 and 0 to stand), whether he runs, and how he is to carry himself.</summary>
         public double SteerX, SteerZ;
         public bool SteerRun;
+        /// <summary>
+        /// Held: how much faster than his own pace he goes. 1, but in the game, whose world goes at 0.8 of the clock (PLAN
+        /// §12.178) while the man the player walks keeps the pace he had (the owner, 2026-12-25): 1.25 there.
+        /// </summary>
+        public double Haste = 1;
         public Posture Stance;
         /// <summary>
         /// Held: where the player aims (a point on the ground, sim x and z, where the crosshair is), how (<see cref="Sim.Sight"/>:
