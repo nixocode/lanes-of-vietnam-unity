@@ -13763,3 +13763,30 @@ Shots 20 of 20. The build's first download is 35.05 MB, as it was. Not measured:
 
 **Left:** a small point at the right armhole of `us_a` with the arm well forward. And seen while looking, not the vest's: on the
 run the rifle's butt comes through the right sleeve.
+
+### 12.181 The smoke rolls, and the stock is kept out of the sleeve (2026-12-25, branch `claude/project-thread-x8o3r8`)
+
+The owner, 2026-12-25: "look at the arm its clipping ... frame drops when the smokes come out (also the smoke itself looks
+like it has few frames or the frames are dropping either way fix it)".
+
+**Smoke.** A screen was up to 18 clouds, each a nearly still picture (seven frames, to and fro over half a minute): that is the
+"few frames". It is now 16 (a fire mission; 9 for a squad's canister): 7 thick ones that turn and swell slowly, and 9 of the
+looping sheet at twelve frames a second. Each puff of the dust and hanging-smoke sheets is cut to where its smoke is
+(`FxSheet.Filled`, made by `tools/art/fx_filled.py`): a third of each square was clear. Measured in the web build, headless,
+HIGH, smoke called on the near lane: at 2592 x 1370 old and new are alike (medians 7 to 9 ms, no frame over 28 ms), so the drops the owner
+saw were **not reproduced**; at `scale=2`, where the GPU is the limit, the frame after the smoke has built is 24.7 ms old,
+23.8 new, 22.3 with no smoke: what the smoke costs is down by about a third. Picture: `Docs/shots/smoke-2026-12-25.jpg` (old above).
+
+**Stock.** The black patch at the elbow is the rifle's stock through the right sleeve. `SoldierFigure.ClearOfArm` swings the
+elbow round the line from shoulder to wrist until the stock is clear; hand and gun stay put. GunHoldTests, half a minute of
+a fight, the same frames: over 2 cm in, 472 of 2,308 looks before, 72 after. The new test asks for 46 at most and **fails**;
+the worst left is a man lying down (5.3 cm). The other five GunHold tests pass. Pictures: `Docs/shots/stock-sleeve-2026-12-25.jpg` (pairs, before
+and after). In the fourth pair the larger swing shows a small brown patch at the shoulder: look at it.
+
+**Left.** (1) Stock: men lying down, and that shoulder patch. (2) The spawns hidden from each other: nothing built. `simcs
+sightlines` has the firebase and Rice Fields open for 89 of their 90 m along every lane, LZ X-Ray 79, The Razorback 67 of
+68. The plan: a belt of tall grass, bush and young bamboo 2.6 m deep across each lane, behind each side's first line and clear of its cover,
+as `SightScreen`s (Screens is on in the game already) marked as belts, which a man up on a post sees over (`Senses.Sees`
+passing `Vantage.Up`); drawn by WorldDressing in two overlapping rows so the trail winds through. Not in Tune. LZ X-Ray's American belt
+goes ahead of the landing zone (x -34). Then `scenario hash 1`, the pins and 192 seeds for every operation on each map
+touched. (3) The whole PlayMode suite and a look in the browser at the sleeve.
