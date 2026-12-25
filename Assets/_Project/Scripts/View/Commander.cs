@@ -506,6 +506,8 @@ namespace LanesOfVietnam.View
         private int _tapRounds;
         /// <summary>How long a tapped trigger stays pulled, at most, waiting for his round to go (seconds of play).</summary>
         public const float TapHolds = 0.25f;
+        /// <summary>When he last pulled the trigger in the opening, which holds fire (unscaled seconds; SightsOverlay).</summary>
+        public float HoldFireAt { get; private set; } = -10f;
         private float _sightsFrom;
         /// <summary>The right button as a test holds it (null: the mouse's own).</summary>
         public static bool? RightButtonForTest;
@@ -595,6 +597,14 @@ namespace LanesOfVietnam.View
             bool tapping = _tapUntil > Time.unscaledTime && me.Rounds >= _tapRounds && me.Reloading <= 0;
             if (finger || !left && !tapping) _firing = false;
             if (Controls.FireByTouch && !AwaitingClick) _firing = true;
+            // The opening (Phase.Opening): nobody fires until one side finds the other, the man he walks included. A pull then
+            // is not kept for later (it went as one round when the opening ended, PLAN §12.184); the sights say HOLD FIRE
+            // instead, brighter for a moment after he pulls (SightsOverlay, PLAN §12.185).
+            if (State.Phase == Phase.Opening)
+            {
+                if (_firing) HoldFireAt = Time.unscaledTime;
+                _firing = false; _tapUntil = 0f;
+            }
             if (_traceShots > 0) TraceShoot(eye, me);
 
             // The man under the crosshair, or the ground. With a mouse, free aim (the owner, 2026-12-09: "no aim assist"):

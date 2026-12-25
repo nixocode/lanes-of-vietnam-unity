@@ -13863,3 +13863,18 @@ Looked at on the Mac the same day:
 
 Tests: viewcheck 0 errors, editrun 220, Unity EditMode 239 (before these view changes), GunHold 6, Shots 9, Motion 3, all passed.
 Picture: `Docs/shots/aim-walk-2026-12-25.png`. Not tried: a real trackpad.
+
+### 12.185 HOLD FIRE in the opening (2026-12-25, a cloud session, `claude/project-thread-6rjy0g`)
+
+Found on the Mac (§12.184): nobody fires in the opening infiltration (`Phase.Opening`, until an attacker is seen or
+`Tune.OpeningMaxSeconds`), the walked man included, and nothing told the player so. A pull made then was kept and went as one round
+when the opening ended, so the trigger looked broken and then fired by itself.
+
+Built (view only, so no `hash` moves; unverified until the Mac compiles it): in the opening `Commander.AimHeld` lets go of his
+trigger (a mouse click, a tap, the phone's FIRE), so nothing is kept for later, and notes when he pulled (`Commander.HoldFireAt`).
+`SightsOverlay` says HOLD FIRE UNTIL CONTACT under the crosshair all through the opening, grey, and larger and amber for 1.5 s after
+he pulls (`HoldFireShown`).
+
+Left for the Mac: viewcheck; GunHold, whose tap test taps after the opening (240 ticks fast-forwarded on the firebase, seed 4).
+In play: the label at the start of a match in the soldier's view, gone at first contact, and a click during it firing nothing,
+then or later.
