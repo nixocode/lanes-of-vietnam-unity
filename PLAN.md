@@ -13838,16 +13838,28 @@ Left: this branch has neither `main`'s slower world (§12.178) nor the new vest 
 Asked (the owner, 2026-12-25): "make it so its lock on sights so trackpad users can also play without having to hold down left
 mouse"; and §12.183 left a man aiming on the move leaning back about 5 degrees.
 
-Built (view only, so no `hash` moves; unverified until the Mac compiles it):
-- **The stoop while he aims** (`SoldierFigure.PostPose`, `HunchAiming` 1): while he aims on his feet, his stoop goes a second time
-  into the bones below his shoulders, and his shoulders are levelled by the same amount. His weight comes forward and the rifle
-  stays where the aim puts it.
+Built (view only, so no `hash` moves):
+- **The stoop while he aims** (`SoldierFigure.PostPose`): first put twice into his lower back and levelled at his shoulders;
+  measured on the Mac it left him upright, and it was changed there (below).
 - **Sights on a tap** (`Commander.AimHeld`): with AIM: HOLD (the default), a press of the right button shorter than `GlassesTap`
   (0.3 s) leaves the sights up until the next press, the way F already did; a longer press is held as before and drops them when it
   is let go. AIM: TOGGLE is unchanged. On a trackpad a two-finger tap raises the sights and a one-finger tap fires.
 - **A tapped trigger fires** (`Commander.TapHolds` 0.25 s): a left click shorter than a simulation tick could be let go before
   the tick saw it. The trigger now stays pulled until a round has gone, or for 0.25 s.
 
-Left for the Mac: viewcheck, then the Shots tests (they drive the right button through `RightButtonForTest`). In play, check that a
-two-finger tap keeps the sights up, a second tap lowers them, and a held right click still drops them on release. A one-finger tap
-should fire one round. Also check the stance of a man aiming on the move.
+Looked at on the Mac the same day:
+- **The stoop.** Hips to neck, US men aiming on the move, two matches of 45 s on the firebase: 1.8 degrees back without the change,
+  0.1 back with it. Step by step: the aiming clip leans him about 6 back, the stoop brought him 8 forward, and turning onto his man
+  and bringing the barrel up took most of that away. Now his whole back keeps the stoop, nine tenths more of it while he aims
+  (`StoopAiming`), and his arms come up at his shoulders by as much instead of his chest. 8.4 degrees forward over 291 looks (6.1
+  for those aiming nearly straight ahead); some of that is other men in other places: the three pictured,
+  at the same moments, came 5 to 7 degrees forward, to 1 or 2 past upright. VC and NVA 2.2
+  forward (3.3 back), over only 51 looks. The barrel is no further off his man (7.6 degrees, 7.8 before).
+- **The sights and the trigger**, a new test, `A_tap_keeps_the_sights_up_and_a_tapped_trigger_fires_one_round` (the left button
+  through `Commander.LeftButtonForTest`), and in a WebGL build in Chrome with real mouse events: a right tap keeps the sights up, the
+  next lowers them, a held press drops them when let go; nine left taps of 0, 30 and 80 ms fired nine rounds.
+- **Not changed:** nobody fires in the opening infiltration, the walked man included, and nothing tells the player so. A tap made then
+  is kept, and goes as one round when the opening ends.
+
+Tests: viewcheck 0 errors, editrun 220, Unity EditMode 239 (before these view changes), GunHold 6, Shots 9, Motion 3, all passed.
+Picture: `Docs/shots/aim-walk-2026-12-25.png`. Not tried: a real trackpad.
