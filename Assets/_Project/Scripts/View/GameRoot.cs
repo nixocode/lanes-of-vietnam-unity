@@ -62,6 +62,11 @@ namespace LanesOfVietnam.View
         public float Speed = 1f;
         public bool Paused;
 
+        /// <summary>The match clock against the wall clock at 1x: the owner found the game too fast on most
+        /// maps (2026-12-25) and asked for it 0.2 slower. It slows the clock alone, so a match is the same
+        /// match to the bit, only longer to watch; 2x and 3x are this times two and three.</summary>
+        public const float Pace = 0.8f;
+
         /// <summary>The view's clock: wind, flicker, anything animated. Frozen in a capture.</summary>
         public float ViewTime { get; private set; }
 
@@ -480,7 +485,7 @@ namespace LanesOfVietnam.View
             if (CaptureSettings.Active == null)
             {
                 _simClock.Restart();
-                if (!Paused) Driver.Advance(Time.deltaTime * Speed);
+                if (!Paused) Driver.Advance(Time.deltaTime * Speed * Pace);
                 LastSimMs = (float)_simClock.Elapsed.TotalMilliseconds;
                 ViewTime += Time.deltaTime;
             }
