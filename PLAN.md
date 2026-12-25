@@ -13738,3 +13738,28 @@ at 0.8 of what it did, on every map (`GameRoot.WorldPace`; read as 20% slower).
   when it is not, so no pin moves), and the game says 1/0.8 (`GameRoot.WalkHaste`): 1.8 m/s walking and 3.3 running, in real
   time. His legs are chosen for his own pace and played faster by as much. His rifle, his reloads and his men are the world's.
 - To compare: `?pace=1` in the page address is the game as it was, and any number from 0.5 to 1.5 is taken.
+
+### 12.179 The flak vest made again, and the straps (2026-12-25, on the Mac, `claude/project-thread-x8o3r8`)
+
+Seen on the live site: the Americans' shirts torn across the back, and a black hole by the arm. Not the shirt: the flak vest
+of `us_a` and `us_c` was a tube round the chest with no shoulders and an open top, and the shirt came through it in rags. The
+webbing's straps, on all three men, were lumps half sunk in the cloth. The project's brief was to keep the vest and rebuild it.
+
+`tools/art/webbing_fit.py` (Blender, inside the FBX, as the helmet was done in §12.173; `vest` as its last word) takes both
+off and makes them again:
+
+- **The vest:** a closed body from the belt to the armpits and a panel over each shoulder, with armholes, a neckline and a
+  flap down the front. The shirt under it that nobody can see is taken away (555 and 576 faces), so nothing comes through.
+  It goes with the chest: weighted to the upper arm, as the shirt is, its armhole stood out in a beak.
+- **The straps:** one flat one a side on all three, from the belt over the shoulder to the belt.
+- **Their cloth:** a square of the old cloth out of the atlas, laid over the whole piece once. Tiled small and mirrored it was
+  a checkerboard, and a strap laid with cloth that the occlusion map has in the dark was black.
+- 8,855, 9,158 and 8,876 faces a man, from 8,999, 9,000 and 8,999. No texture changed.
+- `SoldierBuilder.Parts -lovMen us_a,us_b,us_c` cuts the limbs and the heads again after such a change;
+  `SoldierPreview.RenderKit` draws the men in what bends the kit, from the side, behind and above.
+
+Before and after: `Docs/shots/flak-vest-2026-12-25.jpg`; in the web build, `flak-vest-game-2026-12-25.jpg`. Soldiers, GunHold and
+Shots 20 of 20. The build's first download is 35.05 MB, as it was. Not measured: the frame time.
+
+**Left:** a small point at the right armhole of `us_a` with the arm well forward. And seen while looking, not the vest's: on the
+run the rifle's butt comes through the right sleeve.

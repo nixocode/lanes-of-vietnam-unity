@@ -337,22 +337,35 @@ namespace LanesOfVietnam.Tools
         /// limb cut from it, into the asset there is, so his prefab still points at both and nothing else of his is rebuilt.
         ///   -executeMethod LanesOfVietnam.Tools.SoldierBuilder.Heads -lovMen us_a,us_c
         /// </summary>
-        public static void Heads()
+        public static void Heads() => CutAgain(new[] { "head" });
+
+        /// <summary>
+        /// The same after his body has been changed (tools/art/webbing_fit.py): every part of him that can come off, those there are.
+        ///   -executeMethod LanesOfVietnam.Tools.SoldierBuilder.Parts -lovMen us_a,us_b,us_c
+        /// </summary>
+        public static void Parts() => CutAgain(new[] { "head", "upperarm_l", "upperarm_r", "lowerarm_l", "lowerarm_r", "thigh_l", "thigh_r", "calf_l", "calf_r" });
+
+        private static void CutAgain(string[] parts)
         {
             var args = System.Environment.GetCommandLineArgs();
             foreach (var one in args[System.Array.IndexOf(args, "-lovMen") + 1].Split(','))
             {
-                string man = "soldier_" + one, path = $"{Dir}/{man}_head.asset";
+                string man = "soldier_" + one;
                 AssetDatabase.ImportAsset($"{Dir}/{man}.fbx", ImportAssetOptions.ForceUpdate);
                 AssetDatabase.ImportAsset($"{Dir}/{man}_albedo.png", ImportAssetOptions.ForceUpdate);
                 var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{Dir}/{man}.prefab");
-                var mesh = LimbMesh(man, prefab.GetComponentInChildren<SkinnedMeshRenderer>(), Find(prefab.transform), "head");
-                var there = AssetDatabase.LoadAssetAtPath<Mesh>(path);
-                int was = there.vertexCount;
-                EditorUtility.CopySerialized(mesh, there);
-                EditorUtility.SetDirty(there);
-                AssetDatabase.SaveAssetIfDirty(there);
-                Debug.Log($"[LOV] {man}: head cut again, {was} vertices before and {there.vertexCount} now, {there.bounds.size.ToString("F3")} m");
+                foreach (var part in parts)
+                {
+                    var there = AssetDatabase.LoadAssetAtPath<Mesh>($"{Dir}/{man}_{part}.asset");
+                    if (there == null) continue;
+                    var mesh = LimbMesh(man, prefab.GetComponentInChildren<SkinnedMeshRenderer>(), Find(prefab.transform), part);
+                    int was = there.vertexCount;
+                    if (mesh == null) { Debug.LogError($"[LOV] {man}: no {part} left to cut"); continue; }
+                    EditorUtility.CopySerialized(mesh, there);
+                    EditorUtility.SetDirty(there);
+                    AssetDatabase.SaveAssetIfDirty(there);
+                    Debug.Log($"[LOV] {man}: {part} cut again, {was} vertices before and {there.vertexCount} now, {there.bounds.size.ToString("F3")} m");
+                }
             }
         }
 

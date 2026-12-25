@@ -154,6 +154,7 @@ The audit's token item, this page, is done; its other, a look checklist per map 
 - **Men in the ground:** kneeling 4 to 7% and lying 5 to 9% of their time (§12.177, on `x8o3r8`; 5 to 9 and 7 to 13 before); shoulders into steep banks with the
   head (§12.87, §12.93 no. 47, §12.101).
 - **The dead on LZ X-Ray:** floating 3.4 man-seconds of 3,084 (25.4 in §12.100): done with, unless seen (§12.177).
+- **The rifle's butt through the right sleeve** of an American on the run, in the soldier's view (§12.179): not looked into.
 - **The prone slide:** 65 cm of the original 681 left; the fix costs ground conformance (§12.99).
 - **Mixamo turns, halts and cover clips** fetched and measured; the turns cannot be wired, the others reach little of
   what they were for (§12.97, §12.98).
