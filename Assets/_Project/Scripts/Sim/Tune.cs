@@ -1074,10 +1074,18 @@ namespace LanesOfVietnam.Sim
         /// </summary>
         public const double WorkGapLeast = 5, WorkLongest = 8, WorkRoofMost = 7.5, WorkNear = 1.5;
         /// <summary>
-        /// Works in a battle (Digging): seconds of a squad's work a trench takes (engineers and sappers half), the points it
-        /// costs, how long one dug in the open is (m), and how far past a place's end a squad is still at it (m).
+        /// Works in a battle (Digging, Building): how long one put up in the open is (m), the least (m), and how far past a
+        /// place's end a squad is still at it (m).
         /// </summary>
-        public const double DigSeconds = 30, DigCp = 10, DigLength = 6, DigReach = 2.5;
+        public const double DigLength = 6, BuildLeast = 3.2, DigReach = 2.5;
+        /// <summary>
+        /// Works in a battle, by WorkKind (none, sandbags, trench, bunker, wire, stakes): seconds of a squad's work (engineers
+        /// and sappers half), and the points it costs. (30 s and 10 points each until the owner, 2026-12-25: "then the
+        /// soldiers build it fast".)
+        /// </summary>
+        public static readonly double[] BuildSeconds = { 0, 7, 10, 12, 6, 6 }, BuildCp = { 0, 8, 10, 14, 8, 8 };
+        /// <summary>Building: how near an enemy in sight nothing is begun (m), how far past its foremost squad a side builds, how far a squad is sent.</summary>
+        public const double BuildClear = 12, BuildAhead = 8, BuildSend = 60;
         /// <summary>Works: what each of a side's own that stands takes off what it loses heart by, and how many count (Works.Steady).</summary>
         public const double WorkSteady = 0.06;
         public const int WorkSteadyMost = 3;

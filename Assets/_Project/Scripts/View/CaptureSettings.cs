@@ -212,6 +212,12 @@ namespace LanesOfVietnam.View
         public int ArmLane;
         /// <summary>pick=1: the player's first squad still standing is chosen, its orders beside its row.</summary>
         public bool Pick;
+        /// <summary>build=Trench,buildlane=1,buildx=-20: this in hand there, the menu up.</summary>
+        public LanesOfVietnam.Sim.WorkKind Build;
+        public int BuildLane;
+        public double BuildX;
+        /// <summary>Ticks before the picture that it is ordered built; 0: only held.</summary>
+        public int BuildTicks;
         public double ArmX;
         /// <summary>Fire down the lane, from a knee or flat, never on the move (MatchOptions.Gunnery); the game's default (on) if not given.</summary>
         public bool? Gunnery;
@@ -293,6 +299,10 @@ namespace LanesOfVietnam.View
                     case "plantbias": c.PlantBias = float.Parse(v, inv); break;
                     case "usplan": c.UsPlan = v; break;
                     case "scenario": c.Scenario = v; break;
+                    case "build": System.Enum.TryParse(v, true, out c.Build); break;
+                    case "buildlane": c.BuildLane = int.Parse(v); break;
+                    case "buildx": c.BuildX = double.Parse(v, System.Globalization.CultureInfo.InvariantCulture); break;
+                    case "buildticks": c.BuildTicks = int.Parse(v); break;
                     case "pick": c.Pick = v == "1" || v == "true"; break;
                     case "built": c.Built = v.Replace('/', ','); break;
                     case "frag": c.Frag = v == "1" || v == "true"; break;

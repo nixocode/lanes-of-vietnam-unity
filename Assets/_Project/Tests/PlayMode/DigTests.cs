@@ -82,7 +82,7 @@ namespace LanesOfVietnam.Tests
             double last = before; float worst = 0;
             foreach (int part in new[] { 1, 2, 3, 4 })
             {
-                for (int k = 0; k < 400 && st.Digs.Contains(work) && work.Done < Digging.Whole * part / 4; k++)
+                for (int k = 0; k < 400 && st.Digs.Contains(work) && work.Done < Digging.Whole(work.Kind) * part / 4; k++)
                 {
                     // (The digging is the test, not the fight.)
                     foreach (var m in st.Men) { if (m.Side == Side.Vc) m.Cooldown = 40; else m.Pin = 0; }
@@ -93,7 +93,7 @@ namespace LanesOfVietnam.Tests
                 }
                 yield return null;
                 double now = Root.Ground.HeightAt(work.X, work.Z);
-                Debug.Log($"[LOV] dig: {part}/4, done {work.Done} of {Digging.Whole}, the ground at its middle {now - before:F2} m");
+                Debug.Log($"[LOV] dig: {part}/4, done {work.Done} of {Digging.Whole(work.Kind)}, the ground at its middle {now - before:F2} m");
                 Assert.LessOrEqual(now, last + 1e-6, "the ground came up again");
                 last = now;
                 foreach (var d in digs) Shoot(d.X, d.Z, $"lane{d.Lane}-{part}");
@@ -109,6 +109,60 @@ namespace LanesOfVietnam.Tests
             yield return null;
             Assert.AreEqual(before, Root.Ground.HeightAt(work.X, work.Z), 1e-6, "the last match's trench is still there");
             Shoot(work.X, work.Z, "new-match");
+        }
+
+        /// <summary>The build menu: each thing held where it can go, marked and see-through, ordered, seen going up, and gone from the hand's drawing when it is there.</summary>
+        [UnityTest, Timeout(600000)]
+        public IEnumerator What_is_built_is_shown_before_it_is_and_as_it_goes_up()
+        {
+            yield return UIAuditInterfaceTests.LoadAndDeploy();
+            Fight(Side.Us);
+            yield return null;
+            var st = Root.Driver.State;
+            var build = Object.FindAnyObjectByType<Deployer>().Build;
+            for (int t = 0; t < 40 && !st.Squads.Any(s => s.Side == Side.Us && s.AnchorX * Combat.Advance(st, Side.Us) > -45); t++) Root.Driver.FastForward(20);
+            foreach (var kind in Building.ForUs)
+            {
+                st.Cp[(int)Side.Us] = 200;
+                build.Choose(kind);
+                Assert.IsTrue(build.InHand, $"{kind} is not in hand");
+                BuildSite good = default, bad = default; bool any = false, none = false;
+                for (int lane = 0; lane < st.Lanes.Length; lane++)
+                    for (double x = -50; x <= 50; x++)
+                    {
+                        var p = Building.Place(st, Side.Us, kind, lane, x);
+                        if (p.Why == null && !any && Building.Crew(st, Side.Us, p, -1, out _) >= 0) { good = p; any = true; }
+                        if (p.Why != null && !none) { bad = p; none = true; }
+                    }
+                Assert.IsTrue(any && none, $"{kind}: nowhere it can go, or nowhere it cannot");
+                build.At(bad.Lane, bad.X); yield return new WaitForEndOfFrame();
+                Assert.IsFalse(build.Ready);
+                build.At(good.Lane, good.X);
+                for (int i = 0; i < 20; i++) { build.At(good.Lane, good.X); yield return null; }
+                Assert.IsTrue(build.Marked, "the lanes are not marked");
+                Assert.IsNotNull(build.transform.Find($"ghost {kind}"), $"{kind}: no model of it");
+                build.At(good.Lane, good.X); Assert.IsTrue(build.Ready, kind.ToString());
+                Shoot(good.X, good.Z, $"build-{kind}-0-held", 10f, 6f);
+                Assert.IsTrue(build.Place());
+                Root.Driver.FastForward(1);
+                var d = st.Digs.Last();
+                bool half = false; float worst = 0;
+                for (int k = 0; k < 900 && st.Digs.Contains(d); k++)
+                {
+                    foreach (var m in st.Men) { if (m.Side == Side.Vc) m.Cooldown = 40; else m.Pin = 0; }
+                    Root.Driver.FastForward(2);
+                    float t0 = Time.realtimeSinceStartup;
+                    yield return null;
+                    worst = Mathf.Max(worst, Time.realtimeSinceStartup - t0);
+                    if (!half && d.Done * 2 >= Digging.Whole(kind)) { half = true; Shoot(good.X, good.Z, $"build-{kind}-1-half", 10f, 6f); }
+                }
+                Assert.IsFalse(st.Digs.Contains(d), $"{kind}: never finished");
+                yield return null; yield return null;
+                Shoot(good.X, good.Z, $"build-{kind}-2-done", 10f, 6f);
+                Debug.Log($"[LOV] build: {kind} at {good.X:F1} in lane {good.Lane}, longest frame {worst * 1000:F0} ms");
+                build.Close(); yield return null; yield return null;
+                Assert.IsNull(build.transform.Find($"ghost {kind}"), $"{kind}: its model is still there");
+            }
         }
 
         [UnityTest, Timeout(600000)]

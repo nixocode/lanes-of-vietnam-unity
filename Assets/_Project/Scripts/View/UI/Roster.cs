@@ -109,10 +109,10 @@ namespace LanesOfVietnam.View.UI
             if (!st.Works) return;
             var d = Digging.Offer(st, sq, out string why);
             bool begun = d != null && Digging.Cost(st, d) == 0;
-            bool dear = d != null && !begun && st.Cp[(int)sq.Side] < Tune.DigCp;
+            bool dear = d != null && !begun && st.Cp[(int)sq.Side] < Digging.Cost(st, d);
             bool at = begun && d.At && d.Squad == sq.Id;
-            int part = begun ? Mathf.Clamp(100 * d.Done / Digging.Whole, 0, 99) : 0;
-            string said = d == null ? why.ToUpperInvariant() : begun ? $"{part}%{(at ? "" : " · STOPPED")}" : $"5 · {Tune.DigCp:0} CP";
+            int part = begun ? Mathf.Clamp(100 * d.Done / Digging.Whole(d.Kind), 0, 99) : 0;
+            string said = d == null ? why.ToUpperInvariant() : begun ? $"{part}%{(at ? "" : " · STOPPED")}" : $"5 · {Digging.Cost(st, d):0} CP";
             if (said == _digSaid && b.enabledSelf == (d != null && !dear)) return;
             _digSaid = said;
             _digName.text = d != null && d.Kind == WorkKind.Bunker ? "ROOF IT" : "DIG IN";

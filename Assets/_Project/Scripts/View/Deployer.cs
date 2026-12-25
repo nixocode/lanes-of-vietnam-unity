@@ -26,6 +26,10 @@ namespace LanesOfVietnam.View
         /// <summary>LOV/Lane: the ribbons, the disc and the beams of the lane selector (<see cref="LaneMarks"/>).</summary>
         public Material LaneMaterial;
         public LaneMarks Marks { get; private set; }
+        /// <summary>Building in a battle: its menu and its preview. One thing is in hand at a time, a card or a work.</summary>
+        public BuildMode Build { get; private set; }
+        /// <summary>Is the left click spoken for: a card or a work in hand, or one put away this frame?</summary>
+        public bool TakesClick => Armed != null || DisarmedFrame == Time.frameCount || Build != null && (Build.InHand || Build.ClosedFrame == Time.frameCount);
 
         // (Y: NAPALM, on the forest, MatchOptions.Strike.)
         public static readonly Controls.Act[] CallKeys = { Controls.Act.Call1, Controls.Act.Call2, Controls.Act.Call3, Controls.Act.Call4, Controls.Act.Call5, Controls.Act.Call6 };
@@ -67,6 +71,8 @@ namespace LanesOfVietnam.View
             var go = new GameObject("lane marks");
             go.transform.SetParent(transform, false);
             Marks = go.AddComponent<LaneMarks>();
+            Build = gameObject.AddComponent<BuildMode>();
+            Build.Deployer = this; Build.Root = Root;
         }
 
         public Card[] Hand(CardGroup? group = null)
@@ -90,6 +96,7 @@ namespace LanesOfVietnam.View
         {
             if (card == null || State.Over) return false;
             Armed = card;
+            if (Build != null) Build.Close();
             return true;
         }
 
@@ -297,10 +304,19 @@ namespace LanesOfVietnam.View
             if (up) { ToPost(post); return true; }
             TargetPost = -1;
             TargetLane = lane;
-            // Along the lane: under the pointer if it is on that lane's ground; else where the line
-            // of sight through the pointer crosses the lane (over a man, the trees or the sky).
-            double x = gx;
-            if (!onGround || groundLane != lane)
+            HasTarget = true;
+            TargetX = Along(screen, lane, onGround && groundLane == lane, gx);
+            return true;
+        }
+
+        /// <summary>
+        /// Along the lane: under the pointer if it is on that lane's ground; else where the line of sight through the pointer
+        /// crosses the lane (over a man, the trees or the sky).
+        /// </summary>
+        private double Along(Vector2 screen, int lane, bool under, double groundX)
+        {
+            double x = groundX;
+            if (!under)
             {
                 var ray = Root.CameraRig.Camera.ScreenPointToRay(screen);
                 float planeZ = Coords.WorldZ(Coords.Lanes[lane]);
@@ -310,8 +326,15 @@ namespace LanesOfVietnam.View
                     if (t > 0) x = ray.origin.x + ray.direction.x * t;
                 }
             }
-            HasTarget = true;
-            TargetX = Math.Max(-Coords.HalfLength, Math.Min(Coords.HalfLength, x));
+            return Math.Max(-Coords.HalfLength, Math.Min(Coords.HalfLength, x));
+        }
+
+        /// <summary>The lane and the place along it under a screen point (or in the lane asked for, if one is): what is to be built is pointed at as a card is.</summary>
+        public bool Point(Vector2 screen, int wanted, out int lane, out double x)
+        {
+            lane = LaneAt(screen, out bool onGround, out double gx, out int groundLane);
+            if (wanted >= 0) lane = Math.Min(wanted, Coords.Lanes.Length - 1);
+            x = Along(screen, lane, onGround && groundLane == lane, gx);
             return true;
         }
 

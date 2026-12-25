@@ -1133,7 +1133,7 @@ namespace LanesOfVietnam.Sim
         private static double FileZ(Squad sq) => sq.File == 0 ? -Tune.FileGap : sq.File == 1 ? Tune.FileGap : 0;
 
         /// <summary>Metres along the lane to the nearest enemy the squad knows of ahead of it; huge if none.</summary>
-        private static double Gap(SimState st, Squad sq, double dir)
+        internal static double Gap(SimState st, Squad sq, double dir)
         {
             double near = double.PositiveInfinity;
             for (int i = 0; i < st.Men.Count; i++)

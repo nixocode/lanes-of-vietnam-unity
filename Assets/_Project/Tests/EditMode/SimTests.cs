@@ -6745,17 +6745,17 @@ namespace LanesOfVietnam.Tests
             Assert.AreEqual(WorkKind.Trench, d.Kind);
             double cp = st.Cp[(int)Side.Us];
             Assert.IsTrue(Digging.Begin(st, Side.Us, sq.Id));
-            Assert.AreEqual(cp - Tune.DigCp, st.Cp[(int)Side.Us], 1e-9);
+            Assert.AreEqual(cp - Tune.BuildCp[(int)d.Kind], st.Cp[(int)Side.Us], 1e-9);
             Assert.AreEqual(Order.Hold, sq.PlayerOrder);
             Assert.AreEqual(0, Digging.Cost(st, Digging.Offer(st, sq, out _)), "a work begun is paid for twice");
             var work = st.Digs.Single();
             // (Its own time: nobody near enough to pin it, or the work waits.)
             sq.AnchorX = work.X;
-            for (int t = 0; t < Digging.Whole; t++)
+            for (int t = 0; t < Digging.Whole(d.Kind); t++)
             {
                 foreach (var m in st.Men) if (m.Squad == sq.Id) m.Pin = 0;
                 Assert.AreEqual(t, work.Done);
-                Digging.Tick(st);
+                Digging.Tick(st, new Rng(1));
             }
             Assert.IsEmpty(st.Digs);
             var c = st.Cover.Single(x => x.Work == WorkKind.Trench && x.X == work.X);
@@ -6779,17 +6779,114 @@ namespace LanesOfVietnam.Tests
                 var work = st.Digs.Single();
                 sq.AnchorX = work.X;
                 void Pinned(double pin) { foreach (var m in st.Men) if (m.Squad == sq.Id) m.Pin = pin; }
-                Pinned(0); Digging.Tick(st);
+                Pinned(0); Digging.Tick(st, new Rng(1));
                 Assert.AreEqual(each, work.Done, card);
-                Pinned(Tune.PinDrop + 1); Digging.Tick(st);
+                Pinned(Tune.PinDrop + 1); Digging.Tick(st, new Rng(1));
                 Assert.AreEqual(each, work.Done, "digging under fire");
-                Pinned(0); sq.AnchorX += Digging.Reach(work.Length) + 1; Digging.Tick(st);
+                Pinned(0); sq.AnchorX += Digging.Reach(work.Length) + 1; Digging.Tick(st, new Rng(1));
                 Assert.AreEqual(each, work.Done, "digging from afar");
-                sq.AnchorX = work.X; sq.PlayerOrder = Order.Advance; Digging.Tick(st);
+                sq.AnchorX = work.X; sq.PlayerOrder = Order.Advance; Digging.Tick(st, new Rng(1));
                 Assert.AreEqual(each, work.Done, "digging while told to advance");
-                sq.PlayerOrder = Order.Hold; Digging.Tick(st);
+                sq.PlayerOrder = Order.Hold; Digging.Tick(st, new Rng(1));
                 Assert.AreEqual(2 * each, work.Done, "what was done is lost");
             }
+        }
+
+        // --- building where the player points (Building)
+
+        /// <summary>The first place along a lane, from its own end on, where this can go.</summary>
+        private static BuildSite Room(SimState st, Side side, WorkKind kind, int lane, double from = -60)
+        {
+            double dir = Combat.Advance(st, side);
+            for (double x = from; x < 60; x += 0.5)
+            {
+                var at = Building.Place(st, side, kind, lane, x * dir);
+                if (at.Why == null) return at;
+            }
+            Assert.Fail($"nowhere for {kind}");
+            return default;
+        }
+
+        /// <summary>Told where, the squad runs there, puts it up in a few seconds of work, is paid for once, and goes back to the order it had.</summary>
+        [Test]
+        public void A_squad_sent_to_build_runs_there_and_builds_it()
+        {
+            foreach (var kind in Building.ForUs)
+            {
+                var lm = Digger(out var sq);
+                var st = lm.State;
+                double cp = st.Cp[(int)Side.Us];
+                var at = Room(st, Side.Us, kind, sq.Lane, sq.AnchorX * Combat.Advance(st, Side.Us) - 12);
+                lm.Issue(Command.Build(Side.Us, kind, sq.Lane, at.X, sq.Id));
+                lm.Step();
+                Assert.IsNotNull(sq.Job, $"{kind}: nobody was sent");
+                Assert.AreEqual(cp - Tune.BuildCp[(int)kind], st.Cp[(int)Side.Us], 1.0, $"{kind}: what it cost");
+                Assert.AreEqual("being built already", Building.Place(st, Side.Us, kind, sq.Lane, at.X).Why);
+                int took = 0;
+                double most = Math.Abs(sq.AnchorX - at.X) / Tune.SpeedWalk + Tune.BuildSeconds[(int)kind] + 12;
+                while (st.Digs.Count > 0 && took < 60 * Tune.TickHz && !st.Over) { foreach (var m in st.Men) if (m.Squad == sq.Id) m.Pin = 0; lm.Step(); took++; }
+                Assert.IsEmpty(st.Digs, $"{kind}: never finished");
+                Assert.Less(took * Tune.Dt, most, $"{kind}: slow");
+                Assert.IsNull(sq.Job); Assert.IsNull(sq.PlayerOrder, "left on HOLD");
+                if (Belts.Is(kind)) Assert.IsTrue(st.Belts.Any(b => b.Kind == kind && b.Side == Side.Us && Math.Abs(b.X - at.X) < 1e-9));
+                else Assert.IsTrue(st.Cover.Any(c => c.Work == kind && c.BuiltBy == Side.Us && Math.Abs(c.X - at.X) < 1e-9), $"{kind} is not there");
+            }
+        }
+
+        /// <summary>Another order ends it, what was done stays, and whoever is sent next goes on with it for nothing.</summary>
+        [Test]
+        public void A_build_left_is_gone_on_with_for_nothing()
+        {
+            var lm = Digger(out var sq);
+            var st = lm.State;
+            var at = Room(st, Side.Us, WorkKind.Trench, sq.Lane, sq.AnchorX * Combat.Advance(st, Side.Us) - 10);
+            Assert.IsTrue(Building.Order(st, Side.Us, WorkKind.Trench, sq.Lane, at.X, sq.Id));
+            var d = sq.Job;
+            for (int t = 0; t < 900 && d.Done < 20; t++) { foreach (var m in st.Men) if (m.Squad == sq.Id) m.Pin = 0; lm.Step(); }
+            Assert.GreaterOrEqual(d.Done, 20);
+            Assert.IsTrue(Match.OrderSquad(st, sq.Id, Order.Advance));
+            Assert.IsNull(sq.Job);
+            int done = d.Done;
+            lm.Step();
+            Assert.AreEqual(done, d.Done, "built while told to advance");
+            var again = Building.Place(st, Side.Us, WorkKind.Trench, sq.Lane, at.X);
+            Assert.IsNull(again.Why); Assert.AreSame(d, again.Begun); Assert.AreEqual(0, Building.Cost(again));
+            Assert.IsTrue(Building.Order(st, Side.Us, WorkKind.Trench, sq.Lane, at.X, sq.Id));
+            Assert.AreSame(d, sq.Job); Assert.AreEqual(1, st.Digs.Count);
+        }
+
+        /// <summary>Where it cannot go, and why; and nowhere it can does it lie on something that is there.</summary>
+        [Test]
+        public void Nothing_is_built_where_it_cannot_be()
+        {
+            var lm = Digger(out var sq);
+            var st = lm.State;
+            double dir = Combat.Advance(st, Side.Us);
+            Assert.AreEqual("nothing to build", Building.Place(st, Side.Us, WorkKind.Punji, 0, -10 * dir).Why);
+            var trench = st.Cover.First(c => c.Kind == CoverKind.Trench && c.X * dir < 0);
+            int its = Array.FindIndex(st.Lanes, z => Math.Abs(z - trench.Z) <= 4.5);
+            Assert.AreEqual("as good already", Building.Place(st, Side.Us, WorkKind.Position, its, trench.X).Why);
+            Assert.IsTrue(Enumerable.Range(20, 30).Any(x => Building.Place(st, Side.Us, WorkKind.Wire, sq.Lane, x * dir).Why == "past your men"));
+            Assert.IsFalse(Enumerable.Range(20, 30).Any(x => Building.Place(st, Side.Us, WorkKind.Wire, sq.Lane, x * dir).Why == null), "wire at the enemy's end");
+            // An enemy in sight beside it.
+            var at = Room(st, Side.Us, WorkKind.Wire, sq.Lane);
+            var foe = st.Men.First(m => m.Side == Side.Vc && m.Alive);
+            double wasX = foe.X, wasZ = foe.Z; bool seen = foe.Seen;
+            foe.X = at.X + 5; foe.Z = at.Z; foe.Seen = true;
+            Assert.AreEqual("the enemy is too close", Building.Place(st, Side.Us, WorkKind.Wire, sq.Lane, at.X).Why);
+            foe.X = wasX; foe.Z = wasZ; foe.Seen = seen;
+            foreach (var kind in new[] { WorkKind.Position, WorkKind.Trench, WorkKind.Wire })
+                for (int lane = 0; lane < st.Lanes.Length; lane++)
+                    for (double x = -st.HalfLength; x <= st.HalfLength; x += 0.5)
+                    {
+                        var p = Building.Place(st, Side.Us, kind, lane, x);
+                        if (p.Why != null || p.Cover >= 0) continue;
+                        Assert.IsTrue(Works.Open(st, new Work { Lane = lane, X = p.X, Length = p.Length }), $"{kind} at {p.X} in lane {lane} is on something");
+                    }
+            // Rice Fields: not in the river.
+            var rice = new LiveMatch(Scenarios.RiceFields.Options(1, Side.Us, Difficulty.Veteran)).State;
+            var ford = rice.Fords[0];
+            Assert.AreEqual("in the river", Building.Place(rice, Side.Us, WorkKind.Wire, ford.Lane, (ford.X0 + ford.X1) * 0.5).Why);
         }
 
         /// <summary>The computer digs nothing until the player has, and never more than he has.</summary>

@@ -36,6 +36,8 @@ namespace LanesOfVietnam.View
                 _of = st;
                 foreach (var b in st.Belts) _belts.Add(Make(b));
             }
+            // (Laid in the battle.)
+            while (_belts.Count < st.Belts.Count) _belts.Add(Make(st.Belts[_belts.Count]));
             for (int i = 0; i < _belts.Count && i < st.Belts.Count; i++)
             {
                 var b = st.Belts[i];
@@ -52,14 +54,19 @@ namespace LanesOfVietnam.View
         {
             var seen = new Seen { At = new GameObject($"belt {b.Id}") };
             seen.At.transform.SetParent(transform, false);
-            if (_root.CoverView == null || !_root.CoverView.Structures.Ready) return seen;
-            var set = _root.CoverView.Structures;
-            if (b.Kind == WorkKind.Wire) Wire(b, set, seen); else Stakes(b, seen);
+            Model(b, seen.At, seen.Whole, seen.Gap, _made);
             return seen;
         }
 
+        /// <summary>A belt's model under an object: what of it stands whole, what goes when it is opened, and the meshes made for it, whoever asks freeing them.</summary>
+        public void Model(Belt b, GameObject at, List<Renderer> whole, List<Renderer> gap, List<Mesh> made)
+        {
+            if (_root.CoverView == null || !_root.CoverView.Structures.Ready) return;
+            if (b.Kind == WorkKind.Wire) Wire(b, _root.CoverView.Structures, at.transform, whole, gap); else Stakes(b, at.transform, whole, gap, made);
+        }
+
         /// <summary>Two rows, three short coils to a row; the middle one of each goes when the wire is cut.</summary>
-        private void Wire(Belt b, StructureSet set, Seen seen)
+        private void Wire(Belt b, StructureSet set, Transform at, List<Renderer> whole, List<Renderer> gap)
         {
             if (set.Of("wire_coil_short") == null) return;
             var g = _root.Ground;
@@ -75,7 +82,7 @@ namespace LanesOfVietnam.View
                     var along = p1 - p0;
                     float size = 0.86f + 0.05f * ((row * 3 + k + b.Id) % 3);
                     // (A coil is modelled 2.4 m long along x, and 7 cm of it past each end.)
-                    set.Place(seen.At.transform, k == 1 ? seen.Gap : seen.Whole, "wire_coil_short", mid, 0f,
+                    set.Place(at, k == 1 ? gap : whole, "wire_coil_short", mid, 0f,
                         new Vector3(along.magnitude / 2.54f, size, size), Quaternion.FromToRotation(Vector3.right, along.normalized));
                 }
         }
@@ -84,7 +91,7 @@ namespace LanesOfVietnam.View
         /// Ragged rows of sharpened bamboo leaning toward the enemy, one mesh for those at the sides and one for the middle
         /// ones, which are down once they are trodden flat.
         /// </summary>
-        private void Stakes(Belt b, Seen seen)
+        private void Stakes(Belt b, Transform at, List<Renderer> whole, List<Renderer> gap, List<Mesh> made)
         {
             const int rows = 5, across = 16;
             float lean = -(float)Combat.Advance(_root.Driver.State, b.Side) * 20f;
@@ -99,8 +106,8 @@ namespace LanesOfVietnam.View
                     var turn = Quaternion.Euler((n * 29 % 9 - 4) * 3f, 0, lean + (n * 17 % 7 - 3) * 3f) * Quaternion.Euler(0, n * 71 % 360, 0);
                     Stake(k >= 6 && k <= 9 ? middle : sides, foot, turn, 0.36f + 0.035f * (n * 13 % 6), 0.014f + 0.001f * (n % 5));
                 }
-            Add(sides, "stakes", seen, seen.Whole);
-            Add(middle, "stakes, middle", seen, seen.Gap);
+            Add(sides, "stakes", at, whole, made);
+            Add(middle, "stakes, middle", at, gap, made);
         }
 
         private sealed class MeshParts { public readonly List<Vector3> At = new List<Vector3>(); public readonly List<int> Tris = new List<int>(); }
@@ -125,16 +132,16 @@ namespace LanesOfVietnam.View
         }
 
         private Material _cane;
-        private void Add(MeshParts parts, string name, Seen seen, List<Renderer> list)
+        private void Add(MeshParts parts, string name, Transform at, List<Renderer> list, List<Mesh> made)
         {
             if (_cane == null) _cane = new Material(_root.CoverView.TimberMaterial) { name = "Cane", color = new Color(0.52f, 0.45f, 0.27f) };
             var mesh = new Mesh { name = name };
             mesh.SetVertices(parts.At); mesh.SetTriangles(parts.Tris, 0);
             mesh.RecalculateNormals(); mesh.RecalculateBounds();
             mesh.UploadMeshData(true);
-            _made.Add(mesh);
+            made.Add(mesh);
             var go = new GameObject(name);
-            go.transform.SetParent(seen.At.transform, false);
+            go.transform.SetParent(at, false);
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
             var r = go.AddComponent<MeshRenderer>();
             r.sharedMaterial = _cane;

@@ -110,7 +110,7 @@ namespace LanesOfVietnam.View
         }
 
         /// <summary>A strip of the lane's own ground, a metre a column, lifted a hand's breadth: it lies in the craters and over the banks.</summary>
-        private static Mesh Ribbon(Ground g, double laneZ)
+        internal static Mesh Ribbon(Ground g, double laneZ)
         {
             const int rows = 6;
             int cols = (int)(Coords.HalfLength * 2) + 1;

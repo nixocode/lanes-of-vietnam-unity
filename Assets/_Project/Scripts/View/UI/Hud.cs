@@ -61,6 +61,8 @@ namespace LanesOfVietnam.View.UI
         private Glyph.Mark[] _laneArrows;
         public Glyph PauseGlyph { get; private set; }
         public Label AimTag { get; private set; }
+        /// <summary>Building in a battle: its card, its menu and its tags.</summary>
+        public BuildPanel BuildUi { get; private set; }
         /// <summary>
         /// What the player has called for and is waiting on (MatchOptions.Inbound), each over the place it
         /// was called to: what it is and the seconds until it is there. The owner pressed, and for
@@ -429,6 +431,9 @@ namespace LanesOfVietnam.View.UI
                 if (c.Group != CardGroup.Call) continue;
                 AddCard(calls, c, Controls.Short(Deployer.CallKeys[callKey++]));
             }
+
+            Deployer.Build.Asked = () => Commander != null ? Commander.Selected : -1;
+            BuildUi = new BuildPanel(Root, Deployer.Build, ui, deckRow);
 
             // The card under the pointer, at length, over it.
             CardTip = new VisualElement { name = "card-tip", pickingMode = PickingMode.Ignore };
@@ -824,6 +829,7 @@ namespace LanesOfVietnam.View.UI
             RefreshTip(st, replay);
 
             PlaceCallTags(st);
+            BuildUi.Update(st, replay);
 
             PauseGlyph.Kind = Root.Paused ? Glyph.Shape.Play : Glyph.Shape.Pause;
             Buttons["pause"].EnableInClassList("on", Root.Paused);
@@ -1230,7 +1236,11 @@ namespace LanesOfVietnam.View.UI
                 case EventKind.CallIn when e.Rounds == Inbound.Lift: return "HELICOPTERS COMING IN TO THEIR LZ";
                 case EventKind.ShotDown: return mine ? "THE HELICOPTER IS DOWN" : "WE BROUGHT THEIR HELICOPTER DOWN";
                 case EventKind.Collapsed: return "THE WATCHTOWER IS DOWN";
-                case EventKind.WorkBuilt when mine && e.Tick > 0: return e.Rounds == (int)WorkKind.Bunker ? "THE BUNKER IS ROOFED" : "THE TRENCH IS DUG";
+                case EventKind.WorkBuilt when mine && e.Tick > 0: return (WorkKind)e.Rounds switch
+                {
+                    WorkKind.Bunker => "THE BUNKER IS ROOFED", WorkKind.Position => "THE SANDBAGS ARE UP", WorkKind.Wire => "THE WIRE IS OUT",
+                    WorkKind.Punji => "THE STAKES ARE IN", _ => "THE TRENCH IS DUG",
+                };
                 case EventKind.BeltOpened when e.Rounds == (int)WorkKind.Wire: return mine ? "WE ARE THROUGH THEIR WIRE" : "THEY ARE THROUGH THE WIRE";
                 case EventKind.BridgeFell: return "A BRIDGE IS DOWN";
                 case EventKind.BridgeRebuilt: return mine ? "THE BRIDGE IS UP AGAIN" : "THEY HAVE PUT THE BRIDGE BACK";

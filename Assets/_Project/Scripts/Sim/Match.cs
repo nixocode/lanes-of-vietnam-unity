@@ -751,6 +751,9 @@ namespace LanesOfVietnam.Sim
                 bool gun = st.Arms && (m.Weapon == Weapon.M60 || m.Weapon == Weapon.Rpd || m.Weapon == Weapon.Sniper);
                 want = away > Tune.KneelWithin ? Posture.Standing : gun && away <= Tune.SetOff ? Posture.Prone : Posture.Crouched;
             }
+            // Works: at what he is building, on a knee; on his way to it, up.
+            if (sq.Job != null && quarry == null && m.Pin < Tune.PinDrop)
+                want = JsMath.Hypot(tx - m.X, tz - m.Z) > Tune.SetOff ? Posture.Standing : Posture.Crouched;
             // Gunnery: up to move, down when he has stopped; and nobody travels on a knee or flat
             // except a sapper coming up unseen.
             bool stalking = st.Arms && sq.Reach <= Tune.Stalks && !m.Seen && quarry == null && sq.Order != Order.Fallback && m.Pin < Tune.PinDrop;
@@ -799,6 +802,8 @@ namespace LanesOfVietnam.Sim
                 double d = JsMath.Hypot(dx, dz);
                 // Cohesion: a man left behind runs to his place.
                 if (st.Cohesion && m.Posture == Posture.Standing && quarry == null && d > Tune.RejoinBeyond) speed = Math.Max(speed, Tune.SpeedRush);
+                // Works: sent to build something, he runs there.
+                if (sq.Job != null && m.Posture == Posture.Standing && quarry == null) speed = Math.Max(speed, Tune.SpeedRush);
                 // Water: swimming, a third of a walk.
                 if (swim) speed = Tune.SpeedWalk * Tune.SwimPace;
                 // Strike: out of the fire at a run.
@@ -1012,7 +1017,9 @@ namespace LanesOfVietnam.Sim
                 if (st.Fieldcraft)
                 {
                     // Part 2 (MatchOptions.Fieldcraft): the squad's cover, anchor and places, its own way. (Mind: the mind's.)
-                    if (st.Mind && !opening) Mind.Move(st, sq, live, plan, slots);
+                    // (Works: a squad sent to build something goes there and does it: Building.)
+                    if (sq.Job != null && Building.Drive(st, sq, live, slots)) { }
+                    else if (st.Mind && !opening) Mind.Move(st, sq, live, plan, slots);
                     else Fieldcraft.Move(st, sq, live, plan, prev, slots);
                     // Part 2 (MatchOptions.Possess): a squad told "on me" keeps with the man the player walks.
                     if (st.Possess) Possess.Rally(st, sq, live, slots);
@@ -1051,7 +1058,7 @@ namespace LanesOfVietnam.Sim
             if ((st.Frag || st.Arms || st.FragCard || st.Satchel) && !opening) Frag.Tick(st);
             if (st.Satchel && !opening) Satchel.Tick(st);
             if (st.Water && !opening) Water.Tick(st);
-            if (st.Works && !opening) Digging.Tick(st);
+            if (st.Works) Digging.Tick(st, rng);
             if (st.Belts.Count > 0) Belts.Tick(st);
             if (st.SquadSmoke && !opening) SquadSmoke.Tick(st);
 
@@ -1325,6 +1332,8 @@ namespace LanesOfVietnam.Sim
             var sq = st.Squads[squadId];
             // (An order given ends "on me": MatchOptions.Possess.)
             sq.OnMe = false;
+            // (And what it was sent to build: what is done of it stays, for whoever is sent next.)
+            sq.Job = null;
             // A broken squad is not taking orders. Letting the player override
             // a fallback would make morale a suggestion, and §8 makes it the clock.
             if (sq.Order == Order.Fallback && order != Order.Fallback && sq.PlayerOrder == null) return false;

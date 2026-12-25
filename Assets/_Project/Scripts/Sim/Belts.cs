@@ -60,9 +60,15 @@ namespace LanesOfVietnam.Sim
         {
             if (!st.Works || w.Ruined || w.Lane < 0 || w.Lane >= st.Lanes.Length) return null;
             if (w.Kind == WorkKind.Punji && w.Side != Side.Vc) return null;
-            if (w.X * Combat.Advance(st, w.Side) > 0 || Math.Abs(w.X) > st.HalfLength) return null;
-            for (int i = 0; i < st.Belts.Count; i++) if (st.Belts[i].Lane == w.Lane && Math.Abs(st.Belts[i].X - w.X) < Tune.WorkNear) return null;
-            var b = new Belt { Id = st.Belts.Count, Lane = w.Lane, Kind = w.Kind, Side = w.Side, X = w.X, Z = st.Lanes[w.Lane] };
+            return w.X * Combat.Advance(st, w.Side) > 0 ? null : Put(st, w.Kind, w.Side, w.Lane, w.X, rng);
+        }
+
+        /// <summary>It is laid there, whosever half it is on: before a match (Lay) or in it (Digging). Null if one is there already.</summary>
+        internal static Belt Put(SimState st, WorkKind kind, Side side, int lane, double x, Rng rng)
+        {
+            if (Math.Abs(x) > st.HalfLength) return null;
+            for (int i = 0; i < st.Belts.Count; i++) if (st.Belts[i].Lane == lane && !st.Belts[i].Open && Math.Abs(st.Belts[i].X - x) < Tune.WorkNear) return null;
+            var b = new Belt { Id = st.Belts.Count, Lane = lane, Kind = kind, Side = side, X = x, Z = st.Lanes[lane] };
             st.Belts.Add(b);
             if (st.BeltRng == null) st.BeltRng = rng.Fork("belts");
             return b;

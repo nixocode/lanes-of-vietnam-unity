@@ -26,6 +26,12 @@ namespace LanesOfVietnam.View
         private int _bares;
         private static readonly int DugId = Shader.PropertyToID("_LOV_Dug"), DugCountId = Shader.PropertyToID("_LOV_DugCount");
 
+        /// <summary>Sandbags, a bunker or a belt going up: the object it is under, and how far it was drawn.</summary>
+        private sealed class Rising { public GameObject At; public int Step = -1; public readonly List<Renderer> Parts = new List<Renderer>(); public readonly List<Mesh> Made = new List<Mesh>(); }
+        private readonly Dictionary<DigWork, Rising> _rising = new Dictionary<DigWork, Rising>();
+        private readonly List<DigWork> _done = new List<DigWork>();
+        private const int Courses = 6;
+
         /// <summary>Was the world's ground dug in the match being shown? (A new match needs it as it was: GameRoot.NewMatch.)</summary>
         public bool Changed { get; private set; }
 
@@ -35,7 +41,7 @@ namespace LanesOfVietnam.View
         public void Clear()
         {
             _of = null; _events = 0; _bares = 0; Changed = false;
-            _shown.Clear();
+            _shown.Clear(); Fell(true);
             Shader.SetGlobalFloat(DugCountId, 0);
         }
 
@@ -45,18 +51,20 @@ namespace LanesOfVietnam.View
         {
             var st = _root != null && _root.Driver != null ? _root.Driver.State : null;
             if (st == null || !st.Works || _root.Ground == null) return;
-            if (!ReferenceEquals(st, _of)) { _of = st; _events = 0; _shown.Clear(); }
+            if (!ReferenceEquals(st, _of)) { _of = st; _events = 0; _shown.Clear(); Fell(true); }
             if (_events > st.Events.Count) _events = 0;
             for (int i = 0; i < st.Digs.Count; i++)
             {
                 var d = st.Digs[i];
-                if (d.Kind != WorkKind.Trench || d.Done <= 0) continue;
-                int step = d.Done * Steps / Digging.Whole;
+                if (d.Done <= 0) continue;
+                if (d.Kind != WorkKind.Trench) { Raise(d); continue; }
+                int step = d.Done * Steps / Digging.Whole(d.Kind);
                 if (_shown.TryGetValue(d, out int was) && was == step) continue;
                 if (!_shown.ContainsKey(d)) Bare(d.X, d.Z, d.Length);
                 _shown[d] = step;
                 Redraw(st, d.X, d.Z, d.Length);
             }
+            Fell(false);
             for (; _events < st.Events.Count; _events++)
             {
                 var e = st.Events[_events];
@@ -66,6 +74,41 @@ namespace LanesOfVietnam.View
                 if (c.Kind == CoverKind.Trench) Redraw(st, c.X, c.Z, c.Length);
                 _root.CoverView.Rebuild(c, _root.Ground);
                 Changed = true;
+            }
+        }
+
+        /// <summary>What stands on the ground goes up a course at a time; a belt, a length at a time.</summary>
+        private void Raise(DigWork d)
+        {
+            // (The enemy's stakes are not seen going in.)
+            if (d.Kind == WorkKind.Punji && d.Side != _root.PlayerSide) return;
+            int step = Mathf.Clamp(d.Done * Courses / Digging.Whole(d.Kind) + 1, 1, Courses);
+            if (!_rising.TryGetValue(d, out var r))
+            {
+                _rising[d] = r = new Rising { At = new GameObject($"going up: {d.Kind}") };
+                r.At.transform.SetParent(transform, false);
+                if (Belts.Is(d.Kind))
+                    _root.Belts.Model(new Belt { Id = _root.Driver.State.Belts.Count, Kind = d.Kind, Side = d.Side, Lane = d.Lane, X = d.X, Z = d.Z }, r.At, r.Parts, r.Parts, r.Made);
+                else { Bare(d.X, d.Z, d.Length); Changed = true; }
+            }
+            if (r.Step == step) return;
+            r.Step = step;
+            if (Belts.Is(d.Kind)) { for (int i = 0; i < r.Parts.Count; i++) if (r.Parts[i] != null) r.Parts[i].enabled = i * Courses < step * r.Parts.Count; }
+            else BuildMode.Model(_root, new BuildSite { Kind = d.Kind, Lane = d.Lane, Cover = d.Cover, X = d.X, Z = d.Z, Length = d.Length },
+                                 d.Cover >= 0 ? d.Cover : _root.Driver.State.Cover.Count, r.At, step / (float)Courses);
+        }
+
+        /// <summary>What was going up and is finished (or all of it) is taken away: the thing itself is there now.</summary>
+        private void Fell(bool all)
+        {
+            if (_rising.Count == 0) return;
+            _done.Clear();
+            foreach (var d in _rising.Keys) if (all || !_of.Digs.Contains(d)) _done.Add(d);
+            foreach (var d in _done)
+            {
+                Destroy(_rising[d].At);
+                foreach (var m in _rising[d].Made) Destroy(m);
+                _rising.Remove(d);
             }
         }
 

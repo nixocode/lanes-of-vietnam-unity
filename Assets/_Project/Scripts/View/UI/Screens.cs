@@ -594,7 +594,7 @@ namespace LanesOfVietnam.View.UI
             // screen stands over the scene before the match.
             Commander.enabled = play && !replay;
             Deployer.enabled = play && !replay;
-            if (!play) Deployer.Disarm();
+            if (!play) { Deployer.Disarm(); Deployer.Build.Close(); }
             Hud.SetVisible(s != FlowState.Start && s != FlowState.Campaign && s != FlowState.Requisition && s != FlowState.DigIn && !Root.Settings.HideHud);
             Hud.SetScreen(s == FlowState.Paused || s == FlowState.Over);
             ReplayBanner.style.display = replay && play ? DisplayStyle.Flex : DisplayStyle.None;
@@ -723,7 +723,7 @@ namespace LanesOfVietnam.View.UI
                 case FlowState.Playing:
                     Subtitle.text = "";
                     if (Controls.Down(Controls.Act.Pause)) Hud.TogglePause();
-                    if (Controls.Down(Controls.Act.Menu) && Commander.Selected < 0 && Deployer.Armed == null
+                    if (Controls.Down(Controls.Act.Menu) && Commander.Selected < 0 && Deployer.Armed == null && !Deployer.Build.Open && Deployer.Build.ClosedFrame != Time.frameCount
                         && Deployer.DisarmedFrame != Time.frameCount && !Root.CameraRig.FieldGlasses
                         && Commander.GlassesDownFrame != Time.frameCount && Hud.EscapeTakenFrame != Time.frameCount
                         && !Root.CameraRig.Soldier.On && Commander.SoldierOutFrame != Time.frameCount) OpenSettings();

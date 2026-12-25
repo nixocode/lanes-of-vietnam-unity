@@ -2,7 +2,7 @@ using System.Collections.Generic;
 
 namespace LanesOfVietnam.Sim
 {
-    public enum CommandKind { Order, Buy, Lever, Take, Release, Steer, Rally, Aim, Reload, Throw, God, Dig }
+    public enum CommandKind { Order, Buy, Lever, Take, Release, Steer, Rally, Aim, Reload, Throw, God, Dig, Build }
 
     /// <summary>
     /// Something a player asked for. Commands are queued and applied at the
@@ -26,6 +26,10 @@ namespace LanesOfVietnam.Sim
         public static Command OrderSquad(Side side, int squad, Order? order)
             => new Command { Kind = CommandKind.Order, Side = side, Squad = squad, Order = order };
 
+        /// <summary>Build: what (Work), in the lane given, at x (Dx); Squad: who is asked first (-1: the nearest).</summary>
+        public WorkKind Work;
+        public static Command Build(Side side, WorkKind work, int lane, double x, int squad = -1)
+            => new Command { Kind = CommandKind.Build, Side = side, Work = work, Lane = lane, Dx = x, Squad = squad };
         public static Command DigIn(Side side, int squad) => new Command { Kind = CommandKind.Dig, Side = side, Squad = squad };
 
         /// <summary>Lever: the position (a cover id), and where the side's lever on it goes (MatchOptions.Fieldcraft).</summary>
@@ -147,6 +151,7 @@ namespace LanesOfVietnam.Sim
                 case CommandKind.God: return Possess.SetGod(State, c.Side, c.On);
 
                 // MatchOptions.Works: a squad digs in where it is.
+                case CommandKind.Build: return Building.Order(State, c.Side, c.Work, c.Lane, c.Dx, c.Squad);
                 case CommandKind.Dig: return Digging.Begin(State, c.Side, c.Squad);
 
                 case CommandKind.Order:

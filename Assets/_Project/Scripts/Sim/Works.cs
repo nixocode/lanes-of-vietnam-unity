@@ -237,7 +237,7 @@ namespace LanesOfVietnam.Sim
         }
 
         /// <summary>Is the ground open there, whosever half it is on?</summary>
-        internal static bool Open(SimState st, Work w)
+        public static bool Open(SimState st, Work w)
         {
             double half = w.Length * 0.5;
             if (Math.Abs(w.X) + half > st.HalfLength) return false;

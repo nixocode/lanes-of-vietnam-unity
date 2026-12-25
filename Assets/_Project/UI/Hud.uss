@@ -970,3 +970,41 @@
 /* The settings' FULL SCREEN shares its name with the top bar's FULL (btn-full), and took that one's margin, sitting off its
    column (PLAN §12.172). Last in the file, so it wins over the bar's rules for a narrow window and a phone too. */
 .toggle-grid #btn-full { margin-left: 0; }
+
+/* ---- building in a battle (UI.BuildPanel, PLAN 12.181) ---------------------------------------------------------------
+   The card at the end of the deck, the menu over the bar, the tag over the place, and a bar over what is going up. */
+.build-card { width: 104px; height: 124px; padding: 0; margin: 0 0 0 6px; border-radius: 0; background-color: rgb(58, 52, 30); border-color: rgb(140, 118, 62); }
+.build-card .card-art { height: 74px; margin-top: 12px; }
+.build-menu { position: absolute; left: 0; right: 0; bottom: 164px; align-items: center; }
+.build-box { background-color: rgba(20, 21, 15, 0.9); border-width: 1px; border-color: rgb(140, 118, 62); border-top-width: 3px; padding: 8px 8px 6px 8px; }
+.build-row { flex-direction: row; justify-content: center; }
+.build-choice { width: 146px; height: 112px; margin: 0 4px; padding: 0; align-items: center; background-color: rgb(46, 48, 36); border-width: 2px; border-color: rgb(84, 82, 58); border-radius: 0;
+    transition-property: background-color, border-color; transition-duration: 0.12s; }
+.build-choice:hover { background-color: rgb(62, 62, 44); border-color: rgb(205, 179, 122); }
+.build-choice.on { background-color: rgb(92, 72, 26); border-color: rgb(255, 196, 90); }
+.build-choice.poor { opacity: 0.5; }
+.build-art { width: 100%; height: 58px; margin-top: 4px; }
+.build-name { font-size: 19px; letter-spacing: 1px; color: rgb(240, 229, 198); margin: 0; padding: 0; }
+.build-cost { font-size: 16px; letter-spacing: 1px; color: rgb(234, 208, 130); margin: 0; padding: 0; }
+.build-foot { flex-direction: row; justify-content: center; align-items: center; min-height: 26px; margin-top: 4px; }
+.build-line { font-size: 16px; letter-spacing: 1.5px; color: rgb(206, 196, 166); -unity-text-align: middle-center; }
+.build-here { height: 40px; margin: 2px 0 2px 14px; padding: 0 20px; font-size: 20px; letter-spacing: 2px; color: rgb(24, 28, 12); background-color: rgb(146, 205, 104); border-width: 1px; border-color: rgb(200, 240, 160); border-radius: 0; }
+.build-tag { position: absolute; left: 0; top: 0; padding: 4px 12px 5px 12px; align-items: center; background-color: rgba(13, 15, 11, 0.8); border-width: 1px; border-color: rgba(146, 225, 104, 0.8); border-top-width: 3px; }
+.build-tag-name { font-size: 19px; letter-spacing: 1.5px; color: rgb(244, 236, 210); margin: 0; padding: 0; }
+.build-tag-line { font-size: 16px; letter-spacing: 1px; color: rgb(170, 232, 130); margin: 0; padding: 0; }
+.build-tag.wait { border-color: rgba(255, 196, 90, 0.9); }
+.build-tag.wait .build-tag-line { color: rgb(255, 206, 110); }
+.build-tag.bad { border-color: rgba(255, 92, 60, 0.95); }
+.build-tag.bad .build-tag-line { color: rgb(255, 140, 110); }
+.build-going { position: absolute; left: 0; top: 0; width: 150px; padding: 2px 6px 5px 6px; background-color: rgba(13, 15, 11, 0.66); }
+.build-going-text { font-size: 14px; letter-spacing: 1px; color: rgb(244, 232, 196); -unity-text-align: middle-center; margin: 0; padding: 0; white-space: nowrap; }
+.build-bar { height: 5px; background-color: rgba(255, 255, 255, 0.16); }
+.build-fill { height: 5px; width: 0; background-color: rgb(236, 200, 104); }
+.build-going.stopped .build-fill { background-color: rgb(196, 96, 66); }
+.phone .build-menu { bottom: 108px; }
+.phone .build-box { padding: 5px 5px 4px 5px; }
+.phone .build-choice { width: 124px; height: 84px; }
+.phone .build-art { height: 38px; margin-top: 4px; }
+.phone .build-name { font-size: 17px; }
+.phone .build-cost { font-size: 14px; }
+.phone .build-line { font-size: 14px; letter-spacing: 0; }

@@ -20,9 +20,9 @@ namespace LanesOfVietnam.Sim
     ///
     ///   what       from a shell hole, a bank or open ground, a trench; over sandbags short enough, engineers and sappers put
     ///              a roof. The best there is for the place, so it is one order and not a list
-    ///   how long   DigSeconds of a squad's work, half of it for engineers and sappers, and it stops while the squad is on the
+    ///   how long   BuildSeconds of a squad's work, half of it for engineers and sappers, and it stops while the squad is on the
     ///              whole pinned or has gone from the place. What was done stays done: told again there, a squad goes on with it
-    ///   cost       DigCp points when a piece of work is begun. The squad is on HOLD while it digs
+    ///   cost       BuildCp points when a piece of work is begun. The squad is on HOLD while it digs
     ///   computer   digs when the player has: as many works as he has dug in the match, no more, by squads that are holding
     ///              with no enemy known. A match nobody digs in is the one it was
     ///
@@ -41,7 +41,9 @@ namespace LanesOfVietnam.Sim
             for (int i = 0; i < st.Digs.Count; i++)
             {
                 var d = st.Digs[i];
-                if (d.Side == sq.Side && d.Lane == sq.Lane && Math.Abs(d.X - sq.AnchorX) <= Reach(d.Length)) return d;
+                if (d.Side != sq.Side || d.Lane != sq.Lane || Math.Abs(d.X - sq.AnchorX) > Reach(d.Length) || Belts.Is(d.Kind)) continue;
+                if (d.Kind != WorkKind.Position && (d.Squad == sq.Id || !Building.Crewed(st, d))) return d;
+                why = "being built already"; return null;
             }
             bool sapper = Sapper(sq);
             // The position it is on, or in the open the ground at its feet.
@@ -72,10 +74,10 @@ namespace LanesOfVietnam.Sim
         public static bool Sapper(Squad sq) => sq.Card == "us-engineer" || sq.Card == "vc-sapper";
 
         /// <summary>Ticks of work the whole of it takes a squad that is not engineers or sappers.</summary>
-        public static int Whole => (int)(Tune.DigSeconds * Tune.TickHz);
+        public static int Whole(WorkKind kind) => (int)(Tune.BuildSeconds[(int)kind] * Tune.TickHz);
 
         /// <summary>Points it costs this squad to dig where it is: nothing where the work is begun already.</summary>
-        public static double Cost(SimState st, DigWork d) => st.Digs.Contains(d) ? 0 : Tune.DigCp;
+        public static double Cost(SimState st, DigWork d) => st.Digs.Contains(d) ? 0 : Tune.BuildCp[(int)d.Kind];
 
         /// <summary>A squad is told to dig in where it is. True if it begins (or goes on).</summary>
         public static bool Begin(SimState st, Side side, int squad)
@@ -95,7 +97,7 @@ namespace LanesOfVietnam.Sim
             return true;
         }
 
-        public static void Tick(SimState st)
+        public static void Tick(SimState st, Rng rng)
         {
             for (int i = 0; i < st.Digs.Count; i++)
             {
@@ -104,6 +106,8 @@ namespace LanesOfVietnam.Sim
                 d.At = false;
                 if (sq.PlayerOrder.HasValue && sq.PlayerOrder != Order.Hold || sq.Order == Order.Fallback) continue;
                 if (sq.Lane != d.Lane || Math.Abs(sq.AnchorX - d.X) > Reach(d.Length)) continue;
+                // (Sent to build it: the work goes on once half of them are there.)
+                if (sq.Job != null && (sq.Job != d || !Building.There(st, sq, d))) continue;
                 // Under fire, the work stops (as a bridge's: Water.Tick).
                 double pin = 0;
                 int n = 0;
@@ -116,8 +120,17 @@ namespace LanesOfVietnam.Sim
                 if (n == 0 || pin / n >= Tune.PinDrop) continue;
                 d.At = true;
                 d.Done += Sapper(sq) ? 2 : 1;
-                if (d.Done < Whole) continue;
+                if (d.Done < Whole(d.Kind)) continue;
                 st.Digs.RemoveAt(i--);
+                Building.Done(st, d);
+                if (Belts.Is(d.Kind))
+                {
+                    if (Belts.Put(st, d.Kind, d.Side, d.Lane, d.X, rng) == null) continue;
+                    st.Events.Add(new SimEvent { Kind = EventKind.WorkBuilt, Tick = st.Tick, Side = d.Side, Id = -1, X = d.X, Z = d.Z, Rounds = (int)d.Kind });
+                    st.Dug[(int)d.Side]++;
+                    continue;
+                }
+                if (d.Cover >= 0 && !st.Cover[d.Cover].Wrecked && Works.Blocked(new WorkSite { Cover = d.Cover, Length = d.Length, Is = st.Cover[d.Cover].Kind }, d.Kind) != null) continue;
                 // (Something may have been built or blown there since it was begun.)
                 if (d.Cover < 0 && !Works.Open(st, new Work { Lane = d.Lane, X = d.X, Length = d.Length })) continue;
                 if (d.Cover >= 0 && st.Cover[d.Cover].Wrecked) { st.Cover[d.Cover].Wrecked = false; st.Cover[d.Cover].RangedIn = 0; }

@@ -320,6 +320,10 @@ namespace LanesOfVietnam.Sim
         /// <summary>MatchOptions.Possess: "on me": its men keep with the man of its the player has taken (<see cref="Sim.Possess.Rally"/>).</summary>
         public bool OnMe;
 
+        /// <summary>MatchOptions.Works: what it has been sent to build, and the order it was under before (Building).</summary>
+        public DigWork Job;
+        public Order? JobWas;
+
         /// <summary>Ticks since the squad last changed cover.</summary>
         public int Held;
 

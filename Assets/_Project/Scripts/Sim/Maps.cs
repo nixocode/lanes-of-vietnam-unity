@@ -275,7 +275,7 @@ namespace LanesOfVietnam.Sim
             foreach (var d in digs)
             {
                 if (d.Kind != WorkKind.Trench || d.Done <= 0) continue;
-                double part = Math.Min(1, (double)d.Done / Digging.Whole);
+                double part = Math.Min(1, (double)d.Done / Digging.Whole(d.Kind));
                 for (int i = 0; i < craters.Count; i++)
                 {
                     var c = craters[i];

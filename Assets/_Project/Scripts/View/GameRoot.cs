@@ -170,6 +170,13 @@ namespace LanesOfVietnam.View
                         Debug.Log($"[LOV] capture: the medevac {(relief != null && Shootdown.Force(Driver.State, relief, cap.Limp) ? (cap.Limp ? "hit, limping home" : "brought down") : "not brought down")} at tick {Driver.State.Tick}");
                     }
                 }
+                if (cap.Build != WorkKind.None && cap.BuildTicks > 0)
+                {
+                    if (cap.Tick - cap.BuildTicks > at) { Driver.FastForward(cap.Tick - cap.BuildTicks - at); at = cap.Tick - cap.BuildTicks; }
+                    Driver.State.Cp[(int)PlayerSide] += 50;
+                    Debug.Log($"[LOV] capture: {cap.Build} in lane {cap.BuildLane} at {cap.BuildX}: {Building.Place(Driver.State, PlayerSide, cap.Build, cap.BuildLane, cap.BuildX).Why ?? "ordered"}");
+                    Driver.Match.Issue(Command.Build(PlayerSide, cap.Build, cap.BuildLane, cap.BuildX));
+                }
                 if (cap.Tick > at) Driver.FastForward(cap.Tick - at);
                 ViewTime = cap.ViewTime;
                 if (CameraRig.LookNamed(cap.Look) is CameraRig.Look look) CameraRig.SetLook(look, instant: true);
@@ -188,6 +195,12 @@ namespace LanesOfVietnam.View
                     var held = Deck.For(cap.Arm.StartsWith("us-") ? Side.Us : Side.Vc).FirstOrDefault(c => c.Id == cap.Arm);
                     var dep = FindAnyObjectByType<Deployer>();
                     if (held != null && dep != null) dep.Hold(held, cap.ArmLane, cap.ArmX);
+                }
+                if (cap.Build != WorkKind.None && cap.BuildTicks == 0)
+                {
+                    var build = FindAnyObjectByType<Deployer>().Build;
+                    build.Choose(cap.Build); build.At(cap.BuildLane, cap.BuildX);
+                    Debug.Log($"[LOV] capture: {cap.Build} held in lane {cap.BuildLane} at {build.Site.X:F1}: {build.Site.Why ?? (build.Ready ? "ready" : build.Poor ? "no points" : "nobody")}");
                 }
                 gameObject.AddComponent<CaptureRunner>();
             }

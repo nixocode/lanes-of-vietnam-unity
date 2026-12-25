@@ -121,7 +121,7 @@ namespace LanesOfVietnam.View
             }
             // Let go by a pan: taken up again once the camera has been left alone a while.
             if (rig.TargetX != _camLastTarget || rig.Follow != null) { _camLastTarget = rig.TargetX; _camStillSince = Time.unscaledTime; }
-            bool cardInHand = Deployer != null && Deployer.Armed != null;
+            bool cardInHand = Deployer != null && (Deployer.Armed != null || Deployer.Build.Open);
             if (FightCamera && rig.Follow == null && !cardInHand && Time.unscaledTime - _camStillSince > FightResume) FollowFight();
         }
 
@@ -160,7 +160,7 @@ namespace LanesOfVietnam.View
             if (CaptureSettings.Active != null) return;
             // One owner per click: an armed card takes the left click (to place
             // it), the HUD takes clicks on itself, and only then is it a pick.
-            bool cardInHand = Deployer != null && (Deployer.Armed != null || Deployer.DisarmedFrame == Time.frameCount);
+            bool cardInHand = Deployer != null && Deployer.TakesClick;
             // The left button selects on release if it did not move; moved more
             // than a few pixels, it drags the camera along the line instead.
             // (Walking a man, the left button is his trigger: AimHeld.)
@@ -203,7 +203,7 @@ namespace LanesOfVietnam.View
                 else if (Input.GetMouseButtonDown(0) && !HudHasPointer()) { AwaitingClick = false; Root.Paused = false; rig.SetMouseLock(true); _resumedFrame = Time.frameCount; Log.Add("carry on"); }
             }
             // Escape puts an armed card away first, then glasses kept up; only then does a press clear the selection.
-            if (Controls.Down(Controls.Act.Menu) && !cardInHand && UI.Hud.EscapeTakenFrame != Time.frameCount)
+            if (Controls.Down(Controls.Act.Menu) && !cardInHand && !(Deployer != null && Deployer.Build.Open) && UI.Hud.EscapeTakenFrame != Time.frameCount)
             {
                 if (_glassesByKey && rig.FieldGlasses) { LowerGlasses(); GlassesDownFrame = Time.frameCount; }
                 // (Walking a man, Escape is the menu, and he is still his when the menu is put away: PLAN §12.132. Tab gives him
@@ -226,13 +226,15 @@ namespace LanesOfVietnam.View
             AimHeld();
             // O: the camera follows the fighting, or stops (and stays stopped until O again).
             if (Controls.Down(Controls.Act.FightCamera)) ToggleFightCamera();
-            if (Controls.Down(Controls.Act.Advance)) Give(Order.Advance);
-            if (Controls.Down(Controls.Act.Hold)) Give(Order.Hold);
+            // (With the build menu up, 1 to 5 choose what to build: BuildMode.)
+            bool building = Deployer != null && Deployer.Build.Open;
+            if (Controls.Down(Controls.Act.Advance) && !building) Give(Order.Advance);
+            if (Controls.Down(Controls.Act.Hold) && !building) Give(Order.Hold);
             // Three orders. (Bound was the third until playtest 9: since Senses it did nothing a march did not, and
             // with Tactics a squad in contact moves by bounds by itself. 4 was fall back then, and still is.)
-            if (Controls.Down(Controls.Act.Fallback)) Give(Order.Fallback);
+            if (Controls.Down(Controls.Act.Fallback) && !building) Give(Order.Fallback);
             if (Controls.Down(Controls.Act.Auto)) Give(null);
-            if (Controls.Down(Controls.Act.DigIn)) DigIn();
+            if (Controls.Down(Controls.Act.DigIn) && !building) DigIn();
             // Field glasses (F). Held, they are up until it is let go; tapped, until F again or Escape. The owner,
             // 2026-11-20: "the F feature doesnt quite work": a tap raised them and dropped them in the same moment.
             // While the key has them up they look where the pointer is, as a head turns with the eyes. Press and
