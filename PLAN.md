@@ -13742,5 +13742,11 @@ fades: `ThinKeep` gives each plant 1 to 0 over a band of numbers centred on the 
 was, and `ThinClip` takes a plant out by the cutoff's per-pixel noise as it goes, in every pass (its shadow with it).
 Nothing more drawn and no new texture: one varying more, and a clip where a plant is in its band.
 
-**Left for the Mac.** The PlayMode `Shots` tests; a WebGL build and the same soldier's-view casts again on Rice Fields
-and the firebase with the shake on; the owner's eye on whether what he saw is gone.
+**After (2026-12-25, `Builds/flk`, `Build.WebGL -lovOut Builds/flk`; data.br 31,422,547 bytes; PlayMode `Shots` 10 of 10).**
+The same casts, the soldier's view held still, the shake on: Rice Fields at HIGH 15.1% blinking before, 8.0% after; at
+LOW 14.9% and 10.5%; the firebase at HIGH 3.2% and 3.5% (no blast near the lens there: the wind's edges, as before). The
+camera on Rice Fields, frame to frame by phase correlation: before, up and down 1 to 2 px every other frame for a second
+after a blast; after, a jolt and still. AUTO's cycling is a matter of time and the owner's screen, so it is proved by its
+test, not by a cast.
+
+**Left.** The owner's eye on whether what he saw is gone; the smoke's cut-off (the polish thread).
