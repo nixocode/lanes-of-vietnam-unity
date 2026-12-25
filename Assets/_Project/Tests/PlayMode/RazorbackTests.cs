@@ -183,6 +183,7 @@ namespace LanesOfVietnam.Tests
         /// <summary>The Razorback, paused, a few frames in.</summary>
         private static IEnumerator OnTheRazorback()
         {
+            Shader.SetGlobalFloat("_LovCardTurn", 0f);      // (a test before this one may have ended in the soldier's view, its plants turned)
             yield return UIAuditInterfaceTests.LoadAndDeploy();
             var screens = Object.FindAnyObjectByType<Screens>();
             screens.ToMenu();
