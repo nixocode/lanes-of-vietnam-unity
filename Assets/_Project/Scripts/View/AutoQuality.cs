@@ -71,8 +71,16 @@ namespace LanesOfVietnam.View
         /// <summary>The screen's rate, frames a second (Page.Hz, read once a second). Set by the tests.</summary>
         public static int ScreenHz = 60;
         private static float _hzReadAt = -10f;
-        /// <summary>Seconds a step that proved too much is not tried again.</summary>
+        /// <summary>
+        /// Seconds a step that proved too much is not tried again: the first time. Each time it proves too much again the wait
+        /// doubles, and after <see cref="Tries"/> times it is not tried again until the page is loaded again or the
+        /// quality chosen again (PLAN, "Flicker", 2026-12-25). On
+        /// the owner's 120 Hz screen HIGH took 13.4 ms and the step below it under 9: AUTO went up every half minute, was too
+        /// slow a second and a half later and came down, and every time the plants' edges, the shadows' reach and the far men
+        /// changed in front of him, which he saw as things flickering.
+        /// </summary>
         public const float Burned = 30f;
+        public const int Tries = 3;
 
         public static int Level { get; private set; }
         /// <summary>The share of the screen's resolution drawn now, for the settings' button.</summary>
@@ -80,6 +88,10 @@ namespace LanesOfVietnam.View
 
         private static float _ema = 16.7f, _slow, _easy;
         private static readonly float[] _failedAt = new float[Levels.Length];
+        private static readonly int[] _fails = new int[Levels.Length];
+
+        /// <summary>Seconds a step that has proved too much this often waits before it is tried again (infinite: never).</summary>
+        public static float WaitAfter(int fails) => fails <= 0 ? 0f : fails >= Tries ? float.PositiveInfinity : Burned * (1 << (fails - 1));
 
         public static void Reset() => ResetAt(Top);
 
@@ -88,7 +100,7 @@ namespace LanesOfVietnam.View
         {
             Level = Mathf.Clamp(level, Top, Levels.Length - 1);
             _ema = 1000f / Mathf.Max(ScreenHz, 30); _slow = _easy = 0;
-            for (int i = 0; i < _failedAt.Length; i++) _failedAt[i] = -1000f;
+            for (int i = 0; i < _failedAt.Length; i++) { _failedAt[i] = -1000f; _fails[i] = 0; }
         }
 
         private void Update()
@@ -123,9 +135,10 @@ namespace LanesOfVietnam.View
             if (_slow > SlowFor && Level < Levels.Length - 1)
             {
                 _failedAt[Level] = now;
+                _fails[Level]++;
                 Step(Level + 1);
             }
-            else if (_easy > EasyFor && Level > Top && now - _failedAt[Level - 1] > Burned)
+            else if (_easy > EasyFor && Level > Top && now - _failedAt[Level - 1] > WaitAfter(_fails[Level - 1]))
                 Step(Level - 1);
         }
 

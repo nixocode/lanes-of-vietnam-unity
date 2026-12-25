@@ -13707,3 +13707,37 @@ at 0.8 of what it did, on every map (`GameRoot.WorldPace`; read as 20% slower).
   when it is not, so no pin moves), and the game says 1/0.8 (`GameRoot.WalkHaste`): 1.8 m/s walking and 3.3 running, in real
   time. His legs are chosen for his own pace and played faster by as much. His rifle, his reloads and his men are the world's.
 - To compare: `?pace=1` in the page address is the game as it was, and any number from 0.5 to 1.5 is taken.
+
+### Flicker (2026-12-25, on the Mac, `claude/project-thread-vu6jvr`)
+
+**Asked.** The owner, playing: "lots of werid artifacts, textuters or obects that flicker", debugged from the picture as
+well as the code.
+
+**Measured, on the live build (main c861df4, its data.br the same bytes as the demo's).** Headless Chrome at 2592 x 1370,
+`?perf=1&seed=3&quality=...`, every frame the page showed for 3 to 4 s (`drive.mjs` `cast`), a pixel counted when it went
+up and back down (or down and up) by more than 14 of 255 in three frames, three or more times; the camera still. The
+battle view on the firebase, paused, at HIGH, MEDIUM and LOW: 0.06 to 0.10% of the picture, all of it plant edges in the
+wind; frame against frame at full resolution nothing but the plants moves. So nothing flickers on its own there: no
+surfaces fighting, no shadow swimming. The soldier's view held still (`soldier=0.01`): the firebase 3.5%, The Razorback
+5.7%, Rice Fields 15.9%, LZ X-Ray 2.5%. With `off=shake` Rice Fields fell to 5.5% (the firebase 3.4%): the camera had
+jumped 2 to 3 px up and down frame to frame (by phase correlation). What is left is leaf edges against the sky.
+
+**What was wrong, most likely first.**
+1. AUTO went up and down for ever. On the owner's 120 Hz screen HIGH took 13.4 ms (§12.159) against AUTO's 11 for that
+   screen, the step below it under its 9.2; a step that failed waited 30 s and was tried again, every time. Each time
+   the plants' edges (MSAA to SMAA), the shadows' reach and the far men changed in front of him.
+2. The thrifty smoke (AUTO's step 1 and down) drew the nearest 150 puffs, sorted by distance every frame: at the cut-off
+   two puffs swapped in and out from frame to frame. Left to the polish thread, which is in the smoke.
+3. The camera's shake swung at 38 a second, near one a frame: a buzz, not a jolt.
+4. Leaf edges against the sky in the soldier's view, sharp there at the owner's word (§12.167's `_LovSharp`), in the wind.
+5. At AUTO's step 3 and down the far plants are thinned by depth from the camera, each on or off whole, so some pop as it
+   zooms; far men there are posed every third frame.
+
+**Built.** (1) `AutoQuality`: a step that proves too much waits 30 s the first time, 60 the second, and after three
+(`Tries`) is not tried again until the page is loaded or the quality chosen again (`WaitAfter`); test
+`Auto_quality_stops_trying_a_step_that_keeps_failing` (ShotTests). (3) `CameraRig`: the shake at 11 swings a second.
+4 and 5 are left: 4 is a choice between sharp far trees and still ones, for the owner's eye; 5 matters only on AUTO's
+lower steps, which (1) now leaves the Mac on less.
+
+**Left for the Mac.** The PlayMode `Shots` tests; a WebGL build and the same soldier's-view casts again on Rice Fields
+and the firebase with the shake on; the owner's eye on whether what he saw is gone.
