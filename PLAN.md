@@ -13729,7 +13729,7 @@ jumped 2 to 3 px up and down frame to frame (by phase correlation). What is left
 2. The thrifty smoke (AUTO's step 1 and down) drew the nearest 150 puffs, sorted by distance every frame: at the cut-off
    two puffs swapped in and out from frame to frame. Left to the polish thread, which is in the smoke.
 3. The camera's shake swung at 38 a second, near one a frame: a buzz, not a jolt.
-4. Leaf edges against the sky in the soldier's view, sharp there at the owner's word (§12.167's `_LovSharp`), in the wind.
+4. Leaf edges against the sky in the soldier's view, sharp there at the owner's word (2026-12-08, Foliage's `_LovSharp`), in the wind.
 5. At AUTO's step 3 and down the far plants are thinned by depth from the camera, each on or off whole, so some pop as it
    zooms; far men there are posed every third frame.
 
