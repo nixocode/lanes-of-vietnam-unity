@@ -13736,8 +13736,11 @@ jumped 2 to 3 px up and down frame to frame (by phase correlation). What is left
 **Built.** (1) `AutoQuality`: a step that proves too much waits 30 s the first time, 60 the second, and after three
 (`Tries`) is not tried again until the page is loaded or the quality chosen again (`WaitAfter`); test
 `Auto_quality_stops_trying_a_step_that_keeps_failing` (ShotTests). (3) `CameraRig`: the shake at 11 swings a second.
-4 and 5 are left: 4 is a choice between sharp far trees and still ones, for the owner's eye; 5 matters only on AUTO's
-lower steps, which (1) now leaves the Mac on less.
+(4) `Foliage.shader`: in the soldier's view the sway is calmed past 40 m, to a fifth at 140 m, with the far plants kept
+as sharp as before (blurring them would have stilled them too, and the owner asked for them sharp). (5) The thinning
+fades: `ThinKeep` gives each plant 1 to 0 over a band of numbers centred on the old cut, so the share left out is as it
+was, and `ThinClip` takes a plant out by the cutoff's per-pixel noise as it goes, in every pass (its shadow with it).
+Nothing more drawn and no new texture: one varying more, and a clip where a plant is in its band.
 
 **Left for the Mac.** The PlayMode `Shots` tests; a WebGL build and the same soldier's-view casts again on Rice Fields
 and the firebase with the shake on; the owner's eye on whether what he saw is gone.
