@@ -1418,6 +1418,7 @@ namespace LanesOfVietnam.View
                 _floorGround = g;
                 f.FloorAt = _floorAt ??= FloorAtWorld;
                 f.PlaceFeetOn = !NoFeet && seenClose && rests && posture <= 1;
+                f.PlaceLegsOn = !NoFeet && seenClose && lies && m.Alive;
                 f.Haste = going ? haste : 1f;
                 f.Step(_pending[i], speed, posture, aiming, dead, death, _fall[i], _push[i]);
                 _pending[i] = 0;
@@ -1697,6 +1698,14 @@ namespace LanesOfVietnam.View
             (HumanBodyBones.LeftFoot, 0.045f, true), (HumanBodyBones.RightFoot, 0.045f, true),
         };
         public const float LimbIn = 0.025f;
+        /// <summary>
+        /// And how far a living man's may be while his legs are bent to the ground by themselves (SoldierFigure.PlaceLegs): his
+        /// legs do not hold him up at all. (His hands, a hand's breadth in at first: every man lying down sank 5 cm to his wrists.)
+        /// </summary>
+        public const float KneeIn = 0.04f, FootIn = 0.10f;
+        private static float In(SoldierFigure f, HumanBodyBones bone, bool limb) =>
+            !limb ? 0f : !f.LegsPlaced ? LimbIn : bone == HumanBodyBones.LeftFoot || bone == HumanBodyBones.RightFoot ? FootIn
+            : bone == HumanBodyBones.LeftLowerLeg || bone == HumanBodyBones.RightLowerLeg ? KneeIn : LimbIn;
 
         /// <summary>A man on his feet or a knee, where he touches the ground: his feet, and on a knee his knees.</summary>
         private static readonly (HumanBodyBones bone, float skin, bool limb)[] Standing =
@@ -1863,7 +1872,7 @@ namespace LanesOfVietnam.View
         private readonly float[] _layGround = new float[13 * 13];
         private readonly Vector3[] _layPart = new Vector3[16];
         private readonly float[] _laySkin = new float[16], _layWeight = new float[16], _layOver = new float[16];
-        private readonly bool[] _layLimb = new bool[16];
+        private readonly float[] _layIn = new float[16];
 
         /// <summary>
         /// Of the turns about his hips, where they are to be (along his length and across it, every <paramref name="step"/> degrees, up to
@@ -1899,7 +1908,7 @@ namespace LanesOfVietnam.View
                 if (t == null) continue;
                 _layPart[n] = t.position - hips;
                 _laySkin[n] = skin * size;
-                _layLimb[n] = limb;
+                _layIn[n] = In(f, bone, limb);
                 // (His trunk is what lies on the ground; his head is held up a little, and his arms and legs reach.)
                 _layWeight[n] = limb ? 0f : bone == HumanBodyBones.Chest || bone == HumanBodyBones.Hips ? 1f
                               : bone == HumanBodyBones.LeftUpperLeg || bone == HumanBodyBones.RightUpperLeg ? 0.5f : 0.3f;
@@ -1917,7 +1926,7 @@ namespace LanesOfVietnam.View
                     {
                         var p = pivot + turn * _layPart[k];
                         _layOver[k] = p.y - Under(p) - _laySkin[k];
-                        need = Mathf.Max(need, -_layOver[k] - (_layLimb[k] ? LimbIn : 0f));
+                        need = Mathf.Max(need, -_layOver[k] - _layIn[k]);
                     }
                     float cost = 0.002f * (Mathf.Abs(ia) + Mathf.Abs(ib)) * step;
                     for (int k = 0; k < n; k++) cost += _layWeight[k] * Mathf.Max(0f, _layOver[k] + need);
@@ -1953,7 +1962,7 @@ namespace LanesOfVietnam.View
                 var t = f.Animator.GetBoneTransform(bone);
                 if (t == null) continue;
                 var p = t.position + off;
-                need = Mathf.Max(need, (float)Floor(g, p.x, Coords.SimZ(p.z), p.y) + skin * size - p.y - (limb ? LimbIn : 0f));
+                need = Mathf.Max(need, (float)Floor(g, p.x, Coords.SimZ(p.z), p.y) + skin * size - p.y - In(f, bone, limb));
             }
             return need;
         }
@@ -1966,6 +1975,13 @@ namespace LanesOfVietnam.View
         private void Rest(int i, SoldierFigure f, Ground g, float dt, int posture, bool going, bool feetPlaced = false)
         {
             if (f.Animator == null) return;
+            // (Thrown on his back by a burst: all of him is set on the ground, not his knees, PLAN §12.177.)
+            if (f.Sprawled)
+            {
+                float all = Need(f, g);
+                if (!float.IsInfinity(all)) _lift[i] = Mathf.MoveTowards(_lift[i], Mathf.Clamp(_lift[i] + all, -0.4f, 1f), 2f * dt);
+                return;
+            }
             // (His feet put on the ground by his own legs, SoldierFigure.PlaceFeet: on his feet he stands where the ground
             // under his middle is, and is not lifted for them; on a knee, set on it by his knees alone.)
             if (feetPlaced && posture == 0) { _lift[i] = Mathf.MoveTowards(_lift[i], 0f, 1.2f * dt); return; }

@@ -1365,6 +1365,7 @@ namespace LanesOfVietnam.View
         private void PostPose()
         {
             PlaceFeet();
+            PlaceLegs();
             // Up a slope he leans into it, his weight over his front foot; down one, a little back (§12.87). Only on his
             // feet and going the way he faces, as much as he goes that way; and not behind his sights (his chest carries
             // the rifle: the aim below brings it back onto his man).
@@ -1708,6 +1709,64 @@ namespace LanesOfVietnam.View
             Put(_calfL, _footL, _toeL, left);
             Put(_calfR, _footR, _toeR, right);
             FeetPlaced = true;
+        }
+
+        /// <summary>ArmyView's word that he lies on the ground near enough to be seen: his legs are bent to it (PlaceLegs).</summary>
+        public bool PlaceLegsOn;
+        /// <summary>His legs were bent to the ground in the last pose: they do not hold the rest of him off it (ArmyView.Need).</summary>
+        public bool LegsPlaced => _legsPlaced && PlaceLegsOn && _deadFor < 0 && !_baked;   // (a dead man is laid by all of him again)
+        private bool _legsPlaced;
+        /// <summary>The most a lying man's thigh is raised, and let down, and his shin is raised, degrees (PlaceLegs).</summary>
+        public const float ThighUp = 40f, ThighDown = 25f, ShinUp = 75f;
+
+        /// <summary>
+        /// On the ground on his back or his belly though he is told to be on his feet or a knee: thrown by a burst (KnockDown,
+        /// BlastFall). ArmyView.Rest sets all of him on the ground then, not only his knees (PLAN §12.177).
+        /// </summary>
+        public bool Sprawled => _deadFor < 0 && !_baked && Hips != null && (Hips.position.y - transform.position.y) < SprawlHips * transform.lossyScale.y;
+        public const float SprawlHips = 0.36f;
+
+        /// <summary>
+        /// A man lying down is laid on the ground as one stiff piece (ArmyView.Lay), and over a bank, a dike or a hole's rim one
+        /// foot on the high ground held the whole of him up in the air, or his legs were in it (PLAN §12.177). His legs are his
+        /// own: each thigh is turned at the hip until the knee and the foot are clear of the ground, or down until one rests on it,
+        /// and the shin then at the knee for what the thigh could not do.
+        /// </summary>
+        private void PlaceLegs()
+        {
+            _legsPlaced = false;
+            if (!PlaceLegsOn || FloorAt == null || _baked || _deadFor >= 0 || _posture != 2 || _held != Held.None || Hips == null
+                || _calfL == null || _calfR == null || _footL == null || _footR == null) return;
+            LayLeg(_calfL, _footL);
+            LayLeg(_calfR, _footR);
+            _legsPlaced = true;
+        }
+
+        private void LayLeg(Transform calf, Transform foot)
+        {
+            var thigh = calf.parent;
+            if (thigh == null) return;
+            float skin = 0.045f * transform.lossyScale.y;
+            // (How far a point is turned up about a joint, in degrees, to be on the ground under it: below nought, it is over it.)
+            float Up(Transform joint, Transform p)
+            {
+                Vector3 v = p.position - joint.position;
+                float len = v.magnitude;
+                if (len < 1e-3f) return 0f;
+                float want = FloorAt(p.position) + skin - joint.position.y;
+                return (Mathf.Asin(Mathf.Clamp(want / len, -1f, 1f)) - Mathf.Asin(Mathf.Clamp(v.y / len, -1f, 1f))) * Mathf.Rad2Deg;
+            }
+            void Turn(Transform joint, Transform p, float by)
+            {
+                Vector3 v = p.position - joint.position;
+                var level = new Vector3(v.x, 0f, v.z);
+                if (level.sqrMagnitude < 1e-6f || Mathf.Abs(by) < 0.1f) return;
+                joint.rotation = Quaternion.AngleAxis(by, Vector3.Cross(level.normalized, Vector3.up)) * joint.rotation;
+            }
+            // (Down only as far as the nearer of the two to the ground: a knee drawn up in the crawl stays drawn up with its foot
+            // on it.)
+            Turn(thigh, foot, Mathf.Clamp(Mathf.Max(Up(thigh, calf), Mathf.Min(Up(thigh, foot), ThighUp * 0.5f)), -ThighDown, ThighUp));
+            Turn(calf, foot, Mathf.Clamp(Up(calf, foot), 0f, ShinUp));
         }
 
         /// <summary>

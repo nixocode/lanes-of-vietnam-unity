@@ -13691,6 +13691,37 @@ and GROUND only past 1, on the lens's own zoom, so the battle view as it opens i
 Tests, category `Lens`: 2 of 2. `Docs/shots/bamboo-lens-2026-12-24.png`. **Left**: at HIGH's and ALONG's middle zoom the gap's
 edge is seen as a circle through the crown; the frame time is not measured (a few more instructions a plant's pixel, zoomed in).
 
+### 12.177 Men in the ground, and held up over it (2026-12-25, on the Mac, `claude/project-thread-x8o3r8`)
+
+The clip audit (`ClipAuditTests`, seed 3, three minutes a map), at 190c459 and now, the share of the man-seconds in each state:
+
+| | firebase | Rice Fields | LZ X-Ray |
+|---|---|---|---|
+| in the ground, on his feet | 1.8% to 0.8 | 2.3 to 1.3 | 4.7 to 2.3 |
+| in the ground, on a knee | 7.2 to 4.7 | 4.6 to 3.6 | 8.9 to 6.6 |
+| in the ground, flat | 13.2 to 8.5 | 6.7 to 4.8 | 9.4 to 7.7 |
+| floating, flat | 2.4 to 0.4 | 6.9 to 7.6 | 9.6 to 4.0 |
+| in another man, flat | 2.5 to 2.5 | 10.8 to 9.4 | 6.0 to 9.4 |
+
+The dead float no more than they did (3.4 s on LZ X-Ray; 25.4 in §12.100). Two causes read off the cases for the living:
+
+- **On a knee:** many of the cases have hips 0.16 m up, often a metre behind the man. He is on his back, thrown by a burst
+  (`KnockDown`, `BlastFall`), while the simulation has him kneeling, and `ArmyView.Rest` set only his knees on the ground. He is
+  now set on it by all of him while he is so (`SoldierFigure.Sprawled`). That the throw is the cause is read from the code.
+- **Flat:** he is laid as one stiff piece, so one foot on a rim held up all of him. His legs are now bent to the ground at the
+  hip and the knee (`SoldierFigure.PlaceLegs`), and what they cannot clear may be 4 cm in at the knee and 10 at the foot
+  (`KneeIn`, `FootIn`) before he is lifted for it. The living only; `Lie`, `Step` and `Separate` are not touched.
+
+**Tried and measured first:** legs that did not hold him up at all (60 cm) and hands 12 cm in: 55 to 73% of the lying men were in
+the ground to the wrists, and the dead with them, the mark that a man's legs were placed outliving him. Hands back at 2.5 cm: LZ
+X-Ray's lying 17.7%. Knee 10 and foot 25: 14.9%. The worst left are men across a hole or a trench's lip with a hand, an
+arm or the head on the rim, and men on their way down.
+
+**Worse:** lying men are in one another more of the time on LZ X-Ray (6.0 to 9.4%); not looked into.
+
+Tests: Soldiers, GunHold and Shots 19 of 19; Motion and Lens 4 of 4. The audits set the clock to 1 (§12.178), so their
+numbers compare with the old ones. Not looked at: a man crawling on a slope, the frame time.
+
 ### 12.178 A slower world (2026-12-25, on the Mac, `claude/project-thread-x8o3r8`)
 
 The owner: "we need to slow down gameplay as well its too fast for most maps, try reducing by 0,2". At 1x the world now goes
@@ -13707,6 +13738,74 @@ at 0.8 of what it did, on every map (`GameRoot.WorldPace`; read as 20% slower).
   when it is not, so no pin moves), and the game says 1/0.8 (`GameRoot.WalkHaste`): 1.8 m/s walking and 3.3 running, in real
   time. His legs are chosen for his own pace and played faster by as much. His rifle, his reloads and his men are the world's.
 - To compare: `?pace=1` in the page address is the game as it was, and any number from 0.5 to 1.5 is taken.
+
+### Flicker (2026-12-25, on the Mac, `claude/project-thread-vu6jvr`)
+
+**Asked.** The owner, playing: "lots of werid artifacts, textuters or obects that flicker", debugged from the picture as
+well as the code.
+
+**Measured, on the live build (main c861df4, its data.br the same bytes as the demo's).** Headless Chrome at 2592 x 1370,
+`?perf=1&seed=3&quality=...`, every frame the page showed for 3 to 4 s (`drive.mjs` `cast`), a pixel counted when it went
+up and back down (or down and up) by more than 14 of 255 in three frames, three or more times; the camera still. The
+battle view on the firebase, paused, at HIGH, MEDIUM and LOW: 0.06 to 0.10% of the picture, all of it plant edges in the
+wind; frame against frame at full resolution nothing but the plants moves. So nothing flickers on its own there: no
+surfaces fighting, no shadow swimming. The soldier's view held still (`soldier=0.01`): the firebase 3.5%, The Razorback
+5.7%, Rice Fields 15.9%, LZ X-Ray 2.5%. With `off=shake` Rice Fields fell to 5.5% (the firebase 3.4%): the camera had
+jumped 2 to 3 px up and down frame to frame (by phase correlation). What is left is leaf edges against the sky.
+
+**What was wrong, most likely first.**
+1. AUTO went up and down for ever. On the owner's 120 Hz screen HIGH took 13.4 ms (§12.159) against AUTO's 11 for that
+   screen, the step below it under its 9.2; a step that failed waited 30 s and was tried again, every time. Each time
+   the plants' edges (MSAA to SMAA), the shadows' reach and the far men changed in front of him.
+2. The thrifty smoke (AUTO's step 1 and down) drew the nearest 150 puffs, sorted by distance every frame: at the cut-off
+   two puffs swapped in and out from frame to frame. Left to the polish thread, which is in the smoke.
+3. The camera's shake swung at 38 a second, near one a frame: a buzz, not a jolt.
+4. Leaf edges against the sky in the soldier's view, sharp there at the owner's word (2026-12-08, Foliage's `_LovSharp`), in the wind.
+5. At AUTO's step 3 and down the far plants are thinned by depth from the camera, each on or off whole, so some pop as it
+   zooms; far men there are posed every third frame.
+
+**Built.** (1) `AutoQuality`: a step that proves too much waits 30 s the first time, 60 the second, and after three
+(`Tries`) is not tried again until the page is loaded or the quality chosen again (`WaitAfter`); test
+`Auto_quality_stops_trying_a_step_that_keeps_failing` (ShotTests). (3) `CameraRig`: the shake at 11 swings a second.
+(4) `Foliage.shader`: in the soldier's view the sway is calmed past 40 m, to a fifth at 140 m, with the far plants kept
+as sharp as before (blurring them would have stilled them too, and the owner asked for them sharp). (5) The thinning
+fades: `ThinKeep` gives each plant 1 to 0 over a band of numbers centred on the old cut, so the share left out is as it
+was, and `ThinClip` takes a plant out by the cutoff's per-pixel noise as it goes, in every pass (its shadow with it).
+Nothing more drawn and no new texture: one varying more, and a clip where a plant is in its band.
+
+**After (2026-12-25, `Builds/flk`, `Build.WebGL -lovOut Builds/flk`; data.br 31,422,547 bytes; PlayMode `Shots` 10 of 10).**
+The same casts, the soldier's view held still, the shake on: Rice Fields at HIGH 15.1% blinking before, 8.0% after; at
+LOW 14.9% and 10.5%; the firebase at HIGH 3.2% and 3.5% (no blast near the lens there: the wind's edges, as before). The
+camera on Rice Fields, frame to frame by phase correlation: before, up and down 1 to 2 px every other frame for a second
+after a blast; after, a jolt and still. AUTO's cycling is a matter of time and the owner's screen, so it is proved by its
+test, not by a cast.
+
+**Left.** The owner's eye on whether what he saw is gone; the smoke's cut-off (the polish thread).
+
+### 12.179 The flak vest made again, and the straps (2026-12-25, on the Mac, `claude/project-thread-x8o3r8`)
+
+Seen on the live site: the Americans' shirts torn across the back, and a black hole by the arm. Not the shirt: the flak vest
+of `us_a` and `us_c` was a tube round the chest with no shoulders and an open top, and the shirt came through it in rags. The
+webbing's straps, on all three men, were lumps half sunk in the cloth. The project's brief was to keep the vest and rebuild it.
+
+`tools/art/webbing_fit.py` (Blender, inside the FBX, as the helmet was done in §12.173; `vest` as its last word) takes both
+off and makes them again:
+
+- **The vest:** a closed body from the belt to the armpits and a panel over each shoulder, with armholes, a neckline and a
+  flap down the front. The shirt under it that nobody can see is taken away (555 and 576 faces), so nothing comes through.
+  It goes with the chest: weighted to the upper arm, as the shirt is, its armhole stood out in a beak.
+- **The straps:** one flat one a side on all three, from the belt over the shoulder to the belt.
+- **Their cloth:** a square of the old cloth out of the atlas, laid over the whole piece once. Tiled small and mirrored it was
+  a checkerboard, and a strap laid with cloth that the occlusion map has in the dark was black.
+- 8,855, 9,158 and 8,876 faces a man, from 8,999, 9,000 and 8,999. No texture changed.
+- `SoldierBuilder.Parts -lovMen us_a,us_b,us_c` cuts the limbs and the heads again after such a change;
+  `SoldierPreview.RenderKit` draws the men in what bends the kit, from the side, behind and above.
+
+Before and after: `Docs/shots/flak-vest-2026-12-25.jpg`; in the web build, `flak-vest-game-2026-12-25.jpg`. Soldiers, GunHold and
+Shots 20 of 20. The build's first download is 35.05 MB, as it was. Not measured: the frame time.
+
+**Left:** a small point at the right armhole of `us_a` with the arm well forward. And seen while looking, not the vest's: on the
+run the rifle's butt comes through the right sleeve.
 
 ### 12.183 Rifles up after the first seconds, a smaller grenade, no X (2026-12-25, `claude/project-thread-6rjy0g`; looked at on the Mac)
 
