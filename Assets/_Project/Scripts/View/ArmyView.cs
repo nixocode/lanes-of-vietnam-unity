@@ -221,7 +221,7 @@ namespace LanesOfVietnam.View
         /// When each man was first drawn (match seconds), and his own march (SoldierFigure.Gait). Past ReadyAfter he is on the
         /// field and not on a stroll: he walks with his rifle up (the last of the marches, the point man's) and stooped by
         /// ReadyStoop. The owner, 2026-12-25: "the walk is like a walk in the park, immediately after spawn ok but very soon after
-        /// they should military walk". Drawn only; the simulation's posture is its own. PLAN §12.176.
+        /// they should military walk". Drawn only; the simulation's posture is its own. PLAN §12.183.
         /// </summary>
         private float[] _bornAt = new float[0];
         private int[] _ownGait = new int[0];
@@ -1077,10 +1077,10 @@ namespace LanesOfVietnam.View
                 // On the field a few seconds: his rifle up and his back bent, not a stroll (ReadyAfter). Each man in his own
                 // second of it, so a squad does not change step as one.
                 {
-                    bool ready = m.Alive && now - _bornAt[i] > ReadyAfter * (0.8f + 0.4f * Hash(m.Id, 33));
+                    bool settled = m.Alive && now - _bornAt[i] > ReadyAfter * (0.8f + 0.4f * Hash(m.Id, 33));
                     int marchesHad = f.MarchSpeeds.Length;
-                    f.Gait = ready && marchesHad >= 3 ? marchesHad - 1 : _ownGait[i];
-                    f.Stoop = jump ? (ready ? ReadyStoop : 0f) : Mathf.MoveTowards(f.Stoop, ready ? ReadyStoop : 0f, ReadyStoop * dt / ReadyEase);
+                    f.Gait = settled && marchesHad >= 3 ? marchesHad - 1 : _ownGait[i];
+                    f.Stoop = jump ? (settled ? ReadyStoop : 0f) : Mathf.MoveTowards(f.Stoop, settled ? ReadyStoop : 0f, ReadyStoop * dt / ReadyEase);
                 }
                 // His feet. Going somewhere, they face it: turned at most TurnRate degrees a second of match
                 // time (a man setting off turns to where he is going at once, not over the first three paces

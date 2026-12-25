@@ -13671,3 +13671,29 @@ whose hands are at something else (a reload, a throw, a flinch, the handset, a h
 off by more than 7 cm, the worst 3 cm. The GunHold tests 5 of 5. `Docs/shots/front-hand-2026-12-24.png`.
 Left: in a flinch, a dive and a throw his left hand comes off the gun, as the clip has it. The fingers are fixed, so they lie
 along a thin barrel rather than closing on it.
+
+### 12.183 Rifles up after the first seconds, a smaller grenade, no X (2026-12-25, `claude/project-thread-6rjy0g`; looked at on the Mac)
+
+The owner, 2026-12-25: "the walk is like a walk in the park, immediately after spawn ok but very soon after they should military
+walk". Built in the cloud (b2dee14, which calls it §12.176, a number `main` had given to the bamboo): about six seconds after he
+comes on, a man walks with his rifle up and stooped 11 degrees; the walked man throws up to 32 m; hand grenades are drawn at half
+their old size; the X over a man hit is off.
+
+What the Mac found and put right:
+- It did not compile (`ready` declared twice in `ArmyView`). Renamed.
+- The change of walk was a snap: his hand went 38.6 cm between two frames at 60 a second. Now eased over 0.6 s
+  (`SoldierFigure.GaitEase`), his stride with it: at most 10.0 cm a frame over the change.
+- The stoop was on his chest alone, where the aim takes it out. It is on his back now, as the lean uphill is. Hips to head, on the
+  walk: 2.9 degrees in his first 5 s, 10.3 after 10 s (9.2 before). Aiming on the move he still leans back, 5.1 degrees (6.6
+  before), over only 54 looks.
+
+Measured with a capture test that is not kept: one US squad on the firebase, 24 s at 60 frames a second. The US grenade is drawn
+7.0 x 11.4 x 6.7 cm, the stick grenade 5.5 x 31.9 x 5.2; a throw asked for at 40 m went 33.7.
+
+Tests: editrun 219; Unity EditMode 238 (before the two changes to `SoldierFigure`, which it does not test); after them, Motion 3,
+Shots 9 and GunHold 5. All passed.
+Pictures in `Docs/shots/`: `ready-walk-2026-12-25.png` (above, 3 to 4 s after coming on; below, 11 to 15 s),
+`grenade-half-size-2026-12-25.png` (old size above, new below), `hit-no-marker-2026-12-25.png` (down the sights: before the round,
+then three after it, 0.2 s apart; the log has the man felled).
+
+Left: this branch has neither `main`'s slower world (§12.178) nor the new vest (§12.179); the walk should be looked at again with both.

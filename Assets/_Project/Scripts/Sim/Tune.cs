@@ -378,7 +378,7 @@ namespace LanesOfVietnam.Sim
         public const int HeldThrowGap = 40;
         /// <summary>
         /// MatchOptions.Stride: how far the walked man throws, m. A soldier's throw with a lemon is thirty metres and more; the
-        /// computer's men throw to FragRange (20) as they always did. PLAN §12.176.
+        /// computer's men throw to FragRange (20) as they always did. PLAN §12.183.
         /// </summary>
         public const double HeldFragRange = 32;
 

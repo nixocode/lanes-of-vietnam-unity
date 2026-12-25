@@ -6311,7 +6311,7 @@ namespace LanesOfVietnam.Tests
         [Test]
         public void Stride_he_throws_a_grenade_further_than_the_computers_men()
         {
-            // PLAN §12.176: thrown at a place 40 m off, it goes HeldFragRange (32 m) and no further, against FragRange (20) without Stride.
+            // PLAN §12.183: thrown at a place 40 m off, it goes HeldFragRange (32 m) and no further, against FragRange (20) without Stride.
             foreach (bool stride in new[] { true, false })
             {
                 var (m, man, enemy) = Shooter(back: 15);

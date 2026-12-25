@@ -179,6 +179,16 @@ namespace LanesOfVietnam.View
         /// </summary>
         public const float ScaleFloor = 0.5f, ScaleCeiling = 1.8f;
         public int Gait, Pace;
+        /// <summary>Seconds he takes to go from his first march to his last; and where he is between them.</summary>
+        public const float GaitEase = 0.6f;
+        private float _march = -1f;
+        /// <summary>The stride of the march he is on, or between the two he is changing over.</summary>
+        private float MarchStride()
+        {
+            float at = Mathf.Clamp(_march < 0f ? Gait : _march, 0, MarchSpeeds.Length - 1);
+            int a = (int)at, b = Mathf.Min(a + 1, MarchSpeeds.Length - 1);
+            return Mathf.Lerp(MarchSpeeds[a], MarchSpeeds[b], at - a);
+        }
 
         /// <summary>
         /// Which of his walks he is on, and whether he has stood still since he chose it. His id chooses (Pace), but
@@ -600,7 +610,7 @@ namespace LanesOfVietnam.View
                 if (across) { own = SideSpeeds[Sideways < 0f ? 0 : 1]; key = Sideways < 0f ? -own : own; }
                 else if (posture == 0 && !run && !back)
                 {
-                    if (MarchSpeeds.Length > 0 && speed < MarchBelow) { key = MarchKey; own = MarchSpeeds[Mathf.Clamp(Gait, 0, MarchSpeeds.Length - 1)]; }
+                    if (MarchSpeeds.Length > 0 && speed < MarchBelow) { key = MarchKey; own = MarchStride(); }
                     else if (DoubleSpeeds.Length > 0) own = DoubleSpeeds[_walk = Walk(speed, size)];
                 }
                 float ratio = speed / Mathf.Max(0.05f, own * size);
@@ -632,7 +642,11 @@ namespace LanesOfVietnam.View
             Animator.SetBool(AcrossId, across);
             Animator.SetBool(ProneTurnId, proneTurn);
             Animator.SetFloat(ScaleId, scale);
-            Animator.SetFloat(GaitId, Mathf.Clamp(Gait, 0, Mathf.Max(0, MarchSpeeds.Length - 1)));
+            // (From one march to another over GaitEase: set at once, his arms went from the rifle at his waist to the rifle at his
+            // shoulder between two frames, PLAN §12.183.)
+            float march = Mathf.Clamp(Gait, 0, Mathf.Max(0, MarchSpeeds.Length - 1));
+            _march = dt <= 0 || _march < 0f ? march : Mathf.MoveTowards(_march, march, Mathf.Max(1, MarchSpeeds.Length - 1) * dt / GaitEase);
+            Animator.SetFloat(GaitId, _march);
             Animator.SetFloat(PaceId, Mathf.Clamp(_walk < 0 ? Pace : _walk, 0, Mathf.Max(0, DoubleSpeeds.Length - 1)));
             Animator.SetInteger(PostureId, posture);
             _posture = posture;
@@ -1091,7 +1105,7 @@ namespace LanesOfVietnam.View
 
         /// <summary>How he carries himself on the march, his own: degrees his chest leans forward, and rolls to one side.</summary>
         public Vector2 Carriage;
-        /// <summary>Degrees more his chest is bent forward on his feet, as a man advancing on an enemy goes (ArmyView.ReadyStoop).</summary>
+        /// <summary>Degrees more his back is bent forward on his feet, as a man advancing on an enemy goes (ArmyView.ReadyStoop).</summary>
         public float Stoop;
 
         /// <summary>How much of his carriage he keeps standing still, where a walking man has all of it.</summary>
@@ -1360,7 +1374,10 @@ namespace LanesOfVietnam.View
             // hardly ever seen. Men went up the knoll's steepest faces bolt upright, which is what the owner saw
             // (§12.89). Measured on LZ X-Ray, a man on a grade of 0.44 was given 17.6 degrees of lean and drawn with
             // none of it.
-            float leanBy = _into;
+            // His stoop on the field (ArmyView.ReadyStoop) goes the same way: on his chest alone it was taken out again while he
+            // aimed on the move (PLAN §12.183).
+            float stooped = _posture == 0 && !_onLadder && _held == Held.None ? Stoop * Mathf.Max(AtRestCarriage, Mathf.Clamp01(_speed / 0.6f)) : 0f;
+            float leanBy = _into + stooped;
             if (Mathf.Abs(leanBy) > 0.05f && _spine.Length > 0)
             {
                 var share = Quaternion.AngleAxis(leanBy / _spine.Length, transform.right);
@@ -1390,7 +1407,7 @@ namespace LanesOfVietnam.View
             if (_posture == 0 && _aim < 0.5f && Chest != null && Carriage != default)
             {
                 float much = Mathf.Max(AtRestCarriage, Mathf.Clamp01(_speed / 0.6f)) * (1f - 2f * _aim);
-                Chest.rotation = Quaternion.AngleAxis((Carriage.x + Stoop) * much, transform.right) * Quaternion.AngleAxis(Carriage.y * much, transform.forward) * Chest.rotation;
+                Chest.rotation = Quaternion.AngleAxis(Carriage.x * much, transform.right) * Quaternion.AngleAxis(Carriage.y * much, transform.forward) * Chest.rotation;
             }
             // His barrel onto his man, as far as his chest will bring it (the rifle goes with his arms).
             Vector3 wantBore = default;

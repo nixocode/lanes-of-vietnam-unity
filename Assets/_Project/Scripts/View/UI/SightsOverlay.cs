@@ -152,7 +152,7 @@ namespace LanesOfVietnam.View.UI
                 Label(cx + 26f * u, cy + 10f * u, why, u, 15);
             }
             // (No mark for a hit: the owner, 2026-12-25, "Remove hit markers when i hit enemies, i just meant hitboxes and hits
-            // werent being registered before". ShowHitMark brings the X back for a test. PLAN §12.176.)
+            // werent being registered before". ShowHitMark brings the X back for a test. PLAN §12.183.)
             float since = Time.unscaledTime - _hitAt;
             if (ShowHitMark && since < HitShown)
             {
@@ -189,7 +189,7 @@ namespace LanesOfVietnam.View.UI
         }
 
         private const float HitShown = 0.3f, FlashShown = 0.07f;
-        /// <summary>The white X on the crosshair for a round of his that killed: off (PLAN §12.176).</summary>
+        /// <summary>The white X on the crosshair for a round of his that killed: off (PLAN §12.183).</summary>
         public static bool ShowHitMark;
         private float _firedAt = -10f;
         private Texture2D _glow;
