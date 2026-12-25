@@ -13,7 +13,7 @@ namespace LanesOfVietnam.Sim
     }
 
     /// <summary>
-    /// What a campaign builds (PLAN §12.172, Sim.Works): between battles a side spends supplies on works, on the map of the
+    /// What a campaign builds (PLAN §12.180, Sim.Works): between battles a side spends supplies on works, on the map of the
     /// battle next, and they stand there until a bomb wrecks them.
     ///
     ///   supplies   a side opens with OpeningSupplies; a battle won pays WinSupplies, one lost LossSupplies. A currency of

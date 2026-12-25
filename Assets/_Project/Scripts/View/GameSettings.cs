@@ -84,6 +84,12 @@ namespace LanesOfVietnam.View
         /// <summary>In the soldier's view, the distance past what the crosshair is on drawn soft, more down the sights and in a
         /// scope (SoldierLook, PLAN §12.133). The battle view has none either way.</summary>
         public bool DepthOfField = true;
+        /// <summary>While the player walks a man, his side's rifle and weapons squads are bought for him as the points come in,
+        /// into the lane he is in (Commander.AutoDeploy; the owner, 2026-12-21: "squads auto select and deploy when in third
+        /// person mode"). PLAN §12.170.</summary>
+        public bool AutoDeploy = true;
+        /// <summary>For testing: the man the player walks cannot be killed (CommandKind.God). Off, and not kept between visits.</summary>
+        [NonSerialized] public bool God;
 
         private const string Key = "lov_settings";
 

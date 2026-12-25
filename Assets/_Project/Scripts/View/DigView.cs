@@ -5,7 +5,7 @@ using UnityEngine;
 namespace LanesOfVietnam.View
 {
     /// <summary>
-    /// A work dug in a battle, seen (Digging, PLAN §12.172): the ground goes down as the squad digs, a step at a time, its
+    /// A work dug in a battle, seen (Digging, PLAN §12.180): the ground goes down as the squad digs, a step at a time, its
     /// grass gone from the first; and when it is done its parapet, or a roof, is there. The ground everything stands on is
     /// the one that is dug (Ground.Reshape), so the men go down with it.
     /// </summary>

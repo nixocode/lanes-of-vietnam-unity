@@ -7,7 +7,7 @@ using UnityEngine.UIElements;
 namespace LanesOfVietnam.View.UI
 {
     /// <summary>
-    /// DIG IN, the campaign's third screen (PLAN §12.172): the ground of the battle next seen from above, lane by lane, and
+    /// DIG IN, the campaign's third screen (PLAN §12.180): the ground of the battle next seen from above, lane by lane, and
     /// what can be built on the player's half of it for his supplies (Sim.CampaignWorks). A place is chosen on the plan,
     /// then what goes there; TAKE BACK undoes the last until the battle is fought. Each action is a public method the
     /// buttons only call, as on every screen.
@@ -178,7 +178,7 @@ namespace LanesOfVietnam.View.UI
             string enemy = against == 0 ? "The enemy digs in as you do, work for work, three at most."
                 : $"{System.Math.Min(CampaignWorks.EnemyKeeps, against)} of the works you dug here as the other side will be held against you.";
             DigAt.text = DigSite == null
-                ? $"Choose a place on your half of the ground. What you build stays on this map until a bomb wrecks it. {enemy}"
+                ? $"Choose a place on your half. A work stays on this map until a bomb wrecks it, and while you hold it your side keeps its nerve: {Sim.Tune.WorkSteady * 100:0}% less heart lost for each, up to {Sim.Tune.WorkSteadyMost}. {enemy}"
                 : $"{LaneName(DigSite.Lane)}, {System.Math.Abs(DigSite.X):0} m short of the middle: {GroundName(DigSite.Is).ToLowerInvariant()}, {DigSite.Length:0} m long. {enemy}";
         }
     }

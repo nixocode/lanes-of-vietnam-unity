@@ -74,7 +74,7 @@ namespace LanesOfVietnam.Sim
         /// <summary>
         /// Dug into the ground: one man wide, held in single file, and stayed in longer. The map's own trenches: one a side
         /// built is used as the ground it was (MatchOptions.Works; used as a trench, it lost its builder 45 matches in 960,
-        /// PLAN §12.172), but for the climb into its hole and out (Works.Brink).
+        /// PLAN §12.180), but for the climb into its hole and out (Works.Brink).
         /// </summary>
         public static bool Dug(Cover c) => c.Kind == CoverKind.Trench && c.Work == WorkKind.None;
 

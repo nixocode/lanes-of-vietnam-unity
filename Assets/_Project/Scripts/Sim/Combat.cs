@@ -342,6 +342,8 @@ namespace LanesOfVietnam.Sim
         /// <summary>One death, recorded once, the same way whatever killed him.</summary>
         public static void Kill(SimState st, Man m)
         {
+            // (God mode, for testing: the man the player walks is let be. Possess.SetGod.)
+            if (m.Held && st.God[(int)m.Side]) return;
             m.Alive = false;
             m.Cover = -1; m.Brink = false;
             m.DiedAt = st.Tick;

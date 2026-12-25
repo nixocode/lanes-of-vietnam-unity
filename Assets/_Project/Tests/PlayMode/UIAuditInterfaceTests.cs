@@ -1093,7 +1093,7 @@ namespace LanesOfVietnam.Tests
         }
 
         /// <summary>
-        /// DIG IN (PLAN §12.172): a place chosen, a trench built and taken back and built again, the battle fought on ground
+        /// DIG IN (PLAN §12.180): a place chosen, a trench built and taken back and built again, the battle fought on ground
         /// with it dug, and the plain operation afterwards on the map as it is. The editor's saved campaign is put back.
         /// </summary>
         [UnityTest, Category("UIAudit")]

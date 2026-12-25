@@ -323,11 +323,46 @@ namespace LanesOfVietnam.Tools
         /// </summary>
         private static SoldierFigure.Limb Limb(string man, SkinnedMeshRenderer smr, Dictionary<string, Transform> t, string bone)
         {
-            if (!t.TryGetValue(bone, out var root)) return default;
+            var mesh = LimbMesh(man, smr, t, bone);
+            if (mesh == null) return default;
+            string path = $"{Dir}/{man}_{bone}.asset";
+            AssetDatabase.DeleteAsset(path);
+            AssetDatabase.CreateAsset(mesh, path);
+            Debug.Log($"[LOV] {man}: {bone} as a limb, {mesh.vertexCount} vertices, {mesh.triangles.Length / 3} triangles");
+            return new SoldierFigure.Limb { Bone = t[bone], Mesh = mesh };
+        }
+
+        /// <summary>
+        /// After a man's head has been changed in his FBX (tools/art/helmet_fit.py): the FBX brought in again and his head as a
+        /// limb cut from it, into the asset there is, so his prefab still points at both and nothing else of his is rebuilt.
+        ///   -executeMethod LanesOfVietnam.Tools.SoldierBuilder.Heads -lovMen us_a,us_c
+        /// </summary>
+        public static void Heads()
+        {
+            var args = System.Environment.GetCommandLineArgs();
+            foreach (var one in args[System.Array.IndexOf(args, "-lovMen") + 1].Split(','))
+            {
+                string man = "soldier_" + one, path = $"{Dir}/{man}_head.asset";
+                AssetDatabase.ImportAsset($"{Dir}/{man}.fbx", ImportAssetOptions.ForceUpdate);
+                AssetDatabase.ImportAsset($"{Dir}/{man}_albedo.png", ImportAssetOptions.ForceUpdate);
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{Dir}/{man}.prefab");
+                var mesh = LimbMesh(man, prefab.GetComponentInChildren<SkinnedMeshRenderer>(), Find(prefab.transform), "head");
+                var there = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+                int was = there.vertexCount;
+                EditorUtility.CopySerialized(mesh, there);
+                EditorUtility.SetDirty(there);
+                AssetDatabase.SaveAssetIfDirty(there);
+                Debug.Log($"[LOV] {man}: head cut again, {was} vertices before and {there.vertexCount} now, {there.bounds.size.ToString("F3")} m");
+            }
+        }
+
+        private static Mesh LimbMesh(string man, SkinnedMeshRenderer smr, Dictionary<string, Transform> t, string bone)
+        {
+            if (!t.TryGetValue(bone, out var root)) return null;
             var src = smr.sharedMesh;
             var bones = smr.bones;
             int at = System.Array.IndexOf(bones, root);
-            if (at < 0) return default;
+            if (at < 0) return null;
             var part = bones.Select(b => b != null && (b == root || b.IsChildOf(root))).ToArray();
             var weights = src.boneWeights;
             Vector3[] verts = src.vertices, normals = src.normals;
@@ -350,7 +385,7 @@ namespace LanesOfVietnam.Tools
             var all = src.triangles;
             for (int i = 0; i < all.Length; i += 3)
                 if (map[all[i]] >= 0 && map[all[i + 1]] >= 0 && map[all[i + 2]] >= 0) { tris.Add(map[all[i]]); tris.Add(map[all[i + 1]]); tris.Add(map[all[i + 2]]); }
-            if (tris.Count < 36) return default;
+            if (tris.Count < 36) return null;
             var mesh = new Mesh { name = $"{man}_{bone}" };
             mesh.SetVertices(v2); mesh.SetNormals(n2);
             if (uv2.Count == v2.Count) mesh.SetUVs(0, uv2);
@@ -358,11 +393,7 @@ namespace LanesOfVietnam.Tools
             mesh.SetTriangles(tris, 0);
             mesh.RecalculateBounds();
             MeshUtility.SetMeshCompression(mesh, ArtImport.Compression);          // stored quantised, as the models are (PLAN §12.82)
-            string path = $"{Dir}/{man}_{bone}.asset";
-            AssetDatabase.DeleteAsset(path);
-            AssetDatabase.CreateAsset(mesh, path);
-            Debug.Log($"[LOV] {man}: {bone} as a limb, {v2.Count} vertices, {tris.Count / 3} triangles");
-            return new SoldierFigure.Limb { Bone = root, Mesh = mesh };
+            return mesh;
         }
 
         private static readonly List<string> ImportedMixamo = new List<string>();

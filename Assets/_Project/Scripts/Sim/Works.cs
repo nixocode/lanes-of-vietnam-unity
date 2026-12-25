@@ -44,7 +44,7 @@ namespace LanesOfVietnam.Sim
     ///   the mind   a squad weighs a work as the ground it was dug in (Cover.Lay), either side's: a man in it has all its
     ///              shelter, but it draws nobody. Weighed at its full worth, three works forward on The Wire pulled the
     ///              Americans up out of their line and gave the VC somewhere to come on to: 104 of 192 with them, 120
-    ///              without, 100 with the works on HOLD; weighed as the ground, 130 (PLAN §12.172)
+    ///              without, 100 with the works on HOLD; weighed as the ground, 130 (PLAN §12.180)
     ///
     ///   its men    use it as they used the ground it was dug in: as wide, two abreast, and gone from as soon (Fieldcraft.Dug)
     ///   heart      a side loses heart less for each work of its own that stands, three at most (Steady)

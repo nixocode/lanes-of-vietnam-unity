@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Works (PLAN 12.172): are the thirteen operations unmoved with nothing built, and is building worth it in the ten campaign battles?
+# Works (PLAN 12.180): are the thirteen operations unmoved with nothing built, and is building worth it in the ten campaign battles?
 # tools/works/measure.sh [pins|none|mine|both]...    (nothing: all four). Needs the .NET 8 SDK as `dotnet`.
 cd "$(dirname "$0")/../.." || exit 1
 dotnet build tools/simcs/SimCs.csproj -c Release -v q -nologo || exit 1
 dll=tools/simcs/bin/Release/net8.0/simcs.dll
-pins="325337560 1387267203 2407942743 3114080040 3710774495 4193632190 1723099575 1434817279 2543591862 2001013511 2308789416 3463275914 582552053"
+pins="325337560 1387267203 2407942743 3114080040 3710774495 4193632190 1723099575 1434817279 2543591862 2001013511 2308789416 823024119 3505620870"
 battles="firebase:us the-wire:us first-light:us lz-x-ray:us creek-bed:vc broken-arrow:us earth-fights:vc rice-fields:vc the-crossing:us the-dikes:vc"
 for what in ${@:-pins none mine both}; do
   if [ "$what" = pins ]; then
