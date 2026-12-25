@@ -3181,7 +3181,7 @@ namespace LanesOfVietnam.View
             _puffs.Sort((x, y) => y.Dist.CompareTo(x.Dist));
             _sp.Clear(); _sc.Clear(); _suv.Clear(); _suv2.Clear(); _si.Clear();
             // Below the top detail the nearest ThriftyPuffs alone are drawn, the last ThriftyFade of them thinning out to
-            // nothing (PLAN §12.182): cut off short, two puffs about as far off as each other took turns to be the last one drawn,
+            // nothing (PLAN §12.184): cut off short, two puffs about as far off as each other took turns to be the last one drawn,
             // a frame each, and blinked. A smoke screen's are always drawn, and not counted: it is what hides men.
             int nearer = 0, drawn = 0;
             if (GameSettings.Now.Thrifty) foreach (var p in _puffs) if (!p.Keep) nearer++;

@@ -13791,7 +13791,7 @@ passing `Vantage.Up`); drawn by WorldDressing in two overlapping rows so the tra
 goes ahead of the landing zone (x -34). Then `scenario hash 1`, the pins and 192 seeds for every operation on each map
 touched. (3) The whole PlayMode suite and a look in the browser at the sleeve.
 
-### 12.182 The stock out of the sleeve lying down too, and smoke that does not blink at the lower details (2026-12-25)
+### 12.184 The stock out of the sleeve lying down too, and smoke that does not blink at the lower details (2026-12-25)
 
 **Stock.** §12.181 left 72 looks of 2,308 and its test failing. Crawling, the rifle was laid along the middle of the forearm: now on
 top of it. Lying and aiming, the arm is all but straight along the stock and swinging the elbow clears nothing:
@@ -13806,5 +13806,11 @@ nothing, and a smoke screen's own clouds are always drawn. Compiled and in a bui
 **The release** (049af67, §12.177 and §12.179, on main c861df4, of which it is a direct descendant): PlayMode 84 of 84, EditMode 219 of 219, built and staged,
 not deployed: it waits for the owner's word. It is without §12.181 and this section.
 
-**Left.** A skin-coloured gap at the front of the right armhole on the man in the bush hat, arm well forward (fourth pair of the
-pictures): it is in his mesh, not the elbow's doing, and so is in the release. The belts' look (§12.181).
+**Skin at the shoulder.** The brown patch at the top of the right shoulder was his own skin, a centimetre under the shirt and moved
+some 40% by the upper arm: arm well forward, it came through. `tools/art/webbing_fit.py` now takes away the skin under the shirt (us_a
+48 faces, us_b 62, us_c 53), all but two faces' width in from the collar and the cuffs, and keeps the shirt under the vest for 8 cm in
+from the vest's edge instead of 3.5. Files made again from those of c861df4, limbs cut again. GunHold, Soldiers and Shots 21 of 21 with
+them; the stock in the sleeve 465 before, 7 after in that run (2 to 4 in the ones before). Before and after:
+`Docs/shots/shoulder-skin-2026-12-25.jpg`. The release (049af67) still has the patch.
+
+**Left.** The belts' look (§12.181); the smoke's blink looked at on LOW; the whole of PlayMode with these bodies.

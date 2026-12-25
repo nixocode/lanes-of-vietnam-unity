@@ -1901,7 +1901,7 @@ namespace LanesOfVietnam.View
 
         /// <summary>
         /// What his elbow could not clear: lying down and aiming, his arm is all but straight along the stock, and swung round
-        /// it stays there (PLAN §12.182). His rifle is moved off the arm across its own line, so his aim does not turn, by what
+        /// it stays there (PLAN §12.184). His rifle is moved off the arm across its own line, so his aim does not turn, by what
         /// is left and no more than OffArmMost, and his left hand goes with it.
         /// </summary>
         private void OffTheArm()
@@ -2017,7 +2017,7 @@ namespace LanesOfVietnam.View
             {
                 // Crawling: cradled along the right forearm, muzzle ahead of the hand.
                 // (Mixamo's grip stands it on end through the crawl's strokes.)
-                // (On top of his forearm, not down the middle of it: its stock ran up inside his sleeve, PLAN §12.182.)
+                // (On top of his forearm, not down the middle of it: its stock ran up inside his sleeve, PLAN §12.184.)
                 Vector3 fore = HandR.position - LowerArmR.position, over = Vector3.ProjectOnPlane(Vector3.up, fore);
                 over = over.sqrMagnitude > 1e-6f ? over.normalized * ((SleeveHalf + StockHalf) * transform.lossyScale.y) : Vector3.zero;
                 Lay(fore, HandR.position + over);

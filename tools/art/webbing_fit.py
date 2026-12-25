@@ -121,6 +121,36 @@ def stiff(w, low_):
 
 # The new vest.
 vestpts, vesttris, vestn, vestw, hidden, tucked = [], [], [], [], set(), {}
+
+# His skin under the shirt, which came through it at the shoulder as he leaned on his arm (PLAN §12.184): gone, but for two
+# faces' width in from where the shirt ends (the neck, the cuffs), where one can see in.
+worn = {p.index for p in shirt}
+bare, seams, armed = {}, collections.defaultdict(list), set()
+for r_, ps in faces.items():
+    if ps[0].vertices[0] in gone or ps[0].index in worn:
+        continue
+    for p in ps:
+        out_ = (M.to_3x3() @ p.normal).normalized()
+        bare[p.index] = True
+        # (The top of the shoulder goes with the arm, a centimetre under the shirt: whatever is by it, that is what came through.)
+        arm_ = sum(g.weight for i in p.vertices for g in me.vertices[i].groups if names[g.group].startswith("upperarm")) / len(p.vertices)
+        hit, n_, _, d = tree.ray_cast(M @ p.center - out_ * 0.004, out_, 0.05)
+        if arm_ > 0.15 and hit is not None and n_.dot(out_) > 0.2:
+            armed.add(p.index)
+        for q in [P[i] for i in p.vertices] + [M @ p.center]:
+            hit, n_, _, d = tree.ray_cast(q - out_ * 0.004, out_, 0.05)
+            if hit is None or n_.dot(out_) < 0.2:
+                bare[p.index] = False
+                break
+        for i in p.vertices:
+            seams[(round(P[i].x, 4), round(P[i].y, 4), round(P[i].z, 4))].append(p.index)
+for _ in range(2):
+    edge_of = {i for fs in seams.values() if any(not bare[i] for i in fs) for i in fs}
+    for i in edge_of:
+        bare[i] = False
+under_it = {i for i, b in bare.items() if b} | armed
+hidden |= under_it
+print(f"[LOV] {len(under_it)} faces of him under his shirt gone")
 if vest and "vest" in sys.argv:
     hold, neck = bone("upperarm_l"), bone("neck_01")
     arm_x, neck_x, pit = abs(hold.x) - 0.022, 0.082, hold.z - 0.105
@@ -272,7 +302,7 @@ if vest and "vest" in sys.argv:
         if collar(q):
             return False
         hit, n_, _, d = shell.find_nearest(q)
-        return d < 0.06 and (hit - q).dot(n_) > 0 and kd.find(q)[2] > 0.035
+        return d < 0.06 and (hit - q).dot(n_) > 0 and kd.find(q)[2] > 0.080
     for p in shirt:
         if all(under(P[i]) for i in p.vertices):
             hidden.add(p.index)
@@ -284,7 +314,7 @@ if vest and "vest" in sys.argv:
             tucked[i] = hit - n_ * 0.010
     left_ = [tuple(p.vertices) for p in shirt if p.index not in hidden]
     tree = BVHTree.FromPolygons(P + vestpts, left_ + [tuple(len(P) + i for i in t) for t in vesttris])
-    print(f"[LOV] a new vest: {len(vesttris)} faces, {len(hidden)} of the shirt's under it gone, {len(tucked)} points of it tucked in")
+    print(f"[LOV] a new vest: {len(vesttris)} faces, {len(hidden - under_it)} of the shirt's under it gone, {len(tucked)} points of it tucked in")
 
 # A strap a side. Round the chest from the side, theta 0 straight ahead (he faces -y), 90 up, 180 behind: how far out the
 # shirt is that way at x; and pulled taut, straight over a hollow.
