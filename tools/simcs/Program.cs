@@ -1115,6 +1115,8 @@ namespace LanesOfVietnam.SimCs
                         var gunStats = new int[13];
                         // `raise=N`: he has N things built in the battle, one every fifteen seconds as he can pay (Sim.Building).
                         int builds = a.Where(x => x.StartsWith("raise=")).Select(x => int.Parse(x.Substring(6))).FirstOrDefault();
+                        // `buildcp=0.5`: everything built in the battle at half its points (Tune.BuildCp).
+                        if (Pair(a, "buildcp") is double[] price && !_priced) { _priced = true; for (int k = 0; k < Tune.BuildCp.Length; k++) Tune.BuildCp[k] *= price[0]; }
                         for (int seed = from; seed < from + seeds; seed++)
                         {
                             // `card=<id>`: the player buys that squad instead of his first line squad; `nosatchel`, `noemplace`,
@@ -1150,7 +1152,8 @@ namespace LanesOfVietnam.SimCs
                             while (!m.State.Over && m.State.Tick < m.Cap)
                             {
                                 if (!idle) StandIn(m, side, card, frag, towerCard, a);
-                                if (builds > 0) Raiser(m, side, builds, a.Contains("towers"));
+                                if (a.Contains("noreply")) m.State.Dug[(int)side] = 0;
+                                if (builds > 0) Raiser(m, side, builds, a.Contains("towers"), a.Contains("quiet"), a.Contains("free"), a.Contains("instant"));
                                 // `gunner=hip|sights|scope`: he walks a man himself and fires him (MatchOptions.Possess, stage 2).
                                 if (gunner != null) Gunner(m, side, gunner.Value, gunStats, taken, a.Contains("clear"));
                                 // `calls` (and always in Broken Arrow, which is its aircraft): he calls his side's fire too.
@@ -1158,6 +1161,7 @@ namespace LanesOfVietnam.SimCs
                                 m.Step();
                             }
                             if (m.State.Winner == side) wins++;
+                            if (builds > 0) Raised(m.State, side, a.Contains("works"));
                             for (int k = 0; k < m.State.Events.Count; k++)
                             {
                                 var e = m.State.Events[k];
@@ -1767,8 +1771,24 @@ namespace LanesOfVietnam.SimCs
 
         private static readonly string[] RuleWords = { "flank", "noflank", "shock", "noshock", "airframe", "noairframe", "mind", "nomind", "slopes", "noslopes", "noheights", "aircav", "noaircav", "armour", "noarmour", "formation", "noformation", "spread", "nospread", "possess", "nopossess", "eyesight", "noeyesight", "overwatch", "nooverwatch", "hulls", "nohulls", "night", "nonight", "terraces", "noterraces", "screens", "noscreens", "mist", "nomist", "rally", "norally", "marksman", "nomarksman", "stride", "nostride" };
 
-        /// <summary>A player who builds as he fights: in the lane of his foremost free squad, a trench, sandbags, wire in turn, by where it stands.</summary>
-        private static void Raiser(LiveMatch m, Side side, int most, bool towers)
+        private static bool _priced;
+
+        /// <summary>`works`: each thing the player had built: begun, finished or not, how long, and the men its squad lost at it.</summary>
+        private static void Raised(SimState st, Side side, bool say)
+        {
+            if (!say) return;
+            foreach (var e in st.Events.Where(e => e.Kind == EventKind.WorkBegun && e.Side == side))
+            {
+                var done = st.Events.FirstOrDefault(x => x.Kind == EventKind.WorkBuilt && x.Side == side && x.Tick > e.Tick && x.Rounds == e.Rounds && Math.Abs((x.X - e.X) ?? 99) < 1 && Math.Abs((x.Z - e.Z) ?? 99) < 5);
+                bool built = done.Kind == EventKind.WorkBuilt;
+                int until = built ? done.Tick : st.Tick;
+                int lost = st.Events.Count(x => x.Kind == EventKind.Kill && x.Tick > e.Tick && x.Tick <= Math.Min(until, e.Tick + 60 * Tune.TickHz) && x.Id >= 0 && x.Id < st.Men.Count && st.Men[x.Id].Squad == e.Target);
+                Console.WriteLine($"work {(WorkKind)e.Rounds} {(built ? "built" : "never")} {(until - e.Tick) / (double)Tune.TickHz:F0} s lost {lost} at {e.Tick / Tune.TickHz}");
+            }
+        }
+
+        /// <summary>A player who builds as he fights: in the lane of his foremost free squad, a trench, sandbags, wire in turn, by where it stands. `quiet`: only with a squad that knows of no enemy; `free`: what it cost is given back (what the points alone are worth); `instant`: it stands at once, paid for, and no squad is sent (what the squad's time is worth); `noreply`: the computer does not dig in answer.</summary>
+        private static void Raiser(LiveMatch m, Side side, int most, bool towers, bool quiet = false, bool free = false, bool instant = false)
         {
             var st = m.State;
             if (st.Tick % (15 * Tune.TickHz) != 7 || st.Cp[(int)side] < (towers ? 24 : 14)) return;
@@ -1777,12 +1797,22 @@ namespace LanesOfVietnam.SimCs
             var kinds = towers ? new[] { WorkKind.Tower } : new[] { WorkKind.Trench, WorkKind.Position, WorkKind.Wire };
             double dir = Combat.Advance(st, side);
             foreach (var sq in st.Squads.Where(q => q.Side == side && Squads.AnyAlive(st, q.Id)).OrderByDescending(q => q.AnchorX * dir))
-                for (int k = 0; k < kinds.Length; k++)
+                for (int k = 0; k < kinds.Length && !(quiet && sq.Threat >= 0); k++)
                     for (int off = 0; off <= 12; off += 2)
                     {
                         var at = Building.Place(st, side, kinds[(done + k) % kinds.Length], sq.Lane, sq.AnchorX - dir * off);
                         if (at.Why != null || Building.Crew(st, side, at, sq.Id, out _) != sq.Id) continue;
+                        if (instant)
+                        {
+                            if (Belts.Is(at.Kind)) Belts.Put(st, at.Kind, side, at.Lane, at.X, new Rng(1));
+                            else Works.Put(st, new WorkSite { Lane = at.Lane, Cover = at.Cover, X = at.X, Z = at.Z, Length = at.Length }, at.Kind, side, at.Length);
+                            if (!free) st.Cp[(int)side] -= Building.Cost(at);
+                            st.Dug[(int)side]++;
+                            st.Events.Add(new SimEvent { Kind = EventKind.WorkBegun, Tick = st.Tick, Side = side, Id = at.Cover, Target = sq.Id, X = at.X, Z = at.Z, Rounds = (int)at.Kind });
+                            return;
+                        }
                         m.Issue(Command.Build(side, at.Kind, at.Lane, at.X, sq.Id));
+                        if (free) st.Cp[(int)side] += Building.Cost(at);
                         return;
                     }
         }
