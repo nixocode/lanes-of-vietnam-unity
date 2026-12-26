@@ -262,6 +262,19 @@ and say so:
   Rice Fields 123 / 129; LZ X-Ray 117; The Creek Bed 115; Broken Arrow 114; The Crossing 131; The Dikes 122; The Sappers 121; The
   Razorback 121 / 129; Up the Steps 130. `PossessWalkPin` `2228327268u`, `PossessFirePin` `2231934629u`. `simcs muddle ... scenario=<id>`
   reports men going to and fro (`shuffling`) and squads getting nowhere (`how`, `ontop`: which rule, and who stands on whom).
+- Also on `claude/project-thread-7afv9o` (PLAN §12.202 to §12.204: the rules `Nook` (under fire a man takes the cover by him, gets up when he
+  can go and down when he cannot, and fires back at one firing at him from the next lane; needs Settle, the mind and Gunnery), `Scatter` (men
+  get away from a grenade; needs Hearing and Bearing) and `Skirt` (men go round a carrier, and nobody's place is under one; needs Armour and
+  Settle), `MatchOptions.Nook`, `.Scatter` and `.Skirt`, on in the game; every line above with them off is unmoved, words `nook scatter
+  skirt` and `no...`, eight sides at new means): `scenario hash 1`: the firebase 4565 `3410930295u`; The Wire 4854 `2618935325u`; First Light
+  8400 `1442116146u`; The Earth Fights 7180 `1036864586u`; rice-fields 4084 `1062538087u`; lz-x-ray 5828 `476933244u`; creek-bed
+  6381 `282951768u`; broken-arrow 5146 `1741144955u`; the-crossing 2621 `2743851035u`; the-dikes 7953 `806295632u`; sappers
+  6744 `1628028623u`; razorback 4775 `2122281798u`; up-the-steps 7200 `4268890587u`. Balance at 192: the firebase US 130 / VC
+  122; The Wire 126; First Light 122; The Earth Fights 122; Rice Fields 128 / 132; LZ X-Ray 128; The Creek Bed 122;
+  Broken Arrow 123; The Crossing 128; The Dikes 123; The Sappers 131; The Razorback 129 / 118; Up the Steps 124. `PossessWalkPin`
+  `1172091573u`, `PossessFirePin` `893150760u`. `simcs underfire [id…] seeds=N [list]` (what men do where an enemy can reach them), `simcs
+  grenades [id…] seeds=N` (who is by one when it goes off), `simcs sneak <id> frag` (one thrown at a squad from its front, side and rear);
+  `simcs muddle` reports men walking on the spot.
 - **To find out why a squad does something, use `simcs follow`, not the `turn=`/`why` sample lines.**
   `tools/simcs/run.sh follow <seed> <squad> <from> <to> <every> squad think ${=BASE} mind` prints the whole squad
   tick by tick — anchor, every man's X/Z, his place and cover, and the squad's line as the thinking view shows it.
@@ -277,7 +290,7 @@ and say so:
 - **Every Part 2 rule sits behind a `MatchOptions` flag** (Frag, SquadSmoke,
   Drill, Fieldcraft, Arms, Senses, Gunnery, Ammo, Tactics, Fortune, FireControl, Ballistics,
   Vantage, Commander, Cohesion, Bearing, Inbound, FragCard, Emplace, Satchel, Destruction, Shootdown, Water, Heights, Strike, Soldiering,
-  Flank, Shock, Airframe, Mind, Slopes, AirCav, Armour, Formation, Eyes, Overwatch, Spread, Possess, Marksman, Stride, Hulls, Belts, Hearing, Refuse, Crossing, Settle, Night: all on in the game, Night where a scenario is at night: The Dikes and The Sappers). With a
+  Flank, Shock, Airframe, Mind, Slopes, AirCav, Armour, Formation, Eyes, Overwatch, Spread, Possess, Marksman, Stride, Hulls, Belts, Hearing, Refuse, Crossing, Settle, Nook, Scatter, Skirt, Night: all on in the game, Night where a scenario is at night: The Dikes and The Sappers). With a
   flag off the match is what it was to the bit: check with `simcs hash` that
   only the layers you meant to change have moved.
 - **A scenario is data** (`Sim/Scenario.cs`, on a map from `Sim/Maps.cs`), and

@@ -14277,3 +14277,197 @@ off without the mind, Spread, Senses or Fieldcraft, and off the match it was.
 **Left for the Mac.** One more new file without its `.meta`: `Sim/Settle.cs`. Nothing in the view was changed. To look at in play: whether men
 shifting over off a friend on a knee or their belly read as that, and whether a man squeezing past another in a trench goes through him.
 
+
+### 12.202 Under fire each man looks after himself: the rule `Nook` (2026-12-26, a cloud session, `claude/project-thread-7afv9o`)
+
+More of the owner's "ai is very dumb" (2026-12-25), looked for as §12.201 was, but in the seconds that matter most: what a man does where
+somebody can shoot him.
+
+**What was there.** `simcs underfire <id> seeds=12` (new) follows every man where an enemy his squad knows of can reach him, with a clear
+line to him. The game as it was after §12.201, twelve matches of each operation:
+
+- He lay in the open with an empty place in cover within five metres of him 8 to 25% of that time. A squad goes to a piece of cover with
+  room for it, or holds in the open; and in the open its men lay down where they were, whatever was beside them.
+- 24 to 45% of the times he got up in a fight he was down again within a foot of where he got up: pinned as he rose, with a friend in
+  his way, or with his half's turn as good as over. (Of those who got up nearly pinned already, or with a friend in the way, 66 to 82%; of
+  those with nothing on them, 15 to 22%.)
+- He stood upright, at rest, for up to fifteen seconds: pinned on his feet, for a pinned man does not move, and nothing said he should get
+  down; or falling back by halves, covering the other half on his feet.
+- And at its own end of the map a squad that meant to fall back had nowhere to go, and got up to go there every two seconds with the enemy
+  on top of it.
+- Fired at from the next lane, he went on firing up his own for as long as there was anybody in it. `Refuse` (§12.200) had made a squad turn
+  men to its flank, and `flanked` (which now says why nobody fired back) still had it busy with somebody else for ten seconds and more in
+  a third of 741 cases, 29 of them with the man who was killing it known to it, within fifteen metres and nothing between them (10 now). The
+  turned men lay flat behind the bank between the lanes (0.85 m) and could not see over it. And a squad strung out along its lane did not
+  count as flanked by a man level with the middle of it, nor by a machine gun firing at the cover its men were in.
+
+**Built** (`Sim/Nook.cs`, `MatchOptions.Nook`, on in the game, the same for both sides; it needs Settle, the mind and Spread; off, the match
+is what it was to the bit):
+
+- *The cover by him.* A man who is to stop in the open, in contact, takes the nearest free place in cover within 3.5 m of where he is to stop,
+  and goes the last of the way to it bent double, or on his belly if he is pinned. Not one that is another's, nor one that another squad's men
+  are on their way to, nor one with a friend of his in his line of fire from it; not up the lane for it, and not by turning back when he is
+  running on. He keeps it while his half stays. Pinned in the open he takes the one by where he is, whatever his squad is doing.
+- *Up when he can go.* A man who is down does not get up while he is pinned more than a third of the way to dropping, nor with a friend in his
+  way, nor with less left of his half's turn than it takes him to be on his feet and three quarters of a second more. (But a squad that goes
+  over the river goes all together: nobody waits at the bank.)
+- *Down when he cannot.* Pinned on his feet he is flat at once, or on a knee if he is in cover; barred for a second he takes a knee; and
+  falling back by halves, the half that covers kneels to do it.
+- *Nowhere to go back to.* With less than three metres behind it to go, a squad stays where it is and fights.
+- *At the one who is firing at him.* An enemy in the next lane who has fired at him in the last few seconds is as good as one in his own when
+  he picks whom to fire at. A man turned to the flank who lies in the open gets onto a knee if flat he cannot see the enemy there and on a knee
+  he can. And an enemy is on a squad's flank who is off the front of the man he fires at, a gun's burst at cover and a launcher's round the same
+  as a rifle's (`Man.On`).
+
+**Measured** (`underfire <id> seeds=12`, with `nonook noscatter` and as the game is; the first three are shares, the last two a minute of the
+match):
+
+| operation | in the open, of the time he can be shot | and with a free place by him | up, and down again within a foot | got up in a fight | upright at rest past a second, man-s |
+|---|---|---|---|---|---|
+| the firebase | 33% → 25% | 19% → 9% | 31% → 15% | 86 → 64 | 80 → 43 |
+| The Wire | 28% → 24% | 17% → 6% | 36% → 16% | 87 → 69 | 90 → 50 |
+| First Light | 31% → 25% | 15% → 9% | 35% → 14% | 68 → 56 | 71 → 39 |
+| The Earth Fights | 31% → 24% | 17% → 8% | 29% → 16% | 86 → 72 | 86 → 54 |
+| Rice Fields | 53% → 48% | 19% → 8% | 30% → 16% | 61 → 47 | 67 → 35 |
+| LZ X-Ray | 48% → 39% | 23% → 10% | 45% → 15% | 135 → 93 | 130 → 68 |
+| The Creek Bed | 41% → 32% | 19% → 9% | 40% → 14% | 104 → 76 | 108 → 53 |
+| Broken Arrow | 51% → 42% | 25% → 7% | 41% → 15% | 169 → 114 | 136 → 70 |
+| The Crossing | 51% → 53% | 8% → 6% | 24% → 13% | 30 → 36 | 29 → 27 |
+| The Dikes | 48% → 43% | 12% → 6% | 33% → 13% | 99 → 76 | 111 → 62 |
+| The Sappers | 29% → 21% | 18% → 6% | 40% → 15% | 91 → 71 | 93 → 51 |
+| The Razorback | 43% → 35% | 20% → 10% | 33% → 15% | 112 → 91 | 108 → 70 |
+| Up the Steps | 39% → 33% | 19% → 8% | 34% → 13% | 110 → 82 | 109 → 58 |
+
+- Fired on from off its front (`flanked <id> seeds=12`, all thirteen operations together), a squad fired back or to that side:
+
+  | | cases | within 2 s | 4 s | 10 s | busy with somebody else | neither | its men lost first |
+  |---|---|---|---|---|---|---|---|
+  | before any of this branch (§12.190) | 770 | 16% | 24% | 39% | 56% | 5% | 0.54 |
+  | before Nook (§12.201) | 786 | 27% | 39% | 56% | 38% | 5% | 0.39 |
+  | now | 711 | 41% | 57% | 72% | 26% | 2% | 0.31 |
+
+- What it is worth to a side is in the balance below: the side that comes on gains most by it, for it is the one that stops in the open.
+
+**Got wrong first.** Two things, both of them §12.201's fault again. With one distance to take a place by and another to keep it by for each
+thing his squad might be doing, men went to and fro between the hole and the line: there is one distance to keep it by, and a squad that
+holds in the open does so until the place it means to be is three metres off. And a man walking on turned round for a hole he had gone past:
+he does not turn back more than 1.2 m for one.
+
+### 12.203 A grenade that comes down by him: the rule `Scatter` (2026-12-26, the same)
+
+**What was there.** Nothing. A hand grenade is two and a half seconds from the hand to the burst, one of them on the ground, and two or three
+men were within its five metres when it landed. They went on with what they were doing, firing over it, until it went off.
+
+**Built** (`Sim/Scatter.cs`, `MatchOptions.Scatter`, on in the game, the same for both sides; it needs Hearing, Senses, Bearing and Fieldcraft;
+off, the match is what it was to the bit):
+
+- *When he notices.* A man facing whoever threw it (within the 53 degrees he sees best, §12.200, and no smoke between) sees it come, 0.8 s
+  after the pin is out: that leaves him time for a few metres. One who is not hears it land, and has time for a step. So one thrown from
+  where nobody is looking is worth more, which is the point of getting there. They do not all start in the same instant.
+- *What he does.* In cover he goes along it bent double, and does not leave a trench. In the open, with it within 3.5 m, he runs straight from
+  it, or across the lane if that would be toward the enemy; and he is flat when it goes off. Further off, he goes flat where he is. Then he goes
+  back to his place. He does not fire while he is at it.
+- *Who does not.* A man flat already, one pinned to the ground, one running on past it, one up on a post, in the river or at a carrier's
+  gun. And the man the player walks, who is the player's: **GRENADE 3 m** stands in red over the place in the soldier's view, from the moment
+  one of his men would have noticed it (`SneakOverlay`).
+- A satchel charge is run from like a grenade. A launcher's round and a mortar's bomb are not: nobody sees them in time.
+
+**Measured** (`grenades <id> seeds=12`, with `noscatter` and as the game is):
+
+| operation | thrown a minute | moved off by the time it goes off, of those within 5 m as it lands | men within 2 m when it goes off | killed by each | killed by them a minute, of all |
+|---|---|---|---|---|---|
+| the firebase | 3.7 → 2.9 | 26% → 41% | 0.71 → 0.39 | 0.39 → 0.31 | 1.44 of 10.9 → 0.90 of 10.2 |
+| The Wire | 3.7 → 3.7 | 17% → 32% | 0.74 → 0.53 | 0.43 → 0.43 | 1.60 of 13.8 → 1.56 of 14.2 |
+| First Light | 2.2 → 1.6 | 23% → 37% | 0.59 → 0.40 | 0.29 → 0.29 | 0.64 of 13.4 → 0.48 of 12.5 |
+| The Earth Fights | 3.3 → 3.7 | 23% → 41% | 0.60 → 0.36 | 0.35 → 0.21 | 1.16 of 12.5 → 0.78 of 11.8 |
+| Rice Fields | 0.8 → 0.6 | 14% → 34% | 0.77 → 0.35 | 0.36 → 0.35 | 0.28 of 8.8 → 0.20 of 9.5 |
+| LZ X-Ray | 4.5 → 4.6 | 22% → 27% | 0.80 → 0.62 | 0.47 → 0.33 | 2.12 of 13.7 → 1.52 of 13.1 |
+| The Creek Bed | 2.7 → 2.3 | 20% → 25% | 0.72 → 0.54 | 0.41 → 0.31 | 1.12 of 11.2 → 0.70 of 10.9 |
+| Broken Arrow | 3.1 → 3.1 | 15% → 21% | 0.87 → 0.85 | 0.55 → 0.42 | 1.73 of 14.0 → 1.30 of 13.4 |
+| The Crossing | 0.3 → 0.3 | 33% → 41% | 0.91 → 0.54 | 0.27 → 0.23 | 0.08 of 14.0 → 0.08 of 13.4 |
+| The Dikes | 3.1 → 4.8 | 17% → 30% | 0.68 → 0.44 | 0.34 → 0.26 | 1.03 of 14.6 → 1.27 of 14.9 |
+| The Sappers | 4.3 → 4.1 | 18% → 30% | 0.78 → 0.51 | 0.43 → 0.36 | 1.87 of 15.0 → 1.51 of 16.0 |
+| The Razorback | 6.9 → 6.4 | 30% → 33% | 0.75 → 0.55 | 0.41 → 0.28 | 2.84 of 15.5 → 1.83 of 14.1 |
+| Up the Steps | 5.5 → 4.5 | 21% → 33% | 0.75 → 0.52 | 0.42 → 0.35 | 2.32 of 18.8 → 1.56 of 17.4 |
+
+- One man coming up on a squad that is holding its place and throwing one at it from 12 m (`sneak firebase frag seeds=192`): 0.45 killed from in front of it, 0.42 from its side and 0.32 from behind without the rule; 0.23, 0.23 and 0.26 with it. From the front one is worth half what it was, and from behind them hardly less: that is the place to throw one from now.
+- 0.0 to 0.5 men a minute are shot getting away from one: it puts men out of their places for a moment, which is what a grenade is thrown for.
+- The first version had men run from one as far off as its burst reaches, and more of them died: running in the open under fire is worse than
+  lying four metres from a grenade. Hence the 3.5 m, and going along the cover and not out of it.
+
+### 12.204 Round a carrier, not up against it: the rule `Skirt` (2026-12-26, the same)
+
+**What was there.** Looking for why men stood about on First Light, `simcs` was asked for men who were on their feet and stepping out and no
+further on after a second. They were at the Americans' own carriers. A carrier drives down the middle of its lane to the front of the cover its
+squad goes to and stands there, on the front one or two places of it. Since §12.102 nobody is let into its hull: a man whose step would take
+him into it stops at its end. Nothing sent him round it. So a man coming up the lane behind it, or whose place in the cover was one of those it
+stood on, walked on the spot against it for as long as it stood there, for up to 190 seconds at a time, and whoever came after him
+stood behind him in the open.
+
+**Built** (`Sim/Skirt.cs`, `MatchOptions.Skirt`, on in the game, the same for both sides; it needs the carriers, Settle and the mind; off, the
+match is what it was to the bit; but for the last of it, it does nothing where there are no carriers, which is everywhere but the firebase's
+own four operations):
+
+- *Round it.* With a carrier on the straight way to where he is making for, his own side's, the enemy's or a burnt-out one, a man goes by the
+  corner of it that makes the shortest way, 0.4 m off its side. Two that stand end to end he goes round as one.
+- *Under it.* A place in cover that a carrier has stood on for a second is nobody's: it is dealt to nobody, whoever has it gives it up, and a squad
+  looking for cover counts it as gone. A carrier's own squad leaves the front of the cover to it from the start. A man who is to stop there with no
+  place in cover stops by its side or behind it, whichever is nearer, and not in front of it.
+- *On it.* The man at its gun had been dealt the front place in his squad's trench, and a number in its file. He has neither.
+- *To and fro.* With the rest in, one man was left who did it, in twelve matches of First Light: a friend stood by the corner he had to go
+  round, and he took a step to one side of him and a step back for three minutes, with his squad waiting for him and another behind it. A man
+  barred by his own men squeezes past after a second (Settle), but he was never at rest, so he was not barred. Now one who has stepped out for
+  two seconds and is still within a foot of where he was is (`Settle.Count`).
+
+**Measured** (`muddle 1 14400 12 scenario=<id>`, with `noskirt` and as the game is; walking on the spot is on his feet, stepping out, and
+within 0.2 m of where he was a second before): 12.4 man-seconds of it a minute on the firebase, 14.3 on First Light and 4.0 on The Earth Fights, the longest 190, 76 and 53 seconds; none with the rule, nobody for more than two seconds. (On The Wire nobody's way was barred by one.). On First Light men stood on a friend for 10.7 man-seconds a minute and do for 5.4, and in the open they were within 1.5 m of another of their squad 31% of the time and are 24%. (They turn about 30.9 times a minute, all of them together, and did 25.8: going round a thing takes a turn.).
+
+- On the other maps the same search found a man or two at the very end of it, walking against the edge: his place behind the last trench, which was
+  full, was off the map. It is not any more (`Settle.Dry`, with Nook).
+
+**Balance** at 192 battles against a Veteran (`scenario 192 <id> side= level=veteran`), before (§12.201) and with the three rules. Eight sides were set
+again, each with what it was measured at in `Scenario.cs`: the Americans' will lost at The Wire 0.6 (0.64), LZ X-Ray 0.72 (0.75), Broken Arrow
+0.82 (0.88) and The Sappers 0.5 (0.53), for those who come on gain by it; the American player's on Rice Fields 0.95 (0.88) and The Razorback
+0.92 (0.84); the Americans' at The Creek Bed 0.86 (0.8), who answer a flank there better than they did; and First Light's VC open with nine men
+(ten) and are paid 0.94 (0.93), for they hold their line better.
+
+| operation | before | now | | operation | before | now |
+|---|---|---|---|---|---|---|
+| the firebase, US | 124 | 130 | | The Creek Bed | 115 | 122 |
+| the firebase, VC | 142 | 122 | | Broken Arrow | 114 | 123 |
+| The Wire | 121 | 126 | | The Crossing | 131 | 128 |
+| First Light | 116 | 122 | | The Dikes | 122 | 123 |
+| The Earth Fights | 131 | 122 | | The Sappers | 121 | 131 |
+| Rice Fields, US | 123 | 128 | | The Razorback, US | 121 | 129 |
+| Rice Fields, VC | 129 | 132 | | The Razorback, VC | 129 | 118 |
+| LZ X-Ray | 117 | 128 | | Up the Steps | 130 | 124 |
+
+- At 48 battles each, the other levels stand either side of the Veteran's on every one of the sixteen sides (Recruit, Elite): the firebase US 46, 25 and VC 45, 20; The Wire 37, 26; First Light 46, 26; The Earth Fights 46, 24; Rice Fields US 40, 25 and VC 44, 25; LZ X-Ray 34, 22; The Creek Bed 38, 9; Broken Arrow 32, 24; The Crossing 43, 20; The Dikes 42, 17; The Sappers 39, 30; The Razorback US 44, 20 and VC 41, 21; Up the Steps 48, 25.
+
+**Pins.** With the three rules off every pin on file is what it was (`nonook noscatter noskirt`, the eight sides at the means they had).
+`scenario hash 1` with them is in CLAUDE.md's line for this branch; `PossessWalkPin`, `PossessFirePin`, the doctrine's and the veterans' matches and the
+operations' are in `SimTests.cs` with what each was before.
+
+**Tests** (`tools/editrun`, 266, all passed; 0 errors from `tools/viewcheck/run.sh`; `determinism` ok; `mirror 12` on the firebase, Rice
+Fields and LZ X-Ray a mirror throughout, 12 of 12 each). Seventeen new. Nook: a man takes the cover by him, and whose and which he does not;
+pinned in the open he crawls into it; he gets up when he can go and not before; pinned on his feet he gets down; four matches where men get up
+for nothing less than half as often; a squad at the map's end that stays; he fires back at one who is firing at him
+from the next lane; turned to the flank he gets onto a knee to see over the bank; a squad strung out is fired on from its flank by a man level
+with the middle of it; and what the rule needs, and off the match it was. Scatter: he gets
+away from one, and further if he saw it thrown; in a trench he goes along it; who does not run; and fewer men by one when it goes off. Skirt: he
+goes round a carrier from any side of it and past two; nobody has a place under one; and nobody walks on the spot against one in play. Four
+older ones that judged by one or two matches judge by more, or by what the squad knew when it made up its mind (the bank, going in together,
+fighting on line, the grenade). The test
+that a squad coming on does not go back for cover (§12.73) no longer counts a man who steps back a pace into a hole, nor one who gets away from a
+grenade: 4.5 times a minute between them all.
+
+**Left for the Mac.**
+- Three more new files without their `.meta`: `Sim/Nook.cs`, `Sim/Scatter.cs` and `Sim/Skirt.cs`.
+- In the view only the grenade's mark is new (`SneakOverlay`): `PlayMode/SneakTests.cs` has a test for when it is there, in the category `Sneak`
+  with the rest, and it has not been run.
+- In a WebGL build, `node tools/browser/drive.mjs "<url>/?perf=1&god=1&seed=12&ff=200&soldier=0.001&behind=12" tools/browser/grenade.json <folder>`:
+  a grenade thrown at a squad from behind it, in seven pictures.
+- To look at in play: whether men by a parked carrier stand clear of its tracks as the view draws them, and go round it and not through its
+  corners; whether a man bent double along a trench at 1.9 m/s, and one running 2.6 m/s and going down, read as what they are;
+  whether the mark stands where the grenade is drawn; and whether men lying in a shell hole beside their squad's trench look as if they belong
+  to it.
