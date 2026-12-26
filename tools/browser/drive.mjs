@@ -15,6 +15,9 @@
 //   FPS60=1        frames held to the display's rate, as a player sees them (otherwise as fast as they can be drawn)
 //   CPU=4          the page's CPU slowed that many times (Chrome's own throttling): a slower machine
 //   NET=25         the network held to that many megabits a second, with 40 ms of latency: a home line
+//   REAL=1         the browser's own throttles left on (a hidden tab slowed, as a player's is): the heat bench (PLAN §12.168)
+// {"hide": true} puts a blank tab in front of the game's, as a player does who looks at something else; {"show": true}
+// brings the game's back. The page's visibilityState is logged either way.
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 
@@ -28,12 +31,12 @@ const chromeBin = process.env.CHROME ?? '/Applications/Google Chrome.app/Content
 const chrome = spawn(chromeBin, [
   ...(process.env.HEADFUL ? [] : ['--headless=new']), `--user-data-dir=${outDir}/chrome-prof`, '--no-first-run', '--no-default-browser-check', '--mute-audio',
   ...(process.env.FPS60 ? [] : ['--disable-gpu-vsync', '--disable-frame-rate-limit']),
-  '--disable-renderer-backgrounding', '--disable-background-timer-throttling',
-  '--disable-backgrounding-occluded-windows',
+  ...(process.env.REAL ? [] : ['--disable-renderer-backgrounding', '--disable-background-timer-throttling',
+    '--disable-backgrounding-occluded-windows']),
   '--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', `--force-device-scale-factor=${process.env.DSF ?? '1.5'}`, `--window-size=${process.env.WIN ?? '1728,1000'}`,
   `--remote-debugging-port=${port}`, 'about:blank'], { stdio: ['ignore', 'ignore', 'ignore'] });
 const sleep = (s) => new Promise((r) => setTimeout(r, s * 1000));
-let ws, id = 0, cast = null, castN = 0;
+let ws, pageId = null, otherId = null, id = 0, cast = null, castN = 0;
 let traceEvents = [], traceName = null, traceDone = null;
 const pending = new Map();
 const lines = [];
@@ -42,7 +45,7 @@ async function connect() {
     try {
       const list = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
       const page = list.find((t) => t.type === 'page');
-      if (page) { ws = new WebSocket(page.webSocketDebuggerUrl); break; }
+      if (page) { pageId = page.id; ws = new WebSocket(page.webSocketDebuggerUrl); break; }
     } catch (e) { /* not up yet */ }
     await sleep(0.5);
   }
@@ -174,6 +177,12 @@ async function main() {
       console.log(`${stamp()} trace stopped, ${traceEvents.length} events`);
     } else if (s.castStop) {
       await send('Page.stopScreencast'); console.log(`${stamp()} cast stopped, ${castN} frames`); cast = null;
+    } else if (s.hide || s.show) {
+      if (s.hide) otherId = (await (await fetch(`http://127.0.0.1:${port}/json/new?about:blank`, { method: 'PUT' })).json()).id;
+      else await fetch(`http://127.0.0.1:${port}/json/activate/${pageId}`);
+      await sleep(1);
+      const r = await send('Runtime.evaluate', { expression: 'document.visibilityState', returnByValue: true });
+      console.log(`${stamp()} ${s.hide ? 'hidden behind a blank tab' : 'in front again'}: ${r.result?.result?.value}`);
     } else if (s.grep) {
       const re = new RegExp(s.grep);
       for (const l of lines.filter((l) => re.test(l))) console.log(l.slice(0, s.cut ?? 600));
