@@ -1081,9 +1081,10 @@ namespace LanesOfVietnam.Sim
         /// <summary>
         /// Works in a battle, by WorkKind (none, sandbags, trench, bunker, wire, stakes, tower): seconds of a squad's work (engineers
         /// and sappers half), and the points it costs. (30 s and 10 points each until the owner, 2026-12-25: "then the
-        /// soldiers build it fast".)
+        /// soldiers build it fast"; then 7 to 15 s and 8 to 24 points, and halved, PLAN §12.182: over 1920 battles four things
+        /// built won 1106 against 1239 with none, 1240 with the points given back, 1243 with no squad sent, 1320 with both.)
         /// </summary>
-        public static readonly double[] BuildSeconds = { 0, 7, 10, 12, 6, 6, 15 }, BuildCp = { 0, 8, 10, 14, 8, 8, 24 };
+        public static readonly double[] BuildSeconds = { 0, 4, 5, 6, 3, 3, 8 }, BuildCp = { 0, 4, 5, 7, 4, 4, 14 };
         /// <summary>
         /// Works, a tower (Towers): how high its deck is (m), how far behind its lane it stands, how far from any other; how many
         /// a side has at once, and what one starts with of the firebase tower's strength.
@@ -1097,6 +1098,9 @@ namespace LanesOfVietnam.Sim
         /// <summary>Works: what each of a side's own that stands takes off what it loses heart by, and how many count (Works.Steady).</summary>
         public const double WorkSteady = 0.02;
         public const int WorkSteadyMost = 3;
+        /// <summary>Works in a battle: the will a side gets back for each it finishes, and how many of a match's count (Digging.Heart). A medevac gives 0.09 for 16 points.</summary>
+        public static double WorkHeart = 0.02;
+        public const int WorkHeartMost = 4;
         /// <summary>
         /// Works, a belt (Belts): how far in front of a position it is laid and the least room for one, its half depth along
         /// the lane and half width across it (m); a man's pace in the wire, of his own, and the seconds of one man's time that cut it.

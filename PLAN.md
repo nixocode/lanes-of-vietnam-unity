@@ -13953,3 +13953,11 @@ quarters up, and the wall says STOPPED. Two faults found and put right: the HUD 
 and a squad of two, apart, sent back a few metres stood still, its next step in file shorter than a man gets going for, so each man now makes for
 his own spot (`Two_men_left_of_a_squad_still_go_and_build`). After an order nothing is held out until the pointer moves off: written after
 that build, and not seen in Unity. Not measured: frame time in the WebGL build with the lanes marked.
+
+**What building in a battle costs (2026-12-26).** `raise` (the stand-in player has four things built, his foremost squad doing it) lost: of
+1920 in the cloud at 4e576e9, against 1239 with nothing built, 1106 as it was; 1147 at half price; 1240 with the points given back; 1243
+with no squad sent; 1320 with neither. So what is built is worth having, and its two costs weigh about the same. One thing was a fault: a
+squad on its way was marked `Way.Run`, the mind's word for one that is beaten and getting out, and was put down as withdrawing and then
+regrouping; it is `Way.Rush` now. Seconds and points are about halved (`Tune.BuildSeconds`, `BuildCp`), and a side has `WorkHeart`, 0.02, of its
+will back for each of the first four it finishes in the match (a medevac gives 0.09 for 16 points). `tools/works/measure.sh raise raiserear
+raisenoheart towers` measures it: `raiserear` has the hindmost squad build, as a player would sooner than one in a firefight.

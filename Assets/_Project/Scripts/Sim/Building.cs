@@ -224,7 +224,9 @@ namespace LanesOfVietnam.Sim
             double goX = Belts.Is(d.Kind) ? d.X - dir * 1.1 : d.X;
             double dx = goX - sq.AnchorX, dz = st.Lanes[sq.Lane] - sq.AnchorZ, off = JsMath.Hypot(dx, dz);
             sq.Halted = off < 0.6;
-            sq.Way = sq.Halted ? Way.Hold : Way.Run;
+            // (A rush, not Way.Run: that is the mind's word for a squad that is beaten and getting out. Sent to build, it was put
+            // down as withdrawing, and as regrouping for a while after, and was no use in the fight.)
+            sq.Way = sq.Halted ? Way.Hold : Way.Rush;
             if (off > 0.05)
             {
                 double step = Math.Min(off, Tune.SpeedRush * Tune.Dt);

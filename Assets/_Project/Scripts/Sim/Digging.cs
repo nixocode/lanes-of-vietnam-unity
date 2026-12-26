@@ -128,14 +128,14 @@ namespace LanesOfVietnam.Sim
                     var post = Towers.Put(st, d.Side, d.Lane, d.X);
                     if (post == null) continue;
                     Towers.Man(st, sq, post);
-                    st.Dug[(int)d.Side]++;
+                    Heart(st, d.Side);
                     continue;
                 }
                 if (Belts.Is(d.Kind))
                 {
                     if (Belts.Put(st, d.Kind, d.Side, d.Lane, d.X, rng) == null) continue;
                     st.Events.Add(new SimEvent { Kind = EventKind.WorkBuilt, Tick = st.Tick, Side = d.Side, Id = -1, X = d.X, Z = d.Z, Rounds = (int)d.Kind });
-                    st.Dug[(int)d.Side]++;
+                    Heart(st, d.Side);
                     continue;
                 }
                 if (d.Cover >= 0 && !st.Cover[d.Cover].Wrecked && Works.Blocked(new WorkSite { Cover = d.Cover, Length = d.Length, Is = st.Cover[d.Cover].Kind }, d.Kind) != null) continue;
@@ -143,9 +143,15 @@ namespace LanesOfVietnam.Sim
                 if (d.Cover < 0 && !Works.Open(st, new Work { Lane = d.Lane, X = d.X, Length = d.Length })) continue;
                 if (d.Cover >= 0 && st.Cover[d.Cover].Wrecked) { st.Cover[d.Cover].Wrecked = false; st.Cover[d.Cover].RangedIn = 0; }
                 Works.Put(st, new WorkSite { Lane = d.Lane, Cover = d.Cover, X = d.X, Z = d.Z, Length = d.Length }, d.Kind, d.Side, d.Length);
-                st.Dug[(int)d.Side]++;
+                Heart(st, d.Side);
             }
             if (st.Player.HasValue && st.Tick % Tune.TickHz == 0) Computer(st, Combat.Other(st.Player.Value));
+        }
+
+        /// <summary>A side takes heart from what it has just put up: WorkHeart of its will back, for the first WorkHeartMost of a match.</summary>
+        private static void Heart(SimState st, Side side)
+        {
+            if (++st.Dug[(int)side] <= Tune.WorkHeartMost) st.Morale[(int)side] = Math.Min(1, st.Morale[(int)side] + Tune.WorkHeart);
         }
 
         /// <summary>The computer's side: a squad holding, no enemy known to it, digs in, while the player has dug more.</summary>

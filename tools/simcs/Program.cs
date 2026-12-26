@@ -1116,6 +1116,10 @@ namespace LanesOfVietnam.SimCs
                         // `raise=N`: he has N things built in the battle, one every fifteen seconds as he can pay (Sim.Building).
                         int builds = a.Where(x => x.StartsWith("raise=")).Select(x => int.Parse(x.Substring(6))).FirstOrDefault();
                         // `buildcp=0.5`: everything built in the battle at half its points (Tune.BuildCp).
+                        // `heart=0.02`: the will a side has back for each thing it finishes (Tune.WorkHeart).
+                        if (Pair(a, "heart") is double[] heart) Tune.WorkHeart = heart[0];
+                        // `buildsec=0.5`: in half the time (Tune.BuildSeconds).
+                        if (Pair(a, "buildsec") is double[] pace && !_timed) { _timed = true; for (int k = 0; k < Tune.BuildSeconds.Length; k++) Tune.BuildSeconds[k] *= pace[0]; }
                         if (Pair(a, "buildcp") is double[] price && !_priced) { _priced = true; for (int k = 0; k < Tune.BuildCp.Length; k++) Tune.BuildCp[k] *= price[0]; }
                         for (int seed = from; seed < from + seeds; seed++)
                         {
@@ -1153,7 +1157,7 @@ namespace LanesOfVietnam.SimCs
                             {
                                 if (!idle) StandIn(m, side, card, frag, towerCard, a);
                                 if (a.Contains("noreply")) m.State.Dug[(int)side] = 0;
-                                if (builds > 0) Raiser(m, side, builds, a.Contains("towers"), a.Contains("quiet"), a.Contains("free"), a.Contains("instant"));
+                                if (builds > 0) Raiser(m, side, builds, a.Contains("towers"), a.Contains("quiet"), a.Contains("free"), a.Contains("instant"), a.Contains("rear"));
                                 // `gunner=hip|sights|scope`: he walks a man himself and fires him (MatchOptions.Possess, stage 2).
                                 if (gunner != null) Gunner(m, side, gunner.Value, gunStats, taken, a.Contains("clear"));
                                 // `calls` (and always in Broken Arrow, which is its aircraft): he calls his side's fire too.
@@ -1771,7 +1775,7 @@ namespace LanesOfVietnam.SimCs
 
         private static readonly string[] RuleWords = { "flank", "noflank", "shock", "noshock", "airframe", "noairframe", "mind", "nomind", "slopes", "noslopes", "noheights", "aircav", "noaircav", "armour", "noarmour", "formation", "noformation", "spread", "nospread", "possess", "nopossess", "eyesight", "noeyesight", "overwatch", "nooverwatch", "hulls", "nohulls", "night", "nonight", "terraces", "noterraces", "screens", "noscreens", "mist", "nomist", "rally", "norally", "marksman", "nomarksman", "stride", "nostride" };
 
-        private static bool _priced;
+        private static bool _priced, _timed;
 
         /// <summary>`works`: each thing the player had built: begun, finished or not, how long, and the men its squad lost at it.</summary>
         private static void Raised(SimState st, Side side, bool say)
@@ -1787,8 +1791,8 @@ namespace LanesOfVietnam.SimCs
             }
         }
 
-        /// <summary>A player who builds as he fights: in the lane of his foremost free squad, a trench, sandbags, wire in turn, by where it stands. `quiet`: only with a squad that knows of no enemy; `free`: what it cost is given back (what the points alone are worth); `instant`: it stands at once, paid for, and no squad is sent (what the squad's time is worth); `noreply`: the computer does not dig in answer.</summary>
-        private static void Raiser(LiveMatch m, Side side, int most, bool towers, bool quiet = false, bool free = false, bool instant = false)
+        /// <summary>A player who builds as he fights: in the lane of his foremost free squad, a trench, sandbags, wire in turn, by where it stands. `quiet`: only with a squad that knows of no enemy; `free`: what it cost is given back (what the points alone are worth); `instant`: it stands at once, paid for, and no squad is sent (what the squad's time is worth); `rear`: his hindmost squad, not his foremost; `noreply`: the computer does not dig in answer.</summary>
+        private static void Raiser(LiveMatch m, Side side, int most, bool towers, bool quiet = false, bool free = false, bool instant = false, bool rear = false)
         {
             var st = m.State;
             if (st.Tick % (15 * Tune.TickHz) != 7 || st.Cp[(int)side] < (towers ? 24 : 14)) return;
@@ -1796,7 +1800,7 @@ namespace LanesOfVietnam.SimCs
             if (done >= most) return;
             var kinds = towers ? new[] { WorkKind.Tower } : new[] { WorkKind.Trench, WorkKind.Position, WorkKind.Wire };
             double dir = Combat.Advance(st, side);
-            foreach (var sq in st.Squads.Where(q => q.Side == side && Squads.AnyAlive(st, q.Id)).OrderByDescending(q => q.AnchorX * dir))
+            foreach (var sq in st.Squads.Where(q => q.Side == side && Squads.AnyAlive(st, q.Id)).OrderByDescending(q => rear ? -q.AnchorX * dir : q.AnchorX * dir))
                 for (int k = 0; k < kinds.Length && !(quiet && sq.Threat >= 0); k++)
                     for (int off = 0; off <= 12; off += 2)
                     {
