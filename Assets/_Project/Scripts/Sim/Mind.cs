@@ -139,12 +139,18 @@ namespace LanesOfVietnam.Sim
                     double back = sq.AnchorX - dir * 15;
                     // (Settle: not past the map's end, where it never got to and lay down short of.)
                     if (st.Settle) back = Math.Max(1 - st.HalfLength, Math.Min(st.HalfLength - 1, back));
-                    SetGoal(st, sq, live, behind, behind >= 0 ? Fieldcraft.StopX(st.Cover[behind], dir) : back,
-                            behind >= 0 ? st.Cover[behind].Z : st.Lanes[sq.Lane], 0, OpenBack);
-                    sq.Way = pin >= Tune.PinDrop || broken ? Way.Run : Way.Withdraw;
-                    sq.Thought = $"TO {Name(st, behind).ToUpperInvariant()} · {(order == Order.Fallback ? "your order" : broken ? $"{live.Count} of {raised} left" : "the enemy inside its distance")}";
+                    double bx = behind >= 0 ? Fieldcraft.StopX(st.Cover[behind], dir) : back, bz = behind >= 0 ? st.Cover[behind].Z : st.Lanes[sq.Lane];
+                    // Nook: with nowhere to go back to, it stays and fights (or stays, if that was his order). At the map's end its men
+                    // got to their feet to run and down again every time it thought of it, every two seconds, under fire.
+                    if (st.Nook && JsMath.Hypot(bx - sq.AnchorX, bz - sq.AnchorZ) < Tune.NookFar) backward = order == Order.Fallback;
+                    else
+                    {
+                        SetGoal(st, sq, live, behind, bx, bz, 0, OpenBack);
+                        sq.Way = pin >= Tune.PinDrop || broken ? Way.Run : Way.Withdraw;
+                        sq.Thought = $"TO {Name(st, behind).ToUpperInvariant()} · {(order == Order.Fallback ? "your order" : broken ? $"{live.Count} of {raised} left" : "the enemy inside its distance")}";
+                    }
                 }
-                else if (!backward && sq.Way != Way.Withdraw && sq.Way != Way.Run)
+                if (!backward && sq.Way != Way.Withdraw && sq.Way != Way.Run)
                 {
                     // It goes in, if it can: after a firefight long enough for its fire to have told (FireControl's working up).
                     bool worked = sq.Way == Way.Hold && sq.Task == SquadTask.Firefight && st.Tick - sq.TaskSince >= Tune.FirefightMin;

@@ -69,6 +69,7 @@ namespace LanesOfVietnam.SimCs
                 "slides" => Slides.Run(args),
                     "sneak" => Sneak.Run(args),
                     "flanked" => Sneak.Flanked(args),
+                    "underfire" => Under.Run(args),
                     "backturns" => BackTurns(args),
                     "advance" => AdvanceTable(args),
                     "together" => TogetherTable(args),
@@ -3417,7 +3418,7 @@ namespace LanesOfVietnam.SimCs
         /// he was making for moved with it unchanged (and with what of his squad's), or neither — he overshot, or was
         /// put off his line by a friend and came back to it.
         /// </summary>
-        private static string KindName(byte k) => k switch { 1 => "his half stays", 2 => "a place", 3 => "a place beside", 4 => "waiting file", 5 => "march file", 6 => "open file", 7 => "down where he is", 8 => "on its lip", 9 => "between places", _ => "-" };
+        private static string KindName(byte k) => k switch { 1 => "his half stays", 2 => "a place", 3 => "a place beside", 4 => "waiting file", 5 => "march file", 6 => "open file", 7 => "down where he is", 8 => "on its lip", 9 => "between places", 10 => "a place by him", _ => "-" };
 
         private static string How(SimState st, Man p, Squad sq, (double gx, double gz, int place, int pc, Way way, int target, int mover, bool stays, int tick) lg,
                                   (double x, double z) p0, (double x, double z) h, double dt)

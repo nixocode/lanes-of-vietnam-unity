@@ -4,9 +4,15 @@ using System.Collections.Generic;
 namespace LanesOfVietnam.Sim
 {
     /// <summary>
-    /// Part 2 rule (MatchOptions.Nook, PLAN §12.202): each man finds the cover by him. The mind sends a squad to a piece of cover
-    /// with room for it, or has it hold in the open; and in the open its men lay where they were, with a shell hole or a bank a
-    /// place was free in a pace or two off.
+    /// Part 2 rule (MatchOptions.Nook, PLAN §12.202): under fire each man looks after himself, as well as doing what his squad does.
+    ///
+    /// - He takes the cover by him. The mind sends a squad to a piece of cover with room for it, or has it hold in the open; and in
+    ///   the open its men lay where they were, with a place free in a shell hole or behind a bank a pace or two off.
+    /// - Down, he gets up when he can go: not while the fire is on him, nor with his half's turn as good as over, nor with a man of
+    ///   his own in his way. A third of the times a man got up in a fight he was down again within a foot of where he was.
+    /// - Pinned on his feet, he gets down. He does not move while he is pinned, and stood there upright for up to fifteen seconds.
+    ///
+    /// And his squad does not get up to fall back with nowhere to fall back to (Mind.Decide).
     /// </summary>
     public static class Nook
     {
@@ -54,9 +60,9 @@ namespace LanesOfVietnam.Sim
                 if (m.Nook && (m.Place < 0 || m.PlaceCover < 0 || !Good(st, sq, st.Cover[m.PlaceCover], dir)
                                || !stays && Off(st, m, dir, x, z) > Tune.NookNear + Tune.MindHere)) Leave(m);
                 // (By where he is, if that is near enough his place; and else by that.)
-                double near = stays ? Tune.NookStay : Tune.NookNear, back = stays ? Tune.NookStayBack : Tune.NookBack;
-                if (!m.Nook && !(here && Find(st, live, sq, m, dir, m.X, m.Z, near, back, stays ? m.X : x, stays ? m.Z : z))
-                    && (stays || !Find(st, live, sq, m, dir, x, z, near, back, x, z)))
+                double near = stays ? Tune.NookStay : Tune.NookNear;
+                if (!m.Nook && !(here && Find(st, live, sq, m, dir, m.X, m.Z, near, stays ? m.X : x, stays ? m.Z : z))
+                    && (stays || !Find(st, live, sq, m, dir, x, z, near, x, z)))
                 {
                     if (m.GoKind == 2 || m.GoKind == 3) m.Nook = false;
                     continue;
@@ -89,9 +95,10 @@ namespace LanesOfVietnam.Sim
         private static bool Good(SimState st, Squad sq, Cover c, double dir)
             => Math.Abs(c.Z - st.Lanes[sq.Lane]) <= 4.5 && !(st.Strike && c.Wrecked) && Fieldcraft.LeverOf(c, sq.Side) != Lever.Go && Senses.Clear(st, sq, c, dir);
 
-        /// <summary>The nearest free place in cover within <paramref name="best"/> of (x, z), no more than <paramref name="back"/> back, and near enough his place on the line (<paramref name="lx"/>, <paramref name="lz"/>), taken as his.</summary>
-        private static bool Find(SimState st, IReadOnlyList<Man> live, Squad sq, Man m, double dir, double x, double z, double best, double back, double lx, double lz)
+        /// <summary>The nearest free place in cover within <paramref name="near"/> of (x, z), near enough his place on the line (<paramref name="lx"/>, <paramref name="lz"/>), taken as his.</summary>
+        private static bool Find(SimState st, IReadOnlyList<Man> live, Squad sq, Man m, double dir, double x, double z, double near, double lx, double lz)
         {
+            double best = near;
             int bc = -1, bk = -1;
             for (int ci = 0; ci < st.Cover.Count; ci++)
             {
@@ -101,8 +108,9 @@ namespace LanesOfVietnam.Sim
                 for (int k = 0; k < c.Capacity; k++)
                 {
                     var at = Fieldcraft.PlaceOf(c, k, dir, Side(k));
-                    double ahead = (at.X - x) * dir;
-                    if (ahead > Tune.NookAhead || ahead < -back) continue;
+                    if (Math.Abs(at.X - x) > near - Tune.NookAlong) continue;
+                    // (On his feet and on his way, he does not turn back for it.)
+                    if (m.Rest == 0 && m.Pin < Tune.PinDrop && (at.X - m.X) * dir < -Tune.NookTurn) continue;
                     double d = JsMath.Hypot(at.X - x, at.Z - z);
                     if (d >= best || JsMath.Hypot(at.X - lx, at.Z - lz) > Tune.NookNear + Tune.MindHere || Fieldcraft.Taken(st, c, m.Side, k, m)) continue;
                     if (Full(st, m, at.X, at.Z) || Masked(live, m, at.X, at.Z, dir)) continue;
@@ -116,7 +124,7 @@ namespace LanesOfVietnam.Sim
         }
 
         /// <summary>Is a man of his side at rest there, whether he has the place or not?</summary>
-        private static bool Full(SimState st, Man m, double x, double z)
+        internal static bool Full(SimState st, Man m, double x, double z)
         {
             for (int i = 0; i < st.Men.Count; i++)
             {
@@ -154,11 +162,48 @@ namespace LanesOfVietnam.Sim
             return want > 0 && Fieldcraft.FreePlaces(st, c, sq.Side, -1) <= want;
         }
 
-        /// <summary>Is he on his way to it now, near it: bent double, or on his belly if he is pinned?</summary>
-        public static bool Goes(SimState st, Man m, double away) => st.Nook && m.GoKind == Own && away <= Tune.NookNear + Tune.NookKeep;
+        /// <summary>
+        /// Is he on his way to it now, near it: bent double, or on his belly if he is pinned? (And pinned in the open, to the place
+        /// his squad's cover has for him, near enough to crawl to.)
+        /// </summary>
+        public static bool Goes(SimState st, Man m, double away)
+            => st.Nook && (m.GoKind == Own ? away <= Tune.NookNear + Tune.NookKeep
+                                           : m.GoKind is 2 or 3 && m.Cover < 0 && m.Pin >= Tune.PinDrop && away <= Tune.NookNear);
 
         /// <summary>How he goes the last few metres to it: on in if he is up and running, bent double if he was down, flat if he is pinned.</summary>
         public static Posture Carry(Man m)
             => m.Pin >= Tune.PinDrop ? Posture.Prone : m.Posture == Posture.Standing && m.Rest == 0 ? Posture.Standing : Posture.Crouched;
+
+        /// <summary>
+        /// Down, with a place to get up and go to (<paramref name="tx"/>, <paramref name="tz"/>): does he stay down for now, and why?
+        /// While the fire that put him down has not let up; with too little of his half's turn left to get anywhere in; and while
+        /// a man of his own bars his way. (Bearing had it so, WhyDown, until the mind took over how a man carries himself.)
+        /// </summary>
+        public static Idle Waits(SimState st, Squad sq, Man m, double tx, double tz)
+        {
+            if (!st.Nook || m.Posture == Posture.Standing || sq.Order == Order.Fallback) return Idle.No;
+            double away = JsMath.Hypot(tx - m.X, tz - m.Z);
+            if (away <= Tune.GetUpBeyond || Mind.Crawls(st, m, sq, away)) return Idle.No;
+            if (m.Pin >= Tune.NookRise) return Idle.UnderFire;
+            // (Going in by rushes or on by halves, he has to have the time left to be on his feet and get somewhere.)
+            int turn = sq.Way == Way.Assault ? st.Overwatch && sq.Men >= Tune.LeapMen ? Tune.LeapTicks : 0
+                     : sq.Way == Way.Bound || sq.Way == Way.Withdraw ? Tune.MindBoundMost : 0;
+            if (turn > 0 && turn - (st.Tick - sq.BoundSince) < Gunnery.RiseTicks(m.Posture) + Tune.NookWorth) return Idle.TurnEnding;
+            return !Settle.Squeezes(st, m) && Fieldcraft.Barred(st, m, tx, tz, Gunnery.Pace(sq)) ? Idle.Blocked : Idle.No;
+        }
+
+        /// <summary>
+        /// How he carries himself, given what the rules before this one wanted (<paramref name="want"/>). On his feet he gets down
+        /// if he is pinned, for he goes nowhere: flat in the open, on a knee in cover. He takes a knee if he has been barred for a
+        /// second (by a carrier, say); and, his squad falling back, while his half covers the other, or at his place.
+        /// </summary>
+        public static Posture Low(SimState st, Squad sq, Man m, Posture want, double away)
+        {
+            if (!st.Nook || want != Posture.Standing) return want;
+            if (sq.Order == Order.Fallback)
+                return Senses.InContact(sq) && m.Rest >= Tune.RestToKneel && (Mind.Stays(st, sq, m) || away <= Tune.SetOff) ? Posture.Crouched : want;
+            if (m.Pin >= Tune.PinDrop) return m.Cover >= 0 ? Posture.Crouched : Posture.Prone;
+            return m.Jam != 0 && m.Rest >= Tune.TickHz && m.Posture == Posture.Standing && m.Dwell >= Tune.RiseFromProne + Tune.TickHz ? Posture.Crouched : want;
+        }
     }
 }

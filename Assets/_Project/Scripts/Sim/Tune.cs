@@ -1079,13 +1079,18 @@ namespace LanesOfVietnam.Sim
 
         // --- Nook (MatchOptions.Nook, PLAN §12.202) ----------------------------------------------------------------
         /// <summary>
-        /// A man who is to stop in the open takes a free place in cover within NookNear metres of where he is to stop, no more than
-        /// NookAhead toward the enemy of it and NookBack behind it, and goes the last NookNear + NookKeep to it bent double. While
-        /// his half stays, or pinned in the open, he takes one within NookStay of where he is, no more than NookStayBack behind him.
+        /// A man who is to stop in the open takes a free place in cover within NookNear metres of where he is to stop, and up or
+        /// down the lane NookAlong less than that; and goes the last NookNear + NookKeep to it bent double. While his half stays,
+        /// or pinned in the open, it is within NookStay of where he is. On his feet and on his way, he does not turn back more
+        /// than NookTurn for one.
         /// </summary>
-        public const double NookNear = 3.5, NookAhead = 1.5, NookBack = 2.5, NookKeep = 1.5, NookStay = 2, NookStayBack = 1;
+        public const double NookNear = 3.5, NookStay = 2.5, NookAlong = 1, NookTurn = 1.2, NookKeep = 1.5;
         /// <summary>A squad that holds in the open holds until where it means to be is this far off (SettleFar without the rule).</summary>
         public const double NookFar = 3;
+        /// <summary>A man who is down does not get up to go while he is pinned more than this.</summary>
+        public const double NookRise = 0.12;
+        /// <summary>Nor with less of his half's turn left than it takes him to be on his feet and this many ticks more.</summary>
+        public const int NookWorth = 15;
 
         // --- Armour (MatchOptions.Armour, Sim.Armour) ---------------------------------------------------------------
         /// <summary>The M113 card: its price and the wait after it (a carrier is worth a squad and a half).</summary>

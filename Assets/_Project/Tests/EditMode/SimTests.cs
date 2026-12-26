@@ -7513,6 +7513,332 @@ namespace LanesOfVietnam.Tests
             }
         }
 
+        // --- MatchOptions.Nook (PLAN §12.202) --------------------------------------------------------------------------
+
+        /// <summary>One American squad of The Wire by itself in the open, with one trench of its lane by it and every other cover of the lane out of the way.</summary>
+        private static (SimState st, Squad sq, List<Man> men, Cover c, double dir) InTheOpen()
+        {
+            var o = Scenarios.TheWire.Options(1, null, Difficulty.Veteran);
+            o.Nook = true;
+            var m = new LiveMatch(o);
+            var st = m.State;
+            Assert.IsTrue(st.Nook);
+            while (st.Squads.Count(q => q.Side == Side.Us && Squads.Roster(st, q.Id).Count >= 4) < 2 && st.Tick < 2000) m.Step();
+            var sq = st.Squads.First(q => q.Side == Side.Us && Squads.Roster(st, q.Id).Count >= 4);
+            var men = Squads.Roster(st, sq.Id).ToList();
+            foreach (var x in st.Men) if (!men.Contains(x)) x.X = 1000;
+            foreach (var q in st.Squads) { q.Target = -1; q.GoalCover = -1; }
+            double dir = Combat.Advance(st, sq.Side);
+            var c = st.Cover.First(k => Fieldcraft.Dug(k) && k.Capacity >= 3 && Math.Abs(k.Z - st.Lanes[sq.Lane]) < 2);
+            foreach (var k in st.Cover) if (k != c) k.Wrecked = true;
+            sq.Order = Order.Hold; sq.Way = Way.Hold; sq.Task = SquadTask.Firefight;
+            foreach (var x in men) { x.Place = -1; x.PlaceCover = -1; x.Cover = -1; x.Pin = 0; x.Rest = 50; x.Posture = Posture.Prone; x.GoKind = 7; x.Z = c.Z + 30; }
+            return (st, sq, men, c, dir);
+        }
+
+        /// <summary>
+        /// Nook: a man who is to stop in the open takes the nearest free place in cover by where he is to stop. Not one that is
+        /// another's, not one another squad's men want, not one further up the lane than a couple of metres, and not by turning
+        /// back for it when he is on his way; and he keeps it, and gives it up when his squad's cover has a place for him.
+        /// </summary>
+        [Test]
+        public void A_man_who_stops_in_the_open_takes_the_cover_by_him()
+        {
+            var (st, sq, men, c, dir) = InTheOpen();
+            var man = men[0];
+            var live = new List<Man> { man };
+            var place = Fieldcraft.PlaceOf(c, 1, dir);
+            // Two metres to the side of the middle place.
+            man.X = place.X; man.Z = place.Z + 2;
+            List<Slot> Dealt(byte kind, double x, double z)
+            {
+                man.GoKind = kind;
+                var into = new List<Slot> { new Slot { X = x, Z = z } };
+                Nook.Take(st, sq, live, into, dir);
+                return into;
+            }
+            void Off() { man.Nook = false; man.Place = -1; man.PlaceCover = -1; }
+            var at = Dealt(7, man.X, man.Z);
+            Assert.IsTrue(man.Nook && man.GoKind == Nook.Own && man.PlaceCover == c.Id && man.Place == 1, $"he lay by a free place in a trench: {man.GoKind}, place {man.Place} of cover {man.PlaceCover}");
+            Assert.IsTrue(at[0].InCover); Assert.AreEqual(place.X, at[0].X, 1e-9);
+            // He keeps it, though his place on the line is dealt again a little way off; and not a long way.
+            Dealt(7, man.X + dir * 3, man.Z);
+            Assert.IsTrue(man.Nook && man.Place == 1, "he gave it up for a step");
+            Dealt(6, man.X + dir * 12, man.Z);
+            Assert.IsFalse(man.Nook, "he stayed in it when his squad had gone on");
+            Assert.AreEqual(-1, man.Place);
+            // Another's place is another's.
+            Off();
+            men[1].Place = 1; men[1].PlaceCover = c.Id; men[1].X = place.X; men[1].Z = place.Z;
+            Dealt(7, man.X, man.Z);
+            Assert.IsTrue(!man.Nook || man.Place != 1, "into another man's place");
+            men[1].Place = -1; men[1].PlaceCover = -1; men[1].Z = c.Z + 30;
+            // Nor is one that another squad is on its way to, with no more room in it than its men want.
+            Off();
+            var others = st.Squads.Where(q => q.Side == sq.Side && q != sq).ToList();
+            Assert.GreaterOrEqual(others.Sum(q => Squads.Roster(st, q.Id).Count), c.Capacity, "the test's premise");
+            foreach (var q in others) q.Target = c.Id;
+            Dealt(7, man.X, man.Z);
+            Assert.IsFalse(man.Nook, "into another squad's trench");
+            foreach (var q in others) q.Target = -1;
+            // Nor one further up the lane than he should go for it.
+            Off();
+            man.X = Fieldcraft.PlaceOf(c, 0, dir).X - dir * (c.Length + 3); man.Z = c.Z + 1.5;
+            Dealt(7, man.X, man.Z);
+            Assert.IsFalse(man.Nook, "up the lane for it");
+            // On his feet and on his way, he does not turn back for it.
+            Off();
+            double last = Enumerable.Range(0, c.Capacity).Max(k => Fieldcraft.PlaceOf(c, k, dir).X * dir) * dir;
+            man.X = last + dir * (Tune.NookTurn + 0.3); man.Z = c.Z + 1; man.Rest = 0; man.Posture = Posture.Standing;
+            Dealt(7, man.X, man.Z);
+            Assert.IsFalse(man.Nook, "he turned back for it");
+            man.Rest = 50; man.Posture = Posture.Prone;
+            Dealt(7, man.X, man.Z);
+            Assert.IsTrue(man.Nook, "and lying there he does not go to it");
+            // His squad's own cover has a place for him: that one is his.
+            man.Place = 2;
+            Dealt(2, man.X, man.Z);
+            Assert.IsFalse(man.Nook);
+            Assert.AreEqual(2, man.Place, "the place he was dealt was taken from him");
+            // On the march with no enemy about, nobody goes looking for cover.
+            Off();
+            sq.Task = SquadTask.March; sq.Threat = -1;
+            Dealt(7, man.X, man.Z);
+            Assert.IsFalse(man.Nook, "on the march");
+        }
+
+        /// <summary>
+        /// Nook: pinned in the open on his way somewhere, a man takes the cover by where he is, if there is any, and goes to it on his
+        /// belly; and he keeps it till the worst is over. So does one pinned a few paces from his place in his squad's cover.
+        /// </summary>
+        [Test]
+        public void Pinned_in_the_open_he_crawls_into_the_cover_by_him()
+        {
+            var (st, sq, men, c, dir) = InTheOpen();
+            var man = men[0];
+            var live = new List<Man> { man };
+            var place = Fieldcraft.PlaceOf(c, 1, dir);
+            man.X = place.X; man.Z = place.Z + 2; man.Posture = Posture.Standing; man.Rest = 0;
+            sq.Way = Way.Rush; sq.Order = Order.Advance; sq.Task = SquadTask.Close;
+            void Deal()
+            {
+                man.GoKind = 6;
+                Nook.Take(st, sq, live, new List<Slot> { new Slot { X = man.X + dir * 20, Z = c.Z } }, dir);
+            }
+            Deal();
+            Assert.IsFalse(man.Nook, "nobody is firing at him, and he stops for a trench");
+            man.Pin = Tune.PinDrop;
+            Deal();
+            Assert.IsTrue(man.Nook && man.PlaceCover == c.Id, "pinned in the open by a free place");
+            double away = JsMath.Hypot(place.X - man.X, place.Z - man.Z);
+            Assert.IsTrue(Nook.Goes(st, man, away));
+            Assert.AreEqual(Posture.Prone, Nook.Carry(man), "he got up for it");
+            man.Pin = Tune.PinDrop * 0.6;
+            Deal();
+            Assert.IsTrue(man.Nook, "up and on his way before the worst was over");
+            Assert.AreEqual(Posture.Standing, Nook.Carry(man), "up and running, he goes on in");
+            man.Rest = 10; man.Posture = Posture.Prone;
+            Assert.AreEqual(Posture.Crouched, Nook.Carry(man), "bent double");
+            man.Pin = 0;
+            Deal();
+            Assert.IsFalse(man.Nook, "the fire has stopped, and he stays there");
+            // To the place his squad's cover has for him, if it is near.
+            man.GoKind = 2; man.Cover = -1; man.Pin = Tune.PinDrop;
+            Assert.IsTrue(Nook.Goes(st, man, 3));
+            Assert.IsFalse(Nook.Goes(st, man, Tune.NookNear + 1));
+            man.Pin = 0;
+            Assert.IsFalse(Nook.Goes(st, man, 3), "he gets up and runs to it");
+        }
+
+        /// <summary>
+        /// Nook (the owner, 2026-12-25: "ai is very dumb"): a man who is down gets up when he can go. Not while the fire is on him,
+        /// not with his half's turn as good as over, and not with a man of his own in his way. And he is not kept down for a
+        /// step or two, nor when his squad runs for it.
+        /// </summary>
+        [Test]
+        public void He_gets_up_when_he_can_go_and_not_before()
+        {
+            var (st, sq, men, c, dir) = InTheOpen();
+            var man = men[0];
+            man.X = 0; man.Z = st.Lanes[sq.Lane]; man.Posture = Posture.Prone; man.Jam = 0;
+            sq.Men = 5; sq.Way = Way.Rush; sq.Order = Order.Advance; sq.Task = SquadTask.Close;
+            double tx = dir * 15, tz = man.Z;
+            Assert.AreEqual(Idle.No, Nook.Waits(st, sq, man, tx, tz), "nothing keeps him");
+            man.Pin = Tune.NookRise;
+            Assert.AreEqual(Idle.UnderFire, Nook.Waits(st, sq, man, tx, tz), "up into it");
+            Assert.AreEqual(Idle.No, Nook.Waits(st, sq, man, man.X + dir, tz), "it is a step");
+            sq.Order = Order.Fallback;
+            Assert.AreEqual(Idle.No, Nook.Waits(st, sq, man, tx, tz), "his squad runs, and he lies there");
+            sq.Order = Order.Advance;
+            man.Pin = 0;
+            men[1].X = man.X + dir * 0.75; men[1].Z = man.Z; men[1].Rest = 40;
+            men[2].X = man.X + dir * 0.3; men[2].Z = man.Z + 0.72; men[2].Rest = 40;
+            men[3].X = man.X + dir * 0.3; men[3].Z = man.Z - 0.72; men[3].Rest = 40;
+            Assert.IsTrue(Fieldcraft.Barred(st, man, tx, tz, Gunnery.Pace(sq)), "the test's premise");
+            Assert.AreEqual(Idle.Blocked, Nook.Waits(st, sq, man, tx, tz), "up, with his own men in his way");
+            man.Jam = -10;
+            Assert.AreEqual(Idle.No, Nook.Waits(st, sq, man, tx, tz), "he has waited long enough, and squeezes past them");
+            man.Jam = 0;
+            for (int i = 1; i < 4; i++) men[i].X = 1000;
+            // Going in by rushes: with no time left to get anywhere, he lets the other half have its turn.
+            sq.Way = Way.Assault; sq.Task = SquadTask.Assault; sq.BoundSince = st.Tick - (Tune.LeapTicks - 20);
+            Assert.AreEqual(Idle.TurnEnding, Nook.Waits(st, sq, man, tx, tz));
+            sq.BoundSince = st.Tick;
+            Assert.AreEqual(Idle.No, Nook.Waits(st, sq, man, tx, tz));
+            sq.Way = Way.Bound; sq.Task = SquadTask.Close; sq.BoundSince = st.Tick - (Tune.MindBoundMost - 20);
+            Assert.AreEqual(Idle.TurnEnding, Nook.Waits(st, sq, man, tx, tz));
+            sq.BoundSince = st.Tick;
+            Assert.AreEqual(Idle.No, Nook.Waits(st, sq, man, tx, tz));
+        }
+
+        /// <summary>
+        /// Nook: nobody stands upright under fire with nowhere to go. Pinned on his feet a man is flat in the open and on a knee in
+        /// cover; barred for a second he takes a knee; and falling back, he does while his half covers the other.
+        /// </summary>
+        [Test]
+        public void Pinned_on_his_feet_he_gets_down()
+        {
+            var (st, sq, men, c, dir) = InTheOpen();
+            var man = men[0];
+            sq.Men = 5; sq.Way = Way.Rush; sq.Order = Order.Advance; sq.Task = SquadTask.Close;
+            man.Posture = Posture.Standing; man.Rest = 0; man.Dwell = 0; man.Jam = 0; man.Pin = Tune.PinDrop * 0.9;
+            Assert.AreEqual(Posture.Standing, Nook.Low(st, sq, man, Posture.Standing, 20), "not pinned, he runs on");
+            man.Pin = Tune.PinDrop;
+            Assert.AreEqual(Posture.Prone, Nook.Low(st, sq, man, Posture.Standing, 20));
+            man.Cover = c.Id;
+            Assert.AreEqual(Posture.Crouched, Nook.Low(st, sq, man, Posture.Standing, 20));
+            man.Pin = 0;
+            // Barred by something that is not a man he can squeeze past.
+            man.Jam = -5; man.Rest = Tune.TickHz; man.Dwell = Tune.RiseFromProne + Tune.TickHz;
+            Assert.AreEqual(Posture.Crouched, Nook.Low(st, sq, man, Posture.Standing, 3));
+            man.Rest = 3;
+            Assert.AreEqual(Posture.Standing, Nook.Low(st, sq, man, Posture.Standing, 3), "he was moving a moment ago");
+            // Falling back by halves.
+            man.Jam = 0; man.Rest = 20; man.Rank = 0;
+            sq.Order = Order.Fallback; sq.Way = Way.Withdraw; sq.Task = SquadTask.Withdraw; sq.Mover = 1; sq.Threat = st.Squads.First(q => q.Side == Side.Vc).Id; sq.ThreatGap = 15;
+            Assert.IsTrue(Mind.Stays(st, sq, man) && Senses.InContact(sq), "the test's premise");
+            Assert.AreEqual(Posture.Crouched, Nook.Low(st, sq, man, Posture.Standing, 20));
+            sq.Mover = 0;
+            Assert.AreEqual(Posture.Standing, Nook.Low(st, sq, man, Posture.Standing, 20), "it is his half's turn");
+
+            // And so in a fight: over two matches, a man on his feet and at rest for a second in it is only ever getting up.
+            foreach (var sc in new[] { Scenarios.BrokenArrow, Scenarios.Firebase })
+            {
+                var o = sc.Options(1, null, Difficulty.Veteran);
+                o.Nook = true;
+                var m = new LiveMatch(o);
+                while (!m.State.Over && m.State.Tick < 3000)
+                {
+                    m.Step();
+                    foreach (var x in m.State.Men)
+                        if (x.Alive && x.High <= 0 && x.Climb == 0 && x.Posture == Posture.Standing && x.Idle == Idle.Pinned)
+                            Assert.Less(x.Dwell, Tune.PostureDwell + 1, $"{sc.Id} t{m.State.Tick}: man {x.Id} is pinned and stands there");
+                }
+            }
+        }
+
+        /// <summary>How a match's men get up in a fight, in its first two minutes: how many times, and how many of them they were down again within a foot (`simcs underfire`).</summary>
+        private static (int rose, int foot) GotUp(Scenario sc, int seed, bool nook)
+        {
+            var o = sc.Options(seed, null, Difficulty.Veteran);
+            o.Nook = nook;
+            var m = new LiveMatch(o);
+            var st = m.State;
+            Assert.AreEqual(nook, st.Nook);
+            int rose = 0, foot = 0;
+            var how = new Dictionary<int, Posture>();
+            var up = new Dictionary<int, (double x, double z, double far)>();
+            while (!st.Over && st.Tick < 2400)
+            {
+                m.Step();
+                foreach (var x in st.Men)
+                {
+                    if (!x.Alive || x.High > 0 || x.Climb != 0) { up.Remove(x.Id); how.Remove(x.Id); continue; }
+                    if (up.TryGetValue(x.Id, out var u)) up[x.Id] = u = (u.x, u.z, Math.Max(u.far, JsMath.Hypot(x.X - u.x, x.Z - u.z)));
+                    if (how.TryGetValue(x.Id, out var was) && was != x.Posture)
+                    {
+                        if (was != Posture.Standing && x.Posture == Posture.Standing) up[x.Id] = (x.X, x.Z, 0);
+                        else if (was == Posture.Standing && up.Remove(x.Id) && (Senses.InContact(st.Squads[x.Squad]) || st.Squads[x.Squad].Task != SquadTask.March)) { rose++; if (u.far < 0.3) foot++; }
+                    }
+                    how[x.Id] = x.Posture;
+                }
+            }
+            return (rose, foot);
+        }
+
+        /// <summary>
+        /// Nook: getting up is for going somewhere. A third and more of the times a man got up in a fight he was down again within a
+        /// foot of where he was, pinned or with a friend in his way; with the rule it is less than half as often.
+        /// </summary>
+        [Test]
+        public void With_nook_men_get_up_to_go_somewhere()
+        {
+            Assert.IsFalse(Match.Create(new MatchOptions { Seed = 1 }).Nook, "on in the baseline");
+            int rose = 0, foot = 0, roseWas = 0, footWas = 0;
+            foreach (var (sc, seed) in new[] { (Scenarios.BrokenArrow, 1), (Scenarios.Firebase, 1), (Scenarios.Razorback, 1), (Scenarios.LzXRay, 1) })
+            {
+                var was = GotUp(sc, seed, false);
+                var now = GotUp(sc, seed, true);
+                roseWas += was.rose; footWas += was.foot; rose += now.rose; foot += now.foot;
+            }
+            string all = $"got up {roseWas} times and {footWas} of them for nothing; {rose} and {foot} with the rule";
+            Assert.Greater(rose, 100, all);
+            Assert.Less((double)foot / rose, 0.5 * footWas / roseWas, all);
+        }
+
+        /// <summary>
+        /// Nook: with nowhere to go back to, a squad stays and fights. At the map's end its men got to their feet to fall back, and
+        /// down again, every time it thought of it: every two seconds, with the enemy on top of them.
+        /// </summary>
+        [Test]
+        public void At_the_maps_end_a_squad_stays_and_fights()
+        {
+            foreach (bool nook in new[] { false, true })
+            {
+                var o = Scenarios.TheWire.Options(1, null, Difficulty.Veteran);
+                o.Nook = nook;
+                var m = new LiveMatch(o);
+                var st = m.State;
+                while (st.Phase != Phase.Fight) m.Step();
+                // (A team that keeps its distance: snipers.)
+                var sq = st.Squads.First(q => q.Side == Side.Us && q.Post < 0 && Squads.Roster(st, q.Id).Count >= 3);
+                sq.Reach = Tune.SniperReach; sq.Assaults = false;
+                var foe = st.Squads.First(q => q.Side == Side.Vc && Squads.Roster(st, q.Id).Count >= 3);
+                double dir = Combat.Advance(st, sq.Side), end = -(st.HalfLength - 1) * dir;
+                foreach (var c in st.Cover) c.Wrecked = true;
+                foe.Lane = sq.Lane;
+                int ups = 0;
+                for (int t = 0; t < 400; t++)
+                {
+                    // Held to the map's end, an enemy squad eight metres off, and nobody firing or throwing anything.
+                    int i = 0;
+                    foreach (var x in Squads.Roster(st, sq.Id)) { x.X = end; x.Z = st.Lanes[sq.Lane] - 2 + i++; x.Pin = 0.5; }
+                    i = 0;
+                    foreach (var x in Squads.Roster(st, foe.Id)) { x.X = end + dir * 8; x.Z = st.Lanes[sq.Lane] - 2 + i++; }
+                    foreach (var x in st.Men) { x.Cooldown = 100; x.FragCooldown = 100; }
+                    sq.AnchorX = end; sq.AnchorZ = st.Lanes[sq.Lane];
+                    m.Step();
+                    if (sq.Order == Order.Fallback) ups++;
+                }
+                if (nook) Assert.AreEqual(0, ups, "up to run, with nowhere to run to");
+                else Assert.Greater(ups, 3, "the test's premise: it tried to fall back");
+            }
+        }
+
+        /// <summary>Nook needs Settle, the mind and what they are made of; and off, a match is the one the game had before it.</summary>
+        [Test]
+        public void Nook_needs_what_it_is_made_of_and_off_a_match_is_what_it_was()
+        {
+            foreach (var change in new Action<MatchOptions>[] { o => o.Settle = false, o => o.Mind = false, o => o.Spread = false, o => o.Senses = false, o => o.Fieldcraft = false, o => o.Gunnery = false })
+            {
+                var o = Scenarios.Firebase.Options(1, null, Difficulty.Veteran);
+                o.Nook = true;
+                Assert.IsTrue(Match.Create(o).Nook);
+                change(o);
+                Assert.IsFalse(Match.Create(o).Nook);
+            }
+        }
+
         /// <summary>A_fight_with_his_rifle_replays_to_the_bit_and_is_pinned's final hash (PLAN §12.108).</summary>
         private const uint PossessFirePin = 2231934629u; // (3389383467u before Settle, PLAN §12.201. 4184551165u before Hearing and Refuse, PLAN §12.200. 3994774223u before the belts, PLAN §12.190. Marksman on again, PLAN §12.171. 224730844u before Marksman and Stride, PLAN §12.169: a steady rifle finds its man, cover a smaller mark. 2059759294u before his rifle settled on a man whatever the ground behind him did, PLAN §12.143. 1046192963u before his misses came down where his crosshair was. 1594408262u before free aim. 3579983314u before the round went to the enemy under the crosshair, mucfl4 03f855e. 3028814823u before the rounds went where he aims, mucfl4 a527276. 1076413057u before the firebase's third lane, PLAN §12.124. 3411077258u on its own branch, PLAN §12.108, where the match is §12.109's without Spread; 231980846u before the rifle's own pace.)
     }

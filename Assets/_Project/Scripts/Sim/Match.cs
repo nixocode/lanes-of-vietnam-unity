@@ -248,8 +248,8 @@ namespace LanesOfVietnam.Sim
         /// </summary>
         public bool Settle;
         /// <summary>
-        /// Part 2: a man who is to stop in the open with a free place in cover by him takes it (<see cref="Sim.Nook"/>, PLAN
-        /// §12.202; with Settle and the mind). Off is the baseline.
+        /// Part 2: under fire each man looks after himself: he takes a free place in cover by him, stays down until he can go, and
+        /// gets down when he is pinned (<see cref="Sim.Nook"/>, PLAN §12.202; with Settle and the mind). Off is the baseline.
         /// </summary>
         public bool Nook;
         /// <summary>
@@ -735,7 +735,7 @@ namespace LanesOfVietnam.Sim
             bool sapper = st.Arms && sq.Reach <= Tune.Stalks && !m.Seen;
             if (st.Bearing && quarry == null && !sapper && !swim && !flee && !covering)
             {
-                var why = st.Mind ? Idle.No : Bearing.WhyDown(st, sq, m, tx, tz, slot.InCover);
+                var why = st.Mind ? Sim.Nook.Waits(st, sq, m, tx, tz) : Bearing.WhyDown(st, sq, m, tx, tz, slot.InCover);
                 if (why != Idle.No) { tx = m.X; tz = m.Z; m.Idle = why; }
                 else if (!Sim.Settle.Squeezes(st, m) && Bearing.Balked(st, sq, m, tx, tz)) { tx = m.X; tz = m.Z; m.Idle = Idle.Blocked; }
             }
@@ -798,6 +798,8 @@ namespace LanesOfVietnam.Sim
             if (st.Gunnery) want = Gunnery.Carry(st, m, sq, want, quarry != null, stalking || (nook && want != Posture.Standing) || (st.Mind && quarry == null && Mind.Crawls(st, m, sq, JsMath.Hypot(tx - m.X, tz - m.Z))), JsMath.Hypot(tx - m.X, tz - m.Z));
             // Bearing: and a man who is flat is not got onto a knee and put flat again.
             if (st.Bearing) want = Bearing.Keep(st, m, sq, want, quarry == null && sq.Order != Order.Fallback && !stalking && !(nook && m.Cover != m.PlaceCover));
+            // Nook: and pinned on his feet, or falling back and not going this moment, he gets down.
+            if (st.Nook && quarry == null) want = Sim.Nook.Low(st, sq, m, want, JsMath.Hypot(tx - m.X, tz - m.Z));
             // Spread: a man between two places in a trench is on a knee there.
             if (st.Spread) want = Spread.Kneel(st, m, want);
             // Water: a man in the river is upright in it, and at once.
@@ -883,7 +885,7 @@ namespace LanesOfVietnam.Sim
                     // (Senses: men running to their places in the strongpoint behind go round each other too.)
                     // (Water: not in the river, where they get past each other as they can, and nobody waits.)
                     // (Settle: nor a man who has waited long enough for the men in his way, till he is a pace from his place.)
-                    if (st.Fieldcraft && !swim && (sq.Order != Order.Fallback || (st.Senses && sq.Target >= 0)) && !shifts && !(Sim.Settle.Squeezes(st, m) && d > Tune.SetOff + 0.7))
+                    if (st.Fieldcraft && !swim && (sq.Order != Order.Fallback || (st.Senses && sq.Target >= 0)) && !shifts && !(Sim.Settle.Squeezes(st, m) && (d > Tune.SetOff + 0.7 || st.Nook && !Sim.Nook.Full(st, m, tx, tz))))
                     {
                         double nx = m.X + (dx / d) * stepLen, nz = m.Z + (dz / d) * stepLen;
                         bool blocked = Fieldcraft.Clear(st, m, ref nx, ref nz, stepLen);
