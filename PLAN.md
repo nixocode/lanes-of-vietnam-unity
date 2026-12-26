@@ -13911,6 +13911,46 @@ from each end; that a walked man goes through a belt without the leaves filling 
 bamboo's: it may need the grass and bush too); the belt's plants against the cost of drawing them (about 50 a belt). Then a playtest
 of each map's start from both sides.
 
+### 12.191 The radio man's sleeve, on the owner's own view: the stock out of it, and no blue edge (2026-12-26, branch `claude/project-thread-x8o3r8`)
+
+**Asked.** The owner, 2026-12-25, with a picture (`Docs/shots/sleeve-radio-man-2026-12-25.png` on `claude/project-thread-6r3nfo`): "STILL HAVE
+THIS CLIPPING ISSUE". The fixes of §12.181 and §12.184 did not cure it: they measured the line of the bore, and an M16's butt hangs 4 to 16 cm
+under that line, so their test passed with the stock still in the sleeve.
+
+**The stock.** `SoldierFigure.StockOf` has each gun's real stock, measured on guns.fbx, and everything is measured on that now. Off his sights the
+rifle is turned about his firing hand by the least that clears his arm, body and face (`TurnOffArm`, ten looks a second, followed at 150
+degrees a second). Then the elbow swings as before (`ClearOfArm`: 40 degrees at most, 70 lying down, and not to the other side for a trifle).
+What is left, the gun moves up to 5 cm off the arm, looked for all the way round it (`OffTheArm`): lying down it is inside the bend of his
+arm, and moved straight off his forearm it went into his upper arm.
+
+**The blue edge** along the arm was not a gap. The uniform's gloss was 0.30, and at a grazing angle it mirrored the sky more brightly than it was
+lit. `tools/art/cloth_matt.py` takes it to 0.05 in the six men's masks; run it again after anything that writes them. Turning
+the material's reflections off does **not** cure it (tried: URP puts one flat sky colour in their place).
+
+**Measured.** `GunHoldTests.The_radio_mans_stock_is_out_of_his_sleeve_from_behind`: the share of the gun's own points behind the grip that is
+inside his drawn sleeve, his shoulder left out, where the butt belongs. The code of §12.184 **fails** it, this passes:
+
+| radio man | nothing done | §12.184 | now |
+|---|---|---|---|
+| kneeling, hip (the owner's view) | 30% | 6% | 0% |
+| kneeling, sights | 24% | 4% | 0% |
+| kneeling, walking | 24% | 1% | 0% |
+| standing, hip | 6% | 6% | 0% |
+| standing, sights | 17% | 17% | 0% |
+| standing, walking | 12% | 12% | 0% |
+| lying, sights | 3% | 0% | 0% |
+
+In half a minute of a fight (all men, all guns, on the stock's real shape): over 2 cm in, 627 of 2,308 looks with nothing done, 22 now, the
+test's limit 46 (18 to 27 in the runs before with 55 or 70 degrees for a man lying down; 48 and 60 with less). The front hand
+is off the gun in none of 2,141. Pictures: `Docs/shots/sleeve-radio-man-2026-12-26.jpg` (nothing done, §12.184, now) and
+`Docs/shots/sleeve-before-after-2026-12-26.jpg` (the web build: before, after).
+
+**Checked** on the code as it is: PlayMode 86 of 86 (all but Capture), EditMode 219 of 219, a web build that runs with no errors in the
+browser. **Not** in `main` and not on the demo.
+
+**Left.** The 22 looks: men lying down (13), and men for a moment as they change pose, seven of them walking. A VC machine gunner lying down can show a
+little of the butt's wood at the top of his shoulder. The smoke that blinked (§12.184) has still not been looked at on LOW.
+
 ### 12.183 Rifles up after the first seconds, a smaller grenade, no X (2026-12-25, `claude/project-thread-6rjy0g`; looked at on the Mac)
 
 The owner, 2026-12-25: "the walk is like a walk in the park, immediately after spawn ok but very soon after they should military
@@ -13937,7 +13977,7 @@ then three after it, 0.2 s apart; the log has the man felled).
 
 Left: this branch has neither `main`'s slower world (§12.178) nor the new vest (§12.179); the walk should be looked at again with both.
 
-### 12.184 The stoop kept while he aims, and sights that stay up on a tap (2026-12-25, a cloud session, `claude/project-thread-6rjy0g`)
+### 12.192 The stoop kept while he aims, and sights that stay up on a tap (2026-12-25, a cloud session, `claude/project-thread-6rjy0g`)
 
 Asked (the owner, 2026-12-25): "make it so its lock on sights so trackpad users can also play without having to hold down left
 mouse"; and §12.183 left a man aiming on the move leaning back about 5 degrees.
@@ -13968,9 +14008,9 @@ Looked at on the Mac the same day:
 Tests: viewcheck 0 errors, editrun 220, Unity EditMode 239 (before these view changes), GunHold 6, Shots 9, Motion 3, all passed.
 Picture: `Docs/shots/aim-walk-2026-12-25.png`. Not tried: a real trackpad.
 
-### 12.185 HOLD FIRE in the opening (2026-12-25, a cloud session, `claude/project-thread-6rjy0g`)
+### 12.193 HOLD FIRE in the opening (2026-12-25, a cloud session, `claude/project-thread-6rjy0g`)
 
-Found on the Mac (§12.184): nobody fires in the opening infiltration (`Phase.Opening`, until an attacker is seen or
+Found on the Mac (§12.192): nobody fires in the opening infiltration (`Phase.Opening`, until an attacker is seen or
 `Tune.OpeningMaxSeconds`), the walked man included, and nothing told the player so. A pull made then was kept and went as one round
 when the opening ended, so the trigger looked broken and then fired by itself.
 
@@ -14236,3 +14276,4 @@ off without the mind, Spread, Senses or Fieldcraft, and off the match it was.
 
 **Left for the Mac.** One more new file without its `.meta`: `Sim/Settle.cs`. Nothing in the view was changed. To look at in play: whether men
 shifting over off a friend on a knee or their belly read as that, and whether a man squeezing past another in a trench goes through him.
+
