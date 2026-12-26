@@ -156,6 +156,22 @@ namespace LanesOfVietnam.Tests
         }
 
         /// <summary>
+        /// FRAME RATE (PLAN §12.168): a limit is a whole number of the screen's frames to each of the game's, never a timer's
+        /// rate between them; under a limit the screen's own rate, the limit does nothing.
+        /// </summary>
+        [Test, Category("Shots")]
+        public void A_frame_limit_is_every_nth_of_the_screens_frames()
+        {
+            Assert.AreEqual(1, FrameLimit.EveryFor(0, 120), "SCREEN skipped frames");
+            Assert.AreEqual(2, FrameLimit.EveryFor(60, 120));
+            Assert.AreEqual(4, FrameLimit.EveryFor(30, 120));
+            Assert.AreEqual(1, FrameLimit.EveryFor(60, 60));
+            Assert.AreEqual(1, FrameLimit.EveryFor(60, 75), "60 on a 75 Hz screen halved it to 37");
+            Assert.AreEqual(2, FrameLimit.EveryFor(30, 60));
+            Assert.AreEqual(8, FrameLimit.EveryFor(FrameLimit.StillHz, 120));
+        }
+
+        /// <summary>
         /// QUALITY SHARP (PLAN §12.142): HIGH in everything, drawn at 1.5 times the screen's resolution and scaled down; a
         /// choice that keeps its number when saved (appended to the tiers), never a step AUTO goes to by itself.
         /// </summary>

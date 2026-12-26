@@ -13917,3 +13917,28 @@ he pulls (`HoldFireShown`).
 Left for the Mac: viewcheck; GunHold, whose tap test taps after the opening (240 ticks fast-forwarded on the firebase, seed 4).
 In play: the label at the start of a match in the soldier's view, gone at first contact, and a click during it firing nothing,
 then or later.
+
+#### 12.168a Day 2's code, written ahead (2026-12-26, a cloud session; not compiled, not built)
+
+The Mac was not free on day 1 (it slept, and the combined update is not final), so the coordinator asked for day 2's code
+first, on this branch merged with `claude/project-thread-6rjy0g` at a107915, for the baseline and day 2 to share one
+stretch of Mac time. Built, and **unverified until the Mac compiles and plays it**:
+
+- **FRAME RATE** (`View/FrameLimit.cs`, new, without its `.meta`; `GameSettings.FrameLimit`; a switch among the settings'
+  toggles, FRAMES: SCREEN, 60, 30, round again). The game makes a frame every n-th of the screen's, on the browser's own
+  beat: emscripten's main loop kept on requestAnimationFrame and run on every n-th (`LovInput_Every`, which calls
+  `emscripten_set_main_loop_timing(1, n)`), never a timer, whose frames fall between the screen's and judder. In the
+  editor, `Application.targetFrameRate`. The default is SCREEN, as it was: the owner's call, with day 2's numbers.
+- **A match that stands still makes few frames.** Paused (P), under the settings, at the start screen and the end, with
+  the camera, the pointer, the wheel and every key still: about 30 a second after half a second, about 15 after ten. The
+  first move brings the full rate back in one slow frame. AutoQuality does not count those frames, and aims at the rate
+  FRAME RATE gives (`FrameLimit.PlayHz`), not the screen's.
+- **A tab in the background** is left to the browser: Chrome gives a hidden tab no requestAnimationFrame, and the player
+  is built with Run In Background off. Measured, not changed: the bench's `background` scene.
+- `?frames=60` says the limit in the address; the bench's `FRAMES=60`. A test, `A_frame_limit_is_every_nth_of_the_screens_frames`.
+
+For the Mac: compile; check the console's `[LOV] frames:` lines (every one of the screen's in play, every 4th then 8th
+paused on a 120 Hz screen) and that the frames really come at that rate (the probe's frame lines, paused). If Unity sets
+the main loop's timing again itself, the rate will not change and the line will say it did: then the fallback is
+Unity's own `targetFrameRate`, measured for judder. Then the heat bench: the baseline, and `FRAMES=60` and the paused and
+menu scenes against it.

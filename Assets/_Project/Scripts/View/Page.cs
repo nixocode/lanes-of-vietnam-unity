@@ -18,6 +18,7 @@ namespace LanesOfVietnam.View
         [DllImport("__Internal")] private static extern int LovInput_Astc();
         [DllImport("__Internal")] private static extern float LovInput_CanvasHeight();
         [DllImport("__Internal")] private static extern int LovInput_Hz();
+        [DllImport("__Internal")] private static extern int LovInput_Every(int n);
 #endif
 
         /// <summary>
@@ -69,6 +70,20 @@ namespace LanesOfVietnam.View
 #else
             float dpi = UnityEngine.Screen.dpi > 0 ? UnityEngine.Screen.dpi : 96f;
             return UnityEngine.Screen.height * 96f / dpi;
+#endif
+        }
+
+        /// <summary>
+        /// Make a frame every n-th of the screen's (FrameLimit, PLAN §12.168): the browser's main loop on its own beat, every
+        /// n-th requestAnimationFrame. Outside a browser, Unity's own target, the screen's rate over n.
+        /// </summary>
+        public static void Every(int n)
+        {
+            n = System.Math.Max(1, n);
+#if UNITY_WEBGL && !UNITY_EDITOR
+            LovInput_Every(n);
+#else
+            UnityEngine.Application.targetFrameRate = n == 1 ? -1 : System.Math.Max(1, Hz() / n);
 #endif
         }
 

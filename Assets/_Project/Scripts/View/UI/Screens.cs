@@ -307,6 +307,13 @@ namespace LanesOfVietnam.View.UI
             Btn(toggles, "dof", "DEPTH OF FIELD", () => { Root.Settings.DepthOfField = !Root.Settings.DepthOfField; Save(); }, "toggle");
             // Walking a man: squads bought for him into his lane; and, for testing, a man who cannot be killed (PLAN §12.170).
             Btn(toggles, "autodeploy", "AUTO DEPLOY", () => { Root.Settings.AutoDeploy = !Root.Settings.AutoDeploy; Save(); }, "toggle");
+            // How many frames a second at most (FrameLimit, PLAN §12.168): a press goes SCREEN, 60, 30 and round again.
+            Btn(toggles, "fps", FramesLabel(s.FrameLimit), () =>
+            {
+                int i = System.Array.IndexOf(FrameLimit.Choices, Root.Settings.FrameLimit);
+                Root.Settings.FrameLimit = FrameLimit.Choices[(i + 1) % FrameLimit.Choices.Length];
+                Save();
+            }, "toggle");
             Btn(toggles, "god", "GOD MODE", () => { Root.Settings.God = !Root.Settings.God; SyncChoices(); }, "toggle");
 
             Btn(right, "resume", "RESUME", Resume, "deploy");
@@ -544,6 +551,9 @@ namespace LanesOfVietnam.View.UI
             }
         }
 
+        /// <summary>The FRAME RATE switch's words: the screen's own rate, or the most frames a second.</summary>
+        private static string FramesLabel(int hz) => hz <= 0 ? "FRAMES: SCREEN" : $"FRAMES: {hz}";
+
         public void SetQuality(QualityTier t)
         {
             Root.Settings.Quality = t;
@@ -657,6 +667,8 @@ namespace LanesOfVietnam.View.UI
             On("hidehud", st.HideHud);
             On("aimtoggle", st.AimToggle);
             On("dof", st.DepthOfField);
+            On("fps", st.FrameLimit > 0);
+            if (Buttons.TryGetValue("fps", out var fps) && fps.text != FramesLabel(st.FrameLimit)) fps.text = FramesLabel(st.FrameLimit);
             On("autodeploy", st.AutoDeploy);
             On("god", st.God);
         }

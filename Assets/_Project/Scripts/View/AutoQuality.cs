@@ -109,7 +109,11 @@ namespace LanesOfVietnam.View
             if (root == null || root.Settings == null || root.Settings.Quality != QualityTier.Auto) return;
             // (Not while a capture or the frame-time probe is measuring: they set their own.)
             if (CaptureSettings.Active != null || PerfProbe.Running) return;
-            if (Time.unscaledTime - _hzReadAt > 1f) { _hzReadAt = Time.unscaledTime; ScreenHz = Mathf.Clamp(Page.Hz(), 30, 240); }
+            // (A match standing still makes few frames on purpose, FrameLimit: they are not the pace, and the first frames
+            // after it starts again are measured from the screen's frame, not from them.)
+            if (FrameLimit.Idle) { _ema = 1000f / Mathf.Max(ScreenHz, 30); _slow = _easy = 0f; return; }
+            // (The rate it aims at is the one the player's FRAME RATE gives: the screen's, or 60 or 30 under it.)
+            if (Time.unscaledTime - _hzReadAt > 1f) { _hzReadAt = Time.unscaledTime; ScreenHz = Mathf.Clamp(FrameLimit.PlayHz, 30, 240); }
             Feed(Time.unscaledDeltaTime * 1000f, Time.unscaledTime);
         }
 

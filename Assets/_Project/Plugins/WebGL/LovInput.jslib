@@ -205,6 +205,14 @@ mergeInto(LibraryManager.library, {
   // The screen's own rate in frames a second, as the page counts it (index.html, PLAN §12.142): AutoQuality aims at it.
   LovInput_Hz: function () { return window.lovHz || 60; },
 
+  // A frame of the game every n-th of the screen's (FrameLimit.cs, PLAN §12.168): Unity's main loop kept on
+  // requestAnimationFrame (emscripten's EM_TIMING_RAF, 1) and run on every n-th of them. Never a timer, whose frames
+  // fall between the screen's.
+  LovInput_Every__deps: ['emscripten_set_main_loop_timing'],
+  LovInput_Every: function (n) {
+    try { return _emscripten_set_main_loop_timing(1, Math.max(1, n | 0)); } catch (e) { console.log('[LOV] frames: the main loop could not be timed: ' + e); return -1; }
+  },
+
   // The whole page full screen, or back (FullScreen.cs). Called from the game's own frame, which is inside
   // the moment after a click or a key in which a page may ask; refused, nothing happens.
   LovInput_Fullscreen: function (on) {

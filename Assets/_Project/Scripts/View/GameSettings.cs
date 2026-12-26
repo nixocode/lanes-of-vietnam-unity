@@ -88,6 +88,9 @@ namespace LanesOfVietnam.View
         /// into the lane he is in (Commander.AutoDeploy; the owner, 2026-12-21: "squads auto select and deploy when in third
         /// person mode"). PLAN §12.170.</summary>
         public bool AutoDeploy = true;
+        /// <summary>FRAME RATE: frames a second at most, 0 for the screen's own (FrameLimit, PLAN §12.168). Fewer frames, less
+        /// power drawn and a cooler laptop; the screen's own, the smoothest.</summary>
+        public int FrameLimit;
         /// <summary>For testing: the man the player walks cannot be killed (CommandKind.God). Off, and not kept between visits.</summary>
         [NonSerialized] public bool God;
 
