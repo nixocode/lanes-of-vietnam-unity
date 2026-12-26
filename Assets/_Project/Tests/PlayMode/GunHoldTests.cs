@@ -221,6 +221,109 @@ namespace LanesOfVietnam.Tests
             Assert.LessOrEqual(now, looks / 50, line);
         }
 
+        /// <summary>
+        /// The owner's own picture (2026-12-25, "STILL HAVE THIS CLIPPING ISSUE", Docs/shots/sleeve-radio-man-2026-12-25.png; PLAN
+        /// §12.191): the radio man taken, on a knee, on his feet and walking, from the hip and down the sights, seen from behind on his right as
+        /// the soldier's view sees him. Measured on what is drawn: the points of his gun's own mesh behind the grip that are
+        /// inside his sleeve's own skin, with nothing done about it and with it done.
+        /// </summary>
+        [UnityTest, Category("GunHold")]
+        public IEnumerator The_radio_mans_stock_is_out_of_his_sleeve_from_behind()
+        {
+            yield return UIAuditInterfaceTests.LoadAndDeploy(Side.Us, seed: 4);
+            var st = Root.Driver.State;
+            st.Cp[(int)Side.Us] = 1000;
+            Root.Driver.Match.Issue(Command.Buy(Side.Us, "us-rifle", 0, 0));
+            Root.Driver.FastForward(240);
+            yield return null;
+            string dir = $"captures/gunhold/{Name()}";
+            Directory.CreateDirectory(dir);
+            var eye = Root.CameraRig.Soldier;
+            var report = new List<string>(); int bad = 0, seen = 0; float sees = 0f;
+            foreach (var man in st.Men.Where(m => m.Alive && m.Side == Side.Us && (ArmyView.RadioMan(st, m) || m.Leader)).OrderByDescending(m => ArmyView.RadioMan(st, m)).Take(3).ToList())
+            {
+                if (!man.Alive) continue;     // (the fight goes on round them)
+                if (eye.On && eye.Controlling) { Root.Driver.Match.Issue(Command.Release(Side.Us)); eye.SetControlling(false); }
+                Assert.IsTrue(eye.EnterMan(st, Side.Us, man.Id), "the soldier's view would not go over him");
+                Root.Driver.Match.Issue(Command.Take(Side.Us, man.Id));
+                eye.SetControlling(true);
+                Root.Driver.FastForward(2);
+                foreach (var (stance, sights, walk) in new[] { (Posture.Crouched, Sight.Hip, 0), (Posture.Crouched, Sight.Sights, 0), (Posture.Standing, Sight.Hip, 0), (Posture.Standing, Sight.Sights, 0), (Posture.Standing, Sight.Hip, 1), (Posture.Crouched, Sight.Hip, 1), (Posture.Prone, Sight.Sights, 0) })
+                {
+                    double ahead = !Root.WorldMap.UsEast ? 30 : -30;
+                    var row = new float[2];
+                    Root.Driver.Match.Issue(Command.Steer(Side.Us, walk * System.Math.Sign(ahead), 0, false, stance));
+                    Root.Driver.Match.Issue(Command.Aim(Side.Us, st.Men[man.Id].X + ahead, st.Men[man.Id].Z + 3, sights, false));
+                    Root.Driver.FastForward(3);
+                    Root.Paused = false;
+                    for (float t = 0; t < 1.5f; t += Time.deltaTime) yield return null;
+                    Root.Paused = true;
+                    var f = Root.ArmyView.FigureOf(man.Id);
+                    string what = $"radio{(ArmyView.RadioMan(st, man) ? "" : "no")}{man.Id}_{stance}_{sights}{(walk > 0 ? "_walk" : "")}".ToLowerInvariant();
+                    foreach (bool on in new[] { false, true })
+                    {
+                        SoldierFigure.ClearOfArmOn = on;
+                        for (int k = 0; k < 4; k++) yield return null;
+                        var at = f.Chest.position;
+                        var from = at - f.transform.forward * 1.25f + f.transform.right * 0.95f + Vector3.up * 0.65f;
+                        if (stance == Posture.Prone) from = at - f.transform.forward * 0.3f + f.transform.right * 1.0f + Vector3.up * 0.9f;
+                        row[on ? 1 : 0] = InSleeve(f);
+                        Close($"{dir}/{what}_{(on ? "after" : "before")}.png", from, at);
+                    }
+                    var hands = f.HandsOffGun();
+                    seen++; if (row[1] > 0.03f) bad++;
+                    // (The picture he sent: with nothing done, this must see the stock in the sleeve, or it proves nothing.)
+                    if (stance == Posture.Crouched && sights == Sight.Hip && walk == 0) sees = Mathf.Max(sees, row[0]);
+                    report.Add($"{what} ({f.Carrying}): {row[0]:P0} of the stock in the sleeve before, {row[1]:P0} after; by the capsules {f.StockWas * 100:F1} and {f.StockInArm() * 100:F1} cm; hands off the gun {hands.right * 100:F0} and {hands.left * 100:F0} cm");
+                }
+            }
+            string line = string.Join("\n[LOV] radio ", report);
+            Debug.Log("[LOV] radio " + line);
+            Assert.Greater(seen, 6, line);
+            Assert.Greater(sees, 0.03f, "the test does not see the owner's fault: " + line);
+            Assert.AreEqual(0, bad, line);
+        }
+
+        /// <summary>
+        /// What share of the points of his gun behind its grip is more than half a centimetre inside his right sleeve, as both are
+        /// drawn. The top two fifths of his upper arm are his shoulder, where the butt belongs: lying down and aiming, every point
+        /// that was in was in there.
+        /// </summary>
+        private static float InSleeve(SoldierFigure f)
+        {
+            var skin = f.GetComponentsInChildren<SkinnedMeshRenderer>().Where(r => r.enabled && r.gameObject.activeInHierarchy && r.sharedMesh != null).OrderByDescending(r => r.sharedMesh.vertexCount).FirstOrDefault();
+            Assert.IsNotNull(skin, f.name + " is not drawn by a skinned mesh of his own: too far from the lens?");
+            var baked = new Mesh();
+            skin.BakeMesh(baked, true);
+            var P = baked.vertices.Select(p => skin.transform.TransformPoint(p)).ToArray();
+            var N = baked.normals.Select(p => skin.transform.TransformDirection(p)).ToArray();
+            Object.Destroy(baked);
+            Vector3 shoulder = f.LowerArmR.parent.position, elbow = f.LowerArmR.position, hand = f.HandR.position;
+            Vector3 a0 = Vector3.Lerp(shoulder, elbow, 0.4f), b1 = Vector3.Lerp(elbow, hand, 0.75f);
+            float s = f.transform.lossyScale.y;
+            float Off(Vector3 p, Vector3 a, Vector3 b) => (a + (b - a) * Mathf.Clamp01(Vector3.Dot(p - a, b - a) / (b - a).sqrMagnitude) - p).magnitude;
+            var sleeve = Enumerable.Range(0, P.Length).Where(i => Mathf.Min(Off(P[i], a0, elbow), Off(P[i], elbow, b1)) < 0.085f * s).ToArray();
+            var gun = new List<Vector3>();
+            using (var data = UnityEditor.MeshUtility.AcquireReadOnlyMeshData(f.Rifle.GetComponent<MeshFilter>().sharedMesh))
+            {
+                var v = new Unity.Collections.NativeArray<Vector3>(data[0].vertexCount, Unity.Collections.Allocator.Temp);
+                data[0].GetVertices(v);
+                Vector3 u = f.Muzzle.localPosition.normalized; float back = Vector3.Dot(f.RifleGripR, u) - 0.06f;
+                foreach (var p in v) if (Vector3.Dot(p, u) < back) gun.Add(f.Rifle.transform.TransformPoint(p));
+                v.Dispose();
+            }
+            int inside = 0;
+            foreach (var p in gun)
+            {
+                if (Mathf.Min(Off(p, a0, elbow), Off(p, elbow, b1)) > 0.085f * s) continue;
+                if (Vector3.Dot(p - a0, elbow - shoulder) < 0f && Off(p, a0, elbow) < Off(p, elbow, b1)) continue;     // (in his shoulder)
+                int best = -1; float near = float.MaxValue;
+                foreach (int i in sleeve) { float d = (P[i] - p).sqrMagnitude; if (d < near) { near = d; best = i; } }
+                if (best >= 0 && Vector3.Dot(P[best] - p, N[best]) > 0.005f * s) inside++;
+            }
+            return gun.Count == 0 ? 0f : inside / (float)gun.Count;
+        }
+
         /// <summary>A stock this far into a sleeve shows through it, metres.</summary>
         private const float StockIn = 0.02f;
 
