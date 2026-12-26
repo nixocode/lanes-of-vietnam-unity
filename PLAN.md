@@ -13858,7 +13858,7 @@ them; the stock in the sleeve 465 before, 7 after in that run (2 to 4 in the one
 
 **Left.** The belts' look (§12.181); the smoke's blink looked at on LOW; the whole of PlayMode with these bodies.
 
-### 12.185 The ends hidden from each other: a belt of undergrowth across each lane (2026-12-25, a cloud session, `claude/project-thread-6r3nfo`)
+### 12.190 The ends hidden from each other: a belt of undergrowth across each lane (2026-12-25, a cloud session, `claude/project-thread-6r3nfo`)
 
 **Asked.** The owner, 2026-12-25: "You also shouldnt be able to see enemies from spawn of eacother esecaially at the start. Try and
 use bushes, jungle and terrain to fix that." `simcs sightlines` had the firebase and Rice Fields open for 89 of their 90 m along every

@@ -230,7 +230,7 @@ and say so:
   words `marksman`, `stride`): `PossessWalkPin` `2260269183u` (the walk 1.8 m/s), `PossessFirePin`
   `3994774223u` (`224730844u`, main's, with Marksman off). `simcs scenario razorback 48 side=us level=veteran gunner=sights clear`: 46.6% of his rounds at a man (16.4%
   with `nomarksman nostride`).
-- On `claude/project-thread-6r3nfo` (PLAN §12.185: the rule `Belts`, `MatchOptions.Belts`, on in the game and needing
+- On `claude/project-thread-6r3nfo` (PLAN §12.190: the rule `Belts`, `MatchOptions.Belts`, on in the game and needing
   Screens: a belt of undergrowth across each lane at the jungle's end on the firebase, Rice Fields and LZ X-Ray, which hides
   one end from the other past `Tune.BeltNear`, 30 m, and not from a post; every `hash` line above unmoved, `scenario hash 1`
   with `nobelts` the pins before it): `scenario hash 1` the firebase 2628 `3814091595u`; The Wire 3729 `2538645822u`; First

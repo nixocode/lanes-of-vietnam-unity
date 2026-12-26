@@ -12,7 +12,7 @@ namespace LanesOfVietnam.Sim
         public double X0, X1, Z0, Z1;
         public bool Rock;
         /// <summary>A belt of tall grass, bush and young bamboo across a lane at the jungle's end (MatchOptions.Belts, PLAN
-        /// §12.185): it stops sight as bamboo does past Tune.BeltNear, and a man up on a post sees over it.</summary>
+        /// §12.190): it stops sight as bamboo does past Tune.BeltNear, and a man up on a post sees over it.</summary>
         public bool Belt;
         public SightScreen Clone() => (SightScreen)MemberwiseClone();
     }

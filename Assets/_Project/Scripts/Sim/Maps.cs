@@ -377,12 +377,12 @@ namespace LanesOfVietnam.Sim
             GroundShape = new GroundParams { MoreBermZ = new[] { -9.6 } },
             OldCraterBandsZ = new[] { 12.5, -12.5, -27.0 },
             Posts = FirebaseTwoLanes.Posts,
-            // Belts (§12.185): the jungle's edge, grass, bush and young bamboo across each lane in the gaps between the VC's
+            // Belts (§12.190): the jungle's edge, grass, bush and young bamboo across each lane in the gaps between the VC's
             // first positions, so neither end is seen from the other. One a lane: the base's own ground is cleared.
             Screens = new[] { Belt(31.1, 33.4, 7.0), Belt(22.2, 24.8, -6.0), Belt(18.1, 19.9, -19.0) },
         };
 
-        /// <summary>A belt across a lane (§12.185): x0 to x1 along it, 4.5 m either side of its line.</summary>
+        /// <summary>A belt across a lane (§12.190): x0 to x1 along it, 4.5 m either side of its line.</summary>
         private static SightScreen Belt(double x0, double x1, double laneZ) =>
             new SightScreen { Belt = true, X0 = x0, X1 = x1, Z0 = laneZ - 4.5, Z1 = laneZ + 4.5 };
 
@@ -490,7 +490,7 @@ namespace LanesOfVietnam.Sim
                 // men stay clear of the minimap. tools/blender/lowlands_mesh.py.)
                 new Post { Id = 0, Name = "WATCHTOWER", Side = Side.Us, X = -Map.TowerX, Z = Map.TowerZ, Height = 6.03, FootX = -Map.TowerX, FootZ = Map.TowerZ + 0.45, Lane = Map.Far },
             },
-            // Belts (§12.185): the undergrowth in the VC's forest across each lane, short of its edge; the paddies are open.
+            // Belts (§12.190): the undergrowth in the VC's forest across each lane, short of its edge; the paddies are open.
             Screens = new[] { Belt(-31.3, -29.2, 7.0), Belt(-28.8, -26.7, -6.0), Belt(-17.8, -15.2, -19.0) },
         };
 
@@ -567,7 +567,7 @@ namespace LanesOfVietnam.Sim
             OldCraters = 5, OldCraterBandsZ = new[] { 13.5, -14.0 },
             // The forest at the North Vietnamese end, up the mountain's foot (Strike's napalm can burn it).
             Forests = new[] { new Forest { X0 = 16, X1 = 45, Z0 = -26, Z1 = 12 } },
-            // Belts (§12.185): the undergrowth at the treeline across each lane, under the mountain; the clearing is open.
+            // Belts (§12.190): the undergrowth at the treeline across each lane, under the mountain; the clearing is open.
             Screens = new[] { Belt(20.1, 22.7, 7.0), Belt(24.1, 25.9, -6.0) },
         };
 

@@ -49,7 +49,7 @@ namespace LanesOfVietnam.View
 
         private void Terraces(Ground g, IReadOnlyList<Cover> cover, Rng rng)
         {
-            // (A map whose only screens are belts, PLAN §12.185, is no ridge: its belts alone, planted after every other plant so
+            // (A map whose only screens are belts, PLAN §12.190, is no ridge: its belts alone, planted after every other plant so
             // that none of them moves.)
             if (_map.Walls.Length == 0 && _map.Caves.Length == 0 && !System.Array.Exists(_map.Screens, k => !k.Belt))
             {
@@ -400,11 +400,11 @@ namespace LanesOfVietnam.View
         }
 
         /// <summary>How far past a lane's line each of a belt's two rows reaches, metres: so that no line along the lane goes
-        /// through neither (PLAN §12.185).</summary>
+        /// through neither (PLAN §12.190).</summary>
         public const double BeltOverlap = 1.2;
 
         /// <summary>
-        /// The belts (MapDef.Screens marked Belt, PLAN §12.185; the owner, 2026-12-25: "You also shouldnt be able to see enemies
+        /// The belts (MapDef.Screens marked Belt, PLAN §12.190; the owner, 2026-12-25: "You also shouldnt be able to see enemies
         /// from spawn of eacother ... use bushes, jungle and terrain"): the jungle's edge across a lane, which hides each end of
         /// the map from the other, as Senses.Sees has it. Two rows, staggered: the first, the belt's west half, from the belt's
         /// edge on one side to BeltOverlap past the lane's line; the second, its east half, from BeltOverlap short of the line to
