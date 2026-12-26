@@ -2533,12 +2533,12 @@ namespace LanesOfVietnam.Tests
         }
 
         /// <summary>
-        /// Without the rules of PLAN §12.200, men with a front and ears and squads that answer their flank, and §12.201's, nobody
-        /// shuffling or standing for good: for what was pinned before them.
+        /// Without the rules of PLAN §12.200, men with a front and ears and squads that answer their flank, §12.201's, nobody
+        /// shuffling or standing for good, and §12.205's, the better mark whichever lane he is in: for what was pinned before them.
         /// </summary>
         private static MatchOptions Unturned(MatchOptions o)
         {
-            o.Hearing = false; o.Refuse = false; o.Settle = false;
+            o.Hearing = false; o.Refuse = false; o.Settle = false; o.Across = false;
             return o;
         }
 
@@ -3326,7 +3326,8 @@ namespace LanesOfVietnam.Tests
                     foreach (var sq in st.Squads)
                     {
                         double dir = Combat.Advance(st, sq.Side);
-                        if (sq.Way == Way.Cross)
+                        // (One wiped out in the water keeps the way it was going.)
+                        if (sq.Way == Way.Cross && Squads.AnyAlive(st, sq.Id))
                         {
                             if (!since.ContainsKey(sq.Id))
                             {
@@ -3729,31 +3730,38 @@ namespace LanesOfVietnam.Tests
         // 3014649413u (seed 2 now); 4850 1835165089u, broken then; 4697 3389482687u; The Razorback's seed 1, 3741 1239978397u (seed 2 now);
         // 4437 2011098380u; Up the Steps' seed 1, taken then, 3829 2706747526u; its seed 2, the same again, 2070 3329323639u. With
         // `nonook noscatter noskirt`, and the means they had, every one of them as it was.)
-        [TestCase("firebase", 1, 4565, 3810932953u, 2886106160u, 3410930295u, "us morale broke")]
-        [TestCase("the-wire", 1, 4854, 2005292045u, 3539558876u, 2618935325u, "us morale broke")]
-        [TestCase("the-wire", 6, 6000, 1810091197u, 2623951475u, 3223299259u, "us held out")]
-        [TestCase("first-light", 1, 8400, 1896948127u, 1056143221u, 1442116146u, "vc held the line")]
-        [TestCase("first-light", 7, 5267, 625308690u, 2643668072u, 2611976789u, "vc wiped out")]
-        [TestCase("first-light", 9, 5738, 3327380659u, 909237979u, 191180492u, "us took the line")]
-        [TestCase("earth-fights", 1, 7180, 3212123491u, 665203114u, 1036864586u, "us morale broke")]
+        // (And men fire at the better mark, whichever lane he is in, and those who meet in the river fight there, MatchOptions.Across,
+        // PLAN §12.205, with eight of these at new means. Before, in this order: 4565 3410930295u; The Wire's seed 1, broken then,
+        // 4854 2618935325u; its seed 6, which held out, 6000 3223299259u; First Light's seed 1, held then, 8400 1442116146u; its seed 7,
+        // wiped out, 5267 2611976789u, and 9, taken, 5738 191180492u (seed 2 holds now); 7180 1036864586u; 5828 476933244u; 6381
+        // 282951768u, the Americans broken now; 5146 1741144955u, held out now; 2621 2743851035u; 6744 1628028623u; The Sappers' seed 2,
+        // 7200 3180527549u (seed 12 holds out now); 7953 806295632u; 6867 2880055898u; The Razorback's seed 2, 2246 1507097565u (seed 1
+        // now); 3801 4002692554u; 7200 4268890587u; Up the Steps' seed 2, wiped out, 3307 1271079410u (seed 7 now). With `noacross`,
+        // and the means they had, every one of them as it was.)
+        [TestCase("firebase", 1, 4626, 3810932953u, 3182187535u, 818918861u, "us morale broke")]
+        [TestCase("the-wire", 1, 6000, 2005292045u, 1366231094u, 4236894129u, "us held out")]
+        [TestCase("the-wire", 6, 4676, 1810091197u, 60760278u, 2192170308u, "us morale broke")]
+        [TestCase("first-light", 1, 3415, 4038395958u, 2996582113u, 4044144242u, "us took the line")]
+        [TestCase("first-light", 2, 8400, 3517415974u, 2812610408u, 703555635u, "vc held the line")]
+        [TestCase("earth-fights", 1, 5421, 3212123491u, 10715274u, 4290324281u, "us morale broke")]
         // (Ia Drang's three, Day 6 of PLAN §12.80, with MatchOptions.AirCav: `simcs scenario hash 1`.)
-        [TestCase("lz-x-ray", 1, 5828, 1664047654u, 2622242849u, 476933244u, "us morale broke")]
-        [TestCase("creek-bed", 1, 6381, 3054929724u, 3322026182u, 282951768u, "vc morale broke")]
-        [TestCase("broken-arrow", 1, 5146, 3802600207u, 2032188709u, 1741144955u, "us morale broke")]
+        [TestCase("lz-x-ray", 1, 3536, 1664047654u, 1523934477u, 2367223679u, "us morale broke")]
+        [TestCase("creek-bed", 1, 4614, 3054929724u, 512739112u, 615917401u, "us morale broke")]
+        [TestCase("broken-arrow", 1, 6000, 3802600207u, 2104431005u, 3780996517u, "us held out")]
         // (The Crossing, PLAN §12.113: an assault over Rice Fields' river, its line three positions wide.)
-        [TestCase("the-crossing", 1, 2621, 4195389762u, 3573438626u, 2743851035u, "us took the line")]
+        [TestCase("the-crossing", 1, 3011, 4195389762u, 3452041367u, 3446877834u, "us took the line")]
         // (The Dikes, PLAN §12.114: the same river the other way, as the PAVN; at night since §12.117.)
         // (The Sappers, PLAN §12.125: a siege at night on the firebase's three lanes.)
-        [TestCase("sappers", 1, 6744, 2005292045u, 3037116225u, 1628028623u, "us morale broke")]
-        [TestCase("sappers", 2, 7200, 3587285492u, 1992561431u, 3180527549u, "us held out")]
-        [TestCase("the-dikes", 1, 7953, 141751962u, 348589694u, 806295632u, "vc took the line")]
-        [TestCase("the-dikes", 2, 6867, 749160431u, 1593288563u, 2880055898u, "vc took the line")]
+        [TestCase("sappers", 1, 5106, 2005292045u, 3175287624u, 2280824143u, "us morale broke")]
+        [TestCase("sappers", 12, 7200, 360968258u, 1682711024u, 3627294383u, "us held out")]
+        [TestCase("the-dikes", 1, 9879, 141751962u, 134568370u, 1531288660u, "vc took the line")]
+        [TestCase("the-dikes", 2, 3240, 749160431u, 2363087701u, 3432554157u, "vc took the line")]
         // (The Razorback, PLAN §12.151: the terraced ridge, with Terraces, Screens, Mist and Rally.)
-        [TestCase("razorback", 2, 2246, 3851648570u, 2506961529u, 1507097565u, "vc morale broke")]
-        [TestCase("razorback", 7, 3801, 1258390453u, 2280073036u, 4002692554u, "us morale broke")]
+        [TestCase("razorback", 1, 3681, 3693031108u, 1610962271u, 4152323094u, "vc morale broke")]
+        [TestCase("razorback", 7, 3826, 1258390453u, 2578555353u, 2353997899u, "us morale broke")]
         // (Up the Steps, PLAN §12.152: an assault up The Razorback to the PAVN's second line.)
-        [TestCase("up-the-steps", 1, 7200, 4288269884u, 221204196u, 4268890587u, "vc held the line")]
-        [TestCase("up-the-steps", 2, 3307, 3850964262u, 4055650111u, 1271079410u, "vc wiped out")]
+        [TestCase("up-the-steps", 1, 7200, 1476875750u, 2977516067u, 4771595u, "vc held the line")]
+        [TestCase("up-the-steps", 7, 3031, 1929391716u, 1334319089u, 1007432998u, "vc wiped out")]
         public void A_scenario_is_pinned_and_still_a_pure_function_of_its_seed(
             string id, int seed, int ticks, uint at100, uint at1000, uint final, string reason)
         {
@@ -3791,7 +3799,7 @@ namespace LanesOfVietnam.Tests
 
             var o = Scenarios.Firebase.Options(5, Side.Vc, Difficulty.Elite, MatchLength.Long);
             Assert.IsTrue(o.Frag && o.SquadSmoke && o.Drill && o.Fieldcraft && o.Arms && o.Senses && o.Gunnery && o.Ammo
-                          && o.Tactics && o.Fortune && o.FireControl && o.Ballistics && o.Vantage && o.Commander && o.Cohesion && o.Bearing && o.Inbound && o.FragCard && o.Emplace && o.Satchel && o.Destruction && o.Strike && o.Soldiering && o.Flank && o.Shock && o.Airframe && o.Mind && o.Formation && o.Spread && o.Hearing && o.Refuse && o.Crossing && o.Settle && o.Nook && o.Scatter, "a rule the game plays with is off");
+                          && o.Tactics && o.Fortune && o.FireControl && o.Ballistics && o.Vantage && o.Commander && o.Cohesion && o.Bearing && o.Inbound && o.FragCard && o.Emplace && o.Satchel && o.Destruction && o.Strike && o.Soldiering && o.Flank && o.Shock && o.Airframe && o.Mind && o.Formation && o.Spread && o.Hearing && o.Refuse && o.Crossing && o.Settle && o.Nook && o.Scatter && o.Skirt && o.Across && o.Pointman, "a rule the game plays with is off");
             Assert.IsTrue(o.Armour, "the firebase without its carriers");
             Assert.IsFalse(o.ComputerPosts);
             Assert.AreEqual(Scenario.CpRate, o.CpRate); Assert.AreEqual(Scenario.StartCp, o.StartCp); Assert.AreEqual(Scenario.OpeningStrength, o.OpeningStrength);
@@ -3833,6 +3841,9 @@ namespace LanesOfVietnam.Tests
             kept.Settle = true;
             // (And who look after themselves under fire, and get away from a grenade, PLAN §12.202, §12.203.)
             kept.Nook = true; kept.Scatter = true;
+            // (And who go round a carrier, PLAN §12.204; fire at the better mark whichever lane he is in, §12.205; and the man the
+            // player walks sees a trap in time if he goes slowly, §12.206: he walks nobody here.)
+            kept.Skirt = true; kept.Across = true; kept.Pointman = true;
             kept.MusterCost = Scenario.CostFor(Difficulty.Veteran); kept.MoraleRate = Scenario.RateFor(MatchLength.Standard);
             var (was, _) = Played(kept);
             var (now, _) = Played(Scenarios.Firebase.Options(5, null, Difficulty.Veteran));
@@ -4836,8 +4847,8 @@ namespace LanesOfVietnam.Tests
             Assert.AreEqual(373562849u, h[h.Count - 1]);
             o = Scenarios.RiceFields.Options(1, null, Difficulty.Veteran);
             o.Soldiering = false; o.Flank = false; o.Shock = false; o.Airframe = false; o.Mind = false; o.Spread = false;
-            // (And Eyes, §12.109, and the VC at the will they had before it.)
-            o.Eyes = false; o.VcMeans = new Means { Income = 1.4, Will = 1.2 };
+            // (And Eyes, §12.109, and the VC at the will they had before it, and the Americans at theirs before Across, §12.205.)
+            o.Eyes = false; o.VcMeans = new Means { Income = 1.4, Will = 1.2 }; o.UsMeans = new Means { Will = 2.4 };
             o.Belts = false;   // (and its belts, PLAN §12.190)
             (h, m) = Played(Unturned(o));
             // (Rice Fields at its wills of §12.77, 2.4 and 1.2: `simcs scenario rice-fields hash 1 nosoldiering noflank noshock
@@ -5156,11 +5167,12 @@ namespace LanesOfVietnam.Tests
             // (And with Settle since the same day, PLAN §12.201; before, 3812 ticks, 1954520625u.)
             // (And with Nook and Scatter, PLAN §12.202 and §12.203; before, 4440 ticks, 265238088u.)
             // (And with a flank answered man by man and Skirt, PLAN §12.202 and §12.204; before, 4571 ticks, 448180793u.)
-            Assert.AreEqual(7255, m.State.Tick);
+            // (And with men who fire at the better mark whichever lane he is in, Across, PLAN §12.205; before, 7255 ticks, 3058369385u.)
+            Assert.AreEqual(5763, m.State.Tick);
             Assert.AreEqual(4270428036u, a[100], "tick 100");
             Assert.AreEqual(2485200202u, a[1000], "tick 1000");
-            Assert.AreEqual(3058369385u, a[a.Count - 1], "final tick");
-            Assert.AreEqual("us morale broke", m.State.Reason);
+            Assert.AreEqual(3656792969u, a[a.Count - 1], "final tick");
+            Assert.AreEqual("vc morale broke", m.State.Reason);
         }
 
         /// <summary>
@@ -5191,11 +5203,12 @@ namespace LanesOfVietnam.Tests
             // (And with Settle since the same day, PLAN §12.201; before, 3763 ticks, 2149316390u.)
             // (And with Nook and Scatter, PLAN §12.202 and §12.203; before, 5626 ticks, 276510334u.)
             // (And with a flank answered man by man and Skirt, PLAN §12.202 and §12.204; before, 6334 ticks, 2841166146u.)
-            Assert.AreEqual(4109, m.State.Tick);
+            // (And with men who fire at the better mark whichever lane he is in, Across, PLAN §12.205; before, 4109 ticks, 3855391801u.)
+            Assert.AreEqual(6421, m.State.Tick);
             Assert.AreEqual(2416756125u, a[100], "tick 100");
-            Assert.AreEqual(682563301u, a[1000], "tick 1000");
-            Assert.AreEqual(3855391801u, a[a.Count - 1], "final tick");
-            Assert.AreEqual("us morale broke", m.State.Reason);
+            Assert.AreEqual(1654273738u, a[1000], "tick 1000");
+            Assert.AreEqual(3706025011u, a[a.Count - 1], "final tick");
+            Assert.AreEqual("vc morale broke", m.State.Reason);
         }
 
         /// <summary>
@@ -5417,8 +5430,8 @@ namespace LanesOfVietnam.Tests
         // (And 2026-12-26: Hearing and Refuse, PLAN §12.200; 3029, 2906931947u before, and with `nohearing norefuse`.)
         // (And the same day: Settle, PLAN §12.201; 2617, 1446129711u before, and with `nosettle`.)
         // (And Nook and Scatter, PLAN §12.202 and §12.203; 4590, 1144909872u before, and with `nonook noscatter`.)
-        private const int RiceTicks = 4084;
-        private const uint RiceFinal = 1062538087u;
+        private const int RiceTicks = 2821;
+        private const uint RiceFinal = 598264420u;
         // `simcs scenario lz-x-ray hash 1` (PLAN §12.85). With MatchOptions.Formation and the Americans' will 0.58 (PLAN
         // §12.105) since 2026-12-07: 3794 and 2845835949u before it; with Eyes and Overwatch and their will 0.7 (§12.109),
         // 2411 and 1024323722u before that.
@@ -5428,8 +5441,8 @@ namespace LanesOfVietnam.Tests
         // (And 2026-12-26: Hearing and Refuse, PLAN §12.200; 4481, 3075466314u before, and with `nohearing norefuse`.)
         // (And the same day: Settle, PLAN §12.201, and the Americans' will 0.75; 5623, 116860906u before.)
         // (And Nook and Scatter, PLAN §12.202 and §12.203, and their will 0.72; 3345, 2952849510u before.)
-        private const int XRayTicks = 5828;
-        private const uint XRayFinal = 476933244u;
+        private const int XRayTicks = 3536;
+        private const uint XRayFinal = 2367223679u;
 
         /// <summary>
         /// Shootdown (MatchOptions.Shootdown; the owner, 2026-10-15: "have the chopper have a chance to be knocked down
@@ -5728,10 +5741,10 @@ namespace LanesOfVietnam.Tests
             Assert.AreSame(m, Scenarios.Firebase.Map); Assert.AreSame(m, Scenarios.TheWire.Map);
             Assert.AreSame(m, Scenarios.FirstLight.Map); Assert.AreSame(m, Scenarios.EarthFights.Map);
 
-            // Both sides raise squads into all three lanes. (Seed 2 since Settle, PLAN §12.201: in 43 of the first 48 seeds they do
-            // within these 3000 ticks, 40 of them without it, and in seed 1 the Americans do later.)
+            // Both sides raise squads into all three lanes. (Seed 3 since Across, PLAN §12.205: in 20 of the first 24 seeds they do
+            // within these 3000 ticks, and in seed 2 they do not.)
             var seen = new bool[2, 3];
-            var lm = new LiveMatch(Scenarios.Firebase.Options(2, null, Difficulty.Veteran));
+            var lm = new LiveMatch(Scenarios.Firebase.Options(3, null, Difficulty.Veteran));
             var st = lm.State;
             while (!st.Over && st.Tick < 3000)
             {
@@ -6082,7 +6095,7 @@ namespace LanesOfVietnam.Tests
 
         /// <summary>A_walk_replays_to_the_bit_and_is_pinned's final hash (PLAN §12.107; recorded again in §12.108, when the man the player walks
         /// stopped firing of himself and fires only when the player does).</summary>
-        private const uint PossessWalkPin = 1172091573u; // (3768476226u before a flank was answered man by man, PLAN §12.202. 2228327268u before Nook and Scatter, PLAN §12.202: the match he walks in is another. 1384065020u before Settle, PLAN §12.201: the match he walks in is another. 4180231529u before Hearing and Refuse, PLAN §12.200: the match he walks in is another, and he is seen and heard for himself. 2260269183u before the belts, PLAN §12.190: the match he walks in is another. 3812648421u before the walk at 1.8, PLAN §12.169. 1316189929u before Stride, PLAN §12.169: his own walk and run, his own men out of his way. 2769385997u before the player's man squeezed past a friend he could not go round, PLAN §12.156. 2799094737u before the round went to the enemy under the crosshair, mucfl4 03f855e. 796759969u before the rounds went where he aims and the M60 at ten a second, PLAN §12.108 on mucfl4 a527276. 1641197880u before the firebase's third lane, PLAN §12.124. 371394452u before Spread met Eyes and Overwatch, PLAN §12.110: the match he walks in is another.)
+        private const uint PossessWalkPin = 1577907084u; // (1172091573u before men fired at the better mark whichever lane he is in, PLAN §12.205: the match he walks in is another. 3768476226u before a flank was answered man by man, PLAN §12.202. 2228327268u before Nook and Scatter, PLAN §12.202: the match he walks in is another. 1384065020u before Settle, PLAN §12.201: the match he walks in is another. 4180231529u before Hearing and Refuse, PLAN §12.200: the match he walks in is another, and he is seen and heard for himself. 2260269183u before the belts, PLAN §12.190: the match he walks in is another. 3812648421u before the walk at 1.8, PLAN §12.169. 1316189929u before Stride, PLAN §12.169: his own walk and run, his own men out of his way. 2769385997u before the player's man squeezed past a friend he could not go round, PLAN §12.156. 2799094737u before the round went to the enemy under the crosshair, mucfl4 03f855e. 796759969u before the rounds went where he aims and the M60 at ten a second, PLAN §12.108 on mucfl4 a527276. 1641197880u before the firebase's third lane, PLAN §12.124. 371394452u before Spread met Eyes and Overwatch, PLAN §12.110: the match he walks in is another.)
 
         // --- MatchOptions.Possess, stage 2: the player's rifle (PLAN §12.108) ------------------------------------------
 
@@ -6990,6 +7003,96 @@ namespace LanesOfVietnam.Tests
             Assert.IsFalse(man.Seen, "somebody heard it");
         }
 
+        /// <summary>
+        /// One of a squad falls beside his friends: struck down by the man who is by himself, those who see him go look round for
+        /// whoever did it; shot by somebody else in the fight they are in, he says nothing of a man who is nowhere near. (PLAN
+        /// §12.206: every such death had it looking for him, so nobody could go round a squad that was being shot at.)
+        /// </summary>
+        [Test]
+        public void One_who_falls_in_the_fight_says_nothing_of_a_man_by_himself()
+        {
+            double Heed(bool his)
+            {
+                var (m, sq, man, keep) = Stalk();
+                var st = m.State;
+                double dir = Combat.Advance(st, sq.Side);
+                // The foremost of them, with the rest looking his way.
+                var men = st.Men.Where(x => x.Alive && x.Squad == sq.Id).OrderByDescending(x => x.X * dir).ThenBy(x => x.Id).ToList();
+                foreach (var x in men) { x.FaceX = dir; x.FaceZ = 0; }
+                var other = st.Men.First(x => x.Side == Side.Us && x != man);
+                st.Events.Add(new SimEvent { Kind = his ? EventKind.Melee : EventKind.Fire, Tick = st.Tick, Side = Side.Us, Id = his ? man.Id : other.Id, Target = men[0].Id, Amount = his ? 1 : (double?)null });
+                Combat.Kill(st, men[0]);
+                Sneak(m, keep);
+                Assert.IsTrue(man.Lone && !man.Seen, "the test's premise: he is by himself, a long way off, and nobody has him");
+                return sq.LoneHeed;
+            }
+            Assert.Greater(Heed(true), Tune.WaryAt, "one of them struck down beside the others, and nobody looks round");
+            Assert.AreEqual(0, Heed(false), 1e-9, "one of them shot in the fight, and they look for a man forty metres off");
+        }
+
+        /// <summary>
+        /// Pointman (PLAN §12.206): the man the player walks sees a trap before he is in it, if he goes slowly, and at a run he
+        /// does not; what he has seen catches nobody of his side. With the rule off it catches him however he goes.
+        /// </summary>
+        [Test]
+        public void Going_slowly_he_sees_a_trap_in_time_and_at_a_run_he_does_not()
+        {
+            Assert.IsTrue(new LiveMatch(Scenarios.Firebase.Options(1, null, Difficulty.Veteran)).State.Pointman, "it is on in the game");
+            const double Across = 3.2;
+            (SimState st, Man man, Area trap, double near) Up(bool run, Posture how, bool on = true)
+            {
+                var (m, sq, man, keep) = Stalk(1, o => o.Pointman = on);
+                var st = m.State;
+                double dir = Combat.Advance(st, Side.Us), seen = -1;
+                // (A trap that kills whoever is caught in it.)
+                var trap = new Area { Id = 9001, Kind = AreaKind.Trap, Side = Side.Vc, X = man.X + dir * 14, Z = man.Z, Radius = Across, Ticks = 4000, Power = 1 };
+                st.Areas.Add(trap);
+                for (int i = 0; i < 1200 && man.Alive && (man.X - trap.X) * dir < Across + 1; i++)
+                {
+                    m.Issue(Command.Steer(Side.Us, dir, 0, run, how));
+                    m.Issue(Command.Aim(Side.Us, man.X + dir * 10, man.Z, Sight.Hip, false));
+                    Sneak(m, keep);
+                    if (seen < 0 && trap.Found) seen = Math.Abs(trap.X - man.X) - Across;
+                }
+                return (st, man, trap, seen);
+            }
+            var (st1, m1, t1, short1) = Up(false, Posture.Crouched);
+            Assert.IsTrue(m1.Alive && t1.Found, "bent double, he walked into it");
+            Assert.AreEqual(Tune.PointSlow, short1, 0.2, "how far short of it he saw it");
+            Assert.IsFalse(st1.Events.Any(e => e.Kind == EventKind.TrapSprung), "seen, and it went off");
+            var said = st1.Events.Where(e => e.Kind == EventKind.TrapFound).ToList();
+            Assert.AreEqual(1, said.Count, "said more than once, or not at all");
+            Assert.AreEqual(t1.Id, said[0].Id); Assert.AreEqual(m1.Id, said[0].Target); Assert.AreEqual(Side.Us, said[0].Side);
+            var (_, m2, t2, short2) = Up(false, Posture.Standing);
+            Assert.IsTrue(m2.Alive && t2.Found, "at a walk");
+            Assert.AreEqual(Tune.PointWalk, short2, 0.2, "at a walk he sees it as he comes up to it");
+            var (st3, m3, t3, _) = Up(true, Posture.Standing);
+            Assert.IsFalse(m3.Alive, "at a run he saw it");
+            Assert.IsTrue(st3.Events.Any(e => e.Kind == EventKind.TrapSprung) && !t3.Found);
+            var (_, m4, _, _) = Up(false, Posture.Crouched, false);
+            Assert.IsFalse(m4.Alive, "without the rule nothing he does shows him one");
+        }
+
+        /// <summary>Pointman: a trap he has pointed out catches nobody of his side; one he has not catches them as it did.</summary>
+        [Test]
+        public void A_trap_he_has_pointed_out_catches_none_of_his_side()
+        {
+            bool Caught(bool found)
+            {
+                var (m, sq, man, keep) = Stalk();
+                var st = m.State;
+                var other = st.Men.First(x => x.Side == Side.Us && x != man && x.Weapon == Weapon.M16);
+                other.Alive = true; other.Pin = 0; keep.Add(other.Id);
+                other.X = man.X; other.Z = man.Z + 8;
+                var trap = new Area { Id = 9002, Kind = AreaKind.Trap, Side = Side.Vc, X = other.X, Z = other.Z, Radius = 2.4, Ticks = 4000, Power = 1, Found = found };
+                st.Areas.Add(trap);
+                Sneak(m, keep);
+                return st.Events.Any(e => e.Kind == EventKind.TrapSprung);
+            }
+            Assert.IsTrue(Caught(false), "the test's premise: it catches a man standing in it");
+            Assert.IsFalse(Caught(true), "marked, and it caught one of his own");
+        }
+
         /// <summary>Fired on by one it did not know of, from where it was not looking, a squad gets its heads down: once, not at every round.</summary>
         [Test]
         public void Fired_on_unawares_a_squads_heads_go_down()
@@ -7096,7 +7199,7 @@ namespace LanesOfVietnam.Tests
         /// nobody is by himself, for only a man the player walks can be.
         /// </summary>
         [TestCase("firebase", 2)]
-        [TestCase("rice-fields", 1)]
+        [TestCase("rice-fields", 2)]
         public void In_a_match_only_men_who_stay_are_turned_and_every_man_faces_a_way(string id, int seed)
         {
             var m = new LiveMatch(Scenarios.ById(id).Options(seed, null, Difficulty.Veteran));
@@ -7541,12 +7644,12 @@ namespace LanesOfVietnam.Tests
                 change(o);
                 Assert.IsFalse(Match.Create(o).Settle);
             }
-            // (`simcs scenario <id> hash 1 nosettle`; Broken Arrow at the means it had, PLAN §12.200.)
+            // (`simcs scenario <id> hash 1 nosettle noacross`; Broken Arrow at the means it had, PLAN §12.200.)
             foreach (var (sc, us, final) in new[] { (Scenarios.Firebase, null, 1104167918u),
                                                     (Scenarios.BrokenArrow, new Means { Opening = 4, Income = 1.2, Purse = 2, Will = 0.76 }, 511509510u) })
             {
                 var o = sc.Options(1, null, Difficulty.Veteran);
-                o.Settle = false; o.Scatter = false;
+                o.Settle = false; o.Scatter = false; o.Across = false;
                 if (us != null) o.UsMeans = us;
                 var (h, _) = Played(o);
                 Assert.AreEqual(final, h[h.Count - 1], $"{sc.Id} without Settle is not the match it was");
@@ -7874,6 +7977,7 @@ namespace LanesOfVietnam.Tests
         public void He_fires_back_at_one_who_is_firing_at_him_from_the_next_lane()
         {
             var (st, sq, men, c, dir) = InTheOpen();
+            st.Across = false;   // (which has him fire at the better mark, whoever that one is firing at)
             var man = men[0];
             var foes = st.Men.Where(x => x.Alive && x.Side == Side.Vc && x.Weapon == Weapon.Ak).ToList();
             var ahead = foes[0]; var beside = foes.First(x => x.Squad != ahead.Squad);
@@ -7992,12 +8096,12 @@ namespace LanesOfVietnam.Tests
                 change(o);
                 Assert.IsFalse(Match.Create(o).Nook);
             }
-            // (`simcs scenario <id> hash 1 nonook noscatter noskirt`; Broken Arrow at the means it had, PLAN §12.201.)
+            // (`simcs scenario <id> hash 1 nonook noscatter noskirt noacross`; Broken Arrow at the means it had, PLAN §12.201.)
             foreach (var (sc, us, final) in new[] { (Scenarios.Firebase, null, 2099266184u),
                                                     (Scenarios.BrokenArrow, new Means { Opening = 4, Income = 1.2, Purse = 2, Will = 0.88 }, 3965539158u) })
             {
                 var o = sc.Options(1, null, Difficulty.Veteran);
-                o.Nook = false; o.Scatter = false; o.Skirt = false;
+                o.Nook = false; o.Scatter = false; o.Skirt = false; o.Across = false;
                 if (us != null) o.UsMeans = us;
                 var (h, _) = Played(o);
                 Assert.AreEqual(final, h[h.Count - 1], $"{sc.Id} without Nook, Scatter and Skirt is not the match it was");
@@ -8359,7 +8463,7 @@ namespace LanesOfVietnam.Tests
                 return tread;
             }
             double was = 0, now = 0;
-            foreach (int seed in new[] { 1, 2, 12 }) { was += Tread(seed, false); now += Tread(seed, true); }
+            foreach (int seed in new[] { 2, 3, 4 }) { was += Tread(seed, false); now += Tread(seed, true); }
             Assert.Greater(was, 200, "the test's premise");
             Assert.Less(now, 10, $"{now:F0} seconds of men walking on the spot, {was:F0} without the rule");
 
@@ -8370,6 +8474,100 @@ namespace LanesOfVietnam.Tests
                 Assert.IsTrue(Match.Create(o).Skirt);
                 change(o);
                 Assert.IsFalse(Match.Create(o).Skirt);
+            }
+        }
+
+        // --- MatchOptions.Across (PLAN §12.205) ------------------------------------------------------------------------
+
+        /// <summary>
+        /// Across: a man fires at the one he can hit, whichever lane he is in. With one standing a dozen metres off in the next lane
+        /// and one lying far up his own he fires at the near one (without the rule he fired up his lane for as long as there was
+        /// anybody in it); with a fair shot in his own lane he keeps to it; and he does not go by a man he cannot see.
+        /// </summary>
+        [Test]
+        public void He_fires_at_the_better_mark_whichever_lane_that_is_in()
+        {
+            var (st, sq, men, c, dir) = InTheOpen();
+            Assert.IsTrue(st.Across, "off in the game");
+            var man = men[0];
+            var foes = st.Men.Where(x => x.Alive && x.Side == Side.Vc && x.Weapon == Weapon.Ak).ToList();
+            var ahead = foes[0]; var beside = foes.First(x => x.Squad != ahead.Squad);
+            double lane = st.Lanes[sq.Lane], next = st.Lanes[Enumerable.Range(0, st.Lanes.Length).First(l => Math.Abs(l - sq.Lane) == 1)];
+            man.X = 0; man.Z = lane; man.Posture = Posture.Standing; man.Weapon = Weapon.M16;
+            foreach (var q in st.Squads.Where(q => q.Side == Side.Vc)) q.Lane = Array.IndexOf(st.Lanes, q.Id == beside.Squad ? next : lane);
+            Know(st, sq, ahead.Squad); Know(st, sq, beside.Squad);
+            sq.Threat = ahead.Squad;
+            void At(double far, Posture his, Posture other) { ahead.X = dir * far; ahead.Z = lane; ahead.Posture = his; beside.X = -dir * 2; beside.Z = next; beside.Posture = other; }
+
+            At(26, Posture.Prone, Posture.Standing);
+            Assert.IsTrue(Senses.Open(st, man, beside) && Senses.Open(st, man, ahead), "the test's premise");
+            Assert.Greater(Combat.HitChance(st, man, beside), 5 * Combat.HitChance(st, man, ahead), "the test's premise");
+            Assert.AreEqual(beside, FireControl.Pick(st, man), "he fired up his lane at a man he could hardly hit, with another a dozen metres off");
+            st.Across = false;
+            Assert.AreEqual(ahead, FireControl.Pick(st, man), "with the rule off");
+            st.Across = true;
+            At(12, Posture.Standing, Posture.Standing);
+            Assert.AreEqual(ahead, FireControl.Pick(st, man), "as good a shot in his own lane, and he fired into the next");
+            // The one in the next lane is not known, or is behind smoke.
+            At(26, Posture.Prone, Posture.Standing);
+            sq.KnownAt[beside.Squad] = Senses.Never;
+            Assert.AreEqual(ahead, FireControl.Pick(st, man), "at one nobody has seen");
+            Know(st, sq, beside.Squad);
+            st.Areas.Add(new Area { Kind = AreaKind.Smoke, X = -dir, Z = (lane + next) * 0.5, Radius = 3, Ticks = 100, Side = Side.Vc });
+            Assert.AreEqual(ahead, FireControl.Pick(st, man), "through smoke");
+            st.Areas.Clear();
+            // And with nobody in his own lane, at the other, as ever.
+            sq.KnownAt[ahead.Squad] = Senses.Never; st.Across = false;
+            Assert.AreEqual(beside, FireControl.Pick(st, man));
+
+            Assert.IsFalse(Match.Create(new MatchOptions { Seed = 1 }).Across, "on in the baseline");
+            foreach (var change in new Action<MatchOptions>[] { o => o.FireControl = false, o => o.Gunnery = false, o => o.Senses = false })
+            {
+                var o = Scenarios.Firebase.Options(1, null, Difficulty.Veteran);
+                o.Across = true;
+                Assert.IsTrue(Match.Create(o).Across);
+                change(o);
+                Assert.IsFalse(Match.Create(o).Across);
+            }
+        }
+
+        /// <summary>
+        /// Across: two who meet in the river fight there with what they have, their hands. Without it, with nothing to fire in the
+        /// water and nobody to go for, they swam by each other an arm's length apart.
+        /// </summary>
+        [Test]
+        public void Two_who_meet_in_the_river_fight_there()
+        {
+            foreach (bool on in new[] { true, false })
+            {
+                LiveMatch m = null;
+                Man Of(Side side) => m?.State.Men.FirstOrDefault(x => x.Alive && x.Side == side && m.State.Squads[x.Squad].Lane == Map.Far && x.High <= 0);
+                // (A match with a man of each in the far lane, which has no bridge.)
+                for (int seed = 1; Of(Side.Us) == null || Of(Side.Vc) == null; seed++)
+                {
+                    m = new LiveMatch(Scenarios.RiceFields.Options(seed, null, Difficulty.Veteran));
+                    for (int t = 0; t < 400; t++) m.Step();
+                }
+                var st = m.State;
+                Assert.IsTrue(st.Across, "off in the game");
+                st.Across = on;
+                var a = Of(Side.Us); var b = Of(Side.Vc);
+                var ford = st.Fords.First(f => f.Lane == Map.Far);
+                double dir = Combat.Advance(st, Side.Us), mid = (ford.X0 + ford.X1) * 0.5;
+                // Out of arm's reach of each other, a stroke or two.
+                a.X = mid - dir * 1.3; b.X = mid + dir * 1.3; a.Z = st.Lanes[Map.Far]; b.Z = a.Z + 0.8;
+                foreach (var x in new[] { a, b }) { x.Pin = 0; x.Posture = Posture.Standing; x.Cooldown = 0; x.Vault = 0; }
+                Assert.IsTrue(Water.In(st, a) && Water.In(st, b) && Fieldcraft.InReach(st, a) == null, "the test's premise");
+                int from = st.Tick;
+                for (int t = 0; t < 5 * Tune.TickHz && a.Alive && b.Alive; t++)
+                {
+                    // (Nobody else has a say in it.)
+                    foreach (var x in st.Men) if (x != a && x != b) x.Cooldown = 10;
+                    m.Step();
+                }
+                int blows = st.Events.Count(e => e.Tick > from && e.Kind == EventKind.Melee && (e.Id == a.Id && e.Target == b.Id || e.Id == b.Id && e.Target == a.Id));
+                if (on) Assert.Greater(blows, 0, "they met in the river, and neither lifted a hand");
+                else Assert.AreEqual(0, blows, "with the rule off");
             }
         }
 

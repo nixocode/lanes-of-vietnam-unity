@@ -1119,6 +1119,14 @@ namespace LanesOfVietnam.Sim
         public const int SkirtTread = TickHz * 2;
         public const double SkirtTreadIn = 0.3;
 
+        // --- Across (MatchOptions.Across, PLAN §12.205) ----------------------------------------------------------------
+        /// <summary>A man in the next lane is fired at before one in his own who is worth this many times less (FireControl.Worth).</summary>
+        public const double AcrossWorth = 3;
+
+        // --- Pointman (MatchOptions.Pointman, PLAN §12.206) ------------------------------------------------------------
+        /// <summary>How far short of a trap's edge the walked man sees it, in metres: going slowly, and at a walk. At a run he does not.</summary>
+        public const double PointSlow = 4, PointWalk = 1.5;
+
         // --- Armour (MatchOptions.Armour, Sim.Armour) ---------------------------------------------------------------
         /// <summary>The M113 card: its price and the wait after it (a carrier is worth a squad and a half).</summary>
         public const int VehicleCost = 48, VehicleCooldown = TickHz * 75;

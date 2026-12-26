@@ -111,7 +111,7 @@ namespace LanesOfVietnam.Sim
                 Gunnery = true, Ammo = true, Tactics = true, Fortune = true, FireControl = true, Ballistics = true,
                 Vantage = true, Commander = true, Cohesion = true, Bearing = true, Inbound = true, FragCard = true, Emplace = true, Satchel = true, Destruction = true, Shootdown = true, Water = true, Heights = true, Strike = true, Soldiering = true, Flank = true, Shock = true, Airframe = true, Mind = true, Slopes = true, AirCav = true, Armour = Carriers, Formation = true, Spread = true, Possess = true, Marksman = true, Stride = true, Eyes = true, Overwatch = true, Hulls = true, Night = TimeOfDay == "night",
                 Terraces = true, Screens = true, Belts = true, Mist = Weather == "mist", Rally = true,
-                Hearing = true, Refuse = true, Crossing = true, Settle = true, Nook = true, Scatter = true, Skirt = true,
+                Hearing = true, Refuse = true, Crossing = true, Settle = true, Nook = true, Scatter = true, Skirt = true, Across = true, Pointman = true,
                 MusterEvery = (int)JsMath.Round(MusterSeconds * Tune.TickHz), ForceCap = Cap,
                 CpRate = Cp, StartCp = StartCp, OpeningStrength = OpeningStrength,
                 MusterCost = CostFor(level), MoraleRate = RateFor(len),
@@ -205,7 +205,8 @@ namespace LanesOfVietnam.Sim
         /// With Nook and Scatter (PLAN §12.202, §12.203: the men who hold the line look after themselves in it) nine men and 0.96:
         /// with ten, 110 of 192, and neither their pay (111 at 0.9), their will (111 at 0.29) nor the Americans' pay (111 at 1.5) moved it;
         /// with nine, 130 at 0.93, 126 at 0.95, 120 at 0.96, 115 at 0.97. With Skirt, and men who fire back at whoever fires at them from the
-        /// side (§12.204, §12.202), 0.94: 129 at 0.93, 122 at 0.94, 111 at 0.96.
+        /// side (§12.204, §12.202), 0.94: 129 at 0.93, 122 at 0.94, 111 at 0.96. With Across (PLAN §12.205: men in the line fire at whoever is
+        /// nearest, in whichever lane) 0.9: at 0.94 he won 50 of 96, at 0.91 57, at 0.9 124 of 192, at 0.88 66 of 96.
         /// </summary>
         public static readonly Scenario FirstLight = new Scenario
         {
@@ -215,7 +216,7 @@ namespace LanesOfVietnam.Sim
             Mode = MatchMode.Assault, ClockSeconds = 420, Attacker = Side.Us, LineBack = 1, Plays = Side.Us, Length = MatchLength.Standard,
             Carriers = true,
             Us = new Means { Opening = 8, Income = 1.4, Will = 0.4 },
-            Vc = new Means { Opening = 9, Income = 0.94, Will = 0.25 },
+            Vc = new Means { Opening = 9, Income = 0.9, Will = 0.25 },
         };
 
         /// <summary>
@@ -226,7 +227,7 @@ namespace LanesOfVietnam.Sim
         /// will is 0.5, not 0.65: at 0.65 the VC player won 105 of 192 against a Veteran, at 0.52 127.
         /// With the mind (PLAN §12.77) the VC's will is 0.55: 155 of 192 at 0.5, 149 at 0.55, 144 at 0.6.
         /// With Formation (PLAN §12.105) the VC's will is 0.7: at 0.55 the VC player won 164 of 192, 151 at 0.7, 143 at 0.8. With Eyes and Overwatch (§12.109) 0.4: 98 at 0.7, 112 at 0.5, 123 at 0.4.
-        /// With the third lane (PLAN §12.124), unchanged: 125.
+        /// With the third lane (PLAN §12.124), unchanged: 125. With Across (PLAN §12.205) 0.3: at 0.4 he won 52 of 96, at 0.3 127 of 192, at 0.22 69 of 96.
         /// </summary>
         public static readonly Scenario EarthFights = new Scenario
         {
@@ -236,7 +237,7 @@ namespace LanesOfVietnam.Sim
             Attacker = Side.Vc, Plays = Side.Vc, Length = MatchLength.Standard,
             Carriers = true,
             Us = new Means { Income = 1.15 },
-            Vc = new Means { Purse = 2, Will = 0.4 },
+            Vc = new Means { Purse = 2, Will = 0.3 },
         };
 
         /// <summary>
@@ -255,6 +256,7 @@ namespace LanesOfVietnam.Sim
         /// With Formation (PLAN §12.105), unchanged: as the Americans 131 of 192, as the VC 144. With Eyes and Overwatch (§12.109) the VC's will is 1.0 and a player's Americans' 1.1: as the VC 114 at 1.2, 124 at 1.0; as the US 169 at 0.8 (the VC's 1.2), 129 at 1.0, 117 at 1.1, 107 at 1.2.
         /// With Settle (PLAN §12.201: squads no longer stand short of the river) a player's Americans lose 0.88 of the will they would: at 1.1 he won 39 of 96, at 0.88 123 of 192, at 0.82 67 of 96. As the VC, 129.
         /// With Nook and Scatter (PLAN §12.202, §12.203) 0.95: at 0.88 he won 139 of 192, at 0.95 121 (128 with the last of it, §12.204). As the VC, 140 (132).
+        /// With Across (PLAN §12.205) 0.9, and the computer's Americans' 2.8: as the US 54 of 96 at 0.95, 121 of 192 at 0.9, 67 of 96 at 0.85; as the VC 56 of 96 at 2.4, 58 at 2.6, 128 of 192 at 2.8.
         /// </summary>
         public static readonly Scenario RiceFields = new Scenario
         {
@@ -262,9 +264,9 @@ namespace LanesOfVietnam.Sim
             Briefing = "The paddies step down from the base to the river, dike by dike, and the forest begins on the far bank. Two timber bridges carry the near and the back lanes over. Between them there is no bridge: men wade, chest deep, and a man in the water cannot fire back.\n\nWhoever holds the bridges holds the crossing. Break their will before they break yours.",
             Orders = new[] { "Break the enemy's will to fight", "Bridges carry the near and the back lanes: hold them", "The middle lane crosses through the water: a man in it is easily shot" },
             Map = Maps.RiceFields,
-            Us = new Means { Will = 2.4 },
+            Us = new Means { Will = 2.8 },
             Vc = new Means { Income = 1.4, Will = 1.0 },
-            UsPlaying = new Means { Will = 0.95, Opening = 8 },
+            UsPlaying = new Means { Will = 0.9, Opening = 8 },
         };
 
         /// <summary>
@@ -313,7 +315,7 @@ namespace LanesOfVietnam.Sim
         /// With Spread (§12.104) merged with Eyes and Overwatch (§12.110) the Americans' will is 0.8: at 0.7 he won 110 of 192,
         /// 103 at 0.62, 108 at 0.66, 116 at 0.76, 132 at 0.82; his own at 0.76 (theirs 0.7), 107.
         /// With Nook, Scatter and Skirt (PLAN §12.202 to §12.204) the Americans' will is 0.86: at 0.8 he won 110 of 192, 122 at 0.86, and 120
-        /// with his own at 0.6.
+        /// with his own at 0.6. With Across (PLAN §12.205) 1.0: at 0.86 he won 53 of 96, at 0.95 58, at 1.0 128 of 192, at 1.05 65 of 96.
         /// </summary>
         public static readonly Scenario CreekBed = new Scenario
         {
@@ -322,7 +324,7 @@ namespace LanesOfVietnam.Sim
             Orders = new[] { "Take the crest: the foxholes in the near lane and the termite mound in the far: hold BOTH at once", "Or break their will", "RPG teams near their LZ fire on the helicopters coming in" },
             Map = Maps.LzXRay,
             Mode = MatchMode.Assault, ClockSeconds = 420, Attacker = Side.Vc, LineBack = 2, Plays = Side.Vc, Length = MatchLength.Standard,
-            Us = new Means { Opening = 8, Will = 0.86 },
+            Us = new Means { Opening = 8, Will = 1.0 },
             Vc = new Means { Opening = 8, Income = 1.4, Will = 0.7 },
         };
 
@@ -338,6 +340,7 @@ namespace LanesOfVietnam.Sim
         /// With Formation (PLAN §12.105) the Americans' will is 0.62: at 0.66 they won 111 of 192, 120 at 0.62. With Eyes and Overwatch (§12.109) 0.76: 164 at 0.62, 144 at 0.72, 127 at 0.76, 112 at 0.8.
         /// With Settle (PLAN §12.201) 0.88: at 0.76 he won 69 of 96, at 0.8 67, at 0.84 63, at 0.88 114 of 192.
         /// With Nook and Scatter (PLAN §12.202, §12.203) 0.82: at 0.88 he won 106 of 192, at 0.82 119 (123 with the last of it, §12.204).
+        /// With Across (PLAN §12.205) 0.8: at 0.82 he won 57 of 96, at 0.8 129 of 192.
         /// </summary>
         public static readonly Scenario BrokenArrow = new Scenario
         {
@@ -347,7 +350,7 @@ namespace LanesOfVietnam.Sim
             Map = Maps.LzXRay,
             Mode = MatchMode.Siege, ClockSeconds = 300, Attacker = Side.Vc, Plays = Side.Us, Length = MatchLength.Standard,
             UsDeck = new[] { "us-rifle", "us-weapons", "us-mg", "us-arty", "us-smoke", "us-medevac", "us-airstrike", "us-napalm", "us-frag" },
-            Us = new Means { Opening = 4, Income = 1.2, Purse = 2, Will = 0.82 },
+            Us = new Means { Opening = 4, Income = 1.2, Purse = 2, Will = 0.8 },
             Vc = new Means { Opening = 16, Income = 1.8, Will = 0.3 },
         };
 
@@ -358,6 +361,7 @@ namespace LanesOfVietnam.Sim
         /// hold all three at once. Its numbers are measured in §12.113 (`simcs scenario the-crossing 192 level=veteran`).
         /// With Hearing and Refuse (PLAN §12.200) the VC's will is 0.54: at 0.45 he won 51 of 96, at 0.54 125 of 192, at 0.57 135.
         /// With Settle (PLAN §12.201) 0.58: at 0.54 he won 55 of 96, at 0.58 131 of 192, at 0.6 66 of 96.
+        /// With Across (PLAN §12.205) 0.7: at 0.58 he won 46 of 96, at 0.68 56, at 0.7 128 of 192, at 0.75 134.
         /// </summary>
         public static readonly Scenario TheCrossing = new Scenario
         {
@@ -367,7 +371,7 @@ namespace LanesOfVietnam.Sim
             Map = Maps.RiceFields,
             Mode = MatchMode.Assault, ClockSeconds = 480, Attacker = Side.Us, LineBack = 2, Plays = Side.Us, Length = MatchLength.Standard,
             Us = new Means { Opening = 12, Income = 1.4, Will = 0.4 },
-            Vc = new Means { Opening = 10, Income = 0.97, Will = 0.58 },
+            Vc = new Means { Opening = 10, Income = 0.97, Will = 0.7 },
         };
 
         /// <summary>
@@ -407,6 +411,7 @@ namespace LanesOfVietnam.Sim
         /// 136 of 192; 0.5, 119; 0.55, 98; 0.6, 73.
         /// With Hearing and Refuse (PLAN §12.200) the Americans' will is 0.53: at 0.5 he won 72 of 96, at 0.53 123 of 192, at 0.55 113.
         /// With Nook and Scatter (PLAN §12.202, §12.203) 0.5: at 0.53 he won 53 of 96, at 0.5 115 of 192 (131 with the last of it, §12.204).
+        /// With Across (PLAN §12.205) 0.53: at 0.5 he won 72 of 96, at 0.53 128 of 192, at 0.55 53 of 96, at 0.6 37.
         /// </summary>
         public static readonly Scenario TheSappers = new Scenario
         {
@@ -417,7 +422,7 @@ namespace LanesOfVietnam.Sim
             TimeOfDay = "night",
             UsDeck = new[] { "us-rifle", "us-weapons", "us-mg", "us-sniper", "us-arty", "us-smoke", "us-medevac", "us-frag" },
             VcDeck = new[] { "vc-cell", "vc-rpg", "vc-sapper", "vc-marksman", "vc-spider", "vc-frag" },
-            Us = new Means { Opening = 4, Will = 0.5 },
+            Us = new Means { Opening = 4, Will = 0.53 },
             Vc = new Means { Opening = 12, Income = 1.5, Will = 0.6 },
         };
 
@@ -447,6 +452,7 @@ namespace LanesOfVietnam.Sim
         /// behind it. Its numbers are measured in §12.152; since §12.153 the PAVN open with 15 and are paid 0.9 (12 and 1.1 before,
         /// when a Recruit was no easier than a Veteran): 86 of 96 against a Recruit, 129 of 192 a Veteran, 40 of 96 the Elite.
         /// Since a cave's men come on in its mouth (§12.155) they open with 14: 86 of 96, 131 of 192, 50 of 96.
+        /// With Across (PLAN §12.205) they are paid 0.88: at 0.9 he won 113 of 192, at 0.88 118, at 0.87 128. (Their will does not move it: 58 of 96 at 0.33, 59 at 0.36.)
         /// </summary>
         public static readonly Scenario UpTheSteps = new Scenario
         {
@@ -458,7 +464,7 @@ namespace LanesOfVietnam.Sim
             Mode = MatchMode.Assault, ClockSeconds = 360, Attacker = Side.Us, LineBack = 1, Plays = Side.Us, Length = MatchLength.Standard,
             Cp = 2.0, MusterSeconds = 4, Cap = 32,
             Us = new Means { Opening = 8, Income = 1.4, Will = 0.4 },
-            Vc = new Means { Opening = 14, Income = 0.9, Will = 0.3 },
+            Vc = new Means { Opening = 14, Income = 0.88, Will = 0.3 },
         };
 
         public static readonly Scenario[] All = { Firebase, TheWire, FirstLight, EarthFights, RiceFields, LzXRay, CreekBed, BrokenArrow, TheCrossing, TheDikes, TheSappers, Razorback, UpTheSteps };

@@ -213,6 +213,7 @@ namespace LanesOfVietnam.Sim
         /// away (<see cref="Sim.Senses.Sight"/>; with Senses). Off is the baseline, and every match by day.
         /// </summary>
         public bool Night;
+        /// <summary>
         /// Part 2: the player may take one of his own men and walk him himself, and have his squad keep with him (<see
         /// cref="Sim.Possess"/>, PLAN §12.107). With nobody taken, nothing in a match moves: it is on in the game.
         /// </summary>
@@ -262,6 +263,17 @@ namespace LanesOfVietnam.Sim
         /// Settle and the mind). Off is the baseline.
         /// </summary>
         public bool Skirt;
+        /// <summary>
+        /// Part 2: a man fires at the one he can hit, whichever lane he is in: the much better mark in the next one comes before the
+        /// one he can hardly hit in his own (<see cref="Sim.FireControl.Pick"/>, PLAN §12.205; with FireControl, Gunnery and Senses).
+        /// Off is the baseline.
+        /// </summary>
+        public bool Across;
+        /// <summary>
+        /// Part 2: the man the player walks sees a booby trap before he is in it, if he goes slowly, and what he has seen catches
+        /// nobody (<see cref="Sim.Pointman"/>, PLAN §12.206; with Possess). Nobody walked, nothing moves: it is on in the game.
+        /// </summary>
+        public bool Pointman;
         /// <summary>
         /// Part 2: a hillside in terraces, a lane on each, the walls between them climbed only at their stairs and not seen
         /// through (<see cref="Sim.Terraces"/>, PLAN §12.151). Nothing on a map without them: it is on in the game.
@@ -489,6 +501,8 @@ namespace LanesOfVietnam.Sim
                 Nook = opts.Nook && opts.Settle && opts.Spread && opts.Mind && opts.Senses && opts.Fieldcraft && opts.Gunnery,
                 Scatter = opts.Scatter && opts.Hearing && opts.Senses && opts.Bearing && opts.Fieldcraft,
                 Skirt = opts.Skirt && opts.Armour && opts.Settle && opts.Spread && opts.Mind && opts.Senses && opts.Fieldcraft,
+                Across = opts.Across && opts.FireControl && opts.Gunnery && opts.Senses,
+                Pointman = opts.Pointman && opts.Possess,
                 Mist = opts.Mist && opts.Senses,
                 Rally = opts.Rally && (opts.Map ?? Maps.FirebaseTwoLanes).Rally,
                 MusterEvery = opts.MusterEvery, ForceCap = opts.ForceCap,
@@ -702,7 +716,8 @@ namespace LanesOfVietnam.Sim
                 quarry = Fieldcraft.Quarry(st, m, sq);
                 // Water: a man in the river does not go for anyone with his hands (nobody fights hand to hand in it): he
                 // makes for the bank. (Going for one, he stopped a rifle's length from him, and the two stood in the water.)
-                if (swim || flee) quarry = null;
+                // (Across: but for one a stroke or two from him, now that they can fight there.)
+                if (flee || swim && !(st.Across && quarry != null && Combat.Dist(m, quarry) < Tune.ChargeRange * 0.5)) quarry = null;
             }
             // Hearing: a man gone to see what his squad heard makes for that, not for his place.
             bool seeks = st.Hearing && Hearing.Out(m) && quarry == null && !swim && !flee;
@@ -1210,6 +1225,8 @@ namespace LanesOfVietnam.Sim
                 }
             }
 
+            // Pointman: the traps the walked man has come on, before he is in them.
+            if (st.Pointman) Pointman.Look(st);
             StepAreas(st, rng);
             // Flank: which lanes are turned.
             if (st.Flank) Flank.Step(st);
@@ -1539,9 +1556,9 @@ namespace LanesOfVietnam.Sim
                 if (a.Kind == AreaKind.Napalm) Sim.Strike.Tick(st, a, rng);
                 if (a.Kind == AreaKind.Firestorm) Sim.Strike.Firestorm(st, a, rng);
 
-                if (a.Kind == AreaKind.Trap)
+                if (a.Kind == AreaKind.Trap && !a.Found)
                 {
-                    // Springs on the first enemy inside it, then it is gone.
+                    // Springs on the first enemy inside it, then it is gone. (Pointman: but not once it has been seen.)
                     Man hit = null;
                     for (int j = 0; j < st.Men.Count; j++)
                     {

@@ -74,6 +74,7 @@ namespace LanesOfVietnam.Sim
                 h = MixD(h, a.X); h = MixD(h, a.Z); h = MixD(h, a.Radius); h = MixI(h, a.Ticks);
                 h = MixI(h, a.Next); h = MixD(h, a.Power);
                 if (st.Inbound) { h = MixI(h, a.Wait); h = MixI(h, a.Call); }
+                if (a.Found) h = MixI(h, -1);
             }
             if (st.Emplace)
                 foreach (var m in st.Men) h = MixI(h, m.Pack);

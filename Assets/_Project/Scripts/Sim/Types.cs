@@ -552,6 +552,8 @@ namespace LanesOfVietnam.Sim
         public int Wait;
         /// <summary>MatchOptions.Inbound: what was called (<see cref="Inbound"/>'s numbers), for the view: guns, a jet, smoke shells, a helicopter.</summary>
         public int Call;
+        /// <summary>MatchOptions.Pointman: a trap the other side has seen (<see cref="Sim.Pointman"/>): it catches nobody.</summary>
+        public bool Found;
     }
 
     public enum EventKind
@@ -649,6 +651,9 @@ namespace LanesOfVietnam.Sim
         // Hearing: man Target of squad Id of Side goes to see what it has heard of a man by himself, at X, Z; Rounds: how many
         // of it are out now, him with them.
         GoesToSee,
+        // Pointman (MatchOptions.Pointman): man Target of Side, whom the player walks, has seen trap Id at X, Z before he was in
+        // it, Amount metres across its middle to its edge: it catches nobody now.
+        TrapFound,
     }
 
     /// <summary>A carrier (MatchOptions.Armour, <see cref="Sim.Armour"/>): an M113 and the squad it carries.</summary>
@@ -855,6 +860,10 @@ namespace LanesOfVietnam.Sim
         public bool Scatter;
         /// <summary>Part 2: men go round a carrier (MatchOptions.Skirt).</summary>
         public bool Skirt;
+        /// <summary>Part 2: the better mark, whichever lane he is in (MatchOptions.Across).</summary>
+        public bool Across;
+        /// <summary>Part 2: the walked man sees a trap in time (MatchOptions.Pointman).</summary>
+        public bool Pointman;
         /// <summary>MatchOptions.Hearing: each side's man who is by himself (Man.Lone), or -1.</summary>
         public readonly int[] LoneMan = { -1, -1 };
         /// <summary>Part 2: a morning mist, and forward musters (MatchOptions.Mist, Rally; PLAN §12.151). Terraces and Screens are their lists below.</summary>

@@ -515,7 +515,7 @@ namespace LanesOfVietnam.Sim
         public static bool Fire(SimState st, Man a, Rng rng)
         {
             if (st.Vantage && a.Climb != 0) return false;
-            if (st.Water && Water.In(st, a)) return false;
+            if (st.Water && Water.In(st, a) && !Water.Grips(st, a)) return false;
             if (st.Fieldcraft)
             {
                 if (a.Vault > 0) return false;

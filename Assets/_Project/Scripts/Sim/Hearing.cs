@@ -267,10 +267,12 @@ namespace LanesOfVietnam.Sim
                 }
                 else if (e.Kind == EventKind.Kill)
                 {
-                    // One of its own falls beside it, by nobody it knows of: a man of it who sees him go looks there.
+                    // One of its own falls beside it to a man it does not know of: one who sees him go looks there. (To the man by
+                    // himself, that is. One who falls in the fight it is in says nothing of him: before PLAN §12.206 every such death
+                    // had it looking for a man who was nowhere near.)
                     var dead = st.Men[e.Id];
                     var lone = Loner(st, Combat.Other(dead.Side));
-                    if (lone == null || rosters[dead.Squad].Count == 0 || Senses.Knows(st, st.Squads[dead.Squad], lone)) continue;
+                    if (lone == null || !By(st, i, lone) || rosters[dead.Squad].Count == 0 || Senses.Knows(st, st.Squads[dead.Squad], lone)) continue;
                     foreach (var o in rosters[dead.Squad])
                     {
                         double dx = dead.X - o.X, dz = dead.Z - o.Z, d = Math.Sqrt(dx * dx + dz * dz);
@@ -280,6 +282,18 @@ namespace LanesOfVietnam.Sim
                     }
                 }
             }
+        }
+
+        /// <summary>Was that death his doing? What killed a man is written before it: a round or a blow of his, at that man.</summary>
+        private static bool By(SimState st, int kill, Man who)
+        {
+            for (int i = kill - 1; i >= 0 && st.Events[i].Tick == st.Events[kill].Tick; i--)
+            {
+                var e = st.Events[i];
+                if (e.Kind == EventKind.Fire || e.Kind == EventKind.Melee) return e.Id == who.Id && e.Target == st.Events[kill].Id;
+                if (e.Kind == EventKind.GrenadeBlast || e.Kind == EventKind.SatchelBlast || e.Kind == EventKind.Shell) return false;
+            }
+            return false;
         }
 
         private static void Heed(Squad sq, bool lone, double add, double most, double x, double z)

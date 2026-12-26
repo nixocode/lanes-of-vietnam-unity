@@ -65,6 +65,12 @@ namespace LanesOfVietnam.Sim
             return Wet(st, Crossing.Lane(st, m), m.X);
         }
 
+        /// <summary>
+        /// Across: is there an enemy he can get his hands on? He fights him, in the water as on the bank. (Two files that met in the
+        /// river swam by each other a pace or two apart, with nothing to fire and nobody lifting a hand.)
+        /// </summary>
+        public static bool Grips(SimState st, Man m) => st.Across && st.Fieldcraft && Fieldcraft.InReach(st, m) != null;
+
         /// <summary>Is any of these men in the water?</summary>
         public static bool AnyIn(SimState st, IReadOnlyList<Man> live)
         {

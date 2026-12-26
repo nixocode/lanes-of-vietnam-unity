@@ -67,6 +67,7 @@ namespace LanesOfVietnam.View.UI
         private static readonly Color Fire = new Color32(214, 128, 60, 90);
         private static readonly Color Smoke = new Color32(200, 196, 184, 70);
         private static readonly Color Call = new Color32(255, 170, 80, 255);
+        private static readonly Color Marked = new Color32(255, 184, 64, 220);
 
         public SimState State;
         public Side Viewer;
@@ -284,6 +285,10 @@ namespace LanesOfVietnam.View.UI
                 }
                 PipsDrawn++;
             }
+
+            // Traps the man he walks has seen (Pointman): a small diamond where each is.
+            foreach (var a in State.Areas)
+                if (a.Found && a.Side != Viewer) Diamond(X(a.X, r), LaneY(r, Lane(State, a.Z), lanes) + 5f, 3f, Marked);
 
             // What the player has called in and is waiting on: a diamond where it will land (its seconds are a label).
             CallsDrawn = 0;

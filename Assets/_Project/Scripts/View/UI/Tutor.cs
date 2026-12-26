@@ -45,6 +45,9 @@ namespace LanesOfVietnam.View.UI
             // Hearing (PLAN §12.200): taught the first time the man the player walks is away from his squad.
             ["sneak"] = "BY YOURSELF YOU ARE SEEN AND HEARD FOR YOURSELF: RUNNING FROM 18 m, ON A KNEE (C) FROM 3. COME AT THEM FROM BEHIND; THE ARC FILLS AS THEY NOTICE",
             ["looked"] = "THEY HEARD YOU, AND ONE IS COMING TO LOOK: LIE FLAT (Z) AND STILL, BEHIND THE BANK IF IT IS NEAR. STRUCK DOWN FROM BEHIND HE MAKES NO SOUND, BUT TWO WILL COME FOR HIM",
+            // Pointman (PLAN §12.206): the first trap that catches his men, and the first the man he walks has seen in time.
+            ["trapped"] = "A TRAP HAS SPRUNG: EVERYONE NEAR IT GOES FLAT. WALK A MAN YOURSELF AHEAD OF THEM, SLOWLY, AND HE SEES THE NEXT ONE IN TIME",
+            ["found"] = "A TRAP, SEEN IN TIME: GOING SLOWLY YOU SEE THEM, AT A RUN YOU DO NOT. IT IS MARKED NOW, AND CATCHES NOBODY",
             ["posted"] = "UP THE TOWER. A SNIPER OR A ROCKET CAN STILL REACH THEM · ADVANCE OR FALL BACK BRINGS THEM DOWN",
         };
 

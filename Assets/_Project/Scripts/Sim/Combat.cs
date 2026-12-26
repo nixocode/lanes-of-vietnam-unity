@@ -198,8 +198,8 @@ namespace LanesOfVietnam.Sim
             if (st.Possess && a.Held && !(st.Arms && Arms.Of(st, a).Bursts)) return Possess.Fire(st, a, rng);
             // Vantage: on a post's ladder he does nothing else.
             if (st.Vantage && a.Climb != 0) return false;
-            // Water: nor swimming.
-            if (st.Water && Water.In(st, a)) return false;
+            // Water: nor swimming. (Across: but one he can get his hands on there he fights, as below.)
+            if (st.Water && Water.In(st, a) && !Water.Grips(st, a)) return false;
             // Scatter: nor getting away from a grenade.
             if (a.Dodge >= 0) return false;
 

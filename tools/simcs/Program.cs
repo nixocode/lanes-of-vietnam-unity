@@ -70,6 +70,8 @@ namespace LanesOfVietnam.SimCs
                     "sneak" => Sneak.Run(args),
                     "flanked" => Sneak.Flanked(args),
                     "underfire" => Under.Run(args),
+                    "near" => Near.Run(args),
+                    "stalk" => Stalk.Run(args),
                     "grenades" => Bursts.Run(args),
                     "backturns" => BackTurns(args),
                     "advance" => AdvanceTable(args),
@@ -1830,6 +1832,10 @@ namespace LanesOfVietnam.SimCs
             if (a.Contains("noscatter")) o.Scatter = false;
             if (a.Contains("skirt")) o.Skirt = true;
             if (a.Contains("noskirt")) o.Skirt = false;
+            if (a.Contains("across")) o.Across = true;
+            if (a.Contains("noacross")) o.Across = false;
+            if (a.Contains("pointman")) o.Pointman = true;
+            if (a.Contains("nopointman")) o.Pointman = false;
             // (`noheights`: a scenario without the higher ground's rule, to measure what it does there.)
             if (a.Contains("noheights")) o.Heights = false;
             // `usperks=<id>,<id>` and `vcperks=...`: each side's doctrine (Sim.Doctrine), as a campaign gives it.

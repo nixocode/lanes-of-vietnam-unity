@@ -1217,6 +1217,8 @@ namespace LanesOfVietnam.View.UI
                     x = sq.AnchorX;
                     return $"{CardText.SquadTitle(st, sq)} TURNING TO ITS FLANK";
                 }
+                // Pointman (PLAN §12.206): a trap the man he walks has seen in time.
+                case EventKind.TrapFound when mine: return $"A TRAP, MARKED · {LaneName(Lane(st, e.Z ?? 0), st.Lanes.Length)}";
                 case EventKind.SquadBroke when e.Id >= 0 && e.Id < st.Squads.Count:
                 {
                     var sq = st.Squads[e.Id];
@@ -1277,7 +1279,9 @@ namespace LanesOfVietnam.View.UI
                     case EventKind.SquadBroke when e.Side == me: Tutor.Teach("broken"); break;
                     case EventKind.Contact when e.Side == me: Tutor.Teach("contact"); Tutor.Teach("strip"); break;
                     case EventKind.Fire when e.Side == me: Tutor.Teach("lanes"); break;
-                    case EventKind.TrapSprung: Tutor.Teach("trap"); break;
+                    // (A trap is its own side's: sprung on the player's men, he is told how to see the next one.)
+                    case EventKind.TrapSprung: Tutor.Teach(st.Pointman && e.Side != me ? "trapped" : "trap"); break;
+                    case EventKind.TrapFound when e.Side == me: Tutor.Teach("found"); break;
                     case EventKind.Posted when e.Side == me: Tutor.Teach("posted"); break;
                     case EventKind.FirstContact: Tutor.Teach("concealed"); Tutor.Teach("glasses"); break;
                     case EventKind.SquadSpawned when e.Side == me: Tutor.Teach("roster"); break;

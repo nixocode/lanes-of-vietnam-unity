@@ -20,6 +20,8 @@ namespace LanesOfVietnam.View.UI
     ///   the stairs    on the map with walls between its lanes: where the nearest stair is, while he pushes at a wall
     ///   a grenade     that comes down by him (PLAN §12.203): where, and how far off, as soon as one of his men would have
     ///                 noticed it: in the air if he is facing whoever threw it, as it lands if he is not
+    ///   a trap        he has seen in time (MatchOptions.Pointman, PLAN §12.206): what it is and how far off, over it, while it
+    ///                 is near him and in the picture. It is marked, and catches nobody
     ///
     /// With his squad round him and the enemy fighting it, there is nothing to hide: only the lane is shown. Two dull beats,
     /// as of a heart, when a man turns to look for him or sets out to, and louder when he is found. Commander adds it to itself the first
@@ -34,6 +36,8 @@ namespace LanesOfVietnam.View.UI
         public const float ArcLeast = 0.04f;
         /// <summary>Seconds a found man's red arc and his finder's mark stay up, and a lane's name.</summary>
         public const float FoundShown = 1.6f, LaneShown = 3.2f, StairShown = 4f;
+        /// <summary>A trap he has seen is pointed out from within this many metres.</summary>
+        public const float TrapShown = 25f;
 
         private static readonly Color White = new Color(1f, 1f, 1f, 0.85f), Amber = new Color(1f, 0.72f, 0.25f, 0.95f),
                                       Red = new Color(0.95f, 0.27f, 0.2f, 0.95f), Quiet = new Color(0.8f, 0.88f, 0.66f, 0.95f),
@@ -296,10 +300,16 @@ namespace LanesOfVietnam.View.UI
             // The stair, and a grenade by him.
             if (now - _stairAt < StairShown) At(root, cam, me, u, "STAIRS", _stairX, _stairZ, 1.4f, new Color(1f, 0.94f, 0.78f, 0.95f));
             if (_grenade != null) At(root, cam, me, u, "GRENADE", _grenade.X, _grenade.Z, 0.5f, Red);
+            // The traps he has seen.
+            foreach (var a in st.Areas)
+                if (a.Found && a.Side != me.Side && JsMath.Hypot(a.X - me.X, a.Z - me.Z) < TrapShown) At(root, cam, me, u, TrapName(a), a.X, a.Z, 0.35f, Amber, false);
         }
 
-        // A place, by name and how far off it is, over it in the picture.
-        private void At(GameRoot root, Camera cam, Man me, float u, string what, double atX, double atZ, float up, Color ink)
+        /// <summary>What a trap is called, by its size: the simulation knows it by nothing else.</summary>
+        public static string TrapName(Area a) => a.Radius < 3 ? "SPIDER HOLE" : a.Radius < 4 ? "PUNJI PIT" : "TRIPWIRE";
+
+        // A place, by name and how far off it is, over it in the picture; and out of the picture, at the edge of it, or not at all.
+        private void At(GameRoot root, Camera cam, Man me, float u, string what, double atX, double atZ, float up, Color ink, bool edges = true)
         {
             double dx = atX - me.X, dz = atZ - me.Z;
             float far = Mathf.Sqrt((float)(dx * dx + dz * dz));
@@ -308,6 +318,7 @@ namespace LanesOfVietnam.View.UI
             // (Out of the picture: at the edge of it on his side.)
             if (p.z <= 0f || x < edge || x > Screen.width - edge)
             {
+                if (!edges) return;
                 float turn = Mathf.DeltaAngle((float)root.CameraRig.Soldier.Heading, Mathf.Atan2((float)dx, (float)-dz) * Mathf.Rad2Deg);
                 x = turn < 0f ? edge : Screen.width - edge;
                 y = Screen.height * 0.5f;

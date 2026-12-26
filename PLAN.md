@@ -14420,7 +14420,7 @@ own four operations):
   two seconds and is still within a foot of where he was is (`Settle.Count`).
 
 **Measured** (`muddle 1 14400 12 scenario=<id>`, with `noskirt` and as the game is; walking on the spot is on his feet, stepping out, and
-within 0.2 m of where he was a second before): 12.4 man-seconds of it a minute on the firebase, 14.3 on First Light and 4.0 on The Earth Fights, the longest 190, 76 and 53 seconds; none with the rule, nobody for more than two seconds. (On The Wire nobody's way was barred by one.). On First Light men stood on a friend for 10.7 man-seconds a minute and do for 5.4, and in the open they were within 1.5 m of another of their squad 31% of the time and are 24%. (They turn about 30.9 times a minute, all of them together, and did 25.8: going round a thing takes a turn.).
+within 0.2 m of where he was a second before): 12.4 man-seconds of it a minute on the firebase, 14.3 on First Light and 4.0 on The Earth Fights, the longest 190, 76 and 53 seconds; none with the rule, nobody for more than two seconds. (On The Wire nobody's way was barred by one.) On First Light men stood on a friend for 10.7 man-seconds a minute and do for 5.4, and in the open they were within 1.5 m of another of their squad 31% of the time and are 24%. (They turn about 30.9 times a minute, all of them together, and did 25.8: going round a thing takes a turn.)
 
 - On the other maps the same search found a man or two at the very end of it, walking against the edge: his place behind the last trench, which was
   full, was off the map. It is not any more (`Settle.Dry`, with Nook).
