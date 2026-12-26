@@ -179,6 +179,16 @@ namespace LanesOfVietnam.View
         /// </summary>
         public const float ScaleFloor = 0.5f, ScaleCeiling = 1.8f;
         public int Gait, Pace;
+        /// <summary>Seconds he takes to go from his first march to his last; and where he is between them.</summary>
+        public const float GaitEase = 0.6f;
+        private float _march = -1f;
+        /// <summary>The stride of the march he is on, or between the two he is changing over.</summary>
+        private float MarchStride()
+        {
+            float at = Mathf.Clamp(_march < 0f ? Gait : _march, 0, MarchSpeeds.Length - 1);
+            int a = (int)at, b = Mathf.Min(a + 1, MarchSpeeds.Length - 1);
+            return Mathf.Lerp(MarchSpeeds[a], MarchSpeeds[b], at - a);
+        }
 
         /// <summary>
         /// Which of his walks he is on, and whether he has stood still since he chose it. His id chooses (Pace), but
@@ -464,6 +474,7 @@ namespace LanesOfVietnam.View
         private Mesh _fallen;
         /// <summary>His spine, hips up: the upper body turns on these, a share each.</summary>
         private Transform[] _spine = new Transform[0];
+        private Transform _upperArmL, _upperArmR;
         private float _twist, _twistWant;
 
         /// <summary>
@@ -538,6 +549,7 @@ namespace LanesOfVietnam.View
             _spine = spine.ToArray();
             // His legs, for his feet on the ground (PlaceFeet).
             Transform Bone(HumanBodyBones b) => Animator.isHuman ? Animator.GetBoneTransform(b) : null;
+            _upperArmL = Bone(HumanBodyBones.LeftUpperArm); _upperArmR = Bone(HumanBodyBones.RightUpperArm);
             _calfL = Bone(HumanBodyBones.LeftLowerLeg); _calfR = Bone(HumanBodyBones.RightLowerLeg);
             _footL = Bone(HumanBodyBones.LeftFoot); _footR = Bone(HumanBodyBones.RightFoot);
             _knuckleL = HandL != null ? HandL.Find("middle_01_l") : null;
@@ -600,7 +612,7 @@ namespace LanesOfVietnam.View
                 if (across) { own = SideSpeeds[Sideways < 0f ? 0 : 1]; key = Sideways < 0f ? -own : own; }
                 else if (posture == 0 && !run && !back)
                 {
-                    if (MarchSpeeds.Length > 0 && speed < MarchBelow) { key = MarchKey; own = MarchSpeeds[Mathf.Clamp(Gait, 0, MarchSpeeds.Length - 1)]; }
+                    if (MarchSpeeds.Length > 0 && speed < MarchBelow) { key = MarchKey; own = MarchStride(); }
                     else if (DoubleSpeeds.Length > 0) own = DoubleSpeeds[_walk = Walk(speed, size)];
                 }
                 float ratio = speed / Mathf.Max(0.05f, own * size);
@@ -632,7 +644,11 @@ namespace LanesOfVietnam.View
             Animator.SetBool(AcrossId, across);
             Animator.SetBool(ProneTurnId, proneTurn);
             Animator.SetFloat(ScaleId, scale);
-            Animator.SetFloat(GaitId, Mathf.Clamp(Gait, 0, Mathf.Max(0, MarchSpeeds.Length - 1)));
+            // (From one march to another over GaitEase: set at once, his arms went from the rifle at his waist to the rifle at his
+            // shoulder between two frames, PLAN §12.183.)
+            float march = Mathf.Clamp(Gait, 0, Mathf.Max(0, MarchSpeeds.Length - 1));
+            _march = dt <= 0 || _march < 0f ? march : Mathf.MoveTowards(_march, march, Mathf.Max(1, MarchSpeeds.Length - 1) * dt / GaitEase);
+            Animator.SetFloat(GaitId, _march);
             Animator.SetFloat(PaceId, Mathf.Clamp(_walk < 0 ? Pace : _walk, 0, Mathf.Max(0, DoubleSpeeds.Length - 1)));
             Animator.SetInteger(PostureId, posture);
             _posture = posture;
@@ -1093,6 +1109,13 @@ namespace LanesOfVietnam.View
 
         /// <summary>How he carries himself on the march, his own: degrees his chest leans forward, and rolls to one side.</summary>
         public Vector2 Carriage;
+        /// <summary>Degrees more his back is bent forward on his feet, as a man advancing on an enemy goes (ArmyView.ReadyStoop).</summary>
+        public float Stoop;
+        /// <summary>
+        /// How much more of it while he aims on the move, as a share: the clips lean him six degrees back there (measured,
+        /// PLAN §12.184), and that is to be made up before he is bent forward at all.
+        /// </summary>
+        public const float StoopAiming = 0.9f;
 
         /// <summary>How much of his carriage he keeps standing still, where a walking man has all of it.</summary>
         public const float AtRestCarriage = 0.5f;
@@ -1361,14 +1384,28 @@ namespace LanesOfVietnam.View
             // hardly ever seen. Men went up the knoll's steepest faces bolt upright, which is what the owner saw
             // (§12.89). Measured on LZ X-Ray, a man on a grade of 0.44 was given 17.6 degrees of lean and drawn with
             // none of it.
-            float leanBy = _into;
+            // His stoop on the field (ArmyView.ReadyStoop) goes the same way: on his chest alone it was taken out again while he
+            // aimed on the move (PLAN §12.183).
+            float stooped = _posture == 0 && !_onLadder && _held == Held.None ? Stoop * Mathf.Max(AtRestCarriage, Mathf.Clamp01(_speed / 0.6f)) : 0f;
+            stooped *= 1f + StoopAiming * _aim;
+            float leanBy = _into + stooped;
             if (Mathf.Abs(leanBy) > 0.05f && _spine.Length > 0)
             {
                 var share = Quaternion.AngleAxis(leanBy / _spine.Length, transform.right);
                 for (int i = 0; i < _spine.Length; i++) _spine[i].rotation = share * _spine[i].rotation;
-                float level = leanBy * _aim;
+                float level = _into * _aim;
                 if (Mathf.Abs(level) > 0.05f)
                     _spine[_spine.Length - 1].rotation = Quaternion.AngleAxis(-level, transform.right) * _spine[_spine.Length - 1].rotation;
+                // His stoop he keeps while he aims on the move, the whole of his back: it is his arms that come up by as much, at
+                // his shoulders, so his rifle stays where the aim puts it. Levelled at his chest instead, he stood upright over
+                // it or leant back, whatever was put into his back below (measured, PLAN §12.184).
+                float arms = stooped * _aim;
+                if (Mathf.Abs(arms) > 0.05f && _upperArmL != null && _upperArmR != null)
+                {
+                    var up = Quaternion.AngleAxis(-arms, transform.right);
+                    _upperArmL.rotation = up * _upperArmL.rotation;
+                    _upperArmR.rotation = up * _upperArmR.rotation;
+                }
             }
             // His upper body: toward his man, and into the aim the clip holds the rifle in, his spine turning
             // a share a bone; his hips and his feet stay where they are.

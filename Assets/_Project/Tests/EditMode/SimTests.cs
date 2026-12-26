@@ -6350,6 +6350,26 @@ namespace LanesOfVietnam.Tests
         }
 
         [Test]
+        public void Stride_he_throws_a_grenade_further_than_the_computers_men()
+        {
+            // PLAN §12.183: thrown at a place 40 m off, it goes HeldFragRange (32 m) and no further, against FragRange (20) without Stride.
+            foreach (bool stride in new[] { true, false })
+            {
+                var (m, man, enemy) = Shooter(back: 15);
+                var st = m.State;
+                st.Stride = stride;
+                if (man.Grenades <= 0) Assert.Inconclusive("he has no grenade");
+                double ux = 1, uz = 0, far = 40;
+                Assert.IsTrue(Possess.Throw(st, Side.Us, man.X + ux * far, man.Z + uz * far));
+                var g = st.Grenades.Last();
+                double reach = stride ? Tune.HeldFragRange : Tune.FragRange, d = JsMath.Hypot(g.X - man.X, g.Z - man.Z);
+                double scatter = Tune.FragScatterFixed + Tune.FragScatterPerMetre * reach;
+                Assert.Less(d, reach + 3.5 * scatter, $"stride {stride}: too far");
+                Assert.Greater(d, reach - 3.5 * scatter, $"stride {stride}: short of his throw");
+            }
+        }
+
+        [Test]
         public void A_fight_with_his_rifle_replays_to_the_bit_and_is_pinned()
         {
             // A scripted player: takes the first American and, five times a second, aims at the nearest enemy seen and fires,

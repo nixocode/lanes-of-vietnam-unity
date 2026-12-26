@@ -327,7 +327,7 @@ namespace LanesOfVietnam.View
             // crouch's pace when W was pressed, and seemed not to move; the owner, 2026-12-08). C and Z put him down again.
             _stance = Posture.Standing;
             _sentAt = -1f;
-            _aimSent = Sight.Hip; _triggerSent = false; _aimAt = -1f; _firing = false; _aimToggled = false; _sightsByKey = _sightsKept = false;
+            _aimSent = Sight.Hip; _triggerSent = false; _aimAt = -1f; _firing = false; _aimToggled = false; _sightsByKey = _sightsKept = false; _rightKept = _rightDropped = false; _tapUntil = 0f;
             if (_sights == null) _sights = gameObject.AddComponent<UI.SightsOverlay>();
             Root.CameraRig.SetMouseLock(true);
             SetSelected(State.Men[id].Squad, $"take man {id}");
@@ -501,9 +501,19 @@ namespace LanesOfVietnam.View
         public const float AimMove = 0.3f;
         private Sight _aimSent;
         private bool _triggerSent, _firing, _aimToggled, _rightWas, _sightsByKey, _sightsKept;
+        private bool _rightKept, _rightDropped;
+        private float _rightFrom, _tapUntil;
+        private int _tapRounds;
+        /// <summary>How long a tapped trigger stays pulled, at most, waiting for his round to go (seconds of play).</summary>
+        public const float TapHolds = 0.25f;
+        /// <summary>When he last pulled the trigger in the opening, which holds fire (unscaled seconds; SightsOverlay).</summary>
+        public float HoldFireAt { get; private set; } = -10f;
         private float _sightsFrom;
         /// <summary>The right button as a test holds it (null: the mouse's own).</summary>
         public static bool? RightButtonForTest;
+        /// <summary>The left button, his trigger, the same way.</summary>
+        public static bool? LeftButtonForTest;
+        private bool _leftWas;
         private int _onSent = -1;
         private double _offSent;
         private double _aimX, _aimZ;
@@ -540,8 +550,18 @@ namespace LanesOfVietnam.View
             // a press raises them and the next lowers them: a trackpad's two-finger click is hard to hold and move with.
             bool right = RightButtonForTest ?? Input.GetMouseButton(1);
             if (right && !_rightWas) _aimToggled = !_aimToggled;
+            // Held, a tap keeps them up as well, as F does: pressed and let go inside GlassesTap, the sights stay up until the
+            // next press; held longer, they come down when it is let go. A trackpad's two-finger tap raises them and leaves them
+            // up, and nobody has to hold a button to aim and fire (the owner, 2026-12-25: "lock on sights so trackpad users can
+            // also play without having to hold down"). PLAN §12.184.
+            if (right && !_rightWas) { if (_rightKept) { _rightKept = false; _rightDropped = true; } else _rightFrom = Time.unscaledTime; }
+            if (!right && _rightWas)
+            {
+                if (!_rightDropped && Time.unscaledTime - _rightFrom < GlassesTap) _rightKept = true;
+                _rightDropped = false;
+            }
             _rightWas = right;
-            bool up = Root.Settings != null && Root.Settings.AimToggle ? _aimToggled : right;
+            bool up = Root.Settings != null && Root.Settings.AimToggle ? _aimToggled : (right && !_rightDropped) || _rightKept;
             if (!up) _aimToggled = false;
             // F (and the phone's AIM): tapped, the sights stay up until F again; held past a tap, until it is let go. Either
             // way of raising them raises them (the owner, 2026-12-11: the right button failed on the Mac).
@@ -567,9 +587,24 @@ namespace LanesOfVietnam.View
             CameraRig.HidePointer(hide);
             // (On a phone the field is for looking about: the HUD's FIRE is the trigger, SoldierPad.)
             bool finger = Root.CameraRig.Finger;
-            if (!finger && Input.GetMouseButtonDown(0) && !onHud && !AwaitingClick && Time.frameCount != _resumedFrame) _firing = true;
-            if (finger || !Input.GetMouseButton(0)) _firing = false;
+            bool left = LeftButtonForTest ?? Input.GetMouseButton(0);
+            bool pulled = LeftButtonForTest.HasValue ? left && !_leftWas : Input.GetMouseButtonDown(0) && !onHud;
+            _leftWas = left;
+            if (!finger && pulled && !AwaitingClick && Time.frameCount != _resumedFrame)
+            { _firing = true; _tapRounds = me.Rounds; _tapUntil = Time.unscaledTime + TapHolds; }
+            // A tap (a trackpad's click is a short one) still fires his round: the trigger is held until a round has gone or
+            // TapHolds has passed, rather than let go before the simulation's next tick saw it pulled (PLAN §12.184).
+            bool tapping = _tapUntil > Time.unscaledTime && me.Rounds >= _tapRounds && me.Reloading <= 0;
+            if (finger || !left && !tapping) _firing = false;
             if (Controls.FireByTouch && !AwaitingClick) _firing = true;
+            // The opening (Phase.Opening): nobody fires until one side finds the other, the man he walks included. A pull then
+            // is not kept for later (it went as one round when the opening ended, PLAN §12.184); the sights say HOLD FIRE
+            // instead, brighter for a moment after he pulls (SightsOverlay, PLAN §12.185).
+            if (State.Phase == Phase.Opening)
+            {
+                if (_firing) HoldFireAt = Time.unscaledTime;
+                _firing = false; _tapUntil = 0f;
+            }
             if (_traceShots > 0) TraceShoot(eye, me);
 
             // The man under the crosshair, or the ground. With a mouse, free aim (the owner, 2026-12-09: "no aim assist"):
