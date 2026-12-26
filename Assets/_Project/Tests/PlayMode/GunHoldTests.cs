@@ -135,6 +135,98 @@ namespace LanesOfVietnam.Tests
             Assert.IsEmpty(failed, string.Join("\n", failed));
         }
 
+        /// <summary>
+        /// For a trackpad (PLAN §12.184), with AIM: HOLD: a tap of the right button leaves the sights up, the next press lowers
+        /// them, and a press held longer than a tap drops them when it is let go. And a tap of the trigger one frame long fires
+        /// one round, no more.
+        /// </summary>
+        [UnityTest, Category("GunHold")]
+        public IEnumerator A_tap_keeps_the_sights_up_and_a_tapped_trigger_fires_one_round()
+        {
+            yield return UIAuditInterfaceTests.LoadAndDeploy(Side.Us, seed: 4);
+            var st = Root.Driver.State;
+            st.Cp[(int)Side.Us] = 1000;
+            Root.Driver.Match.Issue(Command.Buy(Side.Us, "us-rifle", 0, 0));
+            Root.Driver.FastForward(240);
+            yield return null;
+            var cmd = Object.FindAnyObjectByType<Commander>();
+            var eye = Root.CameraRig.Soldier;
+            bool toggleWas = Root.Settings.AimToggle;
+            var failed = new List<string>();
+            IEnumerator Wait(float s) { for (float t = 0; t < s; t += Time.unscaledDeltaTime) yield return null; }
+            try
+            {
+                Root.Settings.AimToggle = false;
+                Commander.RightButtonForTest = Commander.LeftButtonForTest = false;
+                var squad = st.Squads.First(q => q.Side == Side.Us && q.Card == "us-rifle" && st.Men.Exists(m => m.Alive && m.Squad == q.Id));
+                cmd.SelectSquad(squad.Id);
+                Assert.IsTrue(cmd.ToggleControl(), "U took nobody");
+                yield return Wait(0.5f);
+                Commander.RightButtonForTest = true; yield return Wait(0.1f);
+                Commander.RightButtonForTest = false; yield return Wait(1f);
+                if (eye.Aim != Sight.Sights) failed.Add($"tapped, a second after: {eye.Aim}");
+                // The trigger, with the sights up as the tap left them: each tap a frame long, half a second apart.
+                for (int k = 0; k < 5; k++)
+                {
+                    int had = st.Men[eye.Man].Rounds;
+                    Commander.LeftButtonForTest = true; yield return null;
+                    Commander.LeftButtonForTest = false; yield return Wait(0.6f);
+                    int gone = had - st.Men[eye.Man].Rounds;
+                    Debug.Log($"[LOV] gunhold tap {k}: {gone} rounds, {st.Men[eye.Man].Rounds} left");
+                    if (gone != 1) failed.Add($"trigger tap {k}: {gone} rounds");
+                }
+                Commander.RightButtonForTest = true; yield return Wait(0.1f);
+                Commander.RightButtonForTest = false; yield return Wait(0.5f);
+                if (eye.Aim != Sight.Hip) failed.Add($"tapped again: {eye.Aim}");
+                Commander.RightButtonForTest = true; yield return Wait(0.8f);
+                if (eye.Aim != Sight.Sights) failed.Add($"held: {eye.Aim}");
+                Commander.RightButtonForTest = false; yield return Wait(0.5f);
+                if (eye.Aim != Sight.Hip) failed.Add($"held and let go: {eye.Aim}");
+            }
+            finally
+            {
+                Commander.RightButtonForTest = Commander.LeftButtonForTest = null;
+                Root.Settings.AimToggle = toggleWas;
+            }
+            Assert.IsEmpty(failed, string.Join("\n", failed));
+        }
+
+        /// <summary>
+        /// The front hand of every man in a fight, not only the one walked (the owner's picture of 2026-12-22, a crouched radioman
+        /// whose left hand was open beside his rifle; PLAN §12.174). Half a minute of a match, looked at five times a second: each
+        /// man with a gun in his hands who is doing nothing else with them (a reload, a throw, a flinch, the radio's handset, a
+        /// hand on the lip he climbs over), his left palm on its fore-end.
+        /// </summary>
+        [UnityTest, Category("GunHold")]
+        public IEnumerator Men_in_a_fight_have_their_front_hand_on_the_gun()
+        {
+            yield return UIAuditInterfaceTests.LoadAndDeploy(Side.Us, seed: 4);
+            var st = Root.Driver.State;
+            foreach (var id in new[] { "us-rifle", "us-mg", "us-rifle" }) { st.Cp[(int)Side.Us] = 1000; Root.Driver.Match.Issue(Command.Buy(Side.Us, id, 0, 0)); }
+            Root.Driver.FastForward(600);
+            var reach = typeof(SoldierFigure).GetField("_reach", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+            Assert.IsNotNull(reach, "SoldierFigure has no _reach");
+            int looks = 0, off = 0; float worst = 0f; string at = "";
+            for (float t = 0; t < 30f; t += 0.2f)
+            {
+                yield return new WaitForSeconds(0.2f);
+                foreach (var m in st.Men)
+                {
+                    var f = m.Alive ? Root.ArmyView.FigureOf(m.Id) : null;
+                    if (f == null || f.Rifle == null || !f.Rifle.enabled || f.HandL == null || f.ClimbAt >= 0f || (float)reach.GetValue(f) < 0.99f) continue;
+                    looks++;
+                    float by = f.HandsOffGun().left;
+                    if (by > HandOff) off++;
+                    if (by > worst) { worst = by; at = $"man {m.Id} ({f.Carrying}, {m.Posture}) at tick {st.Tick}"; }
+                }
+            }
+            string line = $"{looks} looks, {off} with the front hand off by more than {HandOff * 100:F0} cm, the worst {worst * 100:F0} cm, {at}";
+            Debug.Log("[LOV] fronthand " + line);
+            Assert.Greater(looks, 500, line);
+            // (One in two hundred for a frame's change of clip.)
+            Assert.LessOrEqual(off, looks / 200, line);
+        }
+
         private static string Name()
         {
             var args = System.Environment.GetCommandLineArgs();

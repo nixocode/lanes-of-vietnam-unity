@@ -136,7 +136,7 @@ namespace LanesOfVietnam.View
             _fall = new SoldierFigure.Fall[0]; _push = new float[0]; _burst = new Vector2[0]; _blown = new bool[0];
             _burned = new bool[0]; _shook = new byte[0]; _hitBy = new float[0]; _hitWay = new Vector2[0];
             _stood = new sbyte[0]; _idled = new int[0]; _task = new SquadTask[0]; _signal = new string[0];
-            _pending = new float[0]; _moving = new bool[0]; _front = new float[0]; _facing = new int[0];
+            _pending = new float[0]; _bornAt = new float[0]; _ownGait = new int[0]; _moving = new bool[0]; _front = new float[0]; _facing = new int[0];
             _shotRounds = new int[0]; _turned = new bool[0]; _struck = new bool[0]; _climbUntil = new int[0];
             _climbTicks = new int[0]; _climbStart = new int[0]; _climbWay = new int[0]; _climbFrom = new Vector2[0];
             _drawn = new Vector2[0]; _pace = new Vector2[0]; _going = new bool[0]; _pivot = new bool[0];
@@ -217,6 +217,15 @@ namespace LanesOfVietnam.View
         private float _matchTime = -1f;
         /// <summary>Match time each figure is owed, when it is stepped less than every frame.</summary>
         private float[] _pending = new float[0];
+        /// <summary>
+        /// When each man was first drawn (match seconds), and his own march (SoldierFigure.Gait). Past ReadyAfter he is on the
+        /// field and not on a stroll: he walks with his rifle up (the last of the marches, the point man's) and stooped by
+        /// ReadyStoop. The owner, 2026-12-25: "the walk is like a walk in the park, immediately after spawn ok but very soon after
+        /// they should military walk". Drawn only; the simulation's posture is its own. PLAN §12.183.
+        /// </summary>
+        private float[] _bornAt = new float[0];
+        private int[] _ownGait = new int[0];
+        public const float ReadyAfter = 6f, ReadyStoop = 11f, ReadyEase = 1.5f;
         private Camera _cam;
         /// <summary>A man drawn this many pixels tall or more is animated every frame; and so is every man in sight unless the frames come faster than this (seconds).
         /// 75 a second (PLAN §12.166; it was 90): a small man every other frame is then posed 37 times a second or more. At 90,
@@ -277,6 +286,11 @@ namespace LanesOfVietnam.View
         /// moved anyway.
         /// </summary>
         public const float Follow = 0.13f, MaxPace = 6.5f, LetGo = 2.5f;
+        /// <summary>
+        /// The same for the man the player walks (MatchOptions.Stride): the camera is on his figure, and 0.13 s behind his
+        /// place was a fifth of a second from the key to the picture with the tick between (PLAN §12.169).
+        /// </summary>
+        public const float HeldFollow = 0.04f, HeldMaxPace = 9f;
         /// <summary>His legs go above this speed, and stop below the other (m/s).</summary>
         public const float GoAbove = 0.4f, StopBelow = 0.3f;
         /// <summary>Each man's height as drawn: it follows the ground, but over a parapet it takes a moment.</summary>
@@ -802,6 +816,7 @@ namespace LanesOfVietnam.View
             _matchTime = now;
             while (_figures.Count < st.Men.Count) _figures.Add(null);
             while (_pending.Length < _figures.Count) System.Array.Resize(ref _pending, _figures.Count * 2);
+            if (_bornAt.Length < _pending.Length) { System.Array.Resize(ref _bornAt, _pending.Length); System.Array.Resize(ref _ownGait, _pending.Length); }
             Separate(st, jump ? 1f : dt);
             // A squad that changes what it is doing: one of its men, on a knee and at rest, says so with his hand.
             // Going forward (closing, going in), its second man waves the rest on; gone to ground at first sight of
@@ -839,7 +854,9 @@ namespace LanesOfVietnam.View
                 // A dead man who has fallen and lies still is a mesh where he lies: there is nothing to do for him.
                 // (Unless he lay on the tower, and it is going over; or he is still settling onto the ground: Lie.)
                 if (!m.Alive && !jump && _figures[i] != null && _figures[i].Baked && _tumbleAt[i] < 0f && Settled(i)) { Drawn++; continue; }
-                var (x, z) = d.Position(i);
+                // (The man the player walks, a tick ahead: where the keys will have him; PLAN §12.169.)
+                bool walked = st.Stride && m.Held && m.Alive && m.Climb == 0 && m.High == 0;
+                var (x, z) = walked ? d.Ahead(i) : d.Position(i);
                 // Clear of the others (Separate, from where they were drawn the frame before).
                 if (m.Alive) { x += _sep[i].x; z += _sep[i].y; }
                 // Out of the walls: across the lane to the nearer side of any he would be drawn in. (Not moved lying down,
@@ -918,7 +935,7 @@ namespace LanesOfVietnam.View
                         // He follows his place. Told to be on his feet and not on them yet, he waits
                         // (unless it has got away from him): nobody is carried along while he gets up.
                         bool getting = m.Posture == Posture.Standing && !body.OnFeet && (place - _drawn[i]).sqrMagnitude < LetGo * LetGo;
-                        _drawn[i] = Vector2.SmoothDamp(_drawn[i], place, ref _pace[i], Follow, getting ? 0f : MaxPace, dt);
+                        _drawn[i] = Vector2.SmoothDamp(_drawn[i], place, ref _pace[i], walked ? HeldFollow : Follow, getting ? 0f : walked ? HeldMaxPace : MaxPace, dt);
                     }
                     x = _drawn[i].x; z = _drawn[i].y;
                 }
@@ -949,7 +966,10 @@ namespace LanesOfVietnam.View
                 // may have set him off before he is: on his way, he turns to it and takes his rifle down.
                 // (A man going down as he arrives finishes his last pace in the going down; only one the
                 // simulation is moving on a knee or flat, a sapper coming up bent double, has a gait for it.)
-                float pace = _pace[i].magnitude;
+                // (The man the player walks goes faster in the match's time, GameRoot.WalkHaste: his legs are chosen for his own
+                // pace and played faster by as much, or his run would be over the fastest his clip may be played, and skate.)
+                float haste = st.Possess && m.Held && m.Alive && m.Haste > 0 ? (float)m.Haste : 1f;
+                float pace = _pace[i].magnitude / haste;
                 // Armour: a carrier's gunner stands in its hatch, facing his gun, and goes where it goes without a step.
                 bool mounted = false;
                 Vector3 hatch = default, gripL = default, gripR = default;
@@ -1053,6 +1073,17 @@ namespace LanesOfVietnam.View
                     bool point = m.Id == 0 || st.Men[m.Id - 1].Squad != m.Squad;
                     f.Gait = marches == 0 ? 0 : point && marches >= 3 ? marches - 1 : (int)(Hash(m.Id, 30) * others) % others;
                     f.Pace = f.DoubleSpeeds.Length == 0 ? 0 : (int)(Hash(m.Id, 31) * f.DoubleSpeeds.Length) % f.DoubleSpeeds.Length;
+                    _ownGait[i] = f.Gait;
+                    // (Raised at the start of a match or by a jump, he has been on the field a while.)
+                    _bornAt[i] = jump || st.Tick < 40 ? now - ReadyAfter * Hash(m.Id, 32) : now;
+                }
+                // On the field a few seconds: his rifle up and his back bent, not a stroll (ReadyAfter). Each man in his own
+                // second of it, so a squad does not change step as one.
+                {
+                    bool settled = m.Alive && now - _bornAt[i] > ReadyAfter * (0.8f + 0.4f * Hash(m.Id, 33));
+                    int marchesHad = f.MarchSpeeds.Length;
+                    f.Gait = settled && marchesHad >= 3 ? marchesHad - 1 : _ownGait[i];
+                    f.Stoop = jump ? (settled ? ReadyStoop : 0f) : Mathf.MoveTowards(f.Stoop, settled ? ReadyStoop : 0f, ReadyStoop * dt / ReadyEase);
                 }
                 // His feet. Going somewhere, they face it: turned at most TurnRate degrees a second of match
                 // time (a man setting off turns to where he is going at once, not over the first three paces
@@ -1387,6 +1418,8 @@ namespace LanesOfVietnam.View
                 _floorGround = g;
                 f.FloorAt = _floorAt ??= FloorAtWorld;
                 f.PlaceFeetOn = !NoFeet && seenClose && rests && posture <= 1;
+                f.PlaceLegsOn = !NoFeet && seenClose && lies && m.Alive;
+                f.Haste = going ? haste : 1f;
                 f.Step(_pending[i], speed, posture, aiming, dead, death, _fall[i], _push[i]);
                 _pending[i] = 0;
                 Stepped++;
@@ -1398,6 +1431,12 @@ namespace LanesOfVietnam.View
 
         private readonly List<(int id, Vector2 a, Vector2 b, float r, bool fixedPlace)> _bodies = new List<(int, Vector2, Vector2, float, bool)>();
         private Vector2[] _sepWant = new Vector2[0];
+        /// <summary>Who is stepping out of the walked man's way this frame (MatchOptions.Stride), and how quick (m/s, drawn).</summary>
+        private bool[] _aside = new bool[0];
+        public const float StepAside = 3.5f;
+
+        /// <summary>Whether he is drawn on his way (his legs going), as of the frame before.</summary>
+        private bool Going(int i) => i < _going.Length && _going[i] || i < _moving.Length && _moving[i];
 
         /// <summary>Each man's body on the ground as drawn last frame, and how far aside each living man goes to be clear of the rest.</summary>
         private void Separate(SimState st, float dt)
@@ -1424,7 +1463,9 @@ namespace LanesOfVietnam.View
                     Dead(i, f, true);
                     if (_bodies.Count > before) _bodies[before] = (i, _bodies[before].a, _bodies[before].b, _bodies[before].r, false);
                 }
-                else _bodies.Add((i, at, at, m.Posture == Posture.Crouched ? 0.3f : 0.26f, false));
+                // (The man the player walks is not pressed: the camera is over his shoulder and he goes where the keys say,
+                // MatchOptions.Stride. The others step out of his way; PLAN §12.169.)
+                else _bodies.Add((i, at, at, m.Posture == Posture.Crouched ? 0.3f : 0.26f, st.Stride && m.Held));
             }
             for (int j = 0; j < _bodies.Count; j++)
                 for (int k = j + 1; k < _bodies.Count; k++)
@@ -1438,13 +1479,19 @@ namespace LanesOfVietnam.View
                     // (Two men up on their feet or a knee keep a little room between them, not only clear of each other: a
                     // squad drawn shoulder to shoulder read as a crowd over a man's shoulder (the owner, 2026-12-11). Drawn only;
                     // the simulation's places are its own, and the crosshair finds a man where he is drawn.)
-                    bool upright = p.a == p.b && q.a == q.b && !p.fixedPlace && !q.fixedPlace;
-                    if (upright) over = Mathf.Max(over, (KeepApart - d) * 0.5f);
+                    bool walked = st.Stride && (p.fixedPlace && st.Men[p.id].Held || q.fixedPlace && st.Men[q.id].Held);
+                    // (Who is on his way: a man moved while he stands still glides, legs still, so the one walking takes the
+                    // step aside in his stride, and two men both at rest are only kept out of each other, not apart: the
+                    // Razorback's audit, standing men moved at a quarter of a metre a second with nothing walking them, PLAN §12.172.)
+                    bool goesP = Going(p.id), goesQ = Going(q.id);
+                    bool upright = p.a == p.b && q.a == q.b && (walked || !p.fixedPlace && !q.fixedPlace) && (walked || goesP || goesQ);
+                    if (upright) over = Mathf.Max(over, (KeepApart - d) * (walked ? 1f : 0.5f));
                     if (over <= 0f) continue;
                     var away = d > 1e-4f ? gap / d : new Vector2(0f, p.id < q.id ? 1f : -1f);
-                    float shareP = q.fixedPlace ? 1f : p.fixedPlace ? 0f : 0.5f;
+                    float shareP = q.fixedPlace ? 1f : p.fixedPlace ? 0f : goesP == goesQ ? 0.5f : goesP ? 1f : 0f;
                     if (!p.fixedPlace) _sepWant[p.id] += away * over * shareP;
                     if (!q.fixedPlace) _sepWant[q.id] -= away * over * (1f - shareP);
+                    if (walked) { if (_aside.Length < n) System.Array.Resize(ref _aside, n); _aside[p.fixedPlace ? q.id : p.id] = true; }
                 }
             for (int i = 0; i < n; i++)
             {
@@ -1454,10 +1501,13 @@ namespace LanesOfVietnam.View
                 bool crawling = m.Posture == Posture.Prone && i < _moving.Length && _moving[i];
                 if (!m.Alive || (m.Posture == Posture.Prone && !crawling)) continue;
                 float rate = crawling ? 0.25f : m.Posture == Posture.Crouched ? KneelAside : 1.2f;
+                // (Out of the walked man's way as quick as he comes on: he runs at 3.3 m/s.)
+                if (i < _aside.Length && _aside[i]) { rate = Mathf.Max(rate, StepAside); _aside[i] = false; }
                 var want = _sep[i] + _sepWant[i];
                 if (want.magnitude > SeparateMost) want = want.normalized * SeparateMost;
-                // (Back to where the simulation has him when there is room.)
-                if (_sepWant[i] == Vector2.zero) want = Vector2.MoveTowards(_sep[i], Vector2.zero, 0.3f * dt);
+                // (Back to where the simulation has him when there is room: on his way, in his stride. Standing still, he is left
+                // where he was put, which is a few centimetres from his place, not a glide back to it.)
+                if (_sepWant[i] == Vector2.zero) want = Going(i) ? Vector2.MoveTowards(_sep[i], Vector2.zero, 0.3f * dt) : _sep[i];
                 _sep[i] = Vector2.MoveTowards(_sep[i], want, rate * dt);
             }
             Press();
@@ -1648,6 +1698,14 @@ namespace LanesOfVietnam.View
             (HumanBodyBones.LeftFoot, 0.045f, true), (HumanBodyBones.RightFoot, 0.045f, true),
         };
         public const float LimbIn = 0.025f;
+        /// <summary>
+        /// And how far a living man's may be while his legs are bent to the ground by themselves (SoldierFigure.PlaceLegs): his
+        /// legs do not hold him up at all. (His hands, a hand's breadth in at first: every man lying down sank 5 cm to his wrists.)
+        /// </summary>
+        public const float KneeIn = 0.04f, FootIn = 0.10f;
+        private static float In(SoldierFigure f, HumanBodyBones bone, bool limb) =>
+            !limb ? 0f : !f.LegsPlaced ? LimbIn : bone == HumanBodyBones.LeftFoot || bone == HumanBodyBones.RightFoot ? FootIn
+            : bone == HumanBodyBones.LeftLowerLeg || bone == HumanBodyBones.RightLowerLeg ? KneeIn : LimbIn;
 
         /// <summary>A man on his feet or a knee, where he touches the ground: his feet, and on a knee his knees.</summary>
         private static readonly (HumanBodyBones bone, float skin, bool limb)[] Standing =
@@ -1814,7 +1872,7 @@ namespace LanesOfVietnam.View
         private readonly float[] _layGround = new float[13 * 13];
         private readonly Vector3[] _layPart = new Vector3[16];
         private readonly float[] _laySkin = new float[16], _layWeight = new float[16], _layOver = new float[16];
-        private readonly bool[] _layLimb = new bool[16];
+        private readonly float[] _layIn = new float[16];
 
         /// <summary>
         /// Of the turns about his hips, where they are to be (along his length and across it, every <paramref name="step"/> degrees, up to
@@ -1850,7 +1908,7 @@ namespace LanesOfVietnam.View
                 if (t == null) continue;
                 _layPart[n] = t.position - hips;
                 _laySkin[n] = skin * size;
-                _layLimb[n] = limb;
+                _layIn[n] = In(f, bone, limb);
                 // (His trunk is what lies on the ground; his head is held up a little, and his arms and legs reach.)
                 _layWeight[n] = limb ? 0f : bone == HumanBodyBones.Chest || bone == HumanBodyBones.Hips ? 1f
                               : bone == HumanBodyBones.LeftUpperLeg || bone == HumanBodyBones.RightUpperLeg ? 0.5f : 0.3f;
@@ -1868,7 +1926,7 @@ namespace LanesOfVietnam.View
                     {
                         var p = pivot + turn * _layPart[k];
                         _layOver[k] = p.y - Under(p) - _laySkin[k];
-                        need = Mathf.Max(need, -_layOver[k] - (_layLimb[k] ? LimbIn : 0f));
+                        need = Mathf.Max(need, -_layOver[k] - _layIn[k]);
                     }
                     float cost = 0.002f * (Mathf.Abs(ia) + Mathf.Abs(ib)) * step;
                     for (int k = 0; k < n; k++) cost += _layWeight[k] * Mathf.Max(0f, _layOver[k] + need);
@@ -1904,7 +1962,7 @@ namespace LanesOfVietnam.View
                 var t = f.Animator.GetBoneTransform(bone);
                 if (t == null) continue;
                 var p = t.position + off;
-                need = Mathf.Max(need, (float)Floor(g, p.x, Coords.SimZ(p.z), p.y) + skin * size - p.y - (limb ? LimbIn : 0f));
+                need = Mathf.Max(need, (float)Floor(g, p.x, Coords.SimZ(p.z), p.y) + skin * size - p.y - In(f, bone, limb));
             }
             return need;
         }
@@ -1917,6 +1975,13 @@ namespace LanesOfVietnam.View
         private void Rest(int i, SoldierFigure f, Ground g, float dt, int posture, bool going, bool feetPlaced = false)
         {
             if (f.Animator == null) return;
+            // (Thrown on his back by a burst: all of him is set on the ground, not his knees, PLAN §12.177.)
+            if (f.Sprawled)
+            {
+                float all = Need(f, g);
+                if (!float.IsInfinity(all)) _lift[i] = Mathf.MoveTowards(_lift[i], Mathf.Clamp(_lift[i] + all, -0.4f, 1f), 2f * dt);
+                return;
+            }
             // (His feet put on the ground by his own legs, SoldierFigure.PlaceFeet: on his feet he stands where the ground
             // under his middle is, and is not lifted for them; on a knee, set on it by his knees alone.)
             if (feetPlaced && posture == 0) { _lift[i] = Mathf.MoveTowards(_lift[i], 0f, 1.2f * dt); return; }

@@ -64,6 +64,19 @@ namespace LanesOfVietnam.Tools
             States = orig;
         }
 
+        /// <summary>The Americans' vests and straps in what bends them (PLAN §12.179): captures/soldiers/&lt;man&gt;_kit.png.</summary>
+        public static void RenderKit()
+        {
+            Directory.CreateDirectory("captures/soldiers");
+            var orig = States;
+            States = new[] { ("aim", 0f, 0, true, false, 0, 1f), ("aim", 0f, 0, true, false, 0, 1f), ("run", 2.0f, 0, false, false, 0, 0.3f), ("throw", 0f, 0, false, false, -3, 0.8f),
+                             ("kneel aim", 0f, 1, true, false, 0, 1f), ("prone aim", 0f, 2, true, false, 0, 1f), ("dead 3", 0f, 0, false, true, 3, 5f) };
+            foreach (var side in SoldierBuilder.Us) Sheet(side, 1.8f, "_kit", 0.85f);
+            Shoulder = true;                                  // (and from behind, near)
+            try { foreach (var side in SoldierBuilder.Us) Sheet(side, 1.8f, "_kitback", 0.6f); } finally { Shoulder = false; }
+            States = orig;
+        }
+
         private static bool Shoulder, BoltView;
 
         /// <summary>Each man's head and shoulders from behind, as near as the soldier's view (2026-12-10, the owner: "the back
@@ -249,7 +262,11 @@ namespace LanesOfVietnam.Tools
         {
             Directory.CreateDirectory("captures/heads");
             const int W = 800, H = 600;
-            foreach (var side in SoldierBuilder.Us.Concat(SoldierBuilder.Vc))
+            // (-lovMen us_a,us_c: only those men.)
+            var args = System.Environment.GetCommandLineArgs();
+            int only = System.Array.IndexOf(args, "-lovMen");
+            var men = only >= 0 ? args[only + 1].Split(',') : SoldierBuilder.Us.Concat(SoldierBuilder.Vc).ToArray();
+            foreach (var side in men)
             {
                 EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
                 var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{SoldierBuilder.Dir}/soldier_{side}.prefab");
@@ -273,7 +290,7 @@ namespace LanesOfVietnam.Tools
                 cam.nearClipPlane = 0.5f;
                 cam.gameObject.AddComponent<UniversalAdditionalCameraData>();
                 var shot = new Texture2D(W, H, TextureFormat.RGB24, false);
-                foreach (var (name, posture, aim) in new[] { ("stand", 0, false), ("kneel", 1, false), ("aim", 0, true), ("kneelaim", 1, true) })
+                foreach (var (name, posture, aim) in new[] { ("stand", 0, false), ("kneel", 1, false), ("aim", 0, true), ("kneelaim", 1, true), ("bow", 1, false) })
                 {
                     var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
                     var f = go.GetComponent<SoldierFigure>();
@@ -286,6 +303,16 @@ namespace LanesOfVietnam.Tools
                     Vector3 fwd = go.transform.forward, right = go.transform.right;
                     var head = f.Animator.GetBoneTransform(HumanBodyBones.Head);
                     Vector3 hp = head != null ? head.position : Vector3.up * 1.3f;
+                    var off = f.HandsOffGun();
+                    Debug.Log($"[LOV] heads: {side} {name}: right hand {off.right * 100:F0} cm off the grip, left {off.left * 100:F0} off the fore-end");
+                    // (A bowed head, as the walk clips and a man looking at his ground hold it: 35 degrees, shared with the neck.)
+                    if (name == "bow" && head != null)
+                    {
+                        var neck = f.Animator.GetBoneTransform(HumanBodyBones.Neck);
+                        if (neck != null) neck.rotation = Quaternion.AngleAxis(15f, right) * neck.rotation;
+                        head.rotation = Quaternion.AngleAxis(neck != null ? 20f : 35f, right) * head.rotation;
+                        hp = head.position;
+                    }
                     var views = new System.Collections.Generic.List<(string, Vector3, Quaternion, float)>();
                     // (SoldierView: the pivot over his right shoulder, the camera back along the line he looks, 10 degrees down.)
                     float shoulder = posture == 1 ? 1.0f : 1.45f;
@@ -293,7 +320,7 @@ namespace LanesOfVietnam.Tools
                     var look = Quaternion.LookRotation(Quaternion.AngleAxis(10f, right) * fwd);
                     foreach (var (dist, tag) in new[] { (SoldierView.AimBack, "default"), ((float)SoldierShot.NearBack, "close") })
                         views.Add(($"{name}_{tag}", pivot - (look * Vector3.forward) * dist, look, (float)SoldierShot.Lens));
-                    if (name == "stand" || name == "kneel")
+                    if (name == "stand" || name == "kneel" || name == "bow")
                     {
                         // (Three-quarters from behind, close; and the battle view's long lens from 30 m, behind and to his left.)
                         var q = Quaternion.AngleAxis(-40f, Vector3.up) * -fwd;
@@ -302,9 +329,16 @@ namespace LanesOfVietnam.Tools
                         var far = hp + q * 30f + Vector3.up * 12f;
                         views.Add(($"{name}_battle", far, Quaternion.LookRotation(hp + Vector3.down * 0.5f - far), 6f));
                     }
+                    // (His front hand on his gun, close: from ahead on his left, from ahead on his right, from below.)
+                    var hold = f.HandL.position;
+                    foreach (var (tag, dir) in new[] { ("handl", fwd - right + Vector3.up * 0.4f), ("handr", fwd + right + Vector3.up * 0.4f), ("handu", fwd * 0.3f - Vector3.up) })
+                    {
+                        var at = hold + dir.normalized * 0.75f;
+                        views.Add(($"{name}_{tag}", at, Quaternion.LookRotation(hold - at), 32f));
+                    }
                     foreach (var (vname, pos, rot, fov) in views)
                     {
-                        cam.fieldOfView = fov;
+                        cam.fieldOfView = fov; cam.nearClipPlane = vname.Contains("_hand") ? 0.1f : 0.5f;
                         cam.transform.SetPositionAndRotation(pos, rot);
                         cam.Render();
                         RenderTexture.active = rt;

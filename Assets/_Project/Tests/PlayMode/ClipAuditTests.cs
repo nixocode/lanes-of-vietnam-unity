@@ -47,6 +47,8 @@ namespace LanesOfVietnam.Tests
         }
         /// <summary>Three minutes of each match (a minute saw four men killed on Rice Fields), after two seconds to settle in after the fast-forward.</summary>
         public const int Frames = 60 * 180, Settle = 120;
+        /// <summary>LOV_CLIP_SECONDS: a shorter look at each match, for trying a change.</summary>
+        private static int RunFrames => int.TryParse(System.Environment.GetEnvironmentVariable("LOV_CLIP_SECONDS"), out int s) ? 60 * s : Frames;
 
         private static readonly string[] Maps = { "firebase", "rice-fields", "lz-x-ray" };
         private static readonly string[] Kinds = { "in the ground", "floating", "in another man", "in cover", "rifle in face" };
@@ -115,6 +117,7 @@ namespace LanesOfVietnam.Tests
                 army.StepAll = true;
                 int was = Time.captureFramerate;
                 Time.captureFramerate = 60;
+                Time.timeScale = 1f;                         // (the world's own pace, not the game's 0.8)
                 Root.Driver.FastForward(300);
                 yield return null; yield return null;
                 var g = Root.Ground;
@@ -126,7 +129,7 @@ namespace LanesOfVietnam.Tests
                         if (r.bounds.size.y < 1.6f) walls.Add(r.bounds);
                 const float dt = 1f / 60f;
                 var bodies = new List<(int id, Vector3 hips, Vector3 head, Vector3 feet, int state)>();
-                for (int frame = -Settle; frame < Frames && !st.Over; frame++)
+                for (int frame = -Settle; frame < RunFrames && !st.Over; frame++)
                 {
                     yield return null;
                     if (frame < 0) continue;
@@ -284,7 +287,7 @@ namespace LanesOfVietnam.Tests
             File.WriteAllLines(System.Environment.GetEnvironmentVariable("LOV_CLIP_SEED") != null ? $"Logs/clip-s{RunSeed}.txt" : "Logs/clip.txt", lines);
             foreach (var l in lines.Take(16)) Debug.Log("[LOV] " + l);
             for (int mp = 0; mp < Maps.Length; mp++)
-                if (Runs(Maps[mp])) Assert.Greater(seconds[mp, 0] + seconds[mp, 1] + seconds[mp, 2], 600, $"hardly anyone was watched on {Maps[mp]}");
+                if (Runs(Maps[mp])) Assert.Greater(seconds[mp, 0] + seconds[mp, 1] + seconds[mp, 2], 600f * RunFrames / Frames, $"hardly anyone was watched on {Maps[mp]}");
         }
 
 
@@ -357,6 +360,7 @@ namespace LanesOfVietnam.Tests
             float arc = (float)(Tune.DustoffWait * Tune.Dt) + CombatView.DustoffDown + CombatView.DustoffAway + 2f;
             int wasFps = Time.captureFramerate;
             Time.captureFramerate = 60;
+            Time.timeScale = 1f;                         // (the world's own pace, not the game's 0.8)
             float seen = 0f, inGround = 0f, worstEver = 0f;
             var lines = new List<string> { $"the helicopter against the ground, LZ X-Ray, seed {Seed}: {places.Count} medevacs, each watched through its whole arc" };
             var byPhase = new Dictionary<string, (float secs, float worst)>();

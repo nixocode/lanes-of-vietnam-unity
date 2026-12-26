@@ -85,14 +85,27 @@ Shader "LOV/Foliage"
         float _LovSharp;
         // (The soldier's view, SoldierLook: how near the lens a plant is let in, metres; 0 everywhere else.)
         float _LovLensNear;
+        float4 _LovClear;
+        float _LovClearTan;
         float _LovCoverage;
-        bool Thinned(float3 p, half number)
+        // How much of a plant is kept, 1 to 0: 1 where it is not thinned, 0 where it is gone, and between the two over a band
+        // of the plants' numbers, so a plant the lens comes nearer to or goes further from dissolves in or out by the same
+        // per-pixel noise as the cutoff (ThinClip) rather than coming or going whole in a frame (PLAN, "Flicker", 2026-12-25).
+        // The share left out is as it was: the band is centred on the old cut.
+        half ThinKeep(float3 p, half number)
         {
-            if (_LovThin <= 0 || number <= 0) return false;
+            if (_LovThin <= 0 || number <= 0) return 1;
             // (Depth along the way the cards face: the lens's z, or the soldier's view's turned one.)
             float depth = _LovCardTurn != 0 ? dot(p.xz - _WorldSpaceCameraPos.xz, float2(sin(_LovCardTurn), cos(_LovCardTurn)))
                                             : p.z - _WorldSpaceCameraPos.z;
-            return number > 1 - _LovThin * saturate((depth - _LovThinAt.x) / max(1, _LovThinAt.y));
+            float limit = 1 - _LovThin * saturate((depth - _LovThinAt.x) / max(1, _LovThinAt.y));
+            return saturate((limit - number) / 0.08 + 0.5);
+        }
+        void ThinClip(half keep, float4 positionCS)
+        {
+            if (keep >= 1) return;
+            float n = frac(52.9829189 * frac(dot(positionCS.xy, float2(0.06711056, 0.00583715))));
+            clip(keep - n);
         }
 
         // What of a burned plant is left: its leaves (the green of it, dark or light) gone with the fire, its bark and its
@@ -139,8 +152,22 @@ Shader "LOV/Foliage"
         // Over a man's shoulder a plant at the lens filled the picture (the terrace tops on The Razorback, 2026-12-16): within
         // _LovLensNear of it a plant is taken out, dithered over its last 0.3 m by the same per-pixel noise as the cutoff, so a
         // merged bed of plants opens round the lens where taking out a whole renderer would empty a slope.
+        // And in the views from above, zoomed in, a clump between the lens and the ground looked at filled the picture (PLAN
+        // §12.176): what is within _LovClearTan of the line looked along (a share of its distance), nearer than _LovClear.w, is
+        // left out, so a round gap opens through it. (_LovClear.xyz: the way the lens looks. Its shadow stays, as the lens's does.)
+        void ClearLine(float3 positionWS, float4 positionCS)
+        {
+            if (_LovClearTan <= 0) return;
+            float3 v = positionWS - GetCameraPositionWS();
+            float along = dot(v, _LovClear.xyz);
+            if (along <= 0 || along >= _LovClear.w) return;
+            float off = length(v - along * _LovClear.xyz) / (along * _LovClearTan);
+            float n = frac(52.9829189 * frac(dot(positionCS.xy, float2(0.06711056, 0.00583715))));
+            clip(max(saturate((off - 0.9) * 10), saturate(1 - 2.5 * (_LovClear.w - along))) - n);
+        }
         void LensFade(float3 positionWS, float4 positionCS)
         {
+            ClearLine(positionWS, positionCS);
             if (_LovLensNear <= 0) return;
             float d = length(positionWS - GetCameraPositionWS());
             float n = frac(52.9829189 * frac(dot(positionCS.xy, float2(0.06711056, 0.00583715))));
@@ -172,6 +199,7 @@ Shader "LOV/Foliage"
             half fog : TEXCOORD3;
             half height : TEXCOORD4;         // 0 at the root, 1 at the top
             half across : TEXCOORD5;         // 0 at one edge of the card, 1 at the other (0 on a mesh without it)
+            half keep : TEXCOORD6;           // how much of it the far plants' thinning keeps (ThinKeep)
         };
 
         Varyings Vert(Attributes i)
@@ -201,6 +229,10 @@ Shader "LOV/Foliage"
             // at 6 cm and half a metre in a breeze; the owner, playtest 6: "some trees could have some sway".)
             float gust = 0.55 + 0.45 * sin(t * 0.37 + p.x * 0.045 + p.z * 0.03);
             float sway = (sin(t * 1.1 + phase + p.x * 0.21) * 0.7 + sin(t * 2.6 + phase * 1.7) * 0.3) * _Wind * gust * h * h * (1 - pressed);
+            // (Over a man's shoulder the far plants are drawn sharp (_LovSharp), and there a leaf's edge against the sky moved
+            // by a fraction of a pixel in the wind went on and off from frame to frame. Past 40 m the sway is calmed, to a
+            // fifth of itself at 140 m: a tree there moves less than a pixel anyway, and its edge stays put. PLAN, "Flicker".)
+            sway *= 1 - 0.8 * _LovSharp * saturate((distance(p, _WorldSpaceCameraPos) - 40) / 100);
             p.xz += sway * right;
             o.positionWS = p;
             o.positionCS = TransformWorldToHClip(p);
@@ -210,7 +242,8 @@ Shader "LOV/Foliage"
             o.across = i.across.x;
             o.fog = ComputeFogFactor(o.positionCS.z);
             // (Left out: its triangles drawn to a point, which draws nothing.)
-            if (Thinned(p, i.color.a)) o.positionCS = float4(0, 0, 0, 1);
+            o.keep = ThinKeep(p, i.color.a);
+            if (o.keep <= 0) o.positionCS = float4(0, 0, 0, 1);
             return o;
         }
 
@@ -273,6 +306,7 @@ Shader "LOV/Foliage"
                     clip(cover - 0.01);
                 }
                 else clip(a.a - Cutoff(i.positionCS));
+                ThinClip(i.keep, i.positionCS);
                 LensFade(i.positionWS, i.positionCS);
                 half charred, burning;
                 LOV_Burn(i.positionWS, charred, burning);
@@ -330,13 +364,14 @@ Shader "LOV/Foliage"
                 float3 facing = float3(0, 0, -1);
                 if (_LovCardTurn != 0) facing = float3(-sin(_LovCardTurn), 0, -cos(_LovCardTurn));
                 o.positionCS = LOV_ShadowPositionCS(o.positionWS, facing);
-                if (Thinned(o.positionWS, i.color.a)) o.positionCS = float4(0, 0, 0, 1);
+                if (o.keep <= 0) o.positionCS = float4(0, 0, 0, 1);
                 return o;
             }
             half4 ShadowFrag(Varyings i) : SV_Target
             {
                 half4 a = AlbedoAt(i.uv, MipBias(i.positionWS));
                 clip(a.a - _Cutoff);
+                ThinClip(i.keep, i.positionCS);
                 half charred, burning;
                 LOV_Burn(i.positionWS, charred, burning);
                 BurnClip(i.uv, a.rgb, charred, i.across, i.height);
@@ -358,6 +393,7 @@ Shader "LOV/Foliage"
             {
                 half4 a = AlbedoAt(i.uv, MipBias(i.positionWS));
                 clip(a.a - Cutoff(i.positionCS));
+                ThinClip(i.keep, i.positionCS);
                 LensFade(i.positionWS, i.positionCS);
                 half charred, burning;
                 LOV_Burn(i.positionWS, charred, burning);
@@ -381,6 +417,7 @@ Shader "LOV/Foliage"
                 float bias = MipBias(i.positionWS);
                 half4 a = AlbedoAt(i.uv, bias);
                 clip(a.a - Cutoff(i.positionCS));
+                ThinClip(i.keep, i.positionCS);
                 LensFade(i.positionWS, i.positionCS);
                 half charred, burning;
                 LOV_Burn(i.positionWS, charred, burning);

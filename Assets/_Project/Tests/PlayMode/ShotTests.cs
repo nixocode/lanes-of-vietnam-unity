@@ -104,6 +104,37 @@ namespace LanesOfVietnam.Tests
         }
 
         /// <summary>
+        /// AUTO does not go up and down for ever (PLAN, "Flicker", 2026-12-25): on a 120 Hz screen where the top step is too
+        /// slow and the one below it quick, it went back up every half minute and came down again, and every time the plants'
+        /// edges and the shadows changed. Now each failure doubles the wait, and after three it stays below.
+        /// </summary>
+        [Test, Category("Shots")]
+        public void Auto_quality_stops_trying_a_step_that_keeps_failing()
+        {
+            AutoQuality.ScreenHz = 120;
+            AutoQuality.Reset();
+            float t = 0f;
+            int ups = 0, last = AutoQuality.Level;
+            // 13.4 ms on the top step, 8 ms on any other: ten minutes of it.
+            for (float s = 0; s < 600f; )
+            {
+                float ms = AutoQuality.Level == AutoQuality.Top ? 13.4f : 8f;
+                s += ms / 1000f; t += ms / 1000f;
+                AutoQuality.Feed(ms, t);
+                if (AutoQuality.Level < last) ups++;
+                last = AutoQuality.Level;
+            }
+            Assert.AreEqual(AutoQuality.Tries - 1, ups, "it went back up onto a step that kept proving too much");
+            Assert.AreEqual(1, AutoQuality.Level);
+            Assert.AreEqual(30f, AutoQuality.WaitAfter(1));
+            Assert.AreEqual(60f, AutoQuality.WaitAfter(2));
+            Assert.IsTrue(float.IsPositiveInfinity(AutoQuality.WaitAfter(AutoQuality.Tries)));
+            AutoQuality.ScreenHz = 60;
+            AutoQuality.Reset();
+            GameSettings.Apply(Detail.High);
+        }
+
+        /// <summary>
         /// AUTO under a 30 Hz limit (PLAN §12.167): Chrome's Energy Saver holds a page to 30 frames a second on battery.
         /// Frames at that pace move nothing, though every one is slower than 60 Hz's 22 ms; frames too slow for 30 take it
         /// down.
@@ -140,6 +171,9 @@ namespace LanesOfVietnam.Tests
             foreach (var d in AutoQuality.Levels) Assert.LessOrEqual(d.Scale, 1f, "AUTO draws more pixels than the screen has");
         }
 
+        /// <summary>How well a detail smooths its edges: MSAA over SMAA, SMAA over nothing.</summary>
+        private static int Edges(Detail d) => d.Msaa > 1 ? 2 : d.Smaa ? 1 : 0;
+
         /// <summary>
         /// QUALITY LOW and AUTO's lower steps (PLAN §12.82): LOW gives up SMAA, the shadows, a share of the far plants and
         /// the smoke and far men's every frame; each step of AUTO gives up at least what the step above it did, one thing
@@ -161,11 +195,12 @@ namespace LanesOfVietnam.Tests
                 var a = L[k - 1]; var b = L[k];
                 Assert.LessOrEqual(b.Scale, a.Scale, $"step {k} draws more of the screen");
                 Assert.LessOrEqual(b.Shadows, a.Shadows, $"step {k} casts shadows farther");
-                // (Smoothed edges either way: SMAA, or HIGH's MSAA at the top, PLAN §12.160.)
-                Assert.IsFalse((b.Smaa || b.Msaa > 1) && !(a.Smaa || a.Msaa > 1), $"step {k} takes the edges' smoothing back");
+                // (HIGH smooths its edges by MSAA in place of SMAA, PLAN §12.159, and the step below it goes back to SMAA:
+                // that is less smoothing, not more, so the two are ranked and not SMAA alone.)
+                Assert.LessOrEqual(Edges(b), Edges(a), $"step {k} smooths the edges more");
                 Assert.GreaterOrEqual(b.Thin, a.Thin, $"step {k} draws more far plants");
                 Assert.IsFalse(a.Thrifty && !b.Thrifty, $"step {k} takes the smoke back");
-                bool same = b.Scale == a.Scale && b.Shadows == a.Shadows && b.Smaa == a.Smaa && b.Thin == a.Thin && b.Thrifty == a.Thrifty;
+                bool same = b.Scale == a.Scale && b.Shadows == a.Shadows && Edges(b) == Edges(a) && b.Thin == a.Thin && b.Thrifty == a.Thrifty;
                 Assert.IsFalse(same, $"step {k} gives up nothing");
             }
             Assert.AreEqual("NO SHADOWS", L[L.Length - 1].GivenUp());
@@ -225,6 +260,7 @@ namespace LanesOfVietnam.Tests
             st.Player = null;                           // both sides raise their own squads: a full fight
             int was = Time.captureFramerate;
             Time.captureFramerate = 100;                // a hundredth of a second a frame: a flash is six of them
+            Time.timeScale = 1f;                         // (the world's own pace, not the game's 0.8)
             // On into the fight, until rounds are flying: eight shots in two and a half seconds. A fixed tick does not
             // keep up with how the squads fight. With the mind on (PLAN §12.77) this seed's fight builds from about tick
             // 1100, and the fifteen seconds measured from tick 700 held 17 shots (37 with the mind off).

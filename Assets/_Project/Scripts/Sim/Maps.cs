@@ -639,22 +639,23 @@ namespace LanesOfVietnam.Sim
                 new Step { Lane = Map.Back, X = -16, Rise = 1.1 }, new Step { Lane = Map.Back, X = -5, Rise = 1.1 }, new Step { Lane = Map.Back, X = 13.5, Rise = 1.1 }, new Step { Lane = Map.Back, X = 20, Rise = 1.1 },
             },
             Hills = RazorbackHills,
-            // Boulders beside the trails (sight and rounds) and bamboo on them (sight): no lane open for more than about 20 m.
+            // Boulders beside the trails (sight and rounds), and bamboo beside them on the side away from the valley (sight), where
+            // the view draws it: a stand across a trail hid every man along it and halved the walked man's shots (PLAN §12.156).
             Screens = new[]
             {
                 new SightScreen { Rock = true, X0 = -25.5, X1 = -22.5, Z0 = -13.6, Z1 = -12.2 },   // back lane, the paddy foot
                 new SightScreen { Rock = true, X0 = -15.5, X1 = -12.5, Z0 = -2.9, Z1 = -1.5 },     // far lane, the lower steps
                 new SightScreen { Rock = true, X0 = 17.5, X1 = 20.5, Z0 = -19.4, Z1 = -18.0 },     // back lane, under the side cave
                 new SightScreen { Rock = true, X0 = 22.5, X1 = 25.5, Z0 = 8.0, Z1 = 9.4 },         // near lane, the works
-                new SightScreen { X0 = -18.5, X1 = -15.5, Z0 = 4.0, Z1 = 8.0 },                    // near lane, the lower steps
-                new SightScreen { X0 = -7.5, X1 = -4.5, Z0 = 4.0, Z1 = 8.0 },                      // near lane, short of the banyan
-                new SightScreen { X0 = 2.5, X1 = 5.5, Z0 = 4.0, Z1 = 8.0 },                        // near lane, past the banyan
-                new SightScreen { X0 = -24.5, X1 = -21.5, Z0 = -7.0, Z1 = -3.0 },                  // far lane, the paddy foot
-                new SightScreen { X0 = 8.5, X1 = 11.0, Z0 = -7.0, Z1 = -3.0 },                     // far lane, over the footbridge's far end
-                new SightScreen { X0 = 18.0, X1 = 20.5, Z0 = -7.0, Z1 = -3.0 },                    // far lane, between the PAVN lines
-                new SightScreen { X0 = -14.0, X1 = -11.0, Z0 = -18.0, Z1 = -14.0 },                // back lane, the lower steps
-                new SightScreen { X0 = -3.0, X1 = -0.5, Z0 = -18.0, Z1 = -14.0 },                  // back lane, the banyan
-                new SightScreen { X0 = 25.5, X1 = 27.5, Z0 = -18.0, Z1 = -14.0 },                  // back lane, short of the cave HQ
+                new SightScreen { X0 = -18.5, X1 = -15.5, Z0 = 2.5, Z1 = 4.0 },                    // near lane, the lower steps
+                new SightScreen { X0 = -7.5, X1 = -4.5, Z0 = 2.5, Z1 = 4.0 },                      // near lane, short of the banyan
+                new SightScreen { X0 = 2.5, X1 = 5.5, Z0 = 2.5, Z1 = 4.0 },                        // near lane, past the banyan
+                new SightScreen { X0 = -24.5, X1 = -21.5, Z0 = -8.5, Z1 = -7.0 },                  // far lane, the paddy foot
+                new SightScreen { X0 = 8.5, X1 = 11.0, Z0 = -8.5, Z1 = -7.0 },                     // far lane, over the footbridge's far end
+                new SightScreen { X0 = 18.0, X1 = 20.5, Z0 = -8.5, Z1 = -7.0 },                    // far lane, between the PAVN lines
+                new SightScreen { X0 = -14.0, X1 = -11.0, Z0 = -19.5, Z1 = -18.0 },                // back lane, the lower steps
+                new SightScreen { X0 = -3.0, X1 = -0.5, Z0 = -19.5, Z1 = -18.0 },                  // back lane, the banyan
+                new SightScreen { X0 = 25.5, X1 = 27.5, Z0 = -19.5, Z1 = -18.0 },                  // back lane, short of the cave HQ
             },
             Rally = true,
             Caves = new[]

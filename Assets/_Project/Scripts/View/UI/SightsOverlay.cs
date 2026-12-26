@@ -151,8 +151,19 @@ namespace LanesOfVietnam.View.UI
                 GUI.color = why == "COVER" ? new Color(1f, 0.72f, 0.25f, 0.95f) : new Color(0.78f, 0.78f, 0.75f, 0.95f);
                 Label(cx + 26f * u, cy + 10f * u, why, u, 15);
             }
+            // The opening holds fire until one side finds the other (Phase.Opening), and his trigger with it: said under the
+            // crosshair all through it, so a pull that does nothing is not taken for a broken trigger; brighter for a moment
+            // after he pulls (Commander.HoldFireAt). PLAN §12.185.
+            if (st.Phase == Phase.Opening)
+            {
+                bool pulled = Time.unscaledTime - _commander.HoldFireAt < HoldFireShown;
+                GUI.color = pulled ? new Color(1f, 0.85f, 0.45f, 0.95f) : new Color(0.85f, 0.85f, 0.82f, 0.75f);
+                Label(cx - (pulled ? 118f : 92f) * u, cy + 40f * u, "HOLD FIRE UNTIL CONTACT", u, pulled ? 19 : 15);
+            }
+            // (No mark for a hit: the owner, 2026-12-25, "Remove hit markers when i hit enemies, i just meant hitboxes and hits
+            // werent being registered before". ShowHitMark brings the X back for a test. PLAN §12.183.)
             float since = Time.unscaledTime - _hitAt;
-            if (since < HitShown)
+            if (ShowHitMark && since < HitShown)
             {
                 float k = 1f - since / HitShown, g = 7f * u, l = 9f * u + 4f * u * (1f - k), w = Mathf.Max(1.5f, 2.5f * u);
                 GUI.color = new Color(1f, 1f, 1f, 0.95f * k);
@@ -186,7 +197,9 @@ namespace LanesOfVietnam.View.UI
             return Combat.CoverOf(st, b) != null ? "COVER" : null;
         }
 
-        private const float HitShown = 0.3f, FlashShown = 0.07f;
+        private const float HitShown = 0.3f, FlashShown = 0.07f, HoldFireShown = 1.5f;
+        /// <summary>The white X on the crosshair for a round of his that killed: off (PLAN §12.183).</summary>
+        public static bool ShowHitMark;
         private float _firedAt = -10f;
         private Texture2D _glow;
 

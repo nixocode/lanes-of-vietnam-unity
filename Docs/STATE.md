@@ -98,6 +98,7 @@ download, the 192-seed balance (last numbers below).
 | Armour (the M113 and its .50; nobody in its hull) | §12.102, §12.103 |
 | Spread (nobody piled at a trench's end); Formation (on line in contact) | §12.104, §12.105 |
 | Possess (take a man and walk him, aim and fire his rifle) | §12.106 to §12.108 |
+| Marksman (his steady rifle finds its man), Stride (his run, his own men out of his way) | §12.169 |
 | Eyes (seen from further), Overwatch (half covers while half goes) | §12.109 |
 | Hulls (rockets reach a carrier from further; carriers on the firebase's four) | §12.111 |
 
@@ -150,9 +151,10 @@ The audit's token item, this page, is done; its other, a look checklist per map 
 - **The pile at a trench's end** is the simulation's: a man with no place in cover lies where his squad stands
   (`Match.cs`, `m.Cover < 0`). A fix spreads them along the line or kneels them in the hole, behind a flag, with new pins
   and balance at 192 (§12.101). The branch `lz-lie` tried it in the view and lost on LZ X-Ray; not merged, not on GitHub.
-- **Men in the ground:** kneeling and lying 7 to 9% of their time on every map; shoulders into steep banks with the
+- **Men in the ground:** kneeling 4 to 7% and lying 5 to 9% of their time (§12.177, on `x8o3r8`; 5 to 9 and 7 to 13 before); shoulders into steep banks with the
   head (§12.87, §12.93 no. 47, §12.101).
-- **The dead on LZ X-Ray:** 25.4 man-seconds floating, three bodies on a hole's rim (§12.100).
+- **The dead on LZ X-Ray:** floating 3.4 man-seconds of 3,084 (25.4 in §12.100): done with, unless seen (§12.177).
+- **The rifle's butt through the right sleeve** of an American on the run, in the soldier's view (§12.179): not looked into.
 - **The prone slide:** 65 cm of the original 681 left; the fix costs ground conformance (§12.99).
 - **Mixamo turns, halts and cover clips** fetched and measured; the turns cannot be wired, the others reach little of
   what they were for (§12.97, §12.98).

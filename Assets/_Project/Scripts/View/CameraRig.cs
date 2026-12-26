@@ -777,7 +777,10 @@ namespace LanesOfVietnam.View
             if (_trauma > 0.001f)
             {
                 // Squared, so a small blast barely moves it; a few centimetres and a fraction of a degree at most.
-                float k = _trauma * _trauma, tt = Time.unscaledTime * 38f;
+                // (At 11 swings a second, a jolt. It was 38, near one a frame at 60 Hz: the picture jumped two or three pixels
+                // up and down from frame to frame, and over a man's shoulder that read as flicker, not as a blast; on Rice
+                // Fields it was two thirds of what blinked in the soldier's view. PLAN, "Flicker", 2026-12-25.)
+                float k = _trauma * _trauma, tt = Time.unscaledTime * 11f;
                 pos += new Vector3(Mathf.PerlinNoise(tt, 0.3f) - 0.5f, Mathf.PerlinNoise(0.7f, tt) - 0.5f, 0) * (0.22f * k);
                 rot *= Quaternion.Euler((Mathf.PerlinNoise(tt, 5.1f) - 0.5f) * 0.5f * k, (Mathf.PerlinNoise(9.2f, tt) - 0.5f) * 0.5f * k, 0);
                 _trauma = Mathf.Max(0, _trauma - Time.unscaledDeltaTime * 2.2f);
