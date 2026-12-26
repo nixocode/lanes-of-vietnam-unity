@@ -13814,3 +13814,43 @@ them; the stock in the sleeve 465 before, 7 after in that run (2 to 4 in the one
 `Docs/shots/shoulder-skin-2026-12-25.jpg`. The release (049af67) still has the patch.
 
 **Left.** The belts' look (§12.181); the smoke's blink looked at on LOW; the whole of PlayMode with these bodies.
+
+### 12.191 The radio man's sleeve, on the owner's own view: the stock out of it, and no blue edge (2026-12-26, branch `claude/project-thread-x8o3r8`)
+
+**Asked.** The owner, 2026-12-25, with a picture (`Docs/shots/sleeve-radio-man-2026-12-25.png` on `claude/project-thread-6r3nfo`): "STILL HAVE
+THIS CLIPPING ISSUE". The fixes of §12.181 and §12.184 did not cure it: they measured the line of the bore, and an M16's butt hangs 4 to 16 cm
+under that line, so their test passed with the stock still in the sleeve.
+
+**The stock.** `SoldierFigure.StockOf` has each gun's real stock, measured on guns.fbx, and everything is measured on that now. Off his sights the
+rifle is turned about his firing hand by the least that clears his arm, body and face (`TurnOffArm`, ten looks a second, followed at 150
+degrees a second). Then the elbow swings as before (`ClearOfArm`: 40 degrees at most, 70 lying down, and not to the other side for a trifle).
+What is left, the gun moves up to 5 cm off the arm, looked for all the way round it (`OffTheArm`): lying down it is inside the bend of his
+arm, and moved straight off his forearm it went into his upper arm.
+
+**The blue edge** along the arm was not a gap. The uniform's gloss was 0.30, and at a grazing angle it mirrored the sky more brightly than it was
+lit. `tools/art/cloth_matt.py` takes it to 0.05 in the six men's masks; run it again after anything that writes them. Turning
+the material's reflections off does **not** cure it (tried: URP puts one flat sky colour in their place).
+
+**Measured.** `GunHoldTests.The_radio_mans_stock_is_out_of_his_sleeve_from_behind`: the share of the gun's own points behind the grip that is
+inside his drawn sleeve, his shoulder left out, where the butt belongs. The code of §12.184 **fails** it, this passes:
+
+| radio man | nothing done | §12.184 | now |
+|---|---|---|---|
+| kneeling, hip (the owner's view) | 30% | 6% | 0% |
+| kneeling, sights | 24% | 4% | 0% |
+| kneeling, walking | 24% | 1% | 0% |
+| standing, hip | 6% | 6% | 0% |
+| standing, sights | 17% | 17% | 0% |
+| standing, walking | 12% | 12% | 0% |
+| lying, sights | 3% | 0% | 0% |
+
+In half a minute of a fight (all men, all guns, on the stock's real shape): over 2 cm in, 627 of 2,308 looks with nothing done, 22 now, the
+test's limit 46 (18 to 27 in the runs before with 55 or 70 degrees for a man lying down; 48 and 60 with less). The front hand
+is off the gun in none of 2,141. Pictures: `Docs/shots/sleeve-radio-man-2026-12-26.jpg` (nothing done, §12.184, now) and
+`Docs/shots/sleeve-before-after-2026-12-26.jpg` (the web build: before, after).
+
+**Checked** on the code as it is: PlayMode 86 of 86 (all but Capture), EditMode 219 of 219, a web build that runs with no errors in the
+browser. **Not** in `main` and not on the demo.
+
+**Left.** The 22 looks: men lying down (13), and men for a moment as they change pose, seven of them walking. A VC machine gunner lying down can show a
+little of the butt's wood at the top of his shoulder. The smoke that blinked (§12.184) has still not been looked at on LOW.

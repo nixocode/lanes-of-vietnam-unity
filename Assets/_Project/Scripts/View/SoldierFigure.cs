@@ -1952,11 +1952,12 @@ namespace LanesOfVietnam.View
             if (now > 0.001f)
             {
                 Stock(_stock);
-                for (int step = 1; step <= ElbowMost / 5 && least > 0.001f * step; step++)
+                for (int step = 1; step <= (_posture == 2 ? ElbowProne : ElbowMost) / 5 && least > 0.001f * step; step++)
                     for (int side = -1; side <= 1; side += 2)
                     {
                         float by = side * step * 5f;
-                        float cost = StockInto(_stock, shoulder, shoulder + Quaternion.AngleAxis(by, line) * (elbow - shoulder), wrist, s, out _) + 0.0002f * Mathf.Abs(by);
+                        float cost = StockInto(_stock, shoulder, shoulder + Quaternion.AngleAxis(by, line) * (elbow - shoulder), wrist, s, out _) + 0.0002f * Mathf.Abs(by)
+                                     + (by * _elbowOut < 0f ? 0.008f : 0f);     // (not to the other side for a trifle: it goes there through the worst of it)
                         if (cost < least - 0.0005f) { least = cost; best = by; }
                     }
                 // (Followed, not jumped to: which way is less can change from one frame to the next.)
@@ -1976,24 +1977,42 @@ namespace LanesOfVietnam.View
         {
             if (!ClearOfArmOn || Rifle == null || HandR == null || Rifle.transform.parent == transform) return;
             var g = Rifle.transform;
-            Vector3 line = (g.TransformPoint(RifleGripR) - g.TransformPoint(HeelLocal)).normalized, moved = Vector3.zero;
-            float most = OffArmMost * transform.lossyScale.y;
-            // (Moved off his forearm it can meet his upper arm: looked at again, three times at most.)
-            for (int k = 0; k < 3; k++)
+            Stock(_stock);
+            float s = transform.lossyScale.y;
+            Vector3 shoulder = LowerArmR.parent.position, elbow = LowerArmR.position, hand = HandR.position;
+            Vector3 line = (g.TransformPoint(RifleGripR) - g.TransformPoint(HeelLocal)).normalized;
+            Vector3 up = Vector3.ProjectOnPlane(g.rotation * RifleUp, line).normalized, side = Vector3.Cross(up, line);
+            float now = StockInto(_stock, shoulder, elbow, hand, s, out _);
+            // (Looked for all the way round the stock: his arm bent, it lies inside the bend, and moved straight off his
+            // forearm it went into his upper arm. A centimetre in is worth ten moved; and no nearer his face than it was.)
+            Vector2 want = Vector2.zero;
+            if (now > 0.001f)
             {
-                float into = StockInArm(out var off);
-                if (into <= 0.001f) break;
-                off -= line * Vector3.Dot(off, line);
-                // (Up, where the stock runs through the very middle of his arm.)
-                if (off.sqrMagnitude < 1e-6f) off = Vector3.ProjectOnPlane(Vector3.up, line);
-                if (off.sqrMagnitude < 1e-6f) break;
-                var to = Vector3.ClampMagnitude(moved + off.normalized * into, most);
-                g.position += to - moved;
-                moved = to;
+                Vector3 skull = Head != null ? Head.position + Head.rotation * HeadUp * (HeadMiddle * s) : shoulder + Vector3.up;
+                Vector3 tip = Muzzle != null ? Muzzle.position : hand, butt = (_stock[0] + _stock[1]) * 0.5f;
+                float headWas = 0f, least = float.MaxValue;
+                for (int i = -1; i < 12 * OffArmSteps; i++)
+                {
+                    float turn = i / OffArmSteps * Mathf.PI / 6f, far = i < 0 ? 0f : OffArmMost * (i % OffArmSteps + 1) / OffArmSteps;
+                    var to = new Vector2(Mathf.Cos(turn), Mathf.Sin(turn)) * far;
+                    Vector3 by = (side * to.x + up * to.y) * s;
+                    for (int k = 0; k < 4; k++) _turned[k] = _stock[k] + by;
+                    float head = Mathf.Max(0f, HeadClear * s - Apart(tip + by, butt + by, skull, skull + Vector3.up * 0.001f).magnitude);
+                    if (i < 0) headWas = head;
+                    float cost = StockInto(_turned, shoulder, elbow, hand, s, out _) + 2f * Mathf.Max(0f, head - headWas) + 0.1f * far + 0.05f * (to - _offArm).magnitude;
+                    if (cost < least) { least = cost; want = to; }
+                }
             }
-            if (moved.sqrMagnitude < 1e-8f) return;
+            _offArm = _poseDt > 0f ? Vector2.MoveTowards(_offArm, want, OffArmRate * _poseDt) : want;
+            if (_offArm.sqrMagnitude < 1e-8f) return;
+            Vector3 moved = (side * _offArm.x + up * _offArm.y) * s;
+            g.position += moved;
             if (LowerArmL != null && HandL != null && _reach > 0.01f) Reach(LowerArmL, HandL, HandL.position + moved * _reach);
         }
+        private const int OffArmSteps = 3;
+        /// <summary>How fast the rifle is moved off his arm, metres a second.</summary>
+        private const float OffArmRate = 3f;
+        private Vector2 _offArm;
         private const float OffArmMost = 0.05f;
 
         /// <summary>His elbow is swung clear of the stock (the tests' before is with it off).</summary>
@@ -2003,6 +2022,8 @@ namespace LanesOfVietnam.View
         public float StockWas { get; private set; }
         /// <summary>The furthest his elbow is swung round, degrees, and how fast, degrees a second.</summary>
         private const int ElbowMost = 40;
+        /// <summary>Lying down, further: a machine gun's stock is as deep as the bend of his arm, and nothing less cleared it (PLAN §12.191).</summary>
+        private const int ElbowProne = 70;
         private const float ElbowRate = 400f;
         /// <summary>His sleeve's half-width and the stock's, metres at the clips' own size.</summary>
         public const float SleeveHalf = 0.05f, StockHalf = 0.02f;

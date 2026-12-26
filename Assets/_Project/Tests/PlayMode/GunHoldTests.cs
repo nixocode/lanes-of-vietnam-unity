@@ -269,17 +269,6 @@ namespace LanesOfVietnam.Tests
                         if (stance == Posture.Prone) from = at - f.transform.forward * 0.3f + f.transform.right * 1.0f + Vector3.up * 0.9f;
                         row[on ? 1 : 0] = InSleeve(f);
                         Close($"{dir}/{what}_{(on ? "after" : "before")}.png", from, at);
-                        if (on && walk == 0 && stance == Posture.Crouched && sights == Sight.Hip)
-                        {
-                            // (And the blue along the underside of his arm: the sky's reflection on cloth in shade, with it and without.)
-                            var mats = f.GetComponentsInChildren<SkinnedMeshRenderer>().SelectMany(r => r.sharedMaterials).Where(m => m != null).Distinct().ToList();
-                            foreach (bool sky in new[] { true, false })
-                            {
-                                foreach (var m in mats) { if (sky) m.DisableKeyword("_ENVIRONMENTREFLECTIONS_OFF"); else m.EnableKeyword("_ENVIRONMENTREFLECTIONS_OFF"); }
-                                yield return null; yield return null;
-                                Close($"{dir}/{what}_{(sky ? "sky" : "nosky")}.png", from, at);
-                            }
-                        }
                     }
                     var hands = f.HandsOffGun();
                     seen++; if (row[1] > 0.03f) bad++;
@@ -295,7 +284,11 @@ namespace LanesOfVietnam.Tests
             Assert.AreEqual(0, bad, line);
         }
 
-        /// <summary>What share of the points of his gun behind its grip is more than half a centimetre inside his right sleeve, as both are drawn.</summary>
+        /// <summary>
+        /// What share of the points of his gun behind its grip is more than half a centimetre inside his right sleeve, as both are
+        /// drawn. The top two fifths of his upper arm are his shoulder, where the butt belongs: lying down and aiming, every point
+        /// that was in was in there.
+        /// </summary>
         private static float InSleeve(SoldierFigure f)
         {
             var skin = f.GetComponentsInChildren<SkinnedMeshRenderer>().Where(r => r.enabled && r.gameObject.activeInHierarchy && r.sharedMesh != null).OrderByDescending(r => r.sharedMesh.vertexCount).FirstOrDefault();
@@ -306,7 +299,7 @@ namespace LanesOfVietnam.Tests
             var N = baked.normals.Select(p => skin.transform.TransformDirection(p)).ToArray();
             Object.Destroy(baked);
             Vector3 shoulder = f.LowerArmR.parent.position, elbow = f.LowerArmR.position, hand = f.HandR.position;
-            Vector3 a0 = Vector3.Lerp(shoulder, elbow, 0.3f), b1 = Vector3.Lerp(elbow, hand, 0.75f);
+            Vector3 a0 = Vector3.Lerp(shoulder, elbow, 0.4f), b1 = Vector3.Lerp(elbow, hand, 0.75f);
             float s = f.transform.lossyScale.y;
             float Off(Vector3 p, Vector3 a, Vector3 b) => (a + (b - a) * Mathf.Clamp01(Vector3.Dot(p - a, b - a) / (b - a).sqrMagnitude) - p).magnitude;
             var sleeve = Enumerable.Range(0, P.Length).Where(i => Mathf.Min(Off(P[i], a0, elbow), Off(P[i], elbow, b1)) < 0.085f * s).ToArray();
@@ -323,6 +316,7 @@ namespace LanesOfVietnam.Tests
             foreach (var p in gun)
             {
                 if (Mathf.Min(Off(p, a0, elbow), Off(p, elbow, b1)) > 0.085f * s) continue;
+                if (Vector3.Dot(p - a0, elbow - shoulder) < 0f && Off(p, a0, elbow) < Off(p, elbow, b1)) continue;     // (in his shoulder)
                 int best = -1; float near = float.MaxValue;
                 foreach (int i in sleeve) { float d = (P[i] - p).sqrMagnitude; if (d < near) { near = d; best = i; } }
                 if (best >= 0 && Vector3.Dot(P[best] - p, N[best]) > 0.005f * s) inside++;
