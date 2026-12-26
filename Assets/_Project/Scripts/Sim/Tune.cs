@@ -1091,6 +1091,8 @@ namespace LanesOfVietnam.Sim
         /// </summary>
         public const double TowerHeight = 4.6, TowerBeside = 4.6, TowerApart = 7, TowerBuiltStrength = 0.6;
         public const int TowerMost = 2;
+        /// <summary>How far on its side has gone (m), and for how long nobody of the enemy near (s), when a tower's crew comes down of itself.</summary>
+        public const double TowerPast = 20, TowerQuiet = 8;
         /// <summary>What a man up a built tower gains of what one up a map's own does (reach, hits, over cover), and the metres he sees and is seen from.</summary>
         public const double TowerGain = 0.3, TowerSight = 36;
         /// <summary>Building: how near an enemy in sight nothing is begun (m), how far past its foremost squad a side builds, how far a squad is sent.</summary>
@@ -1099,7 +1101,7 @@ namespace LanesOfVietnam.Sim
         public const double WorkSteady = 0.02;
         public const int WorkSteadyMost = 3;
         /// <summary>Works in a battle: the will a side gets back for each it finishes, and how many of a match's count (Digging.Heart). A medevac gives 0.09 for 16 points.</summary>
-        public static double WorkHeart = 0.02;
+        public static double WorkHeart = 0.03;
         public const int WorkHeartMost = 4;
         /// <summary>
         /// Works, a belt (Belts): how far in front of a position it is laid and the least room for one, its half depth along

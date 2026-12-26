@@ -25,6 +25,8 @@ namespace LanesOfVietnam.Sim
         public bool Fallen;
         /// <summary>Put up in a battle, or in a campaign's (Sim.Towers), not the map's own.</summary>
         public bool Built;
+        /// <summary>The squad that built it and went up it of itself, given no order since (or -1), and for how many ticks the fight has been past it (Towers.Past).</summary>
+        public int Crew = -1, Quiet;
 
         public Post Clone() => (Post)MemberwiseClone();
     }
@@ -213,6 +215,7 @@ namespace LanesOfVietnam.Sim
             var post = st.Posts[sq.Post];
             // Told to advance or to fall back: it comes down. (Hold, or the plan's own order, leaves it there.)
             if (sq.PlayerOrder == Order.Advance || sq.PlayerOrder == Order.Fallback) sq.Leaving = true;
+            if (post.Built && post.Crew == sq.Id && !sq.Leaving && Towers.Past(st, sq, post)) { sq.PlayerOrder = null; sq.Leaving = true; }
             sq.Order = Order.Hold;
             sq.Halted = true;
             sq.Target = -1;

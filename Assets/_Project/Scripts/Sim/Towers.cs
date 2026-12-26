@@ -9,6 +9,8 @@ namespace LanesOfVietnam.Sim
     ///   where     beside a lane, on the side's own half, clear of any other tower: one to a lane, TowerMost to a side
     ///   who       the squad that built it goes up it, if it is one a post takes (Vantage.Cards) and nobody has; told to
     ///             advance or fall back it comes down, and a squad can be sent up in its place as to any post
+    ///             (and comes down of itself, told nothing since, when its side has gone TowerPast on and nobody of the enemy
+    ///             has been within TowerSight of it for TowerQuiet: a squad left behind by its own attack goes on with it)
     ///   falls     as the firebase's does (Destruction), but it starts at TowerBuiltStrength: a rocket or two
     ///
     /// No random draws of its own. With none built the match is what it was to the bit.
@@ -59,6 +61,23 @@ namespace LanesOfVietnam.Sim
             Vantage.Send(st, sq, p.Id);
             // (Whatever it was told before: ADVANCE from here on brings it down again.)
             sq.PlayerOrder = Order.Hold;
+            p.Crew = sq.Id; p.Quiet = 0;
+        }
+
+        /// <summary>Has the fight gone on past this tower: its side well ahead of it, and no enemy in its reach for a while?</summary>
+        internal static bool Past(SimState st, Squad sq, Post p)
+        {
+            double dir = Combat.Advance(st, sq.Side);
+            bool ahead = false, near = false;
+            for (int i = 0; i < st.Men.Count && !near; i++)
+            {
+                var m = st.Men[i];
+                if (!m.Alive || m.Squad == sq.Id) continue;
+                if (m.Side != sq.Side) near = Math.Abs(m.X - p.X) < Tune.TowerSight;
+                else if ((m.X - p.X) * dir > Tune.TowerPast) ahead = true;
+            }
+            p.Quiet = ahead && !near ? p.Quiet + 1 : 0;
+            return p.Quiet >= Tune.TowerQuiet * Tune.TickHz;
         }
     }
 }

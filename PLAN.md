@@ -13969,3 +13969,9 @@ base's revetments and under a belt: earth heaped against it and higher at the en
 and under the ground at its edge, so there is no line where it stops. `WorldDressing.Weeds` puts short grass up against the positions' walls in
 clumps; the wire's coils sit 5 cm lower. A position's preview has none; one going up has it from the first. Left for the Mac: look at it on
 each map, at the trenches' cuts above all, and the frame's draw calls (one more for each position in view).
+
+**The halved prices, measured (cloud, 34b38a9, of 1920; nothing built 1239).** `raise` 1210 (1106 before), `raiserear` 1221, `raisenoheart` 1153,
+`towers` 1262 but The Earth Fights 82 and The Dikes 93 of 192, under the band; the pins as recorded and the suite 239 of 239. So the will
+given back is worth about 70, and is 0.03 now and not 0.02. A tower costs an attacker the squad that built it, which sat up it after the
+fight had gone by: now, its side 20 m past it and no enemy within 36 m for 8 s, the crew comes down of itself and goes on
+(`Towers.Past`), unless the player has given it an order since. To be measured again: `measure.sh towers raiserear raise`.

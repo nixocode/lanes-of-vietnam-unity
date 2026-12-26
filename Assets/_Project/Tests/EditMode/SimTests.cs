@@ -6875,6 +6875,20 @@ namespace LanesOfVietnam.Tests
             Assert.AreEqual(Tune.TowerHeight, st.Men.First(m => m.Squad == sq.Id && Vantage.Up(m)).High, 1e-9);
             Assert.AreEqual("one tower to a lane", Building.Place(st, Side.Us, WorkKind.Tower, sq.Lane, p.X + 8 * dir).Why);
 
+            // The fight gone on past it, its crew comes down of itself; not with an enemy near; and told to hold, it stays.
+            Assert.AreEqual(sq.Id, p.Crew);
+            var were = st.Men.Select(m => m.X).ToArray();
+            foreach (var m in st.Men) if (m.Side == Side.Vc) m.X = p.X + 60 * dir; else if (m.Squad != sq.Id) m.X = p.X + 30 * dir;
+            Assert.IsTrue(st.Men.Any(m => m.Alive && m.Side == Side.Us && m.Squad != sq.Id), "nobody of ours to have gone on");
+            bool Past() { bool past = false; p.Quiet = 0; for (int t = 0; t <= Tune.TowerQuiet * Tune.TickHz; t++) past = Towers.Past(st, sq, p); return past; }
+            Assert.IsTrue(Past(), "left behind up it");
+            var foe = st.Men.First(m => m.Alive && m.Side == Side.Vc);
+            foe.X = p.X + 20 * dir; Assert.IsFalse(Past(), "came down with an enemy near");
+            for (int i = 0; i < were.Length; i++) st.Men[i].X = were[i];
+            p.Quiet = 0;
+            Assert.IsTrue(Match.OrderSquad(st, sq.Id, Order.Hold));
+            Assert.AreEqual(-1, p.Crew, "told to hold, and still its own master");
+
             // Kept by a campaign, and there again.
             var kept = Works.Standing(st).Where(w => w.Kind == WorkKind.Tower).ToList();
             Assert.AreEqual(1, kept.Count);

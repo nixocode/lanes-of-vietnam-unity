@@ -1338,6 +1338,8 @@ namespace LanesOfVietnam.Sim
             // a fallback would make morale a suggestion, and §8 makes it the clock.
             if (sq.Order == Order.Fallback && order != Order.Fallback && sq.PlayerOrder == null) return false;
             sq.PlayerOrder = order;
+            // (Told to by the player, a tower's crew stays or goes as it is told: Towers.)
+            if (sq.Post >= 0 && sq.Post < st.Posts.Count && st.Posts[sq.Post].Crew == sq.Id) st.Posts[sq.Post].Crew = -1;
             return true;
         }
 
