@@ -333,7 +333,8 @@ namespace LanesOfVietnam.SimCs
         /// <summary>
         /// `flanked`: a squad fired on from more than sixty degrees off its front, having fired at nobody to its side in the last
         /// five seconds, and how long before a man of it fires at that squad, or at anyone more than forty-five off; once a squad
-        /// in twenty seconds.
+        /// in twenty seconds. And the same of those that were where they meant to be or on their way there under arms, and of those on
+        /// the run (rushing, going in, crossing a river, falling back), who are not to stop for it.
         /// </summary>
         public static int Flanked(string[] a)
         {
@@ -341,6 +342,7 @@ namespace LanesOfVietnam.SimCs
             int seeds = Arg(a, "seeds", 12), from = Arg(a, "from", 1);
             const int Wait = 200;
             var took = new List<double>();
+            var ran = new (int n, List<double> took)[] { (0, new List<double>()), (0, new List<double>()) };
             int n = 0, never = 0, busy = 0, lost = 0, faced = 0;
             double minutes = 0;
             var why = new Dictionary<string, int>();
@@ -353,6 +355,7 @@ namespace LanesOfVietnam.SimCs
                 // The squad shot at: since when, by whom, and what it was doing two seconds on; until when it is not counted again;
                 // and when it last fired to its flank.
                 var open = new Dictionary<int, (int t, int by, string what)>();
+                var run = new Dictionary<int, int>();
                 var shut = new Dictionary<int, int>();
                 var aside = new Dictionary<int, int>();
                 // Those of them who have fired at somebody else since: at whom, last, and how far off he was.
@@ -372,18 +375,21 @@ namespace LanesOfVietnam.SimCs
                         if (Off(st, s, t, 0.7071) || (at && was.by == t.Squad))
                         {
                             aside[s.Squad] = st.Tick;
-                            if (at) { took.Add((st.Tick - was.t) * Tune.Dt); open.Remove(s.Squad); shut[s.Squad] = st.Tick + 400; }
+                            if (at) { took.Add((st.Tick - was.t) * Tune.Dt); ran[run[s.Squad]].took.Add((st.Tick - was.t) * Tune.Dt); open.Remove(s.Squad); shut[s.Squad] = st.Tick + 400; }
                         }
                         else if (at) other[s.Squad] = (other.GetValueOrDefault(s.Squad).n + 1, Combat.Dist(s, t));
                         if (!Off(st, t, s) || Combat.Dist(s, t) > 40 || st.Squads[t.Squad].Post >= 0) continue;
                         if (open.ContainsKey(t.Squad) || (shut.TryGetValue(t.Squad, out int until) && st.Tick < until)) continue;
                         if (aside.TryGetValue(t.Squad, out int last) && st.Tick - last <= 100) continue;
                         open[t.Squad] = (st.Tick, s.Squad, null); other.Remove(t.Squad); n++;
+                        var q = st.Squads[t.Squad];
+                        run[t.Squad] = q.Order == Order.Fallback || !(q.Way == Way.March || q.Way == Way.Hold || q.Way == Way.Bound || q.Way == Way.Crawl) ? 1 : 0;
+                        ran[run[t.Squad]].n++;
                     }
                     foreach (int k in open.Keys.ToList())
                     {
                         var (t0, by, what) = open[k];
-                        if (!st.Men.Any(x => x.Alive && x.Squad == k)) { open.Remove(k); n--; continue; }
+                        if (!st.Men.Any(x => x.Alive && x.Squad == k)) { open.Remove(k); n--; ran[run[k]].n--; continue; }
                         if (st.Tick - t0 == 40) open[k] = (t0, by, Why(st, st.Squads[k], st.Squads[by]));
                         if (st.Tick - t0 < Wait) continue;
                         never++; open.Remove(k); shut[k] = st.Tick + 400;
@@ -393,9 +399,15 @@ namespace LanesOfVietnam.SimCs
                     }
                 }
                 n -= open.Count;
+                foreach (int k in open.Keys) ran[run[k]].n--;
             }
             string within(double s) => $"{100.0 * took.Count(x => x <= s) / Math.Max(1, n):F0}%";
             Console.WriteLine($"  {sc.Id}, {seeds} seeds, {minutes:F0} minutes: fired on from off its front {n} times ({n / minutes:F1} a minute); fired back or to its side within 2 s in {within(2)}, 4 s {within(4)}, 10 s {within(10)}, or was busy with somebody else {100.0 * busy / Math.Max(1, n):F0}%; the middle one {Mid(took):F1} s; {lost / (double)Math.Max(1, n):F2} men lost before it did; turned to a flank {faced / minutes:F1} a minute");
+            for (int i = 0; i < 2; i++)
+            {
+                var (of, took1) = ran[i];
+                Console.WriteLine($"    {(i == 0 ? "holding, marching or by halves" : "on the run, or falling back  ")} {of} times: within 2 s in {100.0 * took1.Count(x => x <= 2) / Math.Max(1, of):F0}%, 4 s {100.0 * took1.Count(x => x <= 4) / Math.Max(1, of):F0}%, 10 s {100.0 * took1.Count(x => x <= 10) / Math.Max(1, of):F0}%");
+            }
             if (a.Contains("why")) foreach (var kv in why.OrderByDescending(x => x.Value).Take(24)) Console.WriteLine($"      {kv.Value,4}  {kv.Key}");
             return 0;
         }

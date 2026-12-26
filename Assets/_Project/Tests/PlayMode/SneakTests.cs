@@ -13,9 +13,10 @@ namespace LanesOfVietnam.Tests
     /// <summary>
     /// Sneaking and changing lanes as the player meets them (MatchOptions.Hearing and Crossing, PLAN §12.200): a man of his
     /// round behind an enemy squad is told he is unseen, then that they are looking for him, then that he is seen; the lane he
-    /// is in is named as he comes into it; X takes his man in the next lane; and a grenade by him is marked. What UI.SneakOverlay paints is IMGUI, which a
-    /// batch run does not draw: its look is for the build in a browser, `node tools/browser/drive.mjs
-    /// "&lt;url&gt;/?perf=1&amp;god=1&amp;seed=12&amp;ff=200&amp;soldier=0.001&amp;behind=12" tools/browser/sneak.json &lt;folder&gt;`.
+    /// is in is named as he comes into it; X takes his man in the next lane; a grenade by him is marked, and a trap he has seen.
+    /// What UI.SneakOverlay paints is IMGUI, which a batch run does not draw: its look is for the build in a browser,
+    /// `node tools/browser/drive.mjs "&lt;url&gt;/?perf=1&amp;god=1&amp;seed=12&amp;ff=200&amp;soldier=0.001&amp;behind=12"
+    /// tools/browser/sneak.json &lt;folder&gt;` (and with grenade.json; and with `trap=14` in place of `behind=12`, trap.json).
     ///
     /// <code>tools/unity.sh -runTests -testPlatform PlayMode -testCategory Sneak -testResults "$PWD/Logs/sneak.xml"</code>
     /// </summary>
@@ -168,6 +169,40 @@ namespace LanesOfVietnam.Tests
                 Assert.GreaterOrEqual(from, Tune.ScatterLands, "marked before he could have heard it land");
                 Assert.LessOrEqual(from, Tune.ScatterLands + 2);
                 Assert.IsFalse(Said().Contains("grenade"), "it has gone off, and is still marked");
+            }
+            finally { Controls.PressedForTest.Clear(); Root.Paused = false; }
+        }
+
+        /// <summary>
+        /// A trap he comes on slowly is pointed out once he is near enough to have seen it (MatchOptions.Pointman, PLAN §12.206), by
+        /// what it is; and he walks through it.
+        /// </summary>
+        [UnityTest, Category("Sneak")]
+        public IEnumerator A_trap_he_comes_on_slowly_is_marked_and_catches_nobody()
+        {
+            try
+            {
+                yield return Taken();
+                var st = Root.Driver.State;
+                var me = st.Men[_cmd.Held];
+                Assert.IsTrue(st.Pointman);
+                Root.Driver.Match.Issue(Command.God(Side.Us, true));
+                Assert.IsTrue(PerfProbe.Trap(st, me.Id, 14));
+                var trap = st.Areas[st.Areas.Count - 1];
+                double ahead = Combat.Advance(st, Side.Us), seen = -1;
+                for (int t = 0; t < 500 && (me.X - trap.X) * ahead < trap.Radius; t++)
+                {
+                    // (The way there is the test, not the fight.)
+                    foreach (var e in st.Men) if (e.Side == Side.Vc) e.Cooldown = 40;
+                    Root.Driver.Match.Issue(Command.Steer(Side.Us, ahead, 0, false, Posture.Crouched));
+                    Root.Driver.FastForward(1);
+                    yield return null;
+                    if (seen < 0 && Said().Contains("trap")) seen = JsMath.Hypot(trap.X - me.X, trap.Z - me.Z);
+                }
+                Debug.Log($"[LOV] sneak: a {SneakOverlay.TrapName(trap)} fourteen metres ahead of him, bent double, is marked at {seen:F1} m");
+                Assert.AreEqual(trap.Radius + Tune.PointSlow, seen, 0.5, "it was not marked when he could see it");
+                Assert.Greater((me.X - trap.X) * ahead, 0, "he never got to it");
+                Assert.IsFalse(st.Events.Any(e => e.Kind == EventKind.TrapSprung && JsMath.Hypot((e.X ?? 0) - trap.X, (e.Z ?? 0) - trap.Z) < trap.Radius + 1), "it caught somebody");
             }
             finally { Controls.PressedForTest.Clear(); Root.Paused = false; }
         }

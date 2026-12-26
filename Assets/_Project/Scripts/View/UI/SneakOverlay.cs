@@ -60,12 +60,13 @@ namespace LanesOfVietnam.View.UI
         private float _stairAt = -10f;
         private double _stairX, _stairZ;
         private Grenade _grenade;
+        private int _traps;
         private string _where, _heard, _state;
         private int _bars;
         private bool _hiding;
 
         /// <summary>What the lines say now, and how many arcs are up: for a test, and the log.</summary>
-        public string Told => _on ? $"{_where} | {_heard} | {_state} | arcs {_order.Count}{(_grenade != null ? " | grenade" : "")}" : "off";
+        public string Told => _on ? $"{_where} | {_heard} | {_state} | arcs {_order.Count}{(_grenade != null ? " | grenade" : "")}{(_traps > 0 ? " | trap" : "")}" : "off";
 
         // (After Commander has taken the frame's keys.)
         private void LateUpdate()
@@ -138,7 +139,7 @@ namespace LanesOfVietnam.View.UI
             if ((me.X - _stairX) * (me.X - _stairX) + (me.Z - _stairZ) * (me.Z - _stairZ) < 2.25) _stairAt = -10f;
         }
 
-        // The grenade nearest him that would reach him, or that he is about to walk up to, once he has noticed it.
+        // The grenade nearest him that would reach him, or that he is about to walk up to, once he has noticed it; and the traps he has seen.
         private void By(SimState st, Man me)
         {
             _grenade = null;
@@ -149,7 +150,12 @@ namespace LanesOfVietnam.View.UI
                 if (d > g.Radius + 1.5 || _grenade != null && d >= near || !Scatter.Told(st, me, g)) continue;
                 _grenade = g; near = d;
             }
+            _traps = 0;
+            foreach (var a in st.Areas) if (Pointed(a, me)) _traps++;
         }
+
+        // A trap he has seen, and near enough to point out.
+        private static bool Pointed(Area a, Man me) => a.Found && a.Side != me.Side && JsMath.Hypot(a.X - me.X, a.Z - me.Z) < TrapShown;
 
         // --- who has noticed him ------------------------------------------------------------------------
 
@@ -301,8 +307,7 @@ namespace LanesOfVietnam.View.UI
             if (now - _stairAt < StairShown) At(root, cam, me, u, "STAIRS", _stairX, _stairZ, 1.4f, new Color(1f, 0.94f, 0.78f, 0.95f));
             if (_grenade != null) At(root, cam, me, u, "GRENADE", _grenade.X, _grenade.Z, 0.5f, Red);
             // The traps he has seen.
-            foreach (var a in st.Areas)
-                if (a.Found && a.Side != me.Side && JsMath.Hypot(a.X - me.X, a.Z - me.Z) < TrapShown) At(root, cam, me, u, TrapName(a), a.X, a.Z, 0.35f, Amber, false);
+            foreach (var a in st.Areas) if (Pointed(a, me)) At(root, cam, me, u, TrapName(a), a.X, a.Z, 0.35f, Amber, false);
         }
 
         /// <summary>What a trap is called, by its size: the simulation knows it by nothing else.</summary>

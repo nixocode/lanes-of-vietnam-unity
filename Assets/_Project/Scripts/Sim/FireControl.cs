@@ -126,8 +126,9 @@ namespace LanesOfVietnam.Sim
                 else if (w > bestW) { bestW = w; best = b; }
             }
             var pick = best ?? across;
-            // Across: but not when he can hardly hit the one in his own, and has the other in front of him.
-            if (st.Across && across != null && acrossW >= Tune.AcrossWorth * bestW) pick = across;
+            // Across: but not when he can hardly hit the one in his own, and has the other in front of him. (One turned to his squad's
+            // flank sees to that first, however good the mark ahead: that is what he was turned for.)
+            if (st.Across && across != null && !(st.Refuse && Refuse.Turned(a)) && acrossW >= Tune.AcrossWorth * bestW) pick = across;
             return sniper != null && Tactics.GoesForSniper(st, a, pick) ? sniper : pick;
         }
 

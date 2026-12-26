@@ -21,9 +21,11 @@ namespace LanesOfVietnam.SimCs
         /// How he goes: within how many metres of them, till he is by them, he crawls (`crawl`); how far past them he goes (`past`), and
         /// how wide of the lane's middle, away from them (`wide`); beyond how many metres he runs (`run`); how many seconds he gives it
         /// (`quit`); within how many metres of one who is looking round for him he lies still for a while (`still`: at none he goes
-        /// on, flat, which got him there more often, since they come and look); and how steady his hand is, in degrees (`hand`).
+        /// on, flat, which got him there more often, since they come and look); within how many metres he fires at the first of them
+        /// who has his back to him, from wherever he is, and does not go on to the bank (`back`); and how steady his hand is, in
+        /// degrees (`hand`).
         /// </summary>
-        [ThreadStatic] private static double _still, _hand, _crawl, _past, _wide, _run, _quit;
+        [ThreadStatic] private static double _still, _back, _hand, _crawl, _past, _wide, _run, _quit;
         [ThreadStatic] private static Rng _dice;
 
         /// <summary>One go at it.</summary>
@@ -72,7 +74,7 @@ namespace LanesOfVietnam.SimCs
         {
             bool stay = a.Contains("stay"), none = a.Contains("none");
             double Try(string key, double def) => a.Where(x => x.StartsWith(key + "=")).Select(x => double.Parse(x.Substring(key.Length + 1), System.Globalization.CultureInfo.InvariantCulture)).DefaultIfEmpty(def).First();
-            _still = Try("still", 0); _hand = Try("hand", 0.3); _crawl = Try("crawl", 10); _past = Try("past", 4); _wide = Try("wide", 4); _run = Try("run", 30); _quit = Try("quit", 120);
+            _still = Try("still", 0); _hand = Try("hand", 0.3); _crawl = Try("crawl", 10); _past = Try("past", 4); _wide = Try("wide", 4); _run = Try("run", 30); _quit = Try("quit", 120); _back = Try("back", 0);
             var t = new Tally();
             double minutes = 0;
             int won = 0;
@@ -326,6 +328,8 @@ namespace LanesOfVietnam.SimCs
             if (close < _still && go.Still < 0 && me.Lone) go.Still = st.Tick;
             else if (go.Still >= 0 && (heed < Tune.WaryAt * 0.5 || st.Tick - go.Still > 8 * Tune.TickHz)) go.Still = -1;
             if (go.Still >= 0) { go.Lay += 4; m.Issue(Command.Steer(side, 0, 0, false, Posture.Prone)); return false; }
+
+            if (_back > 0 && !known && st.Men.Any(e => e.Alive && e.Side != side && (me.X - e.X) * dir > 0 && Combat.Dist(me, e) < _back && Hearing.Unawares(st, me, e) && Senses.Sees(st, me, e))) { go.Set = go.Saw = st.Tick; return false; }
 
             double tx, tz;
             // (Wide of them as he goes by, on the far side of the lane; in to the bank once he is behind them.)

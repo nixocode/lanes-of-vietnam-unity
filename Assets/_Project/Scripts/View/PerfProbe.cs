@@ -88,6 +88,15 @@ namespace LanesOfVietnam.View
             return false;
         }
 
+        /// <summary>A tripwire of the enemy's laid <paramref name="ahead"/> metres up the lane from him. For `trap=` and SneakTests; false for the VC's own man, who has nobody laying them for him.</summary>
+        public static bool Trap(SimState st, int id, double ahead)
+        {
+            var m = st.Men[id];
+            if (m.Side != Side.Us) return false;
+            st.Areas.Add(new Area { Id = st.AreaId++, Kind = AreaKind.Trap, Side = Side.Vc, X = m.X + Combat.Advance(st, m.Side) * ahead, Z = m.Z, Radius = 5, Ticks = 90 * Tune.TickHz, Power = 0.75 });
+            return true;
+        }
+
         /// <summary>Switch off what <c>off=</c> names. Returns what it did, for the log.</summary>
         private static string SwitchOff(GameRoot root, string list)
         {
@@ -1015,6 +1024,9 @@ namespace LanesOfVietnam.View
                     // is on the screen of being seen and heard (UI.SneakOverlay, PLAN §12.200), in the build itself.
                     float behind = Number("behind", 0f);
                     if (behind > 0 && Behind(root.Driver.State, eye.Man, behind)) { root.Driver.FastForward(1); yield return null; eye.Look(180f, 0f); eye.TakeCut(); off += $" {behind:F0} m behind the enemy;"; }
+                    // trap=9: a tripwire laid that many metres ahead of him, up his lane: what he is shown of one as he comes on it (MatchOptions.Pointman, PLAN §12.206).
+                    float trap = Number("trap", 0f);
+                    if (trap > 0 && Trap(root.Driver.State, eye.Man, trap)) off += $" a trap {trap:F0} m ahead of him;";
                 }
                 else { off += " no man for the soldier's view;"; turn = 0; }
             }

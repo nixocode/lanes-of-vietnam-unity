@@ -43,7 +43,7 @@ namespace LanesOfVietnam.View.UI
             // The watchtower (MatchOptions.Vantage; the owner, 2026-10-10): taught the first time a squad it takes is in hand.
             ["post"] = "THE WATCHTOWER TAKES A SNIPER TEAM, AN M60 TEAM OR A RIFLE SQUAD: POINT AT IT, OR ITS TAG. FROM UP THERE THEY SEE AND SHOOT FAR FURTHER",
             // Hearing (PLAN §12.200): taught the first time the man the player walks is away from his squad.
-            ["sneak"] = "BY YOURSELF YOU ARE SEEN AND HEARD FOR YOURSELF: RUNNING FROM 18 m, ON A KNEE (C) FROM 3. COME AT THEM FROM BEHIND; THE ARC FILLS AS THEY NOTICE",
+            ["sneak"] = "BY YOURSELF YOU ARE SEEN AND HEARD FOR YOURSELF: RUNNING FROM 18 m, ON A KNEE (C) FROM 3; THE ARC FILLS AS THEY NOTICE. GET BEHIND THEM, AND FIRE AS SOON AS THE SIGHTS SAY UNAWARE",
             ["looked"] = "THEY HEARD YOU, AND ONE IS COMING TO LOOK: LIE FLAT (Z) AND STILL, BEHIND THE BANK IF IT IS NEAR. STRUCK DOWN FROM BEHIND HE MAKES NO SOUND, BUT TWO WILL COME FOR HIM",
             // Pointman (PLAN §12.206): the first trap that catches his men, and the first the man he walks has seen in time.
             ["trapped"] = "A TRAP HAS SPRUNG: EVERYONE NEAR IT GOES FLAT. WALK A MAN YOURSELF AHEAD OF THEM, SLOWLY, AND HE SEES THE NEXT ONE IN TIME",
@@ -57,7 +57,7 @@ namespace LanesOfVietnam.View.UI
         /// </summary>
         public static readonly Dictionary<string, string> TouchLines = new Dictionary<string, string>
         {
-            ["sneak"] = "BY YOURSELF YOU ARE SEEN AND HEARD FOR YOURSELF: RUNNING FROM 18 m, ON A KNEE FROM 3. COME AT THEM FROM BEHIND; THE ARC FILLS AS THEY NOTICE",
+            ["sneak"] = "BY YOURSELF YOU ARE SEEN AND HEARD FOR YOURSELF: RUNNING FROM 18 m, ON A KNEE FROM 3; THE ARC FILLS AS THEY NOTICE. GET BEHIND THEM, AND FIRE AS SOON AS THE SIGHTS SAY UNAWARE",
             ["looked"] = "THEY HEARD YOU, AND ONE IS COMING TO LOOK: LIE FLAT AND STILL, BEHIND THE BANK IF IT IS NEAR. STRUCK DOWN FROM BEHIND HE MAKES NO SOUND, BUT TWO WILL COME FOR HIM",
             ["roster"] = "YOUR SQUADS ARE LISTED AT THE LEFT: TAP ONE TO GO TO IT, TWICE TO FOLLOW IT",
             ["select"] = "SELECTED: ITS ORDERS ARE UNDER ITS ROW AT THE LEFT · ADVANCE · HOLD · FALL BACK · AUTO",

@@ -1,0 +1,19 @@
+[
+ {"waitFor": "\\[LOV\\] perf: fast-forwarded", "timeout": 300},
+ {"wait": 1.5},
+ {"shot": "1-before"},
+ {"key": "c"},
+ {"keyDown": "w"},
+ {"wait": 2.5},
+ {"shot": "2-coming-on"},
+ {"wait": 2},
+ {"shot": "3-seen"},
+ {"wait": 3},
+ {"shot": "4-by-it"},
+ {"wait": 3},
+ {"shot": "5-in-it"},
+ {"wait": 5},
+ {"keyUp": "w"},
+ {"shot": "6-past-it"},
+ {"grep": "\\[LOV\\] perf: fast-forwarded|Exception|take man|trap", "cut": 300}
+]
