@@ -2116,9 +2116,14 @@ namespace LanesOfVietnam.View
         }
 
         /// <summary>How far a stock (Stock's four points) is into an arm, and which way off it where it is nearest.</summary>
+        /// <summary>
+        /// How far along his forearm his sleeve is kept off the stock, as a share of it. Three fifths until the lean while he aims
+        /// (§12.192) met this: standing, the stock's sling swivel came through the sleeve and nothing here saw it (PLAN §12.194).
+        /// </summary>
+        private const float ForeTo = 0.68f;
         private static float StockInto(Vector3[] k, Vector3 shoulder, Vector3 elbow, Vector3 hand, float scale, out Vector3 off)
         {
-            Vector3 high = Vector3.Lerp(shoulder, elbow, 0.35f), low = Vector3.Lerp(elbow, hand, 0.6f);
+            Vector3 high = Vector3.Lerp(shoulder, elbow, 0.35f), low = Vector3.Lerp(elbow, hand, ForeTo);
             off = Vector3.positiveInfinity;
             float near = float.MaxValue;
             for (int i = 0; i < 4; i++)
