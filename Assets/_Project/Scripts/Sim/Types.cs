@@ -659,6 +659,9 @@ namespace LanesOfVietnam.Sim
         /// <summary>1 whole; at Tune.VehicleDisabledAt it stops; at nothing it burns.</summary>
         public double Strength = 1;
         public bool Disabled, Destroyed;
+        /// <summary>MatchOptions.Skirt: how many ticks it has stood, and where (<see cref="Sim.Skirt"/>).</summary>
+        public int Stood;
+        public double StoodX;
     }
 
     public struct SimEvent
@@ -847,6 +850,8 @@ namespace LanesOfVietnam.Sim
         public bool Nook;
         /// <summary>Part 2: men get away from a grenade (MatchOptions.Scatter).</summary>
         public bool Scatter;
+        /// <summary>Part 2: men go round a carrier (MatchOptions.Skirt).</summary>
+        public bool Skirt;
         /// <summary>MatchOptions.Hearing: each side's man who is by himself (Man.Lone), or -1.</summary>
         public readonly int[] LoneMan = { -1, -1 };
         /// <summary>Part 2: a morning mist, and forward musters (MatchOptions.Mist, Rally; PLAN §12.151). Terraces and Screens are their lists below.</summary>

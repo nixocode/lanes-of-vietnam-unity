@@ -68,10 +68,12 @@ namespace LanesOfVietnam.Sim
 
         /// <summary>
         /// Nobody waits in the river: a place in the file behind a full trench that falls in it is on the nearer bank. (By its
-        /// edge he went into the water to his place and, being in it, out of it, tick about.)
+        /// edge he went into the water to his place and, being in it, out of it, tick about.) Nor (Nook) off the end of the map,
+        /// which he walked on the spot against behind the last trench on it.
         /// </summary>
         public static double Dry(SimState st, int lane, double x)
         {
+            if (st.Nook) x = Math.Max(1 - st.HalfLength, Math.Min(st.HalfLength - 1, x));
             if (!st.Water || !Water.Wet(st, lane, x)) return x;
             for (int i = 0; i < st.Fords.Count; i++)
             {
@@ -187,14 +189,14 @@ namespace LanesOfVietnam.Sim
         private static bool Placed(Man m) => m.Place >= 0 && m.PlaceCover >= 0 && (m.Cover == m.PlaceCover || m.GoKind == 2 || m.GoKind == 3 || m.GoKind == Sim.Nook.Own);
 
         /// <summary>
-        /// Can a man stop there: in his lane, out of the river and of a fire, not on a wall or a parapet, and by a trench either
+        /// Can a man stop there: in his lane, out of the river and of a fire, not under a carrier, not on a wall or a parapet, and by a trench either
         /// down the middle of it (<paramref name="z"/> is put there) or a pace clear of it?
         /// </summary>
         private static bool Ground(SimState st, Squad sq, double x, ref double z)
         {
             if (Math.Abs(z - st.Lanes[sq.Lane]) > Tune.MindWide || Math.Abs(x) > st.HalfLength) return false;
             if (st.Water && (Water.Wet(st, sq.Lane, x - Tune.SettleBank) || Water.Wet(st, sq.Lane, x + Tune.SettleBank))) return false;
-            if (st.Strike && Sim.Strike.Burning(st, x, z) != null) return false;
+            if (st.Strike && Sim.Strike.Burning(st, x, z) != null || Skirt.Under(st, x, z)) return false;
             for (int i = 0; i < st.Cover.Count; i++)
             {
                 var c = st.Cover[i];

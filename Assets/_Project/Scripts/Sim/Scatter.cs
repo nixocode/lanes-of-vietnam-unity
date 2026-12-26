@@ -93,7 +93,7 @@ namespace LanesOfVietnam.Sim
             if (Math.Abs(z - m.Z) < Math.Abs(uz / l * far) * 0.5) { x = m.X - dir * far; z = m.Z; }
             x = Math.Max(1 - st.HalfLength, Math.Min(st.HalfLength - 1, x));
             if (st.Water && Water.Wet(st, st.Squads[m.Squad].Lane, x) || Strike.Burning(st, x, z) != null) return;
-            if (JsMath.Hypot(x - g.X, z - g.Z) < d + Tune.ScatterWorth) return;
+            if (JsMath.Hypot(x - g.X, z - g.Z) < d + Tune.ScatterWorth || Skirt.Between(st, m.X, m.Z, x, z)) return;
             m.DodgeX = x; m.DodgeZ = z;
         }
 

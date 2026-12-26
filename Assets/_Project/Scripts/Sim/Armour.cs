@@ -47,6 +47,7 @@ namespace LanesOfVietnam.Sim
         {
             foreach (var v in st.Vehicles)
             {
+                if (st.Skirt) Skirt.Tick(v);
                 if (v.Destroyed) continue;
                 var sq = st.Squads[v.Squad];
                 bool crewed = v.Gunner >= 0 && st.Men[v.Gunner].Alive;

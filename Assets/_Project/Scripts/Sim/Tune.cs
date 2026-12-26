@@ -1106,6 +1106,16 @@ namespace LanesOfVietnam.Sim
         /// </summary>
         public const double ScatterPace = 2.6, ScatterLow = 1.9, ScatterWorth = 0.4, ScatterNear = 3.5, ScatterOut = 2;
 
+        // --- Skirt (MatchOptions.Skirt, PLAN §12.204) ------------------------------------------------------------------
+        /// <summary>
+        /// A man goes round a carrier SkirtRoom metres off its hull, when the straight way comes within SkirtClear of it; and a place
+        /// within SkirtClear of one that is standing is nobody's.
+        /// </summary>
+        public const double SkirtRoom = 0.4, SkirtClear = 0.25;
+        /// <summary>It is standing when it has been this many ticks within SkirtDrift metres of where it stopped.</summary>
+        public const int SkirtStands = TickHz;
+        public const double SkirtDrift = 0.6;
+
         // --- Armour (MatchOptions.Armour, Sim.Armour) ---------------------------------------------------------------
         /// <summary>The M113 card: its price and the wait after it (a carrier is worth a squad and a half).</summary>
         public const int VehicleCost = 48, VehicleCooldown = TickHz * 75;

@@ -313,8 +313,10 @@ namespace LanesOfVietnam.Sim
                 ? Math.Abs(x - c.X) <= c.Length * 0.5 && Math.Abs(z - c.Z) <= 0.9
                 : Combat.InCover(x, z, c);
 
-        internal static bool Taken(SimState st, Cover c, Side side, int k, Man but)
+        public static bool Taken(SimState st, Cover c, Side side, int k, Man but)
         {
+            // Skirt: by a carrier that stands on it.
+            if (st.Skirt && Skirt.Under(st, c, side, k, but != null ? but.Squad : -1)) return true;
             for (int i = 0; i < st.Men.Count; i++)
             {
                 var o = st.Men[i];
@@ -331,7 +333,7 @@ namespace LanesOfVietnam.Sim
         }
 
         /// <summary>Places in it not taken by another squad of the side: what is there for this one.</summary>
-        internal static int FreePlaces(SimState st, Cover c, Side side, int squad)
+        public static int FreePlaces(SimState st, Cover c, Side side, int squad)
         {
             int n = c.Capacity;
             for (int i = 0; i < st.Men.Count; i++)
@@ -339,6 +341,7 @@ namespace LanesOfVietnam.Sim
                 var o = st.Men[i];
                 if (o.Alive && o.Side == side && o.Squad != squad && o.PlaceCover == c.Id && o.Place >= 0) n--;
             }
+            if (st.Skirt) n -= Skirt.Lost(st, c, side, squad);
             return Math.Max(0, n);
         }
 

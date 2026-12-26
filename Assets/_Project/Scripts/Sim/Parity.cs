@@ -217,7 +217,7 @@ namespace LanesOfVietnam.Sim
                 h = MixD(h, st.MoraleLostToCasualties[s]); h = MixD(h, st.MoraleLostToGround[s]);
             }
             if (st.Armour)
-                foreach (var v in st.Vehicles) { h = MixI(h, v.Id); h = MixI(h, v.Squad); h = MixD(h, v.X); h = MixD(h, v.Strength); h = MixB(h, v.Disabled); h = MixB(h, v.Destroyed); }
+                foreach (var v in st.Vehicles) { h = MixI(h, v.Id); h = MixI(h, v.Squad); h = MixD(h, v.X); h = MixD(h, v.Strength); h = MixB(h, v.Disabled); h = MixB(h, v.Destroyed); if (st.Skirt) { h = MixI(h, v.Stood); h = MixD(h, v.StoodX); } }
             if (st.AirCav)
                 foreach (var l in st.Lifts) { h = MixI(h, l.Area); h = MixI(h, (int)l.Side); h = MixI(h, l.Lane); h = MixI(h, l.Held); h = MixI(h, AirCav.CardHash(l.Card)); }
             h = MixI(h, st.Events.Count);

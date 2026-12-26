@@ -968,12 +968,14 @@ namespace LanesOfVietnam.Sim
             // (Settle: near a cover, it is near it till it is SettleNear further off again. A squad's anchor goes with its men, who
             // go forward to a place in it and back to their file: it was near and not near by turns. PLAN §12.201.)
             if (st.Settle) sq.NearCover = near ? tc.Id : -1;
+            // Skirt: a place a carrier stands on is nobody's, and the man at its gun wants none.
+            if (st.Skirt) Skirt.Leave(st, live);
             bool there = tc != null && Settle.There(st, sq, live, tc, dir);
             if (near)
             {
                 var byRank = _byRank ??= new List<Man>(Tune.SquadMax);
                 byRank.Clear();
-                for (int i = 0; i < live.Count; i++) if (!Stays(st, sq, live[i])) byRank.Add(live[i]);
+                for (int i = 0; i < live.Count; i++) if (!Stays(st, sq, live[i]) && !Skirt.On(st, live[i])) byRank.Add(live[i]);
                 // (The man furthest on takes the front place, and so on back: nobody crosses another for his place.)
                 //
                 // Keying this on his rank instead — which is what `Fieldcraft.Slots` does, and it turns about a
@@ -1074,8 +1076,8 @@ namespace LanesOfVietnam.Sim
             for (int i = 0; i < live.Count; i++)
             {
                 var m = live[i];
-                // His half stays: where he is, down, firing.
-                if (Stays(st, sq, m)) { m.GoKind = 1; into.Add(new Slot { X = m.X, Z = m.Z, InCover = m.Cover >= 0 }); continue; }
+                // His half stays: where he is, down, firing. (Skirt: and so does the man at a carrier's gun, on it.)
+                if (Stays(st, sq, m) || Skirt.On(st, m)) { m.GoKind = 1; into.Add(new Slot { X = m.X, Z = m.Z, InCover = m.Cover >= 0 }); continue; }
                 if (near && m.PlaceCover >= 0 && m.Place >= 0 && (m.PlaceCover == tc.Id || (there && Beside(st, tc, st.Cover[m.PlaceCover], dir))))
                 {
                     // (Every other place a little to the side: two men lying down lie side by side, not head to feet.)

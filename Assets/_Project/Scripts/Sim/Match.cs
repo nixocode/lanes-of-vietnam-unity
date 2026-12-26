@@ -258,6 +258,11 @@ namespace LanesOfVietnam.Sim
         /// </summary>
         public bool Scatter;
         /// <summary>
+        /// Part 2: men go round a carrier, and nobody's place is under one (<see cref="Sim.Skirt"/>, PLAN §12.204; with Armour,
+        /// Settle and the mind). Off is the baseline.
+        /// </summary>
+        public bool Skirt;
+        /// <summary>
         /// Part 2: a hillside in terraces, a lane on each, the walls between them climbed only at their stairs and not seen
         /// through (<see cref="Sim.Terraces"/>, PLAN §12.151). Nothing on a map without them: it is on in the game.
         /// </summary>
@@ -483,6 +488,7 @@ namespace LanesOfVietnam.Sim
                 Settle = opts.Settle && opts.Spread && opts.Mind && opts.Senses && opts.Fieldcraft,
                 Nook = opts.Nook && opts.Settle && opts.Spread && opts.Mind && opts.Senses && opts.Fieldcraft && opts.Gunnery,
                 Scatter = opts.Scatter && opts.Hearing && opts.Senses && opts.Bearing && opts.Fieldcraft,
+                Skirt = opts.Skirt && opts.Armour && opts.Settle && opts.Spread && opts.Mind && opts.Senses && opts.Fieldcraft,
                 Mist = opts.Mist && opts.Senses,
                 Rally = opts.Rally && (opts.Map ?? Maps.FirebaseTwoLanes).Rally,
                 MusterEvery = opts.MusterEvery, ForceCap = opts.ForceCap,
@@ -749,6 +755,8 @@ namespace LanesOfVietnam.Sim
             }
             // Settle: falling back, nobody turns round for his place in the file: he waits for the rest to come up with him.
             if (st.Settle && sq.Order == Order.Fallback && quarry == null && !swim && !flee && !slot.InCover && (tx - m.X) * dir > 0) { tx = m.X; tz = m.Z; m.Idle = Idle.FileWait; }
+            // Skirt: nor under a carrier that is standing there.
+            if (st.Skirt && quarry == null && !swim && !flee) Sim.Skirt.Out(st, m, dir, ref tx, ref tz);
             // Settle: and nobody stops on a man of his own side: he shifts over, as he is.
             bool shifts = st.Settle && quarry == null && !swim && !flee && !seeks && Sim.Settle.Room(st, sq, m, dir, ref tx, ref tz);
             if (shifts) m.Still = false;
@@ -756,6 +764,8 @@ namespace LanesOfVietnam.Sim
             if (st.Crossing && st.Walls.Count > 0 && quarry == null) Crossing.Round(st, m, ref tx, ref tz);
             // (For the measures: where he is making for, every rule having had its say.)
             m.GoX = tx; m.GoZ = tz;
+            // Skirt: and with a carrier on his way there he goes round it.
+            if (st.Skirt) Sim.Skirt.Round(st, m, ref tx, ref tz);
 
             // Hearing: a squad "on me" goes as quietly as the man it keeps with. (Crossing: and as fast.)
             double with = 0;

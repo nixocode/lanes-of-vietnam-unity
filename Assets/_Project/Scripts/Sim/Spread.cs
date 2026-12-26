@@ -104,7 +104,7 @@ namespace LanesOfVietnam.Sim
                 double z = hole ? c.Z : c.Z + (k % 2 == 1 ? Tune.SpreadBank : -Tune.SpreadParapet);
                 int key = c.Id * 64 + (hole ? 32 : 0) + k;
                 double d = key == had ? -1 : JsMath.Hypot(x - at.X, z - at.Z);
-                if (d >= best || used.Contains(key) || Near(st, m, into, i, x, z)) continue;
+                if (d >= best || used.Contains(key) || Near(st, m, into, i, x, z) || Skirt.Under(st, x, z)) continue;
                 if (!hole && (Math.Abs(z - laneZ) > Tune.MindWide || NoLip(st, x, z))) continue;
                 best = d; m.Spot = key; to = new Slot { X = x, Z = z };
             }

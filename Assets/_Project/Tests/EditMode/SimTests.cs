@@ -8171,6 +8171,178 @@ namespace LanesOfVietnam.Tests
             }
         }
 
+        // --- MatchOptions.Skirt (PLAN §12.204) -------------------------------------------------------------------------
+
+        /// <summary>A carrier standing in the squad's lane, its middle there, nobody on it.</summary>
+        private static Vehicle Parked(SimState st, Squad sq, double x)
+        {
+            var v = new Vehicle { Id = st.Vehicles.Count, Side = sq.Side, Squad = sq.Id, Lane = sq.Lane, X = x, Z = st.Lanes[sq.Lane], Disabled = true };
+            st.Vehicles.Add(v);
+            return v;
+        }
+
+        /// <summary>
+        /// Skirt: a man with a carrier on his way goes round it, by the shorter way, a pace off its side; from its end or its flank,
+        /// from right up against it, and past two that stand end to end. (Without the rule he walked against its end for as long as it
+        /// stood there.) With none on his way he goes as he did.
+        /// </summary>
+        [Test]
+        public void He_goes_round_a_carrier_and_not_up_against_it()
+        {
+            var (st, sq, men, c, dir) = InTheOpen();
+            Assert.IsTrue(st.Skirt, "off in the game");
+            var man = men[0];
+            double lane = st.Lanes[sq.Lane], hl = Tune.HullHalfLength, hw = Tune.HullHalfWidth;
+            double Off(Vehicle v, double x, double z) => Math.Max(Math.Abs(x - v.X) - hl, Math.Abs(z - v.Z) - hw);
+            // How far he walks to get there: straight for it each tick, or round.
+            double Walk(double fromX, double fromZ, double toX, double toZ, bool round)
+            {
+                man.X = fromX; man.Z = fromZ;
+                double walked = 0, step = Tune.SpeedWalk * Tune.Dt;
+                for (int t = 0; t < 1200; t++)
+                {
+                    double tx = toX, tz = toZ;
+                    if (round) Skirt.Round(st, man, ref tx, ref tz);
+                    double d = JsMath.Hypot(tx - man.X, tz - man.Z), wasX = man.X, wasZ = man.Z;
+                    if (d < 1e-6) return walked;
+                    man.X += (tx - man.X) / d * Math.Min(step, d); man.Z += (tz - man.Z) / d * Math.Min(step, d);
+                    Armour.Keep(st, man, wasX, wasZ);
+                    // (Clear of it, he stays clear of it, unless where he is going is nearer it; and nearer it than that, he comes no nearer.)
+                    foreach (var v in st.Vehicles)
+                        if (round) Assert.GreaterOrEqual(Off(v, man.X, man.Z), Math.Min(Tune.SkirtClear, Math.Min(Off(v, wasX, wasZ), Off(v, toX, toZ))) - 1e-6, $"up against it at {man.X:F2}, {man.Z:F2}");
+                    walked += JsMath.Hypot(man.X - wasX, man.Z - wasZ);
+                }
+                return double.PositiveInfinity;
+            }
+            // Nothing in his way: straight there.
+            Assert.AreEqual(20, Walk(-10, lane, 10, lane, true), 1e-6);
+            Parked(st, sq, 0);
+            Assert.IsTrue(double.IsPositiveInfinity(Walk(-10, lane, 10, lane, false)), "the test's premise: straight for it, he never gets there");
+            Assert.Less(Walk(-10, lane, 10, lane, true), 21.5, "the long way round");
+            Assert.Less(Walk(10, lane, -10, lane, true), 21.5, "from its other end");
+            // Up against its end; at its corner, nearer than he would go by it; and from one flank of it to the other.
+            Assert.Less(Walk(-hl, lane, 10, lane, true), 15);
+            Assert.Less(Walk(-hl - 0.1, lane + hw + 0.05, 2, lane - 3, true), 10);
+            Assert.Less(Walk(0.3, lane + hw, 0.3, lane - hw - 0.1, true), 2 * (hl + hw) + 4);
+            // By the side he is on already, and by the other if that is the shorter.
+            man.X = -6; man.Z = lane + 0.6;
+            double ax = 10, az = lane + 0.6;
+            Skirt.Round(st, man, ref ax, ref az);
+            Assert.Greater(az, man.Z, "round by the far side of it");
+            man.X = -6; man.Z = lane + 0.6; ax = 10; az = lane - 3;
+            Skirt.Round(st, man, ref ax, ref az);
+            Assert.Less(az, man.Z, "over to the far side of the lane and back");
+            // Another behind it, too close for a man to go between: round both.
+            Parked(st, sq, 2 * hl + 0.5);
+            Assert.Less(Walk(-10, lane, 14, lane, true), 26);
+            // The man at its gun is on it.
+            st.Vehicles[0].Gunner = man.Id;
+            man.X = 0; man.Z = lane; ax = 10; az = lane;
+            Skirt.Round(st, man, ref ax, ref az);
+            Assert.AreEqual(10, ax); Assert.AreEqual(lane, az);
+        }
+
+        /// <summary>
+        /// Skirt: a place in cover that a carrier stands on is nobody's: it is not dealt, a man who has it gives it up, and there is that
+        /// much less room for a squad; one it is only driving over is still its man's. Whoever is to stop there with no place in cover
+        /// stops by its side or behind it, not in front of it. And the man at its gun has no place in cover either.
+        /// </summary>
+        [Test]
+        public void Nobody_has_a_place_under_a_carrier()
+        {
+            var (st, sq, men, c, dir) = InTheOpen();
+            var man = men[0];
+            c.Wrecked = false;
+            double lane = st.Lanes[sq.Lane], front = Fieldcraft.StopX(c, dir);
+            Assert.Less(Math.Abs(c.Z - lane), Tune.HullHalfWidth, "the test's premise: the trench is in the middle of its lane");
+            Assert.AreEqual(c.Capacity, Fieldcraft.FreePlaces(st, c, sq.Side, sq.Id));
+            var v = Parked(st, sq, front);
+            v.Disabled = false; v.StoodX = v.X;
+            // It has only just come to a stop.
+            Assert.IsFalse(Skirt.Under(st, c, sq.Side, 0, -1));
+            v.Stood = Tune.SkirtStands;
+            var under = Enumerable.Range(0, c.Capacity).Where(k => Skirt.Under(st, c, sq.Side, k, -1)).ToList();
+            CollectionAssert.IsNotEmpty(under); CollectionAssert.Contains(under, 0);
+            Assert.Less(under.Count, c.Capacity, "the test's premise: room behind it");
+            foreach (int k in Enumerable.Range(0, c.Capacity))
+                Assert.AreEqual(Math.Abs(Fieldcraft.PlaceOf(c, k, dir).X - v.X) < Tune.HullHalfLength + Tune.SkirtClear, under.Contains(k), $"place {k}");
+            Assert.IsTrue(Fieldcraft.Taken(st, c, sq.Side, 0, man), "dealt a place under it");
+            Assert.AreEqual(c.Capacity - under.Count, Fieldcraft.FreePlaces(st, c, sq.Side, sq.Id));
+            // The man who had the front place gives it up; the one with a place behind it keeps his; the man at the gun has none.
+            man.Place = 0; man.PlaceCover = c.Id;
+            men[1].Place = c.Capacity - 1; men[1].PlaceCover = c.Id;
+            men[2].Place = c.Capacity - 2; men[2].PlaceCover = c.Id; v.Gunner = men[2].Id;
+            Skirt.Leave(st, men);
+            Assert.AreEqual(-1, man.Place); Assert.AreEqual(-1, man.PlaceCover);
+            Assert.AreEqual(c.Capacity - 1, men[1].Place, "a man clear of it gave up his place");
+            Assert.AreEqual(-1, men[2].Place, "the man at its gun has a place in the trench");
+            // Driving there with its squad, its own men leave the front of the trench to it; another squad's do not, till it has stopped there.
+            v.X = front - dir * 12; v.Stood = 0; sq.GoalCover = c.Id;
+            Assert.IsTrue(Skirt.Under(st, c, sq.Side, 0, sq.Id));
+            Assert.IsFalse(Skirt.Under(st, c, sq.Side, 0, sq.Id + 1));
+            // Stopping in the open where it stands: by its side, or behind it.
+            v.X = 0; v.Stood = Tune.SkirtStands;
+            void Stops(double x, double z, double toX, double toZ, string why)
+            {
+                Skirt.Out(st, man, dir, ref x, ref z);
+                Assert.AreEqual(toX, x, 1e-9, why); Assert.AreEqual(toZ, z, 1e-9, why);
+            }
+            double beside = Tune.HullHalfWidth + Tune.SkirtRoom, behind = -dir * (Tune.HullHalfLength + Tune.SkirtRoom);
+            Stops(dir, lane + 0.5, dir, lane + beside, "to its side");
+            Stops(dir, lane - 0.5, dir, lane - beside, "to its other side");
+            Stops(-dir * 2, lane + 0.2, behind, lane + 0.2, "behind it");
+            Stops(dir * 2.3, lane + 0.2, dir * 2.3, lane + beside, "in front of it");
+            Stops(dir * 4, lane, dir * 4, lane, "clear of it");
+            // And with the rule off there is nothing to it.
+            v.X = front; st.Skirt = false;
+            Assert.IsFalse(Skirt.Under(st, c, sq.Side, 0, sq.Id));
+            Assert.IsFalse(Fieldcraft.Taken(st, c, sq.Side, 0, man));
+        }
+
+        /// <summary>
+        /// Skirt, in play: how long men walk on the spot, on their feet and stepping out and no more than a hand's breadth or two from
+        /// where they were for two seconds or more. On First Light, where the Americans' carriers stand in the lanes, two men or so out
+        /// of every squad did; nobody does. It needs the carriers, Settle and the mind; and off, a match is the one the game had before it.
+        /// </summary>
+        [Test]
+        public void Nobody_walks_on_the_spot_against_a_carrier()
+        {
+            double Tread(int seed, bool on)
+            {
+                var o = Scenarios.FirstLight.Options(seed, null, Difficulty.Veteran);
+                o.Skirt = on;
+                var m = new LiveMatch(o);
+                var st = m.State;
+                Assert.AreEqual(on, st.Skirt);
+                double tread = 0;
+                var from = new Dictionary<int, (double x, double z, int since)>();
+                while (!st.Over && st.Tick < 6000)
+                {
+                    m.Step();
+                    foreach (var x in st.Men)
+                    {
+                        bool walks = x.Alive && x.Rest == 0 && x.Posture == Posture.Standing && Armour.Mount(st, x) == null;
+                        if (!walks || !from.TryGetValue(x.Id, out var at) || Math.Abs(at.x - x.X) > 0.2 || Math.Abs(at.z - x.Z) > 0.2) { from[x.Id] = (x.X, x.Z, st.Tick); continue; }
+                        if (st.Tick - at.since >= 2 * Tune.TickHz) tread += Tune.Dt;
+                    }
+                }
+                return tread;
+            }
+            double was = 0, now = 0;
+            foreach (int seed in new[] { 9, 10, 12 }) { was += Tread(seed, false); now += Tread(seed, true); }
+            Assert.Greater(was, 200, "the test's premise");
+            Assert.Less(now, 10, $"{now:F0} seconds of men walking on the spot, {was:F0} without the rule");
+
+            Assert.IsFalse(Match.Create(new MatchOptions { Seed = 1 }).Skirt, "on in the baseline");
+            foreach (var change in new Action<MatchOptions>[] { o => o.Armour = false, o => o.Settle = false, o => o.Mind = false, o => o.Spread = false, o => o.Senses = false, o => o.Fieldcraft = false })
+            {
+                var o = Scenarios.FirstLight.Options(1, null, Difficulty.Veteran);
+                Assert.IsTrue(Match.Create(o).Skirt);
+                change(o);
+                Assert.IsFalse(Match.Create(o).Skirt);
+            }
+        }
+
         /// <summary>A_fight_with_his_rifle_replays_to_the_bit_and_is_pinned's final hash (PLAN §12.108).</summary>
         private const uint PossessFirePin = 2346407220u; // (2231934629u before Nook and Scatter, PLAN §12.202. 3389383467u before Settle, PLAN §12.201. 4184551165u before Hearing and Refuse, PLAN §12.200. 3994774223u before the belts, PLAN §12.190. Marksman on again, PLAN §12.171. 224730844u before Marksman and Stride, PLAN §12.169: a steady rifle finds its man, cover a smaller mark. 2059759294u before his rifle settled on a man whatever the ground behind him did, PLAN §12.143. 1046192963u before his misses came down where his crosshair was. 1594408262u before free aim. 3579983314u before the round went to the enemy under the crosshair, mucfl4 03f855e. 3028814823u before the rounds went where he aims, mucfl4 a527276. 1076413057u before the firebase's third lane, PLAN §12.124. 3411077258u on its own branch, PLAN §12.108, where the match is §12.109's without Spread; 231980846u before the rifle's own pace.)
     }

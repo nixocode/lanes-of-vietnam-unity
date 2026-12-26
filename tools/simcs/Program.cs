@@ -1828,6 +1828,8 @@ namespace LanesOfVietnam.SimCs
             if (a.Contains("nonook")) o.Nook = false;
             if (a.Contains("scatter")) o.Scatter = true;
             if (a.Contains("noscatter")) o.Scatter = false;
+            if (a.Contains("skirt")) o.Skirt = true;
+            if (a.Contains("noskirt")) o.Skirt = false;
             // (`noheights`: a scenario without the higher ground's rule, to measure what it does there.)
             if (a.Contains("noheights")) o.Heights = false;
             // `usperks=<id>,<id>` and `vcperks=...`: each side's doctrine (Sim.Doctrine), as a campaign gives it.

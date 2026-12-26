@@ -31,7 +31,7 @@ namespace LanesOfVietnam.Sim
                 var m = live[i];
                 var at = into[i];
                 double x = at.X, z = at.Z;
-                bool may = fight && !m.Held && !m.Lone && !Refuse.Turned(m);
+                bool may = fight && !m.Held && !m.Lone && !Refuse.Turned(m) && !Skirt.On(st, m);
                 // Pinned in the open on his way somewhere, whatever his squad is doing: by him, and he keeps it till the worst is over.
                 bool pinned = m.Pin >= (m.Nook ? 0.5 : 1) * Tune.PinDrop && (m.Nook || m.Cover < 0), here = pinned;
                 switch (m.GoKind)
@@ -77,7 +77,7 @@ namespace LanesOfVietnam.Sim
             }
         }
 
-        private static double Side(int place) => (place % 2 == 0 ? -1 : 1) * Tune.MindSide;
+        internal static double Side(int place) => (place % 2 == 0 ? -1 : 1) * Tune.MindSide;
 
         private static double Off(SimState st, Man m, double dir, double x, double z)
         {
