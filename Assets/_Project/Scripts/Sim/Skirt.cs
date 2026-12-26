@@ -14,8 +14,9 @@ namespace LanesOfVietnam.Sim
     ///
     ///   round it   with a carrier on the straight way to where he is making for, a man goes by the corner of it that makes the
     ///              shortest way: his own side's, the enemy's, or a burnt-out one
-    ///   under it   a place in cover that a carrier has stopped on, or is driving to, is nobody's. Nobody stops there who has no place
-    ///              in cover either: he stops by its side or behind it, whichever is nearer, and not in front of it
+    ///   under it   a place in cover that a carrier has stopped on is nobody's, and its own squad leaves the front of the cover to it on
+    ///              the way there. Nobody stops there who has no place in cover either: he stops by its side or behind it, whichever is
+    ///              nearer, and not in front of it
     ///   on it      the man at its gun is on it: he takes no place in the cover, and none in the file
     ///
     /// The same for both sides. No random draws. Off, the match is what it was to the bit.
@@ -101,15 +102,16 @@ namespace LanesOfVietnam.Sim
         }
 
         /// <summary>
-        /// Where he is to stop, if that is under a carrier that is standing: out from under it, by its side or behind it, whichever is
-        /// nearer (behind it from his own end of the map: the enemy's too).
+        /// Where he is to stop, if that is under a carrier that is standing, or under one of the enemy's at all (his own he goes on
+        /// with): out from under it, by its side or behind it, whichever is nearer (behind it from his own end of the map: the enemy's
+        /// too).
         /// </summary>
         public static void Out(SimState st, Man m, double dir, ref double tx, ref double tz)
         {
             for (int i = 0; i < st.Vehicles.Count; i++)
             {
                 var v = st.Vehicles[i];
-                if (!Stands(v) || Armour.FromHull(v, tx, tz) >= Tune.SkirtClear) continue;
+                if (!Stands(v) && v.Side == m.Side || Armour.FromHull(v, tx, tz) >= Tune.SkirtClear) continue;
                 var h = Hull(st, v);
                 double back = dir > 0 ? h.X0 - Tune.SkirtRoom : h.X1 + Tune.SkirtRoom;
                 double side = tz > v.Z || tz == v.Z && m.Id % 2 == 0 ? h.Z1 + Tune.SkirtRoom : h.Z0 - Tune.SkirtRoom;

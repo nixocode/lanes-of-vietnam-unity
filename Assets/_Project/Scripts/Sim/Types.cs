@@ -276,6 +276,9 @@ namespace LanesOfVietnam.Sim
         /// <summary>MatchOptions.Settle: he is shifting over, off a man of his own side, and to where.</summary>
         public bool Shift;
         public double ShiftX, ShiftZ;
+        /// <summary>MatchOptions.Skirt: ticks he has been stepping out and got nowhere, and where he was as they began (<see cref="Sim.Settle.Count"/>).</summary>
+        public int Tread;
+        public double TreadX, TreadZ;
         /// <summary>MatchOptions.Nook: his place (Place, PlaceCover) is in cover he found by him, not his squad's (<see cref="Sim.Nook"/>).</summary>
         public bool Nook;
         /// <summary>MatchOptions.Nook: the man he last fired at or toward, a machine gun's burst at the cover one was in and a launcher's round among it, or -1.</summary>

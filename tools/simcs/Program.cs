@@ -2978,6 +2978,9 @@ namespace LanesOfVietnam.SimCs
             // (Going somewhere and getting nowhere: since when none of a squad's men has gone a metre, by what it is doing.)
             var stood = new Dictionary<(int, int), (Dictionary<int, (double x, double z)> men, int since)>();
             var stuck = new Dictionary<string, double>();
+            // (Walking on the spot: since when a man on his feet and stepping out has been within 0.2 m of where he was.)
+            var trod = new Dictionary<(int, int), (double x, double z, int since)>();
+            double treading = 0; int trodMost = 0;
             var where = new Dictionary<string, double>();
             var pairs = new Dictionary<string, double>();
             var flips = new Dictionary<string, double>();
@@ -3015,6 +3018,9 @@ namespace LanesOfVietnam.SimCs
                         var man = st.Men[i];
                         if (!man.Alive) continue;
                         manSeconds += Tune.Dt;
+                        bool walks = man.Rest == 0 && man.Posture == Posture.Standing && Armour.Mount(st, man) == null;
+                        if (!walks || !trod.TryGetValue((seed, man.Id), out var spot) || Math.Abs(man.X - spot.x) > 0.2 || Math.Abs(man.Z - spot.z) > 0.2) trod[(seed, man.Id)] = (man.X, man.Z, st.Tick);
+                        else if (st.Tick - spot.since >= Tune.TickHz) { treading += Tune.Dt; trodMost = Math.Max(trodMost, st.Tick - spot.since); }
                         if (man.Posture != postureWas[i])
                         {
                             postures++;
@@ -3238,6 +3244,7 @@ namespace LanesOfVietnam.SimCs
             Console.WriteLine($"  crossed a squadmate       {crossed / minutes:F1}");
             Console.WriteLine($"  turned about              {about / minutes:F1}");
             Console.WriteLine($"  shuffling                 {shuffled / minutes:F1} man-seconds (three turns about or more within a second)");
+            Console.WriteLine($"  walking on the spot       {treading / minutes:F1} man-seconds (on his feet and stepping out, and within 0.2 m of where he was for a second or more), {trodMost * Tune.Dt:F0} s the longest");
             Console.WriteLine($"  getting nowhere           {stuck.Values.Sum() / squadSeconds * 60:F1} seconds of a squad's minute: going somewhere, and none of it has gone a metre in 5 s or more");
             foreach (var kv in stuck.OrderByDescending(k => k.Value)) Console.WriteLine($"      {kv.Key,-24} {kv.Value / squadSeconds * 60:F2}");
             Console.WriteLine($"  bunched                   {100 * bunched / Math.Max(1e-9, openSeconds):F0}% of men's time in the open at the fight with one of their squad within 1.5 m");

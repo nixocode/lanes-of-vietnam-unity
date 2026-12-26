@@ -755,8 +755,8 @@ namespace LanesOfVietnam.Sim
             }
             // Settle: falling back, nobody turns round for his place in the file: he waits for the rest to come up with him.
             if (st.Settle && sq.Order == Order.Fallback && quarry == null && !swim && !flee && !slot.InCover && (tx - m.X) * dir > 0) { tx = m.X; tz = m.Z; m.Idle = Idle.FileWait; }
-            // Skirt: nor under a carrier that is standing there.
-            if (st.Skirt && quarry == null && !swim && !flee) Sim.Skirt.Out(st, m, dir, ref tx, ref tz);
+            // Skirt: nor under a carrier that is standing there. (Nor does he go at a man on the far side of one through it.)
+            if (st.Skirt && !swim && !flee) Sim.Skirt.Out(st, m, dir, ref tx, ref tz);
             // Settle: and nobody stops on a man of his own side: he shifts over, as he is.
             bool shifts = st.Settle && quarry == null && !swim && !flee && !seeks && Sim.Settle.Room(st, sq, m, dir, ref tx, ref tz);
             if (shifts) m.Still = false;

@@ -107,6 +107,9 @@ namespace LanesOfVietnam.Sim
                 foreach (var m in st.Men) { h = MixB(h, m.Nook); h = MixI(h, m.On); }
             if (st.Scatter)
                 foreach (var m in st.Men) { h = MixI(h, m.Dodge); if (m.Dodge >= 0) { h = MixD(h, m.DodgeX); h = MixD(h, m.DodgeZ); } }
+            // (Only a man who has been at it for a second: anybody on his way is within a foot of where he was a step or two ago.)
+            if (st.Skirt)
+                foreach (var m in st.Men) if (m.Tread >= Tune.TickHz) { h = MixI(h, m.Id); h = MixI(h, m.Tread); }
             if (st.Refuse)
             {
                 foreach (var m in st.Men) h = MixI(h, m.TurnedAt);

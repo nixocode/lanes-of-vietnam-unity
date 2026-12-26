@@ -216,6 +216,8 @@ namespace LanesOfVietnam.Sim
         /// <summary>
         /// After his step: how long he has been barred with somewhere to go (<paramref name="barred"/>), and, barred SettleJam
         /// ticks, he squeezes past for SettleSqueeze of them. Getting down and up again meanwhile does not count, nor undo it.
+        /// (Skirt: a step to one side of the man in his way and a step back, he is never at rest and is barred as much as one who
+        /// is. Between a carrier's corner and a man who stood by it one did that for three minutes, with his squad waiting for him.)
         /// </summary>
         public static void Count(SimState st, Man m, bool barred)
         {
@@ -223,6 +225,9 @@ namespace LanesOfVietnam.Sim
             if (m.Jam < 0) { if (m.Jam < -1 || Fieldcraft.Alone(st, m)) m.Jam++; }
             else if (barred) { if (++m.Jam >= Tune.SettleJam) m.Jam = -Tune.SettleSqueeze; }
             else if (m.Rest == 0) m.Jam = 0;
+            if (!st.Skirt) return;
+            if (m.Rest > 0 || m.Jam < 0 || Math.Abs(m.X - m.TreadX) > Tune.SkirtTreadIn || Math.Abs(m.Z - m.TreadZ) > Tune.SkirtTreadIn) { m.Tread = 0; m.TreadX = m.X; m.TreadZ = m.Z; }
+            else if (++m.Tread >= Tune.SkirtTread) { m.Tread = 0; m.Jam = -Tune.SettleSqueeze; }
         }
     }
 }

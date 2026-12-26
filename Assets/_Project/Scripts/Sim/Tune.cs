@@ -1115,6 +1115,9 @@ namespace LanesOfVietnam.Sim
         /// <summary>It is standing when it has been this many ticks within SkirtDrift metres of where it stopped.</summary>
         public const int SkirtStands = TickHz;
         public const double SkirtDrift = 0.6;
+        /// <summary>A man who has stepped out for SkirtTread ticks and is still within SkirtTreadIn metres of where he was gets nowhere.</summary>
+        public const int SkirtTread = TickHz * 2;
+        public const double SkirtTreadIn = 0.3;
 
         // --- Armour (MatchOptions.Armour, Sim.Armour) ---------------------------------------------------------------
         /// <summary>The M113 card: its price and the wait after it (a carrier is worth a squad and a half).</summary>
