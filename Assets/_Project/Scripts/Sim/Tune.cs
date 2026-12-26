@@ -1077,6 +1077,16 @@ namespace LanesOfVietnam.Sim
         /// <summary>Barred by men of his own side SettleJam ticks in all, a man squeezes past them for SettleSqueeze.</summary>
         public const int SettleJam = TickHz, SettleSqueeze = TickHz * 2;
 
+        // --- Nook (MatchOptions.Nook, PLAN §12.202) ----------------------------------------------------------------
+        /// <summary>
+        /// A man who is to stop in the open takes a free place in cover within NookNear metres of where he is to stop, no more than
+        /// NookAhead toward the enemy of it and NookBack behind it, and goes the last NookNear + NookKeep to it bent double. While
+        /// his half stays, or pinned in the open, he takes one within NookStay of where he is, no more than NookStayBack behind him.
+        /// </summary>
+        public const double NookNear = 3.5, NookAhead = 1.5, NookBack = 2.5, NookKeep = 1.5, NookStay = 2, NookStayBack = 1;
+        /// <summary>A squad that holds in the open holds until where it means to be is this far off (SettleFar without the rule).</summary>
+        public const double NookFar = 3;
+
         // --- Armour (MatchOptions.Armour, Sim.Armour) ---------------------------------------------------------------
         /// <summary>The M113 card: its price and the wait after it (a carrier is worth a squad and a half).</summary>
         public const int VehicleCost = 48, VehicleCooldown = TickHz * 75;

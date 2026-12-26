@@ -1822,6 +1822,8 @@ namespace LanesOfVietnam.SimCs
             if (a.Contains("nocrossing")) o.Crossing = false;
             if (a.Contains("settle")) o.Settle = true;
             if (a.Contains("nosettle")) o.Settle = false;
+            if (a.Contains("nook")) o.Nook = true;
+            if (a.Contains("nonook")) o.Nook = false;
             // (`noheights`: a scenario without the higher ground's rule, to measure what it does there.)
             if (a.Contains("noheights")) o.Heights = false;
             // `usperks=<id>,<id>` and `vcperks=...`: each side's doctrine (Sim.Doctrine), as a campaign gives it.

@@ -276,6 +276,8 @@ namespace LanesOfVietnam.Sim
         /// <summary>MatchOptions.Settle: he is shifting over, off a man of his own side, and to where.</summary>
         public bool Shift;
         public double ShiftX, ShiftZ;
+        /// <summary>MatchOptions.Nook: his place (Place, PlaceCover) is in cover he found by him, not his squad's (<see cref="Sim.Nook"/>).</summary>
+        public bool Nook;
 
         /// <summary>
         /// What he is like, against the ordinary man's 1 (MatchOptions.Fortune): how well he shoots, how
@@ -836,6 +838,8 @@ namespace LanesOfVietnam.Sim
         public bool Hearing, Refuse, Crossing;
         /// <summary>Part 2: nobody goes to and fro at a trench's end (MatchOptions.Settle).</summary>
         public bool Settle;
+        /// <summary>Part 2: each man finds the cover by him (MatchOptions.Nook).</summary>
+        public bool Nook;
         /// <summary>MatchOptions.Hearing: each side's man who is by himself (Man.Lone), or -1.</summary>
         public readonly int[] LoneMan = { -1, -1 };
         /// <summary>Part 2: a morning mist, and forward musters (MatchOptions.Mist, Rally; PLAN §12.151). Terraces and Screens are their lists below.</summary>

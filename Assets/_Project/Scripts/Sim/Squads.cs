@@ -107,7 +107,8 @@ namespace LanesOfVietnam.Sim
             double ahead = sq.AnchorX * dir;
             // (Settle: and behind its rear man, if that is where it is going.)
             if (st.Settle) rear = Sim.Settle.Rear(st, sq, dir, rear);
-            double clamped = Math.Min(lead + Tune.AnchorLeash, Math.Max(rear, ahead));
+            // (Nook: while it holds, its men are in the cover by it, and it is not where the furthest on of them is.)
+            double clamped = Math.Min(st.Nook && sq.Way == Way.Hold ? double.PositiveInfinity : lead + Tune.AnchorLeash, Math.Max(rear, ahead));
             sq.AnchorX = clamped * dir;
         }
 

@@ -187,7 +187,8 @@ namespace LanesOfVietnam.Sim
             if (sq.Way != Way.Assault && sq.Way != Way.Withdraw && sq.Way != Way.Run && sq.Way != Way.Cross)
             {
                 // (Settle: there, it is there till it is SettleFar off again; and at its cover, when its men are in their places in it.)
-                if (far < (st.Settle && wasWay == Way.Hold && !think ? Tune.SettleFar : 0.6) || (st.Settle && goal != null && Settle.There(st, sq, live, goal, dir))) sq.Way = Way.Hold;
+                // (Nook: and in the open, there is no more to a place than how far off the enemy is: it does not get up for a step or two of it.)
+                if (far < (st.Nook && wasWay == Way.Hold && goal == null ? Tune.NookFar : st.Settle && wasWay == Way.Hold && !think ? Tune.SettleFar : 0.6) || (st.Settle && goal != null && Settle.There(st, sq, live, goal, dir))) sq.Way = Way.Hold;
                 else if (!contact) sq.Way = Way.March;
                 else if (pin >= Tune.PinStop && far <= Tune.MindCrawl) sq.Way = Way.Crawl;
                 else if (st.Overwatch && live.Count >= Tune.LeapMen && far > Tune.LeapDash && sq.Threat >= 0 && sq.ThreatSeen && sq.ThreatGap <= sq.Reach + Tune.LongMost)
@@ -927,6 +928,7 @@ namespace LanesOfVietnam.Sim
                 n++;
                 if (m.Pin >= Tune.PinStop) continue;
                 double px = to != null && m.PlaceCover == to.Id && m.Place >= 0 ? Fieldcraft.PlaceOf(to, m.Place, dir).X : tx;
+                if (m.Nook && m.Place >= 0) px = Fieldcraft.PlaceOf(st.Cover[m.PlaceCover], m.Place, dir).X;
                 if (Math.Abs(m.X - px) > Tune.MindThere) return false;
             }
             return n > 0;
@@ -981,6 +983,8 @@ namespace LanesOfVietnam.Sim
                     if (m.PlaceCover == tc.Id && m.Place >= 0) continue;
                     // (A place in cover beside it, taken because there was none in it, he keeps while the squad is there.)
                     if (there && m.PlaceCover >= 0 && m.Place >= 0 && Beside(st, tc, st.Cover[m.PlaceCover], dir)) continue;
+                    // (Nook: nor one he found, while he is pinned there or there is none for him in it.)
+                    if (m.Nook && m.Place >= 0 && (m.Pin >= Tune.PinDrop * 0.5 || Fieldcraft.FreePlaces(st, tc, sq.Side, -1) == 0)) continue;
                     m.Place = -1; m.PlaceCover = -1;
                     // The lowest free place, and deliberately not the nearest one.
                     //
@@ -1111,7 +1115,7 @@ namespace LanesOfVietnam.Sim
                     // (Holding in the open, a man near his place stays where he is, unless one of his own is in his line of fire there.)
                     if (sq.Way == Way.Hold && tc == null && JsMath.Hypot(at.X - m.X, at.Z - m.Z) <= Tune.MindHere && !Formation.Masked(live, m, m.X, m.Z, dir)
                         && !Settle.GoesOn(st, m))
-                    { at = new Slot { X = m.X, Z = m.Z }; m.GoKind = 7; }
+                    { if (!st.Nook) at = new Slot { X = m.X, Z = m.Z }; m.GoKind = 7; }   // (Nook lays him down.)
                     into.Add(at);
                     continue;
                 }
@@ -1129,10 +1133,12 @@ namespace LanesOfVietnam.Sim
                     // (Settle: but not at the end of a trench, from where Spread sends him back onto its lip: he goes on to his place.
                     // Sent back three metres and on again, tick about, he shuffled there as long as his squad held. PLAN §12.201.)
                     if (sq.Way == Way.Hold && tc == null && JsMath.Hypot(at.X - m.X, at.Z - m.Z) <= Tune.MindHere && !Settle.GoesOn(st, m))
-                    { at = new Slot { X = m.X, Z = m.Z }; m.GoKind = 7; }
+                    { if (!st.Nook) at = new Slot { X = m.X, Z = m.Z }; m.GoKind = 7; }   // (Nook lays him down.)
                     into.Add(at);
                 }
             }
+            // Nook: a man who is to stop in the open takes the cover by him, if there is a place in it.
+            if (st.Nook) Nook.Take(st, sq, live, into, dir);
             // Spread: and nobody without a place in a trench piles at its end; he goes on its lip.
             if (st.Spread) Spread.Bank(st, sq, live, into, dir, laneZ);
             // Settle: and a file goes past a trench others of its side are in, not through it.
@@ -1193,6 +1199,7 @@ namespace LanesOfVietnam.Sim
             if (quarry || sq.Way == Way.Run) return Posture.Standing;
             if (sq.Way == Way.Crawl) return Posture.Prone;
             if (stalking) return Posture.Crouched;
+            if (away > Tune.Arrive && m.Cover != m.PlaceCover && Nook.Goes(st, m, away)) return Nook.Carry(m);
             // Down, a few paces from his place: he crawls to it, he does not get up for it.
             if (Crawls(st, m, sq, away)) return Posture.Prone;
             bool there = away <= Tune.SetOff;

@@ -184,7 +184,7 @@ namespace LanesOfVietnam.Sim
         }
 
         /// <summary>Has he a place in cover, and is he in it or on his way to it?</summary>
-        private static bool Placed(Man m) => m.Place >= 0 && m.PlaceCover >= 0 && (m.Cover == m.PlaceCover || m.GoKind == 2 || m.GoKind == 3);
+        private static bool Placed(Man m) => m.Place >= 0 && m.PlaceCover >= 0 && (m.Cover == m.PlaceCover || m.GoKind == 2 || m.GoKind == 3 || m.GoKind == Sim.Nook.Own);
 
         /// <summary>
         /// Can a man stop there: in his lane, out of the river and of a fire, not on a wall or a parapet, and by a trench either

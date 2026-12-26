@@ -248,6 +248,11 @@ namespace LanesOfVietnam.Sim
         /// </summary>
         public bool Settle;
         /// <summary>
+        /// Part 2: a man who is to stop in the open with a free place in cover by him takes it (<see cref="Sim.Nook"/>, PLAN
+        /// §12.202; with Settle and the mind). Off is the baseline.
+        /// </summary>
+        public bool Nook;
+        /// <summary>
         /// Part 2: a hillside in terraces, a lane on each, the walls between them climbed only at their stairs and not seen
         /// through (<see cref="Sim.Terraces"/>, PLAN §12.151). Nothing on a map without them: it is on in the game.
         /// </summary>
@@ -471,6 +476,7 @@ namespace LanesOfVietnam.Sim
                 Refuse = opts.Refuse && opts.Hearing && opts.Mind && opts.Senses && opts.Fieldcraft,
                 Crossing = opts.Crossing && opts.Possess,
                 Settle = opts.Settle && opts.Spread && opts.Mind && opts.Senses && opts.Fieldcraft,
+                Nook = opts.Nook && opts.Settle && opts.Spread && opts.Mind && opts.Senses && opts.Fieldcraft && opts.Gunnery,
                 Mist = opts.Mist && opts.Senses,
                 Rally = opts.Rally && (opts.Map ?? Maps.FirebaseTwoLanes).Rally,
                 MusterEvery = opts.MusterEvery, ForceCap = opts.ForceCap,
@@ -721,6 +727,9 @@ namespace LanesOfVietnam.Sim
             if (st.Strike) tx = Sim.Strike.Short(st, m, tx, dir);
             // Soldiering: in contact he takes the cover by him; and with his squad holding, he does not wade the river to his place.
             bool covering = st.Soldiering && !st.Mind && quarry == null && !swim && !flee && Sim.Soldiering.Cover(st, m, sq, ref tx, ref tz);
+            // Nook: the last few metres to the cover he found by him, as he is.
+            bool nook = quarry == null && !swim && !flee && !seeks && Sim.Nook.Goes(st, m, JsMath.Hypot(tx - m.X, tz - m.Z));
+            covering |= nook;
             if (st.Soldiering && quarry == null && !swim && !flee && !covering) tx = Sim.Soldiering.Shore(st, m, sq, tx, dir);
             // Bearing: down, he gets up only for a move he can make now; on his feet with his way barred, he does not stand there.
             bool sapper = st.Arms && sq.Reach <= Tune.Stalks && !m.Seen;
@@ -786,9 +795,9 @@ namespace LanesOfVietnam.Sim
             // except a sapper coming up unseen.
             bool stalking = hushed || st.Arms && sq.Reach <= Tune.Stalks && !m.Seen && quarry == null && sq.Order != Order.Fallback && m.Pin < Tune.PinDrop;
             // (Mind: nor a man crawling to his place a few paces off.)
-            if (st.Gunnery) want = Gunnery.Carry(st, m, sq, want, quarry != null, stalking || (st.Mind && quarry == null && Mind.Crawls(st, m, sq, JsMath.Hypot(tx - m.X, tz - m.Z))), JsMath.Hypot(tx - m.X, tz - m.Z));
+            if (st.Gunnery) want = Gunnery.Carry(st, m, sq, want, quarry != null, stalking || (nook && want != Posture.Standing) || (st.Mind && quarry == null && Mind.Crawls(st, m, sq, JsMath.Hypot(tx - m.X, tz - m.Z))), JsMath.Hypot(tx - m.X, tz - m.Z));
             // Bearing: and a man who is flat is not got onto a knee and put flat again.
-            if (st.Bearing) want = Bearing.Keep(st, m, sq, want, quarry == null && sq.Order != Order.Fallback && !stalking);
+            if (st.Bearing) want = Bearing.Keep(st, m, sq, want, quarry == null && sq.Order != Order.Fallback && !stalking && !(nook && m.Cover != m.PlaceCover));
             // Spread: a man between two places in a trench is on a knee there.
             if (st.Spread) want = Spread.Kneel(st, m, want);
             // Water: a man in the river is upright in it, and at once.
@@ -849,6 +858,8 @@ namespace LanesOfVietnam.Sim
                     // reached his place and setting off again when it was a pace ahead, a marching man
                     // walked a second and stood two thirds of one, all the way up the lane.)
                     if (st.Gunnery && !sq.Halted && sq.Order != Order.Hold && d <= Tune.SetOff) slack = 0.02;
+                    // (Nook: a pace from it is not in it.)
+                    if (nook && m.Cover != m.PlaceCover) slack = Tune.Arrive;
                     m.Still = d <= slack;
                 }
                 else m.Still = false;
