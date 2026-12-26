@@ -2532,10 +2532,13 @@ namespace LanesOfVietnam.Tests
             return Unturned(o);
         }
 
-        /// <summary>Without the rules of PLAN §12.200, men with a front and ears and squads that answer their flank: for what was pinned before them.</summary>
+        /// <summary>
+        /// Without the rules of PLAN §12.200, men with a front and ears and squads that answer their flank, and §12.201's, nobody
+        /// shuffling or standing for good: for what was pinned before them.
+        /// </summary>
         private static MatchOptions Unturned(MatchOptions o)
         {
-            o.Hearing = false; o.Refuse = false;
+            o.Hearing = false; o.Refuse = false; o.Settle = false;
             return o;
         }
 
@@ -7226,6 +7229,260 @@ namespace LanesOfVietnam.Tests
             Assert.IsFalse(With(o => o.Possess = false).Crossing, "lanes changed by nobody");
             var plain = Match.Create(new MatchOptions { Seed = 1 });
             Assert.IsFalse(plain.Hearing || plain.Refuse || plain.Crossing, "on in the baseline");
+        }
+
+        // --- MatchOptions.Settle (PLAN §12.201) ------------------------------------------------------------------------
+
+        private static MatchOptions Settled(Scenario sc)
+        {
+            var o = sc.Options(1, null, Difficulty.Veteran);
+            o.Settle = true;
+            return o;
+        }
+
+        /// <summary>
+        /// How a match's men fidget, in its first two minutes: how often a man turned about; for how long one was shuffling
+        /// (three times about inside a second); and for how long a squad that was going somewhere got nowhere, none of its men a
+        /// metre in five seconds (seconds, summed over the men and the squads). As `simcs muddle` counts them.
+        /// </summary>
+        private static (int about, double shuffling, double nowhere) Fidget(Scenario sc, int seed, bool settle)
+        {
+            var o = sc.Options(seed, null, Difficulty.Veteran);
+            o.Settle = settle;
+            var m = new LiveMatch(o);
+            var st = m.State;
+            Assert.AreEqual(settle, st.Settle);
+            int about = 0;
+            double shuffling = 0, nowhere = 0;
+            var at = new Dictionary<int, (double x, double z)>();
+            var heading = new Dictionary<int, (double x, double z)>();
+            var turns = new Dictionary<int, Queue<int>>();
+            var stood = new Dictionary<int, (Dictionary<int, (double x, double z)> men, int since)>();
+            while (!st.Over && st.Tick < 2400)
+            {
+                m.Step();
+                foreach (var x in st.Men)
+                {
+                    if (!x.Alive || x.High > 0) continue;
+                    if (at.TryGetValue(x.Id, out var was))
+                    {
+                        double dx = x.X - was.x, dz = x.Z - was.z;
+                        if (dx * dx + dz * dz > 0.02 * 0.02)
+                        {
+                            if (heading.TryGetValue(x.Id, out var h) && h.x * dx + h.z * dz < -0.5 * Math.Sqrt((h.x * h.x + h.z * h.z) * (dx * dx + dz * dz)))
+                            {
+                                about++;
+                                if (!turns.TryGetValue(x.Id, out var t)) turns[x.Id] = t = new Queue<int>();
+                                t.Enqueue(st.Tick);
+                            }
+                            heading[x.Id] = (dx, dz);
+                        }
+                    }
+                    at[x.Id] = (x.X, x.Z);
+                    if (!turns.TryGetValue(x.Id, out var last)) continue;
+                    while (last.Count > 0 && st.Tick - last.Peek() > Tune.TickHz) last.Dequeue();
+                    if (last.Count >= 3) shuffling += Tune.Dt;
+                }
+                foreach (var sq in st.Squads)
+                {
+                    var men = Squads.Roster(st, sq.Id);
+                    if (men.Count == 0 || sq.Way == Way.Hold || !stood.TryGetValue(sq.Id, out var s) || men.Any(x => !s.men.TryGetValue(x.Id, out var p) || JsMath.Hypot(x.X - p.x, x.Z - p.z) > 1))
+                    {
+                        stood[sq.Id] = (men.ToDictionary(x => x.Id, x => (x.X, x.Z)), st.Tick);
+                        continue;
+                    }
+                    if (st.Tick - s.since >= 5 * Tune.TickHz) nowhere += Tune.Dt;
+                }
+            }
+            return (about, shuffling, nowhere);
+        }
+
+        /// <summary>
+        /// Settle (the owner, 2026-12-25: "ai is very dumb"): nobody goes to and fro between two rules that send him opposite ways,
+        /// and no squad stands for good where it means to leave. Four matches, two minutes of each: a man turns about less than
+        /// half as often, next to nobody shuffles, and a squad that is going somewhere gets nowhere for less than half as long.
+        /// </summary>
+        [Test]
+        public void With_settle_nobody_shuffles_and_squads_get_where_they_are_going()
+        {
+            Assert.IsFalse(Match.Create(new MatchOptions { Seed = 1 }).Settle, "on in the baseline");
+            int about = 0, aboutWas = 0;
+            double shuffling = 0, shufflingWas = 0, nowhere = 0, nowhereWas = 0;
+            foreach (var (sc, seed) in new[] { (Scenarios.BrokenArrow, 1), (Scenarios.BrokenArrow, 2), (Scenarios.LzXRay, 1), (Scenarios.CreekBed, 1) })
+            {
+                var was = Fidget(sc, seed, false);
+                var now = Fidget(sc, seed, true);
+                aboutWas += was.about; shufflingWas += was.shuffling; nowhereWas += was.nowhere;
+                about += now.about; shuffling += now.shuffling; nowhere += now.nowhere;
+            }
+            string all = $"turned about {aboutWas} times, {about} now; shuffled {shufflingWas:F1} man-seconds, {shuffling:F1} now; got nowhere {nowhereWas:F0} squad-seconds, {nowhere:F0} now";
+            Assert.Less(about, aboutWas * 0.5, all);
+            Assert.Less(shuffling, 2, all);
+            Assert.Less(nowhere, nowhereWas * 0.5, all);
+        }
+
+        /// <summary>
+        /// Settle: a squad may go back. Its anchor was never let behind its rear man, so one that meant to be behind where it was
+        /// lay down and stayed. Now the anchor may be a leash behind him, if that is the way it is going; and not if it is not.
+        /// </summary>
+        [Test]
+        public void A_squads_anchor_goes_behind_its_rear_man_when_it_is_going_back()
+        {
+            foreach (bool settle in new[] { false, true })
+            {
+                var o = Scenarios.Firebase.Options(1, null, Difficulty.Veteran);
+                o.Settle = settle;
+                var st = Match.Create(o);
+                var sq = st.Squads.First(q => q.Side == Side.Us && Squads.Roster(st, q.Id).Count >= 4);
+                var men = Squads.Roster(st, sq.Id);
+                double dir = Combat.Advance(st, sq.Side);
+                for (int i = 0; i < men.Count; i++) { men[i].X = -dir * i * 1.3; men[i].Z = st.Lanes[sq.Lane]; }
+                double rear = men.Min(x => x.X * dir);
+                sq.GoalSince = 0; sq.GoalCover = -1; sq.Way = Way.March;
+                // Going back ten metres.
+                sq.GoalX = (rear - 10) * dir; sq.GoalZ = st.Lanes[sq.Lane]; sq.AnchorX = (rear - 2) * dir; sq.AnchorZ = sq.GoalZ;
+                Squads.Reanchor(st, sq, men);
+                Assert.AreEqual(settle ? rear - 2 : rear, sq.AnchorX * dir, 1e-9, settle ? "its anchor was not let back" : "the match it was");
+                sq.AnchorX = (rear - 8) * dir;
+                Squads.Reanchor(st, sq, men);
+                Assert.AreEqual(settle ? rear - Tune.AnchorLeash : rear, sq.AnchorX * dir, 1e-9, "no further back than the leash");
+                // Going on, it is not behind them.
+                sq.GoalX = 20 * dir; sq.AnchorX = (rear - 2) * dir;
+                Squads.Reanchor(st, sq, men);
+                Assert.AreEqual(rear, sq.AnchorX * dir, 1e-9, "left behind by its own men");
+            }
+        }
+
+        /// <summary>
+        /// Settle: a squad is at its cover when its men are in their places in it, however far down it those are. With the front
+        /// places taken by others its anchor never got to the front of it, and it went on arriving for as long as it was there.
+        /// </summary>
+        [Test]
+        public void A_squad_is_there_when_its_men_are_in_the_places_there_were_left()
+        {
+            foreach (bool settle in new[] { false, true })
+            {
+                var o = Scenarios.LzXRay.Options(1, null, Difficulty.Veteran);
+                o.Settle = settle;
+                var st = Match.Create(o);
+                var sq = st.Squads.First(q => q.Side == Side.Us && Squads.Roster(st, q.Id).Count >= 4);
+                var men = Squads.Roster(st, sq.Id);
+                double dir = Combat.Advance(st, sq.Side);
+                var c = st.Cover.First(k => Fieldcraft.Dug(k) && k.Capacity >= 4 && Math.Abs(k.Z - st.Lanes[sq.Lane]) < 2);
+                foreach (var x in men) { x.Place = -1; x.PlaceCover = -1; }
+                // Two of them have the last two places, and are in them; the squad's anchor is with them.
+                for (int i = 0; i < 2; i++)
+                {
+                    men[i].Place = c.Capacity - 2 + i; men[i].PlaceCover = c.Id;
+                    men[i].X = Fieldcraft.PlaceOf(c, men[i].Place, dir).X; men[i].Z = c.Z;
+                }
+                sq.GoalCover = c.Id; sq.GoalSince = 0; sq.AnchorX = men[0].X; sq.AnchorZ = c.Z;
+                Assert.IsFalse(Fieldcraft.Arrived(sq, c, dir), "the test's premise: the front of it is a way off");
+                Assert.AreEqual(settle, Settle.There(st, sq, men, c, dir));
+                // One of them still on his way, it is not there.
+                men[1].X -= dir * 3;
+                Assert.IsFalse(Settle.There(st, sq, men, c, dir));
+                // At a trench it is only going by, it is not.
+                men[1].X += dir * 3; sq.GoalCover = -1;
+                Assert.IsFalse(Settle.There(st, sq, men, c, dir));
+            }
+        }
+
+        /// <summary>
+        /// Settle: a man barred by his own men squeezes past them after a second of it in all, for two; getting down and up again
+        /// meanwhile neither counts nor undoes it, and he does not stop with one of them under him.
+        /// </summary>
+        [Test]
+        public void Barred_a_second_by_his_own_men_he_squeezes_past_and_does_not_stop_on_one()
+        {
+            var st = Match.Create(Settled(Scenarios.LzXRay));
+            var man = st.Men.First(x => x.Side == Side.Us);
+            var other = st.Men.First(x => x.Side == Side.Us && x != man);
+            foreach (var x in st.Men) if (x != man && x != other) x.X = 1000;
+            man.X = 0; man.Z = st.Lanes[0]; other.X = 5; other.Z = man.Z;
+            man.Rest = 1;
+            for (int i = 0; i < Tune.SettleJam - 1; i++) Settle.Count(st, man, true);
+            Settle.Count(st, man, false);   // (up off his knees)
+            Assert.IsFalse(Settle.Squeezes(st, man), "past them at once");
+            Settle.Count(st, man, true);
+            Assert.IsTrue(Settle.Squeezes(st, man), "barred for a second, and he stands there still");
+            man.Rest = 0;
+            for (int i = 0; i < Tune.SettleSqueeze - 1; i++) Settle.Count(st, man, false);
+            Assert.IsTrue(Settle.Squeezes(st, man));
+            // On the other man as his time runs out, he goes on till he is clear.
+            other.X = 0.3;
+            for (int i = 0; i < 10; i++) Settle.Count(st, man, false);
+            Assert.IsTrue(Settle.Squeezes(st, man), "he stopped on one of his own");
+            other.X = 1.5;
+            Settle.Count(st, man, false);
+            Assert.IsFalse(Settle.Squeezes(st, man));
+            // And moving, he is not barred.
+            for (int i = 0; i < Tune.SettleJam * 3; i++) Settle.Count(st, man, i % 2 == 0);
+            Assert.IsFalse(Settle.Squeezes(st, man), "a man who is getting on squeezed past nobody");
+        }
+
+        /// <summary>
+        /// Settle: nobody stops on a man of his own side. The man with a place in cover keeps it, and the other shifts over to
+        /// the nearest free ground: along the hole or clear of it, not on its edge, in his lane, and out of the river.
+        /// </summary>
+        [Test]
+        public void Nobody_stops_on_a_man_of_his_own_side()
+        {
+            var st = Match.Create(Settled(Scenarios.TheCrossing));
+            var squads = st.Squads.Where(q => q.Side == Side.Us && Squads.Roster(st, q.Id).Count >= 3).Take(2).ToList();
+            var c = st.Cover.First(k => Fieldcraft.Dug(k) && k.Capacity >= 4 && Math.Abs(k.Z - st.Lanes[squads[0].Lane]) < 2);
+            double dir = Combat.Advance(st, Side.Us);
+            squads[1].Lane = squads[0].Lane;
+            var his = Squads.Roster(st, squads[0].Id)[0]; var man = Squads.Roster(st, squads[1].Id)[0];
+            foreach (var x in st.Men) if (x != his && x != man) x.X = 1000;
+            his.Place = 1; his.PlaceCover = c.Id; his.Cover = c.Id; his.GoKind = 2; his.Rest = 5;
+            his.X = his.GoX = Fieldcraft.PlaceOf(c, 1, dir).X; his.Z = his.GoZ = c.Z;
+            man.Place = -1; man.PlaceCover = -1; man.GoKind = 7; man.Rest = 50; man.X = his.X + 0.2; man.Z = c.Z;
+            squads[0].Way = squads[1].Way = Way.Hold;
+            double tx = man.X, tz = man.Z;
+            Assert.IsTrue(Settle.Room(st, squads[1], man, dir, ref tx, ref tz), "he stayed on him");
+            Assert.GreaterOrEqual(JsMath.Hypot(tx - his.X, tz - his.Z), Tune.SettleRoom);
+            Assert.IsTrue(tz == c.Z && Math.Abs(tx - c.X) < c.Length * 0.5 || Math.Abs(tz - c.Z) > 1.2, "on the edge of the hole");
+            Assert.LessOrEqual(Math.Abs(tz - st.Lanes[squads[1].Lane]), Tune.MindWide);
+            // On his way there he does not think better of it, though he is clear of him already.
+            double wx = tx, wz = tz;
+            man.X += (tx - man.X) * 0.8; man.Z += (tz - man.Z) * 0.8;
+            tx = man.X; tz = man.Z;
+            Assert.IsTrue(Settle.Room(st, squads[1], man, dir, ref tx, ref tz));
+            Assert.AreEqual(wx, tx, 1e-9); Assert.AreEqual(wz, tz, 1e-9);
+            man.X = wx; man.Z = wz; tx = wx; tz = wz;
+            Assert.IsFalse(Settle.Room(st, squads[1], man, dir, ref tx, ref tz), "there, he went on shifting");
+            // The man whose place it is stays in it, whoever is on him.
+            man.X = his.X + 0.2; man.Z = c.Z; tx = his.X; tz = his.Z;
+            Assert.IsFalse(Settle.Room(st, squads[0], his, dir, ref tx, ref tz), "turned out of his own place");
+            // A man still on his way is nobody's concern.
+            tx = man.X + dir * 10; tz = man.Z;
+            Assert.IsFalse(Settle.Room(st, squads[1], man, dir, ref tx, ref tz));
+            Assert.AreEqual(man.X + dir * 10, tx, 1e-9);
+
+            // By the river, never into it.
+            st = Match.Create(Settled(Scenarios.TheDikes));
+            var f = st.Fords[0];
+            Assert.AreEqual(f.X0 + 0.5, Settle.Dry(st, f.Lane, f.X0 + 0.5), 1e-9, "off the bridge");
+            foreach (var b in st.Bridges) b.Fallen = true;
+            Assert.IsTrue(Water.Wet(st, f.Lane, f.X0 + 0.5));
+            Assert.AreEqual(f.X0 - Tune.SettleBank, Settle.Dry(st, f.Lane, f.X0 + 0.5), 1e-9);
+            Assert.AreEqual(f.X1 + Tune.SettleBank, Settle.Dry(st, f.Lane, f.X1 - 0.5), 1e-9);
+            Assert.AreEqual(f.X1 + 3, Settle.Dry(st, f.Lane, f.X1 + 3), 1e-9);
+        }
+
+        /// <summary>Settle needs the mind, Spread and what they are made of; and off, a match is the one the game had before it.</summary>
+        [Test]
+        public void Settle_needs_what_it_is_made_of_and_off_a_match_is_what_it_was()
+        {
+            foreach (var change in new Action<MatchOptions>[] { o => o.Mind = false, o => o.Spread = false, o => o.Senses = false, o => o.Fieldcraft = false })
+            {
+                var o = Settled(Scenarios.Firebase);
+                Assert.IsTrue(Match.Create(o).Settle);
+                change(o);
+                Assert.IsFalse(Match.Create(o).Settle);
+            }
+            // (`simcs scenario <id> hash 1 nosettle`, at the wills of PLAN §12.200.)
         }
 
         /// <summary>A_fight_with_his_rifle_replays_to_the_bit_and_is_pinned's final hash (PLAN §12.108).</summary>

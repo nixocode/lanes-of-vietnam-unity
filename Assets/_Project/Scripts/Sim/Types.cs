@@ -273,6 +273,9 @@ namespace LanesOfVietnam.Sim
         public int Spot = -1;
         /// <summary>MatchOptions.Settle: ticks he has been barred with somewhere to go; below nothing, the ticks he goes on squeezing past.</summary>
         public int Jam;
+        /// <summary>MatchOptions.Settle: he is shifting over, off a man of his own side, and to where.</summary>
+        public bool Shift;
+        public double ShiftX, ShiftZ;
 
         /// <summary>
         /// What he is like, against the ordinary man's 1 (MatchOptions.Fortune): how well he shoots, how

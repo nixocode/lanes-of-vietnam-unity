@@ -182,7 +182,8 @@ namespace LanesOfVietnam.Sim
             {
                 var o = st.Men[i];
                 if (!o.Alive || o.Side != m.Side || o.Squad == m.Squad) continue;
-                if (Math.Abs(o.X - x) < Tune.SpreadLong && Math.Abs(o.Z - z) < Tune.SpreadWide) return true;
+                // (Settle: not a man who is only going by.)
+                if (Math.Abs(o.X - x) < Tune.SpreadLong && Math.Abs(o.Z - z) < Tune.SpreadWide && !(st.Settle && o.Rest == 0)) return true;
                 if (Math.Abs(o.GoX - x) < Tune.SpreadLong && Math.Abs(o.GoZ - z) < Tune.SpreadWide) return true;
             }
             return false;

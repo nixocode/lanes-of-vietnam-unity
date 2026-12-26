@@ -1063,10 +1063,17 @@ namespace LanesOfVietnam.Sim
         /// one keeps its men's places from being dealt and taken back by turns, the other the way it goes.
         /// </summary>
         public const double SettleNear = 2, SettleContact = 3, SettleFar = 1.5;
-        /// <summary>A file going past a trench its own side is in goes beside it from SettlePast metres before it to as much after.</summary>
+        /// <summary>
+        /// A file going past a trench its own side is in goes beside it from SettlePast metres before it to as much after, and
+        /// over to that side in the SettlePast metres before that.
+        /// </summary>
         public const double SettlePast = 2;
+        /// <summary>Metres clear of the river's edge a man stops.</summary>
+        public const double SettleBank = 0.8;
+        /// <summary>By halves, a half's turn is this long at the least: both held down, they had it by turns, tick about.</summary>
+        public const int SettleTurn = TickHz;
         /// <summary>Nobody stops within SettleRoom of a man of his own side; asked of a man SettleShift or less from where he is to stop.</summary>
-        public const double SettleRoom = 0.65, SettleShift = 1.5;
+        public const double SettleRoom = 0.65, SettleShift = 2.5;
         /// <summary>Barred by men of his own side SettleJam ticks in all, a man squeezes past them for SettleSqueeze.</summary>
         public const int SettleJam = TickHz, SettleSqueeze = TickHz * 2;
 

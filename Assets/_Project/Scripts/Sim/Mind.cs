@@ -822,7 +822,7 @@ namespace LanesOfVietnam.Sim
                 to = sq.BoundCover >= 0 ? st.Cover[sq.BoundCover] : null;
                 tx = sq.BoundX; tz = sq.BoundZ;
                 // The half that went is there (or held down): the other goes; both there, the next bound.
-                if (HalfThere(st, sq, live, dir, to, tx, tz) || st.Tick - sq.BoundSince >= Tune.MindBoundMost)
+                if ((HalfThere(st, sq, live, dir, to, tx, tz) && (!st.Settle || st.Tick - sq.BoundSince >= Tune.SettleTurn)) || st.Tick - sq.BoundSince >= Tune.MindBoundMost)
                 {
                     if (sq.Mover == 0) { sq.Mover = 1; sq.BoundSince = st.Tick; }
                     else
@@ -1079,9 +1079,10 @@ namespace LanesOfVietnam.Sim
                 {
                     // No place left for him: he waits behind it, in his file (Fieldcraft.Slots does the same).
                     m.GoKind = 4;
+                    double back = tc.X - dir * (tc.Length * 0.5 + 1.8 + waiting * Cohesion.Gap(st, sq));
                     into.Add(new Slot
                     {
-                        X = tc.X - dir * (tc.Length * 0.5 + 1.8 + waiting * Cohesion.Gap(st, sq)),
+                        X = st.Settle ? Settle.Dry(st, sq.Lane, back) : back,
                         Z = Clamp(tc.Z + FileZ(sq) + Fieldcraft.SideOf(m.Rank), laneZ),
                     });
                     waiting++;
@@ -1109,7 +1110,7 @@ namespace LanesOfVietnam.Sim
                     var at = Formation.Place(st, sq, lineOf[m.Id], live.Count, dir, FileZ(sq));
                     // (Holding in the open, a man near his place stays where he is, unless one of his own is in his line of fire there.)
                     if (sq.Way == Way.Hold && tc == null && JsMath.Hypot(at.X - m.X, at.Z - m.Z) <= Tune.MindHere && !Formation.Masked(live, m, m.X, m.Z, dir)
-                        && !(st.Settle && Spread.AtEnd(st, m)))
+                        && !Settle.GoesOn(st, m))
                     { at = new Slot { X = m.X, Z = m.Z }; m.GoKind = 7; }
                     into.Add(at);
                     continue;
@@ -1127,7 +1128,7 @@ namespace LanesOfVietnam.Sim
                     // under fire, the mind's men did not fire: 25.6 man-seconds a minute of them moving while their squad held.)
                     // (Settle: but not at the end of a trench, from where Spread sends him back onto its lip: he goes on to his place.
                     // Sent back three metres and on again, tick about, he shuffled there as long as his squad held. PLAN §12.201.)
-                    if (sq.Way == Way.Hold && tc == null && JsMath.Hypot(at.X - m.X, at.Z - m.Z) <= Tune.MindHere && !(st.Settle && Spread.AtEnd(st, m)))
+                    if (sq.Way == Way.Hold && tc == null && JsMath.Hypot(at.X - m.X, at.Z - m.Z) <= Tune.MindHere && !Settle.GoesOn(st, m))
                     { at = new Slot { X = m.X, Z = m.Z }; m.GoKind = 7; }
                     into.Add(at);
                 }
