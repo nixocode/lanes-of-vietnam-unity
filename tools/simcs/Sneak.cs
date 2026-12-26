@@ -6,7 +6,7 @@ using LanesOfVietnam.Sim;
 namespace LanesOfVietnam.SimCs
 {
     /// <summary>
-    /// What men see and hear of a man by himself, and how a squad answers its flank (PLAN §12.190).
+    /// What men see and hear of a man by himself, and how a squad answers its flank (PLAN §12.200).
     ///
     ///   sneak [scenario] [seeds=N] [by=us|vc] [nohearing norefuse nocrossing]
     ///       one squad in its place and nobody else about; the man the player walks comes at it from in front, from its side and

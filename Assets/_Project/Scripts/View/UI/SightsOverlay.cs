@@ -155,7 +155,7 @@ namespace LanesOfVietnam.View.UI
             // The opening holds fire until one side finds the other (Phase.Opening), and his trigger with it: said under the
             // crosshair all through it, so a pull that does nothing is not taken for a broken trigger; brighter for a moment
             // after he pulls (Commander.HoldFireAt). PLAN §12.185.
-            // (Hearing: with an enemy in sight the first round is his to fire, PLAN §12.190.)
+            // (Hearing: with an enemy in sight the first round is his to fire, PLAN §12.200.)
             if (st.Phase == Phase.Opening && Hearing.MayOpen(st, me))
             {
                 GUI.color = new Color(0.8f, 0.88f, 0.66f, 0.9f);
@@ -194,7 +194,7 @@ namespace LanesOfVietnam.View.UI
         /// it; null when nothing stands in the way, or nobody is under it.</summary>
         private static string Why(SimState st, Man a, int on)
         {
-            // (Hearing, PLAN §12.190: one within arm's reach who does not know he is there, under the crosshair or not, he can
+            // (Hearing, PLAN §12.200: one within arm's reach who does not know he is there, under the crosshair or not, he can
             // strike down without a sound; one further off who is looking the other way he hits more readily, cover or no cover.)
             if (st.Hearing && st.Fieldcraft && Fieldcraft.InReach(st, a) is Man close && Hearing.Unawares(st, a, close)) return Knife;
             if (on < 0 || on >= st.Men.Count) return null;

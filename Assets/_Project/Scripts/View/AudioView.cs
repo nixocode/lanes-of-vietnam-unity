@@ -753,7 +753,7 @@ namespace LanesOfVietnam.View
         }
 
         /// <summary>
-        /// A sound at the player's own ear, not out in the field: his heart as he is noticed (UI.SneakOverlay, PLAN §12.190).
+        /// A sound at the player's own ear, not out in the field: his heart as he is noticed (UI.SneakOverlay, PLAN §12.200).
         /// One of a set's recordings, after <paramref name="delay"/> seconds.
         /// </summary>
         public void InHisEar(string set, float gain, float rate, float delay = 0f)

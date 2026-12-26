@@ -113,7 +113,7 @@ namespace LanesOfVietnam.View.UI
             if (sq.Order == Order.Fallback) return "FALLING BACK";
             if (pin >= Tune.PinStop) return "PINNED";
             if (!st.Senses) return sq.Order == Order.Hold ? "HOLDING" : sq.Order == Order.Bound ? "BOUNDING" : "ADVANCING";
-            // Refuse: part of it, or all of it, turned to an enemy on its flank (PLAN §12.190).
+            // Refuse: part of it, or all of it, turned to an enemy on its flank (PLAN §12.200).
             if (st.Refuse && sq.FlankMan >= 0) return "FACING ITS FLANK";
             bool held = sq.Order == Order.Hold && sq.Target >= 0 && sq.Target < st.Cover.Count
                         && Fieldcraft.LeverOf(st.Cover[sq.Target], sq.Side) == Lever.Hold;

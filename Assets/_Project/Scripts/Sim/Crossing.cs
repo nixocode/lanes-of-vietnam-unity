@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace LanesOfVietnam.Sim
 {
     /// <summary>
-    /// Part 2 rule (MatchOptions.Crossing, PLAN §12.190): the man the player walks changes lanes. The owner, 2026-12-25: "work
+    /// Part 2 rule (MatchOptions.Crossing, PLAN §12.200): the man the player walks changes lanes. The owner, 2026-12-25: "work
     /// on switching lanes in third person as well".
     ///
     /// He could always walk over (but at The Razorback's walls, where he has to find the stairs); the match did not follow him.

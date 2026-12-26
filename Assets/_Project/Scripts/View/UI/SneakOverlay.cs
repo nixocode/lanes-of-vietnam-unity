@@ -5,7 +5,7 @@ using UnityEngine;
 namespace LanesOfVietnam.View.UI
 {
     /// <summary>
-    /// What the player is told of being seen and heard while he walks a man (MatchOptions.Hearing, PLAN §12.190). The owner,
+    /// What the player is told of being seen and heard while he walks a man (MatchOptions.Hearing, PLAN §12.200). The owner,
     /// 2026-12-25: "soldiers need to be radius aware especially of noise, so we can make sneaking a tactic". It is a tactic
     /// only if he can see it working: who has noticed him, how nearly, and what gave him away.
     ///
@@ -24,7 +24,7 @@ namespace LanesOfVietnam.View.UI
     public sealed class SneakOverlay : MonoBehaviour
     {
         /// <summary>The arcs: how far from the crosshair, half as thick, and half as wide, on a screen 1080 lines high and in degrees.</summary>
-        public const float ArcRadius = 132f, ArcHalf = 3.6f, ArcSpread = 17f;
+        public const float ArcRadius = 132f, ArcHalf = 4.4f, ArcSpread = 17f;
         /// <summary>No more of them than this, the surest squads' first; and nothing under this sureness.</summary>
         public const int ArcsMost = 3;
         public const float ArcLeast = 0.04f;
@@ -267,9 +267,9 @@ namespace LanesOfVietnam.View.UI
             {
                 float a = Mathf.Clamp01(t / 0.15f) * Mathf.Clamp01((LaneShown - t) / 0.6f);
                 GUI.color = new Color(1f, 0.94f, 0.78f, a);
-                Say(cx, cy - 300f * u, _laneName, u, 32, true);
+                Say(cx, cy - 275f * u, _laneName, u, 32, true);
                 GUI.color = new Color(0.9f, 0.9f, 0.86f, a * 0.95f);
-                Say(cx, cy - 258f * u, _laneMore, u, 16, true);
+                Say(cx, cy - 233f * u, _laneMore, u, 16, true);
             }
 
             // The stair.

@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace LanesOfVietnam.Sim
 {
     /// <summary>
-    /// Part 2 rule (MatchOptions.Hearing, PLAN §12.190): men face a way, see that way best, and hear what is near them. The
+    /// Part 2 rule (MatchOptions.Hearing, PLAN §12.200): men face a way, see that way best, and hear what is near them. The
     /// owner, 2026-12-25: "ai is very dumb and doesnt handle flanks at all sometimes, soldiers need to be radius aware
     /// especially of noise, so we can make sneaking a tactic".
     ///

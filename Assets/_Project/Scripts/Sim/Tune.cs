@@ -1086,7 +1086,7 @@ namespace LanesOfVietnam.Sim
         public const double GunRelief = 8.0;
         public const int GunReliefTicks = TickHz * 2;
 
-        // --- hearing, flanks, lanes (MatchOptions.Hearing, Refuse, Crossing; PLAN §12.190) ----------------
+        // --- hearing, flanks, lanes (MatchOptions.Hearing, Refuse, Crossing; PLAN §12.200) ----------------
         /// <summary>
         /// The man by himself: further than AloneFrom metres from every man of his squad, until he is within AloneUntil of one.
         /// A squad that has found him has him for LoneKeep ticks after it last saw him (3 s), and shoots blind at where that was

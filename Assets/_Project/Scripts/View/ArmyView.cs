@@ -740,7 +740,7 @@ namespace LanesOfVietnam.View
                         front = Mathf.Atan2((float)dx, (float)-dz) * Mathf.Rad2Deg;
                     }
                     _facing[i] = facing;
-                    // Hearing (PLAN §12.190): the simulation has him facing a way, sees that way best and is come up on from behind,
+                    // Hearing (PLAN §12.200): the simulation has him facing a way, sees that way best and is come up on from behind,
                     // so he is drawn facing it: a man seen looking away is looking away, and the one who turns round to a noise is
                     // seen to. His rifle comes up only for a man that way.
                     if (st.Hearing && !m.Held && (m.FaceX != 0 || m.FaceZ != 0))

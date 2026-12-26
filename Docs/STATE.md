@@ -101,6 +101,7 @@ download, the 192-seed balance (last numbers below).
 | Marksman (his steady rifle finds its man), Stride (his run, his own men out of his way) | §12.169 |
 | Eyes (seen from further), Overwatch (half covers while half goes) | §12.109 |
 | Hulls (rockets reach a carrier from further; carriers on the firebase's four) | §12.111 |
+| Hearing (a front, eyes that way, ears all round; a man by himself noticed for himself), Refuse (a squad turns men to its flank), Crossing (the walked man's lane is the one he stands in) | §12.200 |
 
 ### Content and balance
 

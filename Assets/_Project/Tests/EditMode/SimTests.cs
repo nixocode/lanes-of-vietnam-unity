@@ -6579,7 +6579,7 @@ namespace LanesOfVietnam.Tests
             Assert.AreEqual(Senses.Sight(clear, a, b), Senses.Sight(st, a, b), 1e-9, "the flash seen less far in the mist");
         }
 
-        // --- MatchOptions.Hearing, Refuse and Crossing (PLAN §12.190) ---------------------------------------------------
+        // --- MatchOptions.Hearing, Refuse and Crossing (PLAN §12.200) ---------------------------------------------------
 
         // The firebase as the game plays it, with one squad of the VC's settled in a position and one American, taken, a long way
         // off; nobody else alive. Sneak() steps it and lets nobody else come.
@@ -6633,6 +6633,33 @@ namespace LanesOfVietnam.Tests
             var men = st.Men.Where(x => x.Alive && x.Squad == sq.Id).ToList();
             man.X = men.Average(x => x.X) + Combat.Advance(st, sq.Side) * ahead; man.Z = men.Average(x => x.Z) + side;
             man.Pin = 0; man.Cooldown = 0; man.Rest = 30; man.Seen = false;
+        }
+
+        /// <summary>
+        /// Hearing and Refuse are pinned: `simcs hash N frag smoke drill fieldcraft arms senses gunnery ammo tactics fortune
+        /// firecontrol ballistics vantage commander cohesion bearing inbound map emplace satchel destruction shootdown mind
+        /// formation eyesight overwatch hearing refuse`. Off, the match is Eyes' and Overwatch's pin. (Crossing changes nothing
+        /// with nobody walked: the walked man's pins, below, have it.)
+        /// </summary>
+        [TestCase(1, 3562, 3397651853u, 634762602u, 2777472465u, "us morale broke")]
+        [TestCase(7, 5599, 2453227706u, 435651343u, 3880348596u, "vc morale broke")]
+        public void With_hearing_and_refuse_a_match_is_pinned(int seed, int ticks, uint at100, uint at1000, uint final, string reason)
+        {
+            var o = new MatchOptions
+            {
+                Seed = seed, Us = Plan.Ceiling, Vc = Plan.Ceiling, Cover = Map.Cover(), Frag = true, SquadSmoke = true, Drill = true, Fieldcraft = true,
+                Arms = true, Senses = true, Gunnery = true, Ammo = true, Tactics = true, Fortune = true, FireControl = true, Ballistics = true,
+                Vantage = true, Commander = true, Cohesion = true, Bearing = true, Inbound = true, Emplace = true, Satchel = true, Destruction = true,
+                Shootdown = true, Mind = true, Formation = true, Eyes = true, Overwatch = true, Hearing = true, Refuse = true,
+            };
+            var m = new LiveMatch(o);
+            var h = new List<uint> { Parity.Hash(m.State, 0) };
+            while (!m.State.Over && m.State.Tick < m.Cap) { m.Step(); h.Add(Parity.Hash(m.State, 0)); }
+            Assert.AreEqual(ticks, m.State.Tick);
+            Assert.AreEqual(reason, m.State.Reason);
+            Assert.AreEqual(at100, h[100]);
+            Assert.AreEqual(at1000, h[Math.Min(1000, h.Count - 1)]);
+            Assert.AreEqual(final, h[h.Count - 1]);
         }
 
         /// <summary>

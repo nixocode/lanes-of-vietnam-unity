@@ -1203,7 +1203,7 @@ namespace LanesOfVietnam.View.UI
                     if (double.IsNaN(x)) x = sq.AnchorX;
                     return $"CONTACT · {CardText.SquadTitle(st, sq)} · {LaneName(sq.Lane, st.Lanes.Length)}";
                 }
-                // Hearing and Refuse (PLAN §12.190): a squad shot at by men it did not know of, either side's; one of his
+                // Hearing and Refuse (PLAN §12.200): a squad shot at by men it did not know of, either side's; one of his
                 // turning to its flank.
                 case EventKind.Ambushed when e.Id >= 0 && e.Id < st.Squads.Count:
                 {

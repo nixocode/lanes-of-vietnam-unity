@@ -1813,7 +1813,7 @@ namespace LanesOfVietnam.SimCs
             if (a.Contains("nomarksman")) o.Marksman = false;
             if (a.Contains("stride")) o.Stride = true;
             if (a.Contains("nostride")) o.Stride = false;
-            // (PLAN §12.190: what men see and hear, their flanks, and the lane the walked man is in.)
+            // (PLAN §12.200: what men see and hear, their flanks, and the lane the walked man is in.)
             if (a.Contains("hearing")) o.Hearing = true;
             if (a.Contains("nohearing")) o.Hearing = false;
             if (a.Contains("refuse")) o.Refuse = true;

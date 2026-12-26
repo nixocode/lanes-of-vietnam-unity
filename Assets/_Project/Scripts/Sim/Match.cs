@@ -232,7 +232,7 @@ namespace LanesOfVietnam.Sim
         /// <summary>
         /// Part 2: a man faces a way and sees that way best, and hears what is near him: a step, a run, a shot. The man the
         /// player walks, by himself, is noticed for himself, by how he moves and by where they are looking
-        /// (<see cref="Sim.Hearing"/>, PLAN §12.190; with Senses). Off is the baseline.
+        /// (<see cref="Sim.Hearing"/>, PLAN §12.200; with Senses). Off is the baseline.
         /// </summary>
         public bool Hearing;
         /// <summary>Part 2: a squad come at from its flank turns men to face it, and they fire back (<see cref="Sim.Refuse"/>; with Hearing, Fieldcraft and the mind). Off is the baseline.</summary>

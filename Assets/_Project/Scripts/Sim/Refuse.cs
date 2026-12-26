@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace LanesOfVietnam.Sim
 {
     /// <summary>
-    /// Part 2 rule (MatchOptions.Refuse, PLAN §12.190): a squad come at from its flank refuses it: it bends part of its line
+    /// Part 2 rule (MatchOptions.Refuse, PLAN §12.200): a squad come at from its flank refuses it: it bends part of its line
     /// back to face him. The owner, 2026-12-25: "ai is very dumb and doesnt handle flanks at all sometimes".
     ///
     /// Until now a squad counted only the enemy ahead of it in its own lane. One in the next lane level with it, or behind it,

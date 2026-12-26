@@ -387,7 +387,7 @@ namespace LanesOfVietnam.View
 
         /// <summary>
         /// X while walking a man, and the phone's LANE (the owner, 2026-12-25: "work on switching lanes in third person as
-        /// well"; PLAN §12.190): the leader of the player's squad nearest along the line in the next lane that has one is
+        /// well"; PLAN §12.200): the leader of the player's squad nearest along the line in the next lane that has one is
         /// taken in his place; round to the near lane after the last. (Or he walks over: Sim/Crossing.) False if nobody is there.
         /// </summary>
         public bool NextLane()
@@ -645,7 +645,7 @@ namespace LanesOfVietnam.View
             // The opening (Phase.Opening): nobody fires until one side finds the other, the man he walks included. A pull then
             // is not kept for later (it went as one round when the opening ended, PLAN §12.184); the sights say HOLD FIRE
             // instead, brighter for a moment after he pulls (SightsOverlay, PLAN §12.185). (Hearing: with an enemy in his sights
-            // or in sight, he may: his round is what begins it, PLAN §12.190.)
+            // or in sight, he may: his round is what begins it, PLAN §12.200.)
             if (State.Phase == Phase.Opening && !Hearing.MayOpen(State, me))
             {
                 if (_firing) HoldFireAt = Time.unscaledTime;
