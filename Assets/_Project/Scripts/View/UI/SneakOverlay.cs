@@ -18,6 +18,8 @@ namespace LanesOfVietnam.View.UI
     ///                 TO LOOK or SEEN
     ///   the lane      its name in the middle of the picture for a moment when he comes into it, and where his squad is
     ///   the stairs    on the map with walls between its lanes: where the nearest stair is, while he pushes at a wall
+    ///   a grenade     that comes down by him (PLAN §12.203): where, and how far off, as soon as one of his men would have
+    ///                 noticed it: in the air if he is facing whoever threw it, as it lands if he is not
     ///
     /// With his squad round him and the enemy fighting it, there is nothing to hide: only the lane is shown. Two dull beats,
     /// as of a heart, when a man turns to look for him or sets out to, and louder when he is found. Commander adds it to itself the first
@@ -53,12 +55,13 @@ namespace LanesOfVietnam.View.UI
         private float _laneAt = -10f;
         private float _stairAt = -10f;
         private double _stairX, _stairZ;
+        private Grenade _grenade;
         private string _where, _heard, _state;
         private int _bars;
         private bool _hiding;
 
         /// <summary>What the lines say now, and how many arcs are up: for a test, and the log.</summary>
-        public string Told => _on ? $"{_where} | {_heard} | {_state} | arcs {_order.Count}" : "off";
+        public string Told => _on ? $"{_where} | {_heard} | {_state} | arcs {_order.Count}{(_grenade != null ? " | grenade" : "")}" : "off";
 
         // (After Commander has taken the frame's keys.)
         private void LateUpdate()
@@ -76,6 +79,7 @@ namespace LanesOfVietnam.View.UI
             _on = true;
             Lane(st, me);
             Stairs(st, me);
+            By(st, me);
             if (!st.Hearing) { _order.Clear(); _looking.Clear(); _hiding = false; _held = held; return; }
             Eyes(st, me, held != _held);
             Lines(st, me);
@@ -128,6 +132,19 @@ namespace LanesOfVietnam.View.UI
                 }
             }
             if ((me.X - _stairX) * (me.X - _stairX) + (me.Z - _stairZ) * (me.Z - _stairZ) < 2.25) _stairAt = -10f;
+        }
+
+        // The grenade nearest him that would reach him, or that he is about to walk up to, once he has noticed it.
+        private void By(SimState st, Man me)
+        {
+            _grenade = null;
+            double near = 0;
+            foreach (var g in st.Grenades)
+            {
+                double d = JsMath.Hypot(g.X - me.X, g.Z - me.Z);
+                if (d > g.Radius + 1.5 || _grenade != null && d >= near || !Scatter.Told(st, me, g)) continue;
+                _grenade = g; near = d;
+            }
         }
 
         // --- who has noticed him ------------------------------------------------------------------------
@@ -276,15 +293,17 @@ namespace LanesOfVietnam.View.UI
                 Say(cx, cy - 233f * u, _laneMore, u, 16, true);
             }
 
-            // The stair.
-            if (now - _stairAt < StairShown) Stair(root, cam, me, u);
+            // The stair, and a grenade by him.
+            if (now - _stairAt < StairShown) At(root, cam, me, u, "STAIRS", _stairX, _stairZ, 1.4f, new Color(1f, 0.94f, 0.78f, 0.95f));
+            if (_grenade != null) At(root, cam, me, u, "GRENADE", _grenade.X, _grenade.Z, 0.5f, Red);
         }
 
-        private void Stair(GameRoot root, Camera cam, Man me, float u)
+        // A place, by name and how far off it is, over it in the picture.
+        private void At(GameRoot root, Camera cam, Man me, float u, string what, double atX, double atZ, float up, Color ink)
         {
-            double dx = _stairX - me.X, dz = _stairZ - me.Z;
+            double dx = atX - me.X, dz = atZ - me.Z;
             float far = Mathf.Sqrt((float)(dx * dx + dz * dz));
-            var p = cam.WorldToScreenPoint(Coords.World(_stairX, _stairZ, (float)root.Ground.HeightAt(_stairX, _stairZ) + 1.4f));
+            var p = cam.WorldToScreenPoint(Coords.World(atX, atZ, (float)root.Ground.HeightAt(atX, atZ) + up));
             float x = p.x, y = Screen.height - p.y, edge = 110f * u;
             // (Out of the picture: at the edge of it on his side.)
             if (p.z <= 0f || x < edge || x > Screen.width - edge)
@@ -294,8 +313,8 @@ namespace LanesOfVietnam.View.UI
                 y = Screen.height * 0.5f;
             }
             y = Mathf.Clamp(y, 160f * u, Screen.height - 220f * u);
-            GUI.color = new Color(1f, 0.94f, 0.78f, 0.95f);
-            Say(x, y - 20f * u, $"STAIRS {far:0} m", u, 18, true);
+            GUI.color = ink;
+            Say(x, y - 20f * u, $"{what} {far:0} m", u, 18, true);
             if (_down == null) _down = Pointer(32);
             GUI.DrawTexture(new Rect(x - 8f * u, y + 2f * u, 16f * u, 12f * u), _down);
         }

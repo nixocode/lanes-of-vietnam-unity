@@ -200,6 +200,8 @@ namespace LanesOfVietnam.Sim
             if (st.Vantage && a.Climb != 0) return false;
             // Water: nor swimming.
             if (st.Water && Water.In(st, a)) return false;
+            // Scatter: nor getting away from a grenade.
+            if (a.Dodge >= 0) return false;
 
             if (st.Fieldcraft)
             {

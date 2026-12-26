@@ -7519,7 +7519,7 @@ namespace LanesOfVietnam.Tests
         private static (SimState st, Squad sq, List<Man> men, Cover c, double dir) InTheOpen()
         {
             var o = Scenarios.TheWire.Options(1, null, Difficulty.Veteran);
-            o.Nook = true;
+            o.Nook = true; o.Scatter = true;
             var m = new LiveMatch(o);
             var st = m.State;
             Assert.IsTrue(st.Nook);
@@ -7836,6 +7836,194 @@ namespace LanesOfVietnam.Tests
                 Assert.IsTrue(Match.Create(o).Nook);
                 change(o);
                 Assert.IsFalse(Match.Create(o).Nook);
+            }
+        }
+
+        // --- MatchOptions.Scatter (PLAN §12.203) -----------------------------------------------------------------------
+
+        /// <summary>A hand grenade just thrown, that is to go off there.</summary>
+        private static Grenade Thrown(SimState st, Man by, double x, double z)
+        {
+            var g = new Grenade { Id = st.GrenadeId++, Side = by.Side, Thrower = by.Id, X = x, Z = z, Ticks = Tune.FragFuse };
+            st.Grenades.Add(g);
+            return g;
+        }
+
+        /// <summary>Its fuse, to the last tick before it goes off: what these men by it do about it.</summary>
+        private static void Burn(SimState st, Squad sq, Grenade g, params Man[] by)
+        {
+            var plan = new Plan { UseCover = by.Any(x => x.Cover >= 0) };
+            while (g.Ticks > 1)
+            {
+                g.Ticks--;
+                Scatter.Tick(st);
+                foreach (var x in by) if (!Scatter.Move(st, x, sq, plan)) { x.Dwell++; x.Rest++; }
+            }
+        }
+
+        /// <summary>An American squad by itself (InTheOpen) and an enemy twelve metres in front of it, for him to throw at it.</summary>
+        private static (SimState st, Squad sq, List<Man> men, Cover c, double dir, Man foe) UnderHisArm()
+        {
+            var (st, sq, men, c, dir) = InTheOpen();
+            Assert.IsTrue(st.Scatter);
+            var foe = st.Men.First(x => x.Alive && x.Side == Side.Vc);
+            foe.X = dir * 12; foe.Z = st.Lanes[sq.Lane];
+            foreach (var x in men) { x.X = 1000; x.FaceX = dir; x.FaceZ = 0; x.Posture = Posture.Crouched; x.GoX = x.X; x.GoZ = x.Z; }
+            st.Areas.Clear();
+            return (st, sq, men, c, dir, foe);
+        }
+
+        /// <summary>
+        /// Scatter: a man facing whoever threw a grenade at him is some metres from it when it goes off, and flat; one with his back
+        /// to him had only heard it land, and has got a step away. Neither goes toward the enemy to get away from it; and when it
+        /// has gone off they are their squad's again.
+        /// </summary>
+        [Test]
+        public void He_gets_away_from_a_grenade_and_further_if_he_saw_it_thrown()
+        {
+            var (st, sq, men, c, dir, foe) = UnderHisArm();
+            double lane = st.Lanes[sq.Lane];
+            double Far(Man man, double facing)
+            {
+                st.Grenades.Clear();
+                Scatter.Tick(st);
+                man.X = 0; man.Z = lane; man.FaceX = facing; man.Posture = Posture.Crouched; man.Rest = 50; man.Pace = 0;
+                var g = Thrown(st, foe, dir * 0.5, lane + 0.9);
+                Burn(st, sq, g, man);
+                Assert.AreEqual(g.Id, man.Dodge);
+                Assert.AreEqual(Posture.Prone, man.Posture, "on his feet when it went off");
+                Assert.LessOrEqual(man.X * dir, 1e-9, "toward the enemy");
+                return JsMath.Hypot(man.X - g.X, man.Z - g.Z);
+            }
+            double was = JsMath.Hypot(0.5, 0.9), saw = Far(men[0], dir), heard = Far(men[0], -dir);
+            Assert.Greater(saw, was + 1.5, "he saw it coming, and stayed by it");
+            Assert.Greater(heard, was + 0.1, "he heard it land by him, and stayed by it");
+            Assert.Greater(saw, heard + 1, "one thrown from behind him is as easily got away from");
+            st.Grenades.Clear();
+            Scatter.Tick(st);
+            Assert.AreEqual(-1, men[0].Dodge);
+            Assert.IsFalse(Scatter.Move(st, men[0], sq, new Plan()), "it has gone off, and he is still running from it");
+
+            // Behind him: across the lane, not out toward the enemy.
+            var man1 = men[1];
+            man1.X = 0; man1.Z = lane;
+            Burn(st, sq, Thrown(st, foe, -dir, lane), man1);
+            Assert.Less(Math.Abs(man1.X), 0.01);
+            Assert.Greater(Math.Abs(man1.Z - lane), 1.5);
+        }
+
+        /// <summary>Scatter: in a trench he goes along it, bent double, and is still in it when the grenade goes off.</summary>
+        [Test]
+        public void In_a_trench_he_goes_along_it_away_from_a_grenade()
+        {
+            var (st, sq, men, c, dir, foe) = UnderHisArm();
+            var man = men[0];
+            var place = Fieldcraft.PlaceOf(c, 1, dir);
+            foreach (double side in new[] { -1.0, 1.0 })
+            {
+                st.Grenades.Clear();
+                Scatter.Tick(st);
+                man.X = place.X; man.Z = c.Z; man.Cover = c.Id; man.Place = 1; man.PlaceCover = c.Id; man.Posture = Posture.Crouched; man.Rest = 50; man.Vault = 0; man.Pace = 0;
+                foe.X = man.X + dir * 12;
+                var g = Thrown(st, foe, place.X + side * 0.5, c.Z + 0.2);
+                Burn(st, sq, g, man);
+                Assert.AreEqual(c.Id, man.Cover, "out of his trench");
+                Assert.AreEqual(Posture.Crouched, man.Posture);
+                Assert.Greater((place.X - man.X) * side, 0.8, "he stayed by it");
+                Assert.AreEqual(1, man.Place, "his place in it is still his");
+            }
+        }
+
+        /// <summary>
+        /// Scatter: who does not run from one. A man pinned to the ground, one lying flat, one far enough off it to be better flat
+        /// than on his feet, one already running and on past it, and the man the player walks, who is the player's; and nobody
+        /// from a launcher's round. And getting away from one, a man does not fire.
+        /// </summary>
+        [Test]
+        public void Not_everybody_runs_from_a_grenade()
+        {
+            var (st, sq, men, c, dir, foe) = UnderHisArm();
+            double lane = st.Lanes[sq.Lane];
+            Man At(double x, double z)
+            {
+                st.Grenades.Clear();
+                var man = men[0];
+                Scatter.Tick(st);
+                man.X = x; man.Z = z; man.GoX = x; man.GoZ = z; man.Pin = 0; man.Held = false; man.Rest = 50; man.Posture = Posture.Crouched; man.Pace = 0;
+                return man;
+            }
+            var pinned = At(0, lane); pinned.Pin = Tune.PinStop;
+            Burn(st, sq, Thrown(st, foe, 1, lane), pinned);
+            Assert.AreEqual(-1, pinned.Dodge);
+
+            var flat = At(0, lane); flat.Posture = Posture.Prone;
+            Burn(st, sq, Thrown(st, foe, 1, lane), flat);
+            Assert.AreEqual(0, flat.X, 1e-9); Assert.AreEqual(Posture.Prone, flat.Posture, "up, with it by him");
+
+            var off = At(0, lane);
+            Burn(st, sq, Thrown(st, foe, 0, lane + Tune.ScatterNear + 0.5), off);
+            Assert.AreEqual(lane, off.Z, 1e-9); Assert.AreEqual(Posture.Prone, off.Posture);
+
+            var past = At(0, lane); past.Posture = Posture.Standing; past.Rest = 0; past.GoX = dir * 10;
+            var g = Thrown(st, foe, -dir, lane);
+            g.Ticks = Tune.FragFuse - Tune.ScatterHears - 6;
+            Scatter.Tick(st);
+            Assert.AreEqual(-1, past.Dodge, "he was running on past it");
+            past.GoX = -dir * 10;
+            Scatter.Tick(st);
+            Assert.AreEqual(g.Id, past.Dodge, "he ran on over it");
+            Assert.IsFalse(Combat.Fire(st, past, new Rng(1)), "he fires as he goes");
+
+            var held = At(0, lane); held.Held = true;
+            Burn(st, sq, Thrown(st, foe, 1, lane), held);
+            Assert.AreEqual(-1, held.Dodge);
+
+            var shot = At(0, lane);
+            var round = Thrown(st, foe, 1, lane); round.By = Weapon.M79;
+            Burn(st, sq, round, shot);
+            Assert.AreEqual(-1, shot.Dodge, "from a round nobody saw");
+        }
+
+        /// <summary>
+        /// Scatter: so fewer men are by a grenade when it goes off, and it kills fewer (`simcs grenades`). It needs a man's front
+        /// (Hearing) and his feet; and off, with Nook off, a match is the one the game had before them.
+        /// </summary>
+        [Test]
+        public void Fewer_are_by_a_grenade_when_it_bursts()
+        {
+            (int burst, int by) Bursts(bool on)
+            {
+                int burst = 0, by = 0;
+                foreach (int seed in new[] { 1, 2, 3 })
+                {
+                    var o = Scenarios.Razorback.Options(seed, null, Difficulty.Veteran);
+                    o.Scatter = on;
+                    var m = new LiveMatch(o);
+                    var st = m.State;
+                    Assert.AreEqual(on, st.Scatter);
+                    while (!st.Over && st.Tick < 4000)
+                    {
+                        foreach (var g in st.Grenades)
+                            if (g.Ticks == 1 && !g.Satchel && g.By == default) { burst++; by += st.Men.Count(x => x.Alive && JsMath.Hypot(x.X - g.X, x.Z - g.Z) < 2); }
+                        m.Step();
+                    }
+                }
+                return (burst, by);
+            }
+            var was = Bursts(false);
+            var now = Bursts(true);
+            string all = $"{was.by} men within two metres of {was.burst} grenades, {now.by} of {now.burst} with the rule";
+            Assert.Greater(now.burst, 20, all);
+            Assert.Less((double)now.by / now.burst, 0.8 * was.by / was.burst, all);
+
+            Assert.IsFalse(Match.Create(new MatchOptions { Seed = 1 }).Scatter, "on in the baseline");
+            foreach (var change in new Action<MatchOptions>[] { o => o.Hearing = false, o => o.Senses = false, o => o.Bearing = false, o => o.Fieldcraft = false })
+            {
+                var o = Scenarios.Firebase.Options(1, null, Difficulty.Veteran);
+                o.Scatter = true;
+                Assert.IsTrue(Match.Create(o).Scatter);
+                change(o);
+                Assert.IsFalse(Match.Create(o).Scatter);
             }
         }
 

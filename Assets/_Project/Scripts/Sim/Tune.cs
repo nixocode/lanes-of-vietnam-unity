@@ -1092,6 +1092,20 @@ namespace LanesOfVietnam.Sim
         /// <summary>Nor with less of his half's turn left than it takes him to be on his feet and this many ticks more.</summary>
         public const int NookWorth = 15;
 
+        // --- Scatter (MatchOptions.Scatter, PLAN §12.203) --------------------------------------------------------------
+        /// <summary>Ticks after a man pulls the pin that the grenade leaves his hand, and that it lands (as the view has it, Ordnance).</summary>
+        public const int ScatterThrown = 9, ScatterLands = 29;
+        /// <summary>
+        /// Ticks after it that a man facing the thrower has seen it coming, and that one who is not has heard it land; and he is down
+        /// this many before it bursts.
+        /// </summary>
+        public const int ScatterSees = ScatterThrown + 7, ScatterHears = ScatterLands + 5, ScatterFlat = 5;
+        /// <summary>
+        /// How fast he gets away from it over the ground, and bent double along his cover (m/s); how much further from it that has
+        /// to put him to be worth his while; and within how many metres of it he goes at all, and leaves cover that is not dug.
+        /// </summary>
+        public const double ScatterPace = 2.6, ScatterLow = 1.9, ScatterWorth = 0.4, ScatterNear = 3.5, ScatterOut = 2;
+
         // --- Armour (MatchOptions.Armour, Sim.Armour) ---------------------------------------------------------------
         /// <summary>The M113 card: its price and the wait after it (a carrier is worth a squad and a half).</summary>
         public const int VehicleCost = 48, VehicleCooldown = TickHz * 75;

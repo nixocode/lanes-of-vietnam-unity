@@ -253,6 +253,11 @@ namespace LanesOfVietnam.Sim
         /// </summary>
         public bool Nook;
         /// <summary>
+        /// Part 2: men get away from a grenade that comes down by them, sooner if they saw it thrown (<see cref="Sim.Scatter"/>,
+        /// PLAN §12.203; with Hearing, Bearing and Fieldcraft). Off is the baseline.
+        /// </summary>
+        public bool Scatter;
+        /// <summary>
         /// Part 2: a hillside in terraces, a lane on each, the walls between them climbed only at their stairs and not seen
         /// through (<see cref="Sim.Terraces"/>, PLAN §12.151). Nothing on a map without them: it is on in the game.
         /// </summary>
@@ -477,6 +482,7 @@ namespace LanesOfVietnam.Sim
                 Crossing = opts.Crossing && opts.Possess,
                 Settle = opts.Settle && opts.Spread && opts.Mind && opts.Senses && opts.Fieldcraft,
                 Nook = opts.Nook && opts.Settle && opts.Spread && opts.Mind && opts.Senses && opts.Fieldcraft && opts.Gunnery,
+                Scatter = opts.Scatter && opts.Hearing && opts.Senses && opts.Bearing && opts.Fieldcraft,
                 Mist = opts.Mist && opts.Senses,
                 Rally = opts.Rally && (opts.Map ?? Maps.FirebaseTwoLanes).Rally,
                 MusterEvery = opts.MusterEvery, ForceCap = opts.ForceCap,
@@ -664,6 +670,8 @@ namespace LanesOfVietnam.Sim
         {
             // Part 2 (MatchOptions.Possess): the man the player has taken goes where he is steered.
             if (st.Possess && m.Held) { Possess.Move(st, m, sq, plan); return; }
+            // Part 2 (MatchOptions.Scatter): a man by a grenade gets away from it, and does nothing else.
+            if (Sim.Scatter.Move(st, m, sq, plan)) return;
             double dir = Combat.Advance(st, m.Side);
             m.Idle = Idle.No;
             // Water: in the river he swims, on to his place: no waiting his turn, no going to ground, no cover.
@@ -991,6 +999,8 @@ namespace LanesOfVietnam.Sim
             if (st.Crossing) Crossing.Step(st);
             // Part 2 (MatchOptions.Senses): who has whom in sight, before anyone acts on it.
             if (st.Senses) Senses.Look(st);
+            // Part 2 (MatchOptions.Scatter): who has noticed a grenade by him, and where he goes.
+            Scatter.Tick(st);
             if (opening)
             {
                 bool spotted = false;
