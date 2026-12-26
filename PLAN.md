@@ -14778,3 +14778,46 @@ fooled; it goes no further than he can throw, does nothing without its rules, an
   and a second when one has gone to see. Both compile and neither has been run.
 - To look at and listen to: whether a stone can be seen in the air from behind him and in his hand; whether its knock is loud enough to tell him
   where it fell and too light to be taken for a round; and the green ? against the jungle.
+
+### 12.208 The words over his view, and a man walked on a phone (2026-12-26, the same; the view only)
+
+The owner's own picture of the soldier's view (2592 x 1370) with what §12.200 to §12.207 write on it drawn over it, to see it before the Mac has had its
+turn. Three things were wrong with the words and three with the phone. The simulation is not touched.
+
+**The words.** They are drawn by Unity's old GUI, in its own bold, which is half as wide again as the HUD's lettering.
+- With the enemy's fire to cover him, how far off he is heard (HEARD WITHIN 18 m · GUNFIRE COVERS YOU) is 334 lines of a 1080-line screen wide, and had
+  276 to the picture's edge: it ran off it. In the HUD's own, Bebas Neue, set a quarter larger, it is 240, and any line too long for its place is moved to
+  the left (`View/UI/OverlayType.cs`, which both overlays now write with).
+- Grey on the sky or on sand could hardly be read. His rounds and the lines over them stand on one dark plate with the HUD's gold edge, and so does the name
+  of the lane he comes into; the inks are the HUD's.
+- On a phone they were five CSS pixels high, and his rounds were under the FIRE and RELOAD buttons. There they are in the HUD's own unit, which is larger, and
+  over the buttons. Its scope's power and his breath are at the left of the glass, clear of them, and say PINCH and STICK where they said WHEEL and SHIFT.
+
+The lane's name stands clear of the hints when one of them takes two lines. Each letter in each size is drawn once, unseen, under the card a match starts
+behind, so none of them costs the frame it is first said in. Laid out by the fonts' own measures over twelve screens (1024 x 768 to 3440 x 1440, three
+phones and two tablets), nothing stands on anything else, but for the lane's name over an arc straight ahead when a hint takes two lines.
+
+**A man walked on a phone could not be turned.** The pad tells the page where its stick and its buttons are, so that a thumb there is not a finger on the
+field. BACK, at the top left, was in one box with the buttons, at the bottom right: from 3% to 97% of the way across and from 22% to 94% of the way down,
+two thirds of the screen. A finger drawn a hundred pixels across the middle of the picture moved the camera by none of them
+(`Plugins/WebGL/LovInput.jslib` itself, in a browser, with real touches; since §12.148, 2026-12-11). With the buttons' own box it is a hundred.
+- And it turns him the way a thumb does in any shooter on a phone, and the mouse here: to the right, he looks right; up, up. (It took hold of the world, as a
+  drag does over the field: to the right, he looked left. Nobody had seen it.)
+- With the sights up, the rifle also followed Unity's pointer, which on a phone is wherever a finger last landed: the thumb going from AIM to FIRE would have
+  swung it down by thirteen degrees, before the round. That is for a mouse the browser will not lock, and now for nothing else.
+- BACK stood on the second squad's card. It is between the cards and the hints.
+
+**What the new thinking costs.** The rules of §12.200 to §12.206 beside `main` (049af67), three seeds of each operation with nobody playing, in .NET: a tick
+of the match takes 0.04 to 0.32 ms on this branch and 0.03 to 0.19 on `main`, 1.5 to 5.8 microseconds a man for 1.4 to 5.2, and leaves 3.3 to 7.4 KB to clear up
+for 3.4 to 6.8. There are twenty ticks in a second. The longest is Broken Arrow, with 55 men on the field at a time for 49. A frame does not feel it.
+
+**Checked:** `tools/viewcheck` and the PlayMode tests' compile, no errors; `tools/browser/drive.mjs` has a finger now (`{"touch": [x1, y1, x2, y2]}`, with
+`TOUCH=844,390`), tried on a page of its own. No simulation file has changed since the last full run (277 of 277), so it was not run again.
+
+**Left for the Mac.**
+- One more new file without its `.meta`: `View/UI/OverlayType.cs`.
+- PlayMode, category Sneak: one more test, `On_a_phone_the_field_is_the_fingers_that_turns_him_and_BACK_stands_clear`.
+- The build as on a phone: `TOUCH=844,390 DSF=2 node tools/browser/drive.mjs "<url>/?perf=1&phone=1&god=1&seed=12&ff=200&soldier=0.001&behind=14"
+  tools/browser/phone.json <folder>`: a finger turns him to the right and back, STONE, AIM and FIRE (picture 5 is to be on what 4 is), LANE, BACK.
+- To look at: the lettering and the plates on a desktop and on the phone, and that taking the first man costs no frame. Fingers on a real phone are the
+  owner's to try.

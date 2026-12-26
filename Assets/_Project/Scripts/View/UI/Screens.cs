@@ -475,6 +475,7 @@ namespace LanesOfVietnam.View.UI
             VisualElement primed = null;
             if (prime == "hud") primed = GlyphPrimer.Lay(tree != null ? UQueryExtensions.Q(tree, "hud") : null, _preparing.parent, "keys-sheet");
             else if (prime != "0") primed = GlyphPrimer.Lay(tree, _preparing.parent);
+            if (prime != "0") OverlayType.Prime(Root.gameObject);
             if (primed != null && !_primedSaid)
             {
                 _primedSaid = true;

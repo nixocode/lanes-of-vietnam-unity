@@ -14,6 +14,8 @@ namespace LanesOfVietnam.View.UI
     public sealed class SoldierPad : VisualElement
     {
         private const float StickSize = 150f, KnobSize = 64f;
+        /// <summary>The buttons: how much of the screen they stand clear of its bottom, and how high they reach from there, panel pixels (the words over them: OverlayType).</summary>
+        public const float ButtonsUp = 0.06f, ButtonsHigh = 252f;
         private readonly VisualElement _stick, _knob, _buttons, _back;
         private int _stickId = -1, _fireId = -1;
         private Vector2 _stickCentre;
@@ -47,8 +49,8 @@ namespace LanesOfVietnam.View.UI
             // The right thumb's: FIRE the biggest, nearest the corner; the others around it.
             _buttons = new VisualElement { name = "pad-buttons", pickingMode = PickingMode.Ignore };
             _buttons.style.position = Position.Absolute;
-            _buttons.style.right = Length.Percent(3); _buttons.style.bottom = Length.Percent(6);
-            _buttons.style.width = 250; _buttons.style.height = 252;
+            _buttons.style.right = Length.Percent(3); _buttons.style.bottom = Length.Percent(ButtonsUp * 100f);
+            _buttons.style.width = 250; _buttons.style.height = ButtonsHigh;
             Add(_buttons);
             var fire = Button("pad-fire", "FIRE", 104, 4, 4);
             fire.RegisterCallback<PointerDownEvent>(e => { _fireId = e.pointerId; fire.CapturePointer(e.pointerId); Controls.FireByTouch = true; e.StopPropagation(); });
@@ -63,10 +65,10 @@ namespace LanesOfVietnam.View.UI
             Tap(Button("pad-lane", "LANE", 56, 176, 172), Controls.Act.NextLane);
             Tap(Button("pad-stone", "STONE", 56, 40, 196), Controls.Act.Stone);
 
+            // (Where: Hud.uss, #pad-back, clear of the squads' cards.)
             _back = new Button(giveBack) { name = "pad-back", text = "BACK", focusable = false };
             _back.AddToClassList("hud-button");
             _back.style.position = Position.Absolute;
-            _back.style.left = Length.Percent(3); _back.style.top = Length.Percent(22);
             Add(_back);
         }
 
@@ -83,10 +85,15 @@ namespace LanesOfVietnam.View.UI
             if (root == null) return;
             float w = Mathf.Max(1f, root.layout.width), h = Mathf.Max(1f, root.layout.height);
             Rect Frac(Rect r) => Rect.MinMaxRect(r.xMin / w, r.yMin / h, r.xMax / w, r.yMax / h);
-            CameraRig.PadZones(_shown, Frac(_stick.worldBound), Frac(Rect.MinMaxRect(
-                Mathf.Min(_buttons.worldBound.xMin, _back.worldBound.xMin), Mathf.Min(_buttons.worldBound.yMin, _back.worldBound.yMin),
-                _buttons.worldBound.xMax, _buttons.worldBound.yMax)));
+            // (Not BACK: one box round it, at the top left, and the buttons, at the bottom right, was two thirds of the screen, and a
+            // finger there did not turn him, PLAN §12.208. It is tapped as the bar's buttons are.)
+            StickZone = Frac(_stick.worldBound); ButtonsZone = Frac(_buttons.worldBound);
+            CameraRig.PadZones(_shown, StickZone, ButtonsZone);
         }
+
+        /// <summary>Where a finger is the pad's and not the camera's, the stick's ground and the buttons', in parts of the screen from its top left.</summary>
+        public Rect StickZone { get; private set; }
+        public Rect ButtonsZone { get; private set; }
 
         private VisualElement Button(string id, string text, float size, float right, float bottom)
         {

@@ -495,9 +495,10 @@ namespace LanesOfVietnam.View
                 _lookX = _lookY = 0f;
                 // (The mouse not locked, which a browser may refuse: with the sights up, the pointer's own movement turns
                 // and raises the rifle, so a scope is never stuck at the pitch it came up at; the owner's scope test of
-                // 2026-12-09 found it held a degree down with the pointer showing in the middle of the glass.)
+                // 2026-12-09 found it held a degree down with the pointer showing in the middle of the glass. Not a finger:
+                // Unity's pointer is where the last one landed, and the thumb from AIM to FIRE swung the rifle down, PLAN §12.208.)
                 var mouse = (Vector2)Input.mousePosition;
-                if (!MouseLocked && Soldier.Aim != Sight.Hip && _aimMouseHeld)
+                if (!MouseLocked && !Finger && Soldier.Aim != Sight.Hip && _aimMouseHeld)
                 {
                     var d = mouse - _aimMouse;
                     float look = (float)SoldierShot.DegreesPerPixel * MouseLookScale * 1080f / Mathf.Max(1, Screen.height);
@@ -519,9 +520,10 @@ namespace LanesOfVietnam.View
             else if (!(Input.GetMouseButton(0) || Input.GetMouseButton(1) || Input.GetMouseButton(2)) && !BrowserDragging) _pressOnHud = false;
             // (A drag takes hold of the world, as it does to pan: the finger to the right, the view turns to the left.)
             // (Walking a man on a phone the pad's thumbs never reach here, LovInput_Pad: a finger held on its stick is not a press on the
-            // HUD that stops the other from looking.)
+            // HUD that stops the other from looking. And there the thumb is his eyes and not a hand on the world, as in any shooter on
+            // a phone, and as the mouse is: drawn to the right, he looks right.)
             bool padLook = Finger && Soldier.Controlling;
-            if (drag != 0 && (!_pressOnHud || padLook)) Soldier.Look(-drag * cssToScreen * deg, 0f);
+            if (drag != 0 && (!_pressOnHud || padLook)) Soldier.Look((padLook ? drag : -drag) * cssToScreen * deg, 0f);
             if (sideways != 0) Soldier.Look(sideways * cssToScreen * deg * 0.5f, 0f);
             if (steering) Soldier.Look(steerX * cssToScreen * deg, steerY * cssToScreen * deg);
             // (The pointer locked, the mouse already turns him, and the right button is the sights' alone: a drag begun with it
@@ -530,8 +532,9 @@ namespace LanesOfVietnam.View
             // it go) the sights came up and the view swung with them as the hand moved (the owner, 2026-12-11). The middle
             // button still turns him there.
             if ((Input.GetMouseButtonDown(2) || Input.GetMouseButtonDown(1) && !Soldier.Controlling) && !_pressOnHud && !(Soldier.Controlling && MouseLocked)) BeginDrag(Input.mousePosition);
-            // A finger drawn up or down on a phone, walking a man: he looks down or up (the stick and the buttons are the HUD's).
-            if (_dragY != 0 && padLook) Soldier.Look(0f, -_dragY * cssToScreen * deg);
+            // A finger drawn up or down on a phone, walking a man: he looks up or down, more slowly than he turns (the stick and the
+            // buttons are the HUD's).
+            if (_dragY != 0 && padLook) Soldier.Look(0f, _dragY * cssToScreen * deg * MouseLookScale);
             _dragY = 0f;
             if (_dragging && !(Input.GetMouseButton(0) || Input.GetMouseButton(1) || Input.GetMouseButton(2))) _dragging = false;
             if (_dragging) DragTo(Input.mousePosition);

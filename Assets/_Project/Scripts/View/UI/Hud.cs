@@ -217,6 +217,11 @@ namespace LanesOfVietnam.View.UI
             if (Roster != null) Show(Roster.Column, !up);
         }
 
+        /// <summary>The lettering most of the HUD is in (Hud.uss, .lov-root), for the words Unity's old GUI draws over the field (OverlayType).</summary>
+        public static Font Lettering { get; private set; }
+        /// <summary>How far down the screen the tutor's line and the camera's reach, 0 to 1, for the same.</summary>
+        public static float LinesEnd { get; private set; }
+
         private void Build(VisualElement root)
         {
             Orders = new FieldOrders(Root.Scenario, Root.PlayerSide);
@@ -229,6 +234,8 @@ namespace LanesOfVietnam.View.UI
             ui.AddToClassList("lov-root");
             root.Add(ui);
             _ui = ui;
+            // (Known once the panel has laid it out.)
+            ui.RegisterCallback<GeometryChangedEvent>(_ => { var face = ui.resolvedStyle.unityFontDefinition.font; if (face != null) Lettering = face; });
 
             // The levers float over the battlefield, under the bars.
             Positions = new PositionPlates(Root, ui) { Selected = () => Commander != null ? Commander.Selected : -1 };
@@ -317,6 +324,7 @@ namespace LanesOfVietnam.View.UI
 
             var lines = new VisualElement { name = "lines", pickingMode = PickingMode.Ignore };
             lines.AddToClassList("hud-lines");
+            lines.RegisterCallback<GeometryChangedEvent>(_ => { float high = ui.layout.height; if (high > 0f) LinesEnd = lines.layout.yMax / high; });
             ui.Add(lines);
             TutorLine = new Label("") { name = "tutor", pickingMode = PickingMode.Ignore };
             TutorLine.AddToClassList("tutor");

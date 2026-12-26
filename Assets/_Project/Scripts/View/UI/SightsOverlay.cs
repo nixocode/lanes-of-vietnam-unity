@@ -20,11 +20,14 @@ namespace LanesOfVietnam.View.UI
     {
         private Texture2D _aperture, _front, _mask, _reticle, _dot;
         private int _frontFor, _scopeFor;
-        private GUIStyle _label;
         private Commander _commander;
+
+        // (It only draws: once a frame, and not for every movement of the mouse and once more for a layout it has not.)
+        private void Awake() => useGUILayout = false;
 
         private void OnGUI()
         {
+            if (Event.current.type != EventType.Repaint) return;
             var root = GameRoot.Instance;
             if (_commander == null) _commander = GetComponent<Commander>();
             if (root == null || root.Driver == null || root.CameraRig == null || _commander == null) return;
@@ -35,11 +38,12 @@ namespace LanesOfVietnam.View.UI
             var me = st.Men[held];
             if (!me.Alive) return;
 
-            float u = Screen.height / 1080f;
+            // (The words have a unit of their own, larger on a phone: OverlayType.)
+            float u = Screen.height / 1080f, words = OverlayType.Unit;
             float cx = Screen.width * 0.5f, cy = Screen.height * 0.5f;
             bool onMan = _commander.AimedAt >= 0;
             var ink = onMan ? new Color(0.95f, 0.3f, 0.25f, 0.95f) : new Color(1f, 1f, 1f, 0.85f);
-            float labelY = Screen.height - 150f * u;
+            var corner = OverlayType.Corner;
 
             if (eye.Aim >= Sight.Scope)
             {
@@ -71,18 +75,19 @@ namespace LanesOfVietnam.View.UI
                         GUI.DrawTexture(new Rect(cx - d, cy - d, d * 2f, d * 2f), _dot);
                     }
                 }
-                // The power, and his breath, in the black to the right of the glass.
+                // The power, and his breath, in the black to the right of the glass; on a touch screen to its left, for his
+                // rounds are at the right there, over the pad's buttons. (A pinch and the stick are its wheel and its shift.)
+                bool finger = root.CameraRig.Finger;
                 GUI.color = new Color(0.85f, 0.85f, 0.8f, 0.9f);
-                float lx = Mathf.Min(cx + r + 36f * u, Screen.width - 260f * u);
-                Label(lx, cy - 40f * u, $"{eye.ScopePower:0}×", u, 30);
-                Label(lx, cy + 2f * u, "WHEEL: POWER", u, 15);
-                Label(lx, cy + 26f * u, eye.Winded ? "BREATHE" : eye.HoldingBreath ? "HOLDING BREATH" : "SHIFT: HOLD BREATH", u, 15);
-                float bw = 150f * u, bh = Mathf.Max(2f, 4f * u);
+                float lx = finger ? Mathf.Max(20f * words, cx - r - 36f * u - 150f * words) : Mathf.Min(cx + r + 36f * u, Screen.width - 260f * words);
+                OverlayType.Say(lx, cy - 40f * words, $"{eye.ScopePower:0}×", words, 30);
+                OverlayType.Say(lx, cy + 2f * words, finger ? "PINCH: POWER" : "WHEEL: POWER", words, 15);
+                OverlayType.Say(lx, cy + 26f * words, eye.Winded ? "BREATHE" : eye.HoldingBreath ? "HOLDING BREATH" : finger ? "STICK TO ITS RIM: HOLD BREATH" : "SHIFT: HOLD BREATH", words, 15);
+                float bw = 150f * words, bh = Mathf.Max(2f, 4f * words);
                 GUI.color = new Color(1f, 1f, 1f, 0.18f);
-                GUI.DrawTexture(new Rect(lx, cy + 54f * u, bw, bh), Texture2D.whiteTexture);
+                GUI.DrawTexture(new Rect(lx, cy + 54f * words, bw, bh), Texture2D.whiteTexture);
                 GUI.color = eye.Winded ? new Color(0.9f, 0.35f, 0.25f, 0.9f) : new Color(0.85f, 0.85f, 0.8f, 0.9f);
-                GUI.DrawTexture(new Rect(lx, cy + 54f * u, bw * eye.Breath, bh), Texture2D.whiteTexture);
-                labelY = Mathf.Min(labelY, cy + r * 0.75f);
+                GUI.DrawTexture(new Rect(lx, cy + 54f * words, bw * eye.Breath, bh), Texture2D.whiteTexture);
             }
             else if (eye.Aim == Sight.Sights && eye.AdsWeight > 0.5f)
             {
@@ -150,7 +155,7 @@ namespace LanesOfVietnam.View.UI
             {
                 GUI.color = why == "COVER" ? new Color(1f, 0.72f, 0.25f, 0.95f) : why == Knife || why == Unaware ? new Color(0.8f, 0.88f, 0.66f, 0.95f)
                           : new Color(0.78f, 0.78f, 0.75f, 0.95f);
-                Label(cx + 26f * u, cy + 10f * u, why, u, 15);
+                OverlayType.Say(cx + 26f * u, cy + 10f * u, why, words, 15);
             }
             // The opening holds fire until one side finds the other (Phase.Opening), and his trigger with it: said under the
             // crosshair all through it, so a pull that does nothing is not taken for a broken trigger; brighter for a moment
@@ -159,13 +164,13 @@ namespace LanesOfVietnam.View.UI
             if (st.Phase == Phase.Opening && Hearing.MayOpen(st, me))
             {
                 GUI.color = new Color(0.8f, 0.88f, 0.66f, 0.9f);
-                Label(cx - 92f * u, cy + 40f * u, "YOUR ROUND BEGINS IT", u, 15);
+                OverlayType.Say(cx, cy + 40f * words, "YOUR ROUND BEGINS IT", words, 15, true);
             }
             else if (st.Phase == Phase.Opening)
             {
                 bool pulled = Time.unscaledTime - _commander.HoldFireAt < HoldFireShown;
                 GUI.color = pulled ? new Color(1f, 0.85f, 0.45f, 0.95f) : new Color(0.85f, 0.85f, 0.82f, 0.75f);
-                Label(cx - (pulled ? 118f : 92f) * u, cy + 40f * u, "HOLD FIRE UNTIL CONTACT", u, pulled ? 19 : 15);
+                OverlayType.Say(cx, cy + 40f * words, "HOLD FIRE UNTIL CONTACT", words, pulled ? 19 : 15, true);
             }
             // (No mark for a hit: the owner, 2026-12-25, "Remove hit markers when i hit enemies, i just meant hitboxes and hits
             // werent being registered before". ShowHitMark brings the X back for a test. PLAN §12.183.)
@@ -180,15 +185,21 @@ namespace LanesOfVietnam.View.UI
                 GUI.matrix = keep;
             }
 
-            // What he has.
-            string rounds;
-            if (!st.Ammo) rounds = "";
-            else if (me.Reloading > 0) rounds = "RELOADING";
-            else rounds = $"{me.Rounds} / {Ammo.Of(st, me).Magazine}";
-            string grenades = st.Frag || st.FragCard ? $"   GRENADES {me.Grenades}" : "";
-            GUI.color = Color.white;
-            Label(Screen.width - 330f * u, labelY, rounds + grenades, u, 22);
+            // What he has. (Written again when it changes, and not every frame.)
+            int rounds = !st.Ammo ? -2 : me.Reloading > 0 ? -1 : me.Rounds, grenades = st.Frag || st.FragCard ? me.Grenades : -1;
+            if (_has == null || _hasOf != held || _hasRounds != rounds || _hasGrenades != grenades)
+            {
+                _hasOf = held; _hasRounds = rounds; _hasGrenades = grenades;
+                _has = (rounds == -2 ? "" : rounds == -1 ? "RELOADING" : $"{rounds} / {Ammo.Of(st, me).Magazine}") + (grenades < 0 ? "" : $"   GRENADES {grenades}");
+            }
+            if (_has.Length == 0) return;
+            OverlayType.Under(corner.y - 4f * words, corner.y + 32f * words);
+            GUI.color = OverlayType.Ink;
+            OverlayType.Say(corner.x, corner.y, _has, words, 22);
         }
+
+        private string _has;
+        private int _hasOf, _hasRounds, _hasGrenades;
 
         /// <summary>Why a round at the man under the crosshair will not find him, or COVER if it can but his cover takes most of
         /// it; null when nothing stands in the way, or nobody is under it.</summary>
@@ -268,18 +279,6 @@ namespace LanesOfVietnam.View.UI
             GUI.DrawTexture(new Rect(cx + gap, cy - w * 0.5f, len, w), Texture2D.whiteTexture);
             GUI.DrawTexture(new Rect(cx - w * 0.5f, cy - gap - len, w, len), Texture2D.whiteTexture);
             GUI.DrawTexture(new Rect(cx - w * 0.5f, cy + gap, w, len), Texture2D.whiteTexture);
-        }
-
-        private void Label(float x, float y, string text, float u, int size)
-        {
-            if (string.IsNullOrEmpty(text)) return;
-            _label ??= new GUIStyle(GUI.skin.label) { fontStyle = FontStyle.Bold };
-            _label.fontSize = Mathf.RoundToInt(size * u);
-            var c = GUI.color;
-            GUI.color = new Color(0f, 0f, 0f, 0.6f * c.a);
-            GUI.Label(new Rect(x + 2, y + 2, 400f * u, 50f * u), text, _label);
-            GUI.color = c;
-            GUI.Label(new Rect(x, y, 400f * u, 50f * u), text, _label);
         }
 
         // ---- The front sight -------------------------------------------------------------------------------------------

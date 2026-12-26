@@ -42,8 +42,7 @@ namespace LanesOfVietnam.View.UI
         public const float TrapShown = 25f;
 
         private static readonly Color White = new Color(1f, 1f, 1f, 0.85f), Amber = new Color(1f, 0.72f, 0.25f, 0.95f),
-                                      Red = new Color(0.95f, 0.27f, 0.2f, 0.95f), Quiet = new Color(0.8f, 0.88f, 0.66f, 0.95f),
-                                      Grey = new Color(0.85f, 0.85f, 0.82f, 0.9f);
+                                      Red = new Color(0.95f, 0.27f, 0.2f, 0.95f), Quiet = new Color(0.8f, 0.88f, 0.66f, 0.95f);
 
         /// <summary>One enemy squad's arc: how full it is drawn, when it found him (unscaled seconds), and who of it to point at.</summary>
         private sealed class Eye { public float Shown; public float FoundAt = -10f; public bool Found; public int Man = -1; }
@@ -265,7 +264,7 @@ namespace LanesOfVietnam.View.UI
             if (says != _heardAt || _heard == null)
             {
                 _heardAt = says;
-                _heard = heard <= 0 ? "SILENT" : $"HEARD WITHIN {heard:0} m{(masked ? " · GUNFIRE COVERS YOU" : "")}";
+                _heard = heard <= 0 ? "SILENT" : $"HEARD WITHIN {heard:0} M{(masked ? " · GUNFIRE COVERS YOU" : "")}";
             }
             _state = _notice == 2 ? "SEEN" : _coming > 1 ? "TWO ARE COMING TO LOOK" : _coming == 1 ? "ONE IS COMING TO LOOK"
                    : _notice == 1 ? "THEY ARE LOOKING FOR YOU"
@@ -285,7 +284,8 @@ namespace LanesOfVietnam.View.UI
             var me = st.Men[_commander.Held];
             var eye = root.CameraRig.Soldier;
             var cam = root.CameraRig.Camera;
-            float u = Screen.height / 1080f, cx = Screen.width * 0.5f, cy = Screen.height * 0.5f, now = Time.unscaledTime;
+            // (The arcs go by the crosshair's measure, u; the words by their own, w, which is larger on a phone: OverlayType.)
+            float u = Screen.height / 1080f, w = OverlayType.Unit, cx = Screen.width * 0.5f, cy = Screen.height * 0.5f, now = Time.unscaledTime;
 
             // The arcs: straight up is the way the camera looks.
             foreach (int id in _order)
@@ -301,48 +301,51 @@ namespace LanesOfVietnam.View.UI
             }
 
             // Over their heads.
-            foreach (int id in _looking) Over(cam, id, "?", Amber, u, Hearing.Out(st.Men[id]) ? $"{Combat.Dist(st.Men[id], me):0} m" : null);
-            foreach (int id in _fooled) Over(cam, id, "?", Quiet, u, Hearing.Out(st.Men[id]) ? $"{Combat.Dist(st.Men[id], me):0} m" : null);
+            foreach (int id in _looking) Over(cam, id, "?", Amber, w, Hearing.Out(st.Men[id]) ? $"{Combat.Dist(st.Men[id], me):0} M" : null);
+            foreach (int id in _fooled) Over(cam, id, "?", Quiet, w, Hearing.Out(st.Men[id]) ? $"{Combat.Dist(st.Men[id], me):0} M" : null);
             foreach (int id in _order)
-                if (_eyes[id].Found && now - _eyes[id].FoundAt < FoundShown) Over(cam, _eyes[id].Man, "!", Red, u);
+                if (_eyes[id].Found && now - _eyes[id].FoundAt < FoundShown) Over(cam, _eyes[id].Man, "!", Red, w);
 
-            // The lines: over his rounds (SightsOverlay's, at 150 from the bottom). On a phone his buttons are there: higher.
-            float lx = Screen.width - 330f * u, ly = (root.CameraRig.Finger ? Screen.height * 0.42f : Screen.height - 180f * u);
-            GUI.color = Grey;
-            Say(lx, ly - (_hiding ? 52f : 0f) * u, _where, u, 15);
+            // The lines, over his rounds (SightsOverlay's).
+            var corner = OverlayType.Corner;
+            float lx = corner.x, ly = corner.y - 30f * w, first = ly - (_hiding ? 52f : 0f) * w;
+            OverlayType.Under(first - 6f * w, corner.y - 4f * w);
+            GUI.color = OverlayType.Quieter;
+            OverlayType.Say(lx, first, _where, w, 15);
             if (_hiding)
             {
-                float bx = lx, by = ly - 20f * u;
                 for (int i = 0; i < 5; i++)
                 {
-                    float h = (6f + 3f * i) * u, w = 6f * u;
+                    float h = (6f + 3f * i) * w, bx = lx + i * 9f * w, by = ly - 9f * w - h;
                     GUI.color = new Color(0f, 0f, 0f, 0.45f);
-                    GUI.DrawTexture(new Rect(bx + i * 9f * u + 1.5f, by + 18f * u - h + 1.5f, w, h), Texture2D.whiteTexture);
+                    GUI.DrawTexture(new Rect(bx + 1.5f, by + 1.5f, 6f * w, h), Texture2D.whiteTexture);
                     GUI.color = i < _bars ? (_bars >= 5 ? Red : _bars >= 3 ? Amber : Quiet) : new Color(1f, 1f, 1f, 0.22f);
-                    GUI.DrawTexture(new Rect(bx + i * 9f * u, by + 18f * u - h, w, h), Texture2D.whiteTexture);
+                    GUI.DrawTexture(new Rect(bx, by, 6f * w, h), Texture2D.whiteTexture);
                 }
-                GUI.color = Grey;
-                Say(lx + 54f * u, ly - 24f * u, _heard, u, 15);
+                GUI.color = OverlayType.Quieter;
+                OverlayType.Say(lx + 54f * w, ly - 26f * w, _heard, w, 15);
                 GUI.color = _notice == 2 ? Red : _notice == 1 || _coming > 0 ? Amber : Quiet;
-                Say(lx, ly, _state, u, 18);
+                OverlayType.Say(lx, ly, _state, w, 18);
             }
 
-            // The lane he has come into.
+            // The lane he has come into: under the HUD's lines, and clear of them when one is long enough to be two.
             float t = now - _laneAt;
             if (t < LaneShown && _laneName != null)
             {
-                float a = Mathf.Clamp01(t / 0.15f) * Mathf.Clamp01((LaneShown - t) / 0.6f);
-                GUI.color = new Color(1f, 0.94f, 0.78f, a);
-                Say(cx, cy - 275f * u, _laneName, u, 32, true);
-                GUI.color = new Color(0.9f, 0.9f, 0.86f, a * 0.95f);
-                Say(cx, cy - 233f * u, _laneMore, u, 16, true);
+                float a = Mathf.Clamp01(t / 0.15f) * Mathf.Clamp01((LaneShown - t) / 0.6f), top = Mathf.Max(cy - 275f * u, Screen.height * Hud.LinesEnd + 14f * w);
+                var ink = OverlayType.Ink;
+                float wide = Mathf.Max(OverlayType.Width(_laneName, w, 32), OverlayType.Width(_laneMore, w, 16)) + 44f * w;
+                OverlayType.Banner(cx, top - 6f * w, top + (string.IsNullOrEmpty(_laneMore) ? 44f : 66f) * w, wide, w, a);
+                GUI.color = new Color(ink.r, ink.g, ink.b, ink.a * a);
+                OverlayType.Say(cx, top, _laneName, w, 32, true);
+                OverlayType.Say(cx, top + 42f * w, _laneMore, w, 16, true);
             }
 
             // The stair, and a grenade by him.
-            if (now - _stairAt < StairShown) At(root, cam, me, u, "STAIRS", _stairX, _stairZ, 1.4f, new Color(1f, 0.94f, 0.78f, 0.95f));
-            if (_grenade != null) At(root, cam, me, u, "GRENADE", _grenade.X, _grenade.Z, 0.5f, Red);
+            if (now - _stairAt < StairShown) At(root, cam, me, w, "STAIRS", _stairX, _stairZ, 1.4f, new Color(1f, 0.94f, 0.78f, 0.95f));
+            if (_grenade != null) At(root, cam, me, w, "GRENADE", _grenade.X, _grenade.Z, 0.5f, Red);
             // The traps he has seen.
-            foreach (var a in st.Areas) if (Pointed(a, me)) At(root, cam, me, u, TrapName(a), a.X, a.Z, 0.35f, Amber, false);
+            foreach (var a in st.Areas) if (Pointed(a, me)) At(root, cam, me, w, TrapName(a), a.X, a.Z, 0.35f, Amber, false);
         }
 
         /// <summary>What a trap is called, by its size: the simulation knows it by nothing else.</summary>
@@ -365,7 +368,7 @@ namespace LanesOfVietnam.View.UI
             }
             y = Mathf.Clamp(y, 160f * u, Screen.height - 220f * u);
             GUI.color = ink;
-            Say(x, y - 20f * u, $"{what} {far:0} m", u, 18, true);
+            OverlayType.Say(x, y - 24f * u, $"{what} {far:0} M", u, 18, true);
             if (_down == null) _down = Pointer(32);
             GUI.DrawTexture(new Rect(x - 8f * u, y + 2f * u, 16f * u, 12f * u), _down);
         }
@@ -376,26 +379,8 @@ namespace LanesOfVietnam.View.UI
             var p = cam.WorldToScreenPoint(_commander.BodyOf(man).head + Vector3.up * 0.4f);
             if (p.z <= 0.5f) return;
             GUI.color = ink;
-            Say(p.x, Screen.height - p.y - (far == null ? 18f : 34f) * u, mark, u, 34, true);
-            if (far != null) Say(p.x, Screen.height - p.y + 6f * u, far, u, 14, true);
-        }
-
-        private GUIStyle _left, _middle;
-
-        // Text with its shadow, from its left edge, or about its middle.
-        private void Say(float x, float y, string text, float u, int size, bool middle = false)
-        {
-            if (string.IsNullOrEmpty(text)) return;
-            _left ??= new GUIStyle(GUI.skin.label) { fontStyle = FontStyle.Bold, wordWrap = false, clipping = TextClipping.Overflow };
-            _middle ??= new GUIStyle(_left) { alignment = TextAnchor.UpperCenter };
-            var style = middle ? _middle : _left;
-            style.fontSize = Mathf.RoundToInt(size * u);
-            float w = 700f * u, h = 60f * u, left = middle ? x - w * 0.5f : x;
-            var c = GUI.color;
-            GUI.color = new Color(0f, 0f, 0f, 0.6f * c.a);
-            GUI.Label(new Rect(left + 2, y + 2, w, h), text, style);
-            GUI.color = c;
-            GUI.Label(new Rect(left, y, w, h), text, style);
+            OverlayType.Say(p.x, Screen.height - p.y - (far == null ? 22f : 40f) * u, mark, u, 34, true);
+            if (far != null) OverlayType.Say(p.x, Screen.height - p.y + 4f * u, far, u, 14, true);
         }
 
         // --- the arcs' pictures ------------------------------------------------------------------------------

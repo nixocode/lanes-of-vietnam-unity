@@ -7,17 +7,19 @@ using LanesOfVietnam.View.UI;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
+using UnityEngine.UIElements;
 
 namespace LanesOfVietnam.Tests
 {
     /// <summary>
     /// Sneaking and changing lanes as the player meets them (MatchOptions.Hearing and Crossing, PLAN §12.200): a man of his
     /// round behind an enemy squad is told he is unseen, then that they are looking for him, then that he is seen; the lane he
-    /// is in is named as he comes into it; X takes his man in the next lane; a grenade by him is marked, and a trap he has seen; and
-    /// he is told when they look at a stone he has thrown.
+    /// is in is named as he comes into it; X takes his man in the next lane; a grenade by him is marked, and a trap he has seen; he is
+    /// told when they look at a stone he has thrown; and on a phone the field is left to the finger that turns him.
     /// What UI.SneakOverlay paints is IMGUI, which a batch run does not draw: its look is for the build in a browser,
     /// `node tools/browser/drive.mjs "&lt;url&gt;/?perf=1&amp;god=1&amp;seed=12&amp;ff=200&amp;soldier=0.001&amp;behind=12"
-    /// tools/browser/sneak.json &lt;folder&gt;` (and with grenade.json and stone.json; and with `trap=14` in place of `behind=12`, trap.json).
+    /// tools/browser/sneak.json &lt;folder&gt;` (and with grenade.json and stone.json; with `trap=14` in place of `behind=12`, trap.json;
+    /// and as on a phone, `TOUCH=844,390 DSF=2` before it and `phone=1` in the address, phone.json).
     ///
     /// <code>tools/unity.sh -runTests -testPlatform PlayMode -testCategory Sneak -testResults "$PWD/Logs/sneak.xml"</code>
     /// </summary>
@@ -80,7 +82,7 @@ namespace LanesOfVietnam.Tests
                     yield return null;
                     var said = Said();
                     if (t == 5) quiet = said[1];
-                    heard |= said[1].StartsWith($"HEARD WITHIN {Tune.NoiseRun:0} m");
+                    heard |= said[1].StartsWith($"HEARD WITHIN {Tune.NoiseRun:0} M");
                     if (states.Count == 0 || states[states.Count - 1] != said[2]) states.Add(said[2]);
                     arcs = Mathf.Max(arcs, int.Parse(said[3].Replace("arcs ", "")));
                 }
@@ -239,6 +241,38 @@ namespace LanesOfVietnam.Tests
                 Assert.Greater(fooled, 1, "a mark over none of them, or only one");
             }
             finally { Controls.PressedForTest.Clear(); Root.Paused = false; }
+        }
+
+        /// <summary>
+        /// On a phone a finger drawn across the field turns him: the pad keeps no more than the ground its stick and its buttons stand
+        /// on. (One box round BACK, at the top left, and the buttons, at the bottom right, was two thirds of the screen: PLAN §12.208.)
+        /// And BACK stands neither on the squads' cards nor on the hints.
+        /// </summary>
+        [UnityTest, Category("Sneak")]
+        public IEnumerator On_a_phone_the_field_is_the_fingers_that_turns_him_and_BACK_stands_clear()
+        {
+            Page.TouchOverride = true;
+            Hud.ForcePhone = true;
+            try
+            {
+                yield return Taken();
+                yield return null; yield return null;
+                var hud = Object.FindAnyObjectByType<Hud>();
+                Assert.IsTrue(hud.Phone, "the HUD is not laid out for a phone");
+                Rect stick = hud.Pad.StickZone, buttons = hud.Pad.ButtonsZone;
+                Debug.Log($"[LOV] sneak: on a phone the stick has {stick}, the buttons {buttons}");
+                Assert.Greater(stick.width, 0.05f, "no stick");
+                Assert.Greater(buttons.width, 0.05f, "no buttons");
+                foreach (var at in new[] { new Vector2(0.5f, 0.5f), new Vector2(0.6f, 0.4f), new Vector2(0.35f, 0.75f), new Vector2(0.55f, 0.85f) })
+                    Assert.IsFalse(stick.Contains(at) || buttons.Contains(at), $"a finger at {at} of the screen is the pad's, and does not turn him");
+                var ui = hud.GetComponent<UIDocument>().rootVisualElement;
+                var back = ui.Q("pad-back").worldBound;
+                Assert.Greater(back.width, 1f, "no BACK");
+                foreach (VisualElement row in hud.Roster.Rows.Take(hud.Roster.Count))
+                    Assert.IsFalse(back.Overlaps(row.worldBound), $"BACK {back} is on a squad's card {row.worldBound}");
+                Assert.IsFalse(back.Overlaps(ui.Q("lines").worldBound), $"BACK {back} is on the hints {ui.Q("lines").worldBound}");
+            }
+            finally { Page.TouchOverride = null; Hud.ForcePhone = null; Controls.PressedForTest.Clear(); Root.Paused = false; }
         }
 
         private static IEnumerator Press(Controls.Act a)

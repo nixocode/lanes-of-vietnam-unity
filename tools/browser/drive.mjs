@@ -4,6 +4,7 @@
 //         {"move": [x, y]}, {"click": [x, y]}, {"dblclick": [x, y]}, {"drag": [x1, y1, x2, y2]}, {"wheel": [x, y, dy, times]},
 //         {"down": [x, y, "right"]}, {"up": [x, y, "right"]},
 //         {"press": "right"}, {"release": "right"},
+//         {"touch": [x1, y1, x2, y2]}: a finger put down, drawn there and lifted; {"touch": [x, y]}, a tap (with TOUCH),
 //         {"shot": "name"}, {"grep": "regex", "cut": 600}, {"eval": "js"},
 //         {"cast": "name"} ... {"castStop": true}: every frame the page shows, into <outDir>/<name>/ (PLAN §12.138)]
 //                                                                          (x, y in CSS pixels of the window)
@@ -15,6 +16,8 @@
 //   FPS60=1        frames held to the display's rate, as a player sees them (otherwise as fast as they can be drawn)
 //   CPU=4          the page's CPU slowed that many times (Chrome's own throttling): a slower machine
 //   NET=25         the network held to that many megabits a second, with 40 ms of latency: a home line
+//   TOUCH=844,390  a touch screen of that many CSS pixels, whatever the window: with DSF=2 and ?phone=1 in the address, a
+//                  phone held sideways (phone.json's steps are for this one)
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 
@@ -93,6 +96,11 @@ async function main() {
   if (cpu > 1) await send('Emulation.setCPUThrottlingRate', { rate: cpu });
   // UA='…': the page as another browser sees it (a phone's, for the page that says the game needs a computer).
   if (process.env.UA) await send('Network.setUserAgentOverride', { userAgent: process.env.UA });
+  if (process.env.TOUCH) {
+    const [width, height] = process.env.TOUCH.split(',').map(Number);
+    await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: Number(process.env.DSF ?? 1.5), mobile: true });
+    await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
+  }
   const net = Number(process.env.NET ?? 0);
   if (net > 0) await send('Network.emulateNetworkConditions', { offline: false, latency: 40,
     downloadThroughput: net * 125000, uploadThroughput: Math.min(net, 10) * 125000 });
@@ -149,6 +157,15 @@ async function main() {
         await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: x1 + (x2 - x1) * i / 10, y: y1 + (y2 - y1) * i / 10, buttons: 1 });
       }
       await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: x2, y: y2, button: 'left', clickCount: 1 });
+    } else if (s.touch) {
+      const [x1, y1, x2 = x1, y2 = y1] = s.touch, at = (x, y) => [{ x, y, id: 1 }];
+      await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: at(x1, y1) });
+      for (let i = 1; i <= 10 && (x2 !== x1 || y2 !== y1); i++) {
+        await sleep(0.03);
+        await send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: at(x1 + (x2 - x1) * i / 10, y1 + (y2 - y1) * i / 10) });
+      }
+      await sleep(0.05);
+      await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     } else if (s.wheel) {
       const [x, y, dy, times] = s.wheel;
       for (let i = 0; i < (times ?? 1); i++) {
