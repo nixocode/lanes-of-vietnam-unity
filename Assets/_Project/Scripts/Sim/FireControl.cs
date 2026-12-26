@@ -118,6 +118,8 @@ namespace LanesOfVietnam.Sim
                 // Gunnery: a man in the other lane, seen over the bank, is shot at only when there is nobody in his own.
                 // (Vantage: from up on a post both lanes are his.)
                 bool other = st.Gunnery && Crossing.Lane(st, b) != sq.Lane && !(st.Vantage && Vantage.Up(a));
+                // Nook: but one who is firing at him from there is his to answer.
+                if (other && st.Nook && Nook.FiredOn(st, b, a)) other = false;
                 // Refuse: a man turned to his squad's flank fires there, whichever lane that is, and ahead only with nobody there.
                 if (st.Refuse && Refuse.Turned(a)) other = !Refuse.Side(st, a, b);
                 if (other) { if (w > acrossW) { acrossW = w; across = b; } }

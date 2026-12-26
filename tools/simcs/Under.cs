@@ -6,9 +6,9 @@ using LanesOfVietnam.Sim;
 namespace LanesOfVietnam.SimCs
 {
     /// <summary>
-    /// `underfire [id] [seeds=N] [from=N] [words]`: what men do for themselves where an enemy they know of can reach them (PLAN
+    /// `underfire [id] [seeds=N] [from=N] [list] [words]`: what men do for themselves where an enemy they know of can reach them (PLAN
     /// §12.202): whether they lie in the open with a free place in cover by them, stand there upright with nowhere to go, or get
-    /// up only to get down again.
+    /// up only to get down again. (`list`: each one who stood there upright for eight seconds or more, for `follow`.)
     /// </summary>
     public static class Under
     {
@@ -64,6 +64,8 @@ namespace LanesOfVietnam.SimCs
                             if (x.Cover < 0) { open += Tune.Dt; if (x.Rest > 0) { lying += Tune.Dt; if (Place(st, sq, x)) by += Tune.Dt; } }
                             still = x.Posture == Posture.Standing && x.Rest >= Tune.TickHz;
                         }
+                        if (!still && stood.GetValueOrDefault(x.Id) >= 8 * Tune.TickHz && a.Contains("list"))
+                            Console.WriteLine($"    {sc.Id} seed {seed} t{st.Tick - stood[x.Id]} to {st.Tick}: man {x.Id} of squad {x.Squad} ({x.Side}, {sq.Way}, {sq.Order}) stood there, {x.Idle}");
                         stood[x.Id] = still ? stood.GetValueOrDefault(x.Id) + 1 : 0;
                         if (still)
                         {

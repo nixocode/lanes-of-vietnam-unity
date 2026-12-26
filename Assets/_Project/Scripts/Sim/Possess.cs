@@ -563,13 +563,15 @@ namespace LanesOfVietnam.Sim
             });
             double near = Tune.PinPerNearMiss * arm.Pin * Tune.AimLoosePin * PinScale(st, a, arm, automatic);
             if (automatic && st.Ammo) near *= Math.Min(2.0, (double)Math.Max(1, spent) / Ammo.Of(st, a).Burst);
-            double r2 = Tune.PinSplash * Tune.PinSplash;
+            double r2 = Tune.PinSplash * Tune.PinSplash, by2 = r2;
             for (int i = 0; i < st.Men.Count; i++)
             {
                 var n = st.Men[i];
                 if (!n.Alive || n.Side == a.Side) continue;
                 double dx = n.X - x, dz = n.Z - z, d2 = dx * dx + dz * dz;
                 if (d2 < r2) Combat.ApplyPin(st, n, near * (1 - Math.Sqrt(d2) / Tune.PinSplash));
+                // (Nook: and the one it goes nearest is the one who has been fired at.)
+                if (st.Nook && d2 < by2) { by2 = d2; a.On = n.Id; }
             }
             return true;
         }

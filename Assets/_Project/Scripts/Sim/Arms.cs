@@ -212,6 +212,7 @@ namespace LanesOfVietnam.Sim
             a.Cooldown = arm.Cooldown;
             a.Seen = true;
             a.FiredAt = st.Tick;
+            if (st.Nook) a.On = target.Id;
             st.Events.Add(new SimEvent
             {
                 Kind = EventKind.Launch, Tick = st.Tick, Side = a.Side, Id = a.Id, Target = target.Id,

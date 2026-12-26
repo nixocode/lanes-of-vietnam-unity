@@ -278,6 +278,8 @@ namespace LanesOfVietnam.Sim
         public double ShiftX, ShiftZ;
         /// <summary>MatchOptions.Nook: his place (Place, PlaceCover) is in cover he found by him, not his squad's (<see cref="Sim.Nook"/>).</summary>
         public bool Nook;
+        /// <summary>MatchOptions.Nook: the man he last fired at or toward, a machine gun's burst at the cover one was in and a launcher's round among it, or -1.</summary>
+        public int On = -1;
         /// <summary>MatchOptions.Scatter: the grenade he is getting away from (its Id), or -1, and where to (<see cref="Sim.Scatter"/>).</summary>
         public int Dodge = -1;
         public double DodgeX, DodgeZ;

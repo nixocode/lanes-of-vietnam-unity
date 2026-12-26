@@ -283,6 +283,7 @@ namespace LanesOfVietnam.Sim
             a.FiredAt = st.Tick;
             // FireControl: this is the man he is on.
             if (st.FireControl && !blind) a.Mark = target.Id;
+            if (st.Nook) a.On = target.Id;
             // Ammo: a long burst, close in, is likelier to find him than a short one.
             if (automatic && rounds > Ammo.Of(st, a).Burst) p = Math.Min(0.9, p * Tune.LongBurstHit);
             bool hit = !blind && rng.Next() < p;

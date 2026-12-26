@@ -807,7 +807,7 @@ namespace LanesOfVietnam.Sim
             // Bearing: and a man who is flat is not got onto a knee and put flat again.
             if (st.Bearing) want = Bearing.Keep(st, m, sq, want, quarry == null && sq.Order != Order.Fallback && !stalking && !(nook && m.Cover != m.PlaceCover));
             // Nook: and pinned on his feet, or falling back and not going this moment, he gets down.
-            if (st.Nook && quarry == null) want = Sim.Nook.Low(st, sq, m, want, JsMath.Hypot(tx - m.X, tz - m.Z));
+            if (st.Nook && quarry == null) want = Sim.Nook.Knee(st, sq, m, Sim.Nook.Low(st, sq, m, want, JsMath.Hypot(tx - m.X, tz - m.Z)));
             // Spread: a man between two places in a trench is on a knee there.
             if (st.Spread) want = Spread.Kneel(st, m, want);
             // Water: a man in the river is upright in it, and at once.

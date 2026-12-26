@@ -104,7 +104,7 @@ namespace LanesOfVietnam.Sim
                 foreach (var s in st.Squads) h = MixI(h, s.NearCover);
             }
             if (st.Nook)
-                foreach (var m in st.Men) h = MixB(h, m.Nook);
+                foreach (var m in st.Men) { h = MixB(h, m.Nook); h = MixI(h, m.On); }
             if (st.Scatter)
                 foreach (var m in st.Men) { h = MixI(h, m.Dodge); if (m.Dodge >= 0) { h = MixD(h, m.DodgeX); h = MixD(h, m.DodgeZ); } }
             if (st.Refuse)

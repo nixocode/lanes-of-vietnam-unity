@@ -11,6 +11,8 @@ namespace LanesOfVietnam.Sim
     /// - Down, he gets up when he can go: not while the fire is on him, nor with his half's turn as good as over, nor with a man of
     ///   his own in his way. A third of the times a man got up in a fight he was down again within a foot of where he was.
     /// - Pinned on his feet, he gets down. He does not move while he is pinned, and stood there upright for up to fifteen seconds.
+    /// - Fired at from the side, he fires back. He fired up his own lane as long as there was an enemy in it, whoever was firing at him
+    ///   from the next; and turned to that side with his squad (Refuse) he lay where he was, behind the bank, and could not see over it.
     ///
     /// And his squad does not get up to fall back with nowhere to fall back to (Mind.Decide).
     /// </summary>
@@ -191,6 +193,26 @@ namespace LanesOfVietnam.Sim
                      : sq.Way == Way.Bound || sq.Way == Way.Withdraw ? Tune.MindBoundMost : 0;
             if (turn > 0 && turn - (st.Tick - sq.BoundSince) < Gunnery.RiseTicks(m.Posture) + Tune.NookWorth) return Idle.TurnEnding;
             return !Settle.Squeezes(st, m) && Fieldcraft.Barred(st, m, tx, tz, Gunnery.Pace(sq)) ? Idle.Blocked : Idle.No;
+        }
+
+        /// <summary>Has <paramref name="by"/> fired at him in the last few seconds?</summary>
+        public static bool FiredOn(SimState st, Man by, Man m) => by.On == m.Id && st.Tick - by.FiredAt <= Tune.RefuseFired;
+
+        /// <summary>
+        /// Turned to his squad's flank (Refuse) and lying in the open: he is flat (<paramref name="want"/>) unless flat he cannot see
+        /// the enemy there and on a knee he can, with the bank between the lanes in his way. Once on a knee for it he stays on it.
+        /// </summary>
+        public static Posture Knee(SimState st, Squad sq, Man m, Posture want)
+        {
+            if (!st.Nook || want != Posture.Prone || m.Posture == Posture.Standing || !Refuse.Turned(m) || sq.FlankMan < 0 || m.Pin >= Tune.PinDrop) return want;
+            var e = st.Men[sq.FlankMan];
+            var was = m.Posture;
+            m.Posture = Posture.Prone;
+            bool flat = Senses.Open(st, m, e);
+            m.Posture = Posture.Crouched;
+            bool knee = was == Posture.Crouched || Senses.Open(st, m, e);
+            m.Posture = was;
+            return !flat && knee ? Posture.Crouched : want;
         }
 
         /// <summary>

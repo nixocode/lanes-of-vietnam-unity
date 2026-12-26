@@ -126,8 +126,10 @@ namespace LanesOfVietnam.Sim
                 var e = st.Men[i];
                 if (!e.Alive || e.Side == sq.Side || !Senses.Knows(st, sq, e)) continue;
                 // (Any man of a squad that is firing on it from there already, whether he has fired himself or not.)
-                bool atUs = st.Tick - e.FiredAt <= Tune.RefuseFired && e.Mark >= 0 && st.Men[e.Mark].Squad == sq.Id
-                            || sq.FlankMan >= 0 && !e.Lone && st.Men[sq.FlankMan].Squad == e.Squad;
+                // (Nook: and a gun's bursts at the cover they are in are fire at them.)
+                int on = st.Nook ? e.On : e.Mark;
+                bool firing = st.Tick - e.FiredAt <= Tune.RefuseFired && on >= 0 && st.Men[on].Squad == sq.Id;
+                bool atUs = firing || sq.FlankMan >= 0 && !e.Lone && st.Men[sq.FlankMan].Squad == e.Squad;
                 double within = atUs ? Tune.RefuseFiredWithin : e.Lone ? Tune.RefuseWithin
                               : Math.Abs(e.Z - st.Lanes[sq.Lane]) <= 6.5 ? Tune.RefuseBehind : 0;
                 if (within <= 0) continue;
@@ -139,10 +141,18 @@ namespace LanesOfVietnam.Sim
                     if (d2 < near) { near = d2; nx = dx; }
                 }
                 if (near > within * within || near >= best2) continue;
-                if (nx * dir >= Tune.FlankFront * Math.Sqrt(near)) continue;
+                // (Nook: with the squad strung out, one level with the middle of it is on the flank of the man he is firing at, though not of its last man.)
+                if (nx * dir >= Tune.FlankFront * Math.Sqrt(near) && !(st.Nook && firing && Beside(st, sq, st.Men[on], e, dir))) continue;
                 best = e; best2 = near;
             }
             return best;
+        }
+
+        /// <summary>Is he off the front of the man he is firing at, and of its lead man?</summary>
+        private static bool Beside(SimState st, Squad sq, Man at, Man e, double dir)
+        {
+            double lead = JsMath.Hypot(e.X - sq.AnchorX, e.Z - sq.AnchorZ);
+            return at.Alive && (e.X - at.X) * dir < Tune.FlankFront * Combat.Dist(at, e) && (e.X - sq.AnchorX) * dir < Tune.FlankFront * lead;
         }
 
         /// <summary>Is there an enemy it knows of in front of it as well, in its lane and near enough to fight?</summary>

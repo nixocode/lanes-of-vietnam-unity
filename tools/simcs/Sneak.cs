@@ -341,7 +341,7 @@ namespace LanesOfVietnam.SimCs
             int seeds = Arg(a, "seeds", 12), from = Arg(a, "from", 1);
             const int Wait = 200;
             var took = new List<double>();
-            int n = 0, never = 0, lost = 0, faced = 0;
+            int n = 0, never = 0, busy = 0, lost = 0, faced = 0;
             double minutes = 0;
             var why = new Dictionary<string, int>();
             for (int seed = from; seed < from + seeds; seed++)
@@ -355,6 +355,8 @@ namespace LanesOfVietnam.SimCs
                 var open = new Dictionary<int, (int t, int by, string what)>();
                 var shut = new Dictionary<int, int>();
                 var aside = new Dictionary<int, int>();
+                // Those of them who have fired at somebody else since: at whom, last, and how far off he was.
+                var other = new Dictionary<int, (int n, double at)>();
                 while (!st.Over)
                 {
                     m.Step();
@@ -372,10 +374,11 @@ namespace LanesOfVietnam.SimCs
                             aside[s.Squad] = st.Tick;
                             if (at) { took.Add((st.Tick - was.t) * Tune.Dt); open.Remove(s.Squad); shut[s.Squad] = st.Tick + 400; }
                         }
+                        else if (at) other[s.Squad] = (other.GetValueOrDefault(s.Squad).n + 1, Combat.Dist(s, t));
                         if (!Off(st, t, s) || Combat.Dist(s, t) > 40 || st.Squads[t.Squad].Post >= 0) continue;
                         if (open.ContainsKey(t.Squad) || (shut.TryGetValue(t.Squad, out int until) && st.Tick < until)) continue;
                         if (aside.TryGetValue(t.Squad, out int last) && st.Tick - last <= 100) continue;
-                        open[t.Squad] = (st.Tick, s.Squad, null); n++;
+                        open[t.Squad] = (st.Tick, s.Squad, null); other.Remove(t.Squad); n++;
                     }
                     foreach (int k in open.Keys.ToList())
                     {
@@ -384,6 +387,7 @@ namespace LanesOfVietnam.SimCs
                         if (st.Tick - t0 == 40) open[k] = (t0, by, Why(st, st.Squads[k], st.Squads[by]));
                         if (st.Tick - t0 < Wait) continue;
                         never++; open.Remove(k); shut[k] = st.Tick + 400;
+                        if (other.TryGetValue(k, out var at)) { busy++; what = $"{(at.at < 15 ? "busy with one <15 m" : "busy with others")}; {what}"; }
                         if (what != null) why[what] = why.GetValueOrDefault(what) + 1;
                         if (a.Contains("list")) Console.WriteLine($"    seed {seed} t{t0} squad {k} by {by}: {what}");
                     }
@@ -391,7 +395,7 @@ namespace LanesOfVietnam.SimCs
                 n -= open.Count;
             }
             string within(double s) => $"{100.0 * took.Count(x => x <= s) / Math.Max(1, n):F0}%";
-            Console.WriteLine($"  {sc.Id}, {seeds} seeds, {minutes:F0} minutes: fired on from off its front {n} times ({n / minutes:F1} a minute); fired back or to its side within 2 s in {within(2)}, 4 s {within(4)}, 10 s {within(10)}; the middle one {Mid(took):F1} s; {lost / (double)Math.Max(1, n):F2} men lost before it did; turned to a flank {faced / minutes:F1} a minute");
+            Console.WriteLine($"  {sc.Id}, {seeds} seeds, {minutes:F0} minutes: fired on from off its front {n} times ({n / minutes:F1} a minute); fired back or to its side within 2 s in {within(2)}, 4 s {within(4)}, 10 s {within(10)}, or was busy with somebody else {100.0 * busy / Math.Max(1, n):F0}%; the middle one {Mid(took):F1} s; {lost / (double)Math.Max(1, n):F2} men lost before it did; turned to a flank {faced / minutes:F1} a minute");
             if (a.Contains("why")) foreach (var kv in why.OrderByDescending(x => x.Value).Take(24)) Console.WriteLine($"      {kv.Value,4}  {kv.Key}");
             return 0;
         }

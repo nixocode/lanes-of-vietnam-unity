@@ -7844,6 +7844,120 @@ namespace LanesOfVietnam.Tests
             }
         }
 
+        /// <summary>
+        /// Nook: a man fires back at one who is firing at him from the next lane, though there is an enemy in his own (without it he
+        /// fired only up his own lane till nobody was left in it); not at one there who is firing at somebody else, nor at one who has stopped.
+        /// </summary>
+        [Test]
+        public void He_fires_back_at_one_who_is_firing_at_him_from_the_next_lane()
+        {
+            var (st, sq, men, c, dir) = InTheOpen();
+            var man = men[0];
+            var foes = st.Men.Where(x => x.Alive && x.Side == Side.Vc && x.Weapon == Weapon.Ak).ToList();
+            var ahead = foes[0]; var beside = foes.First(x => x.Squad != ahead.Squad);
+            double lane = st.Lanes[sq.Lane], next = st.Lanes[Enumerable.Range(0, st.Lanes.Length).First(l => Math.Abs(l - sq.Lane) == 1)];
+            man.X = 0; man.Z = lane; man.Posture = Posture.Standing; man.Weapon = Weapon.M16;
+            ahead.X = dir * 24; ahead.Z = lane; ahead.Posture = Posture.Standing;
+            beside.X = -dir * 2; beside.Z = next; beside.Posture = Posture.Standing;
+            foreach (var q in st.Squads.Where(q => q.Side == Side.Vc)) q.Lane = Array.IndexOf(st.Lanes, q.Id == beside.Squad ? next : lane);
+            Know(st, sq, ahead.Squad); Know(st, sq, beside.Squad);
+            sq.Threat = ahead.Squad;
+            Assert.IsTrue(Senses.Open(st, man, beside) && Senses.Open(st, man, ahead), "the test's premise");
+            Assert.AreEqual(ahead, FireControl.Pick(st, man), "nobody is firing at him from there");
+            beside.On = men[1].Id; beside.FiredAt = st.Tick;
+            Assert.AreEqual(ahead, FireControl.Pick(st, man), "it is another who is being fired at");
+            beside.On = man.Id;
+            Assert.AreEqual(beside, FireControl.Pick(st, man), "fired at from a dozen metres off to his side, he fires at the one in front of him");
+            beside.FiredAt = st.Tick - Tune.RefuseFired - 1;
+            Assert.AreEqual(ahead, FireControl.Pick(st, man), "that one has stopped");
+            beside.FiredAt = st.Tick; st.Nook = false;
+            Assert.AreEqual(ahead, FireControl.Pick(st, man), "with the rule off");
+        }
+
+        /// <summary>
+        /// Nook: turned to the flank (Refuse) and lying in the open, he gets onto a knee if that is what it takes to see the enemy there
+        /// over the bank, and stays on it; not if he can see him flat, nor if he could not see him on a knee either, nor pinned.
+        /// </summary>
+        [Test]
+        public void Turned_to_the_flank_he_gets_onto_a_knee_to_see_over_the_bank()
+        {
+            var (st, sq, men, c, dir) = InTheOpen();
+            var man = men[0];
+            var foe = st.Men.First(x => x.Alive && x.Side == Side.Vc);
+            // (He is in the far lane, the enemy in the back one: the bank between them is nearer him.)
+            double lane = st.Lanes[1], next = st.Lanes[2];
+            void At(double x, Posture his, Posture theirs)
+            {
+                man.X = foe.X = x; man.Z = lane; foe.Z = next; man.Posture = his; foe.Posture = theirs; man.Pin = 0;
+                man.TurnedAt = st.Tick; sq.FlankMan = foe.Id;
+            }
+            bool Sees(Posture as_) { var was = man.Posture; man.Posture = as_; bool o = Senses.Open(st, man, foe); man.Posture = was; return o; }
+            // Where the bank between them hides him from a man lying down and not from one on a knee; and where there is a gap in it.
+            double Where(Func<bool> so)
+            {
+                for (int x = -40; x <= 40; x++) { At(x, Posture.Prone, Posture.Crouched); if (so()) return x; }
+                Assert.Fail("the test's premise: no such place"); return 0;
+            }
+            double high = Where(() => !Sees(Posture.Prone) && Sees(Posture.Crouched)), gap = Where(() => Sees(Posture.Prone));
+            At(high, Posture.Prone, Posture.Crouched);
+            Assert.AreEqual(Posture.Crouched, Nook.Knee(st, sq, man, Posture.Prone), "he lay behind the bank, turned to a man he could not see");
+            man.Posture = Posture.Crouched; foe.Posture = Posture.Prone;
+            Assert.AreEqual(Posture.Crouched, Nook.Knee(st, sq, man, Posture.Prone), "up and down with the other's head");
+            man.Posture = Posture.Prone;
+            Assert.IsFalse(Sees(Posture.Crouched), "the test's premise");
+            Assert.AreEqual(Posture.Prone, Nook.Knee(st, sq, man, Posture.Prone), "up, and no better for it");
+            At(high, Posture.Prone, Posture.Crouched); man.Pin = Tune.PinDrop;
+            Assert.AreEqual(Posture.Prone, Nook.Knee(st, sq, man, Posture.Prone), "pinned");
+            At(high, Posture.Prone, Posture.Crouched); man.TurnedAt = Senses.Never;
+            Assert.AreEqual(Posture.Prone, Nook.Knee(st, sq, man, Posture.Prone), "he has not turned to anybody");
+            At(gap, Posture.Prone, Posture.Crouched);
+            Assert.AreEqual(Posture.Prone, Nook.Knee(st, sq, man, Posture.Prone), "he can see him flat");
+            At(high, Posture.Prone, Posture.Crouched); st.Nook = false;
+            Assert.AreEqual(Posture.Prone, Nook.Knee(st, sq, man, Posture.Prone), "with the rule off");
+        }
+
+        /// <summary>
+        /// Nook: a squad strung out is fired on from its flank by an enemy level with the middle of it, though he is in front of its last
+        /// man, who is the nearest to him; and by a machine gun's bursts at the cover one of them is in. Without it, by neither.
+        /// </summary>
+        [Test]
+        public void Strung_out_it_is_fired_on_from_its_flank_by_one_level_with_the_middle_of_it()
+        {
+            foreach (bool burst in new[] { false, true })
+                foreach (bool nook in new[] { true, false })
+                {
+                    var o = Scenarios.TheWire.Options(1, null, Difficulty.Veteran);
+                    o.Nook = nook; o.Scatter = false;
+                    var m = new LiveMatch(o);
+                    var st = m.State;
+                    while (st.Phase == Phase.Opening || !st.Squads.Any(q => q.Side == Side.Us && q.Post < 0 && Squads.Roster(st, q.Id).Count == 5)) m.Step();
+                    var sq = st.Squads.First(q => q.Side == Side.Us && q.Post < 0 && Squads.Roster(st, q.Id).Count == 5);
+                    var men = Squads.Roster(st, sq.Id).ToList();
+                    var foe = st.Men.First(x => x.Alive && x.Side == Side.Vc);
+                    // (Told to hold, in the open, with no cover to go to.)
+                    sq.PlayerOrder = Order.Hold;
+                    foreach (var c in st.Cover) c.Wrecked = true;
+                    double dir = Combat.Advance(st, sq.Side), lane = st.Lanes[sq.Lane];
+                    double side = Math.Sign(st.Lanes.OrderBy(l => Math.Abs(l - lane)).ElementAt(1) - lane);
+                    int faced = 0;
+                    for (int t = 0; t < 12; t++)
+                    {
+                        // In file, three metres apart, the last man nearest that side; the enemy 12 m off, level with the third of them; and nobody else about.
+                        foreach (var x in st.Men) if (!men.Contains(x) && x != foe) { x.X = 1000; x.Cooldown = 100; x.FragCooldown = 100; }
+                        for (int i = 0; i < 5; i++) { men[i].X = -dir * 3 * i; men[i].Z = lane + (i == 4 ? side * 5 : 0); men[i].Cooldown = 100; men[i].Pin = 0; }
+                        sq.AnchorX = 0; sq.AnchorZ = lane;
+                        foe.X = burst ? -dir * 9 : -dir * 6; foe.Z = lane + side * 12; foe.Cooldown = 100; foe.FragCooldown = 100;
+                        foe.FiredAt = st.Tick; foe.On = men[2].Id; foe.Mark = burst ? -1 : men[2].Id;
+                        Know(st, sq, foe.Squad);
+                        m.Step();
+                        if (sq.FlankMan == foe.Id) faced++;
+                    }
+                    if (!burst) Assert.Less(Combat.Dist(men[4], foe), Combat.Dist(men[2], foe), "the test's premise");
+                    if (nook) Assert.Greater(faced, 0, burst ? "a gun's bursts at them are not fire at them" : "he is in front of the last man, and so of everyone");
+                    else Assert.AreEqual(0, faced, "the test's premise: without it he is not on their flank");
+                }
+        }
+
         /// <summary>Nook needs Settle, the mind and what they are made of; and off, a match is the one the game had before it.</summary>
         [Test]
         public void Nook_needs_what_it_is_made_of_and_off_a_match_is_what_it_was()
