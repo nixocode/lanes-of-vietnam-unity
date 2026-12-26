@@ -15,8 +15,9 @@ namespace LanesOfVietnam.Sim
     ///                has fired at it in the last four seconds within 45, or one behind it in its own lane within 25
     ///   who turns    the half of it nearest him, with an enemy in front of it as well; all of it with none. They stay where
     ///                they are, on a knee, and fire at him before anyone. The squad goes no further until he has been gone
-    ///                eight seconds. (Not going in, falling back, crossing a river or in a dash for cover; not on the player's
-    ///                order to advance; and not "on me", which is where the player is.)
+    ///                eight seconds; but one that is going by bounds goes on, and of its half that stays and fires, some see to
+    ///                him. (Not going in, falling back, crossing a river or in a dash for cover; not on the player's order to
+    ///                advance; and not "on me", which is where the player is.)
     ///   their cover  turned two seconds, a man has got round to the other side of what he is behind: it covers him from that
     ///                side, though less well than from the front, and the front is his flank now
     ///
@@ -30,8 +31,14 @@ namespace LanesOfVietnam.Sim
         /// <summary>Has he been turned long enough to have the cover he is in between him and that side?</summary>
         public static bool Settled(SimState st, Man m) => Turned(m) && st.Tick - m.TurnedAt >= Tune.RefuseSettle;
 
-        /// <summary>Does the squad stay where it is for the enemy on its flank?</summary>
-        public static bool Holds(SimState st, Squad sq) => st.Refuse && sq.FlankMan >= 0;
+        /// <summary>
+        /// Does the squad stay where it is for the enemy on its flank? Not one going by bounds: stopped there, in the open
+        /// between two positions, it lost more to the enemy in front of it than the one on its flank could do to it.
+        /// </summary>
+        public static bool Holds(SimState st, Squad sq) => st.Refuse && sq.FlankMan >= 0 && sq.Way != Way.Bound;
+
+        /// <summary>Is he one to turn: not the player's man, nor one of the half whose bound it is?</summary>
+        private static bool May(Squad sq, Man m, int men) => !m.Held && !m.Lone && (sq.Way != Way.Bound || Mind.HalfOf(m, men) != sq.Mover);
 
         /// <summary>The squad's flank, each tick once it has decided what it is doing: who is on it, and who of it turns to him.</summary>
         internal static void Step(SimState st, Squad sq, IReadOnlyList<Man> live)
@@ -39,10 +46,11 @@ namespace LanesOfVietnam.Sim
             bool may = sq.Post < 0 && !sq.OnMe && sq.Order != Order.Fallback && sq.PlayerOrder != Order.Advance
                        && (sq.Way == Way.March || sq.Way == Way.Hold || sq.Way == Way.Bound || sq.Way == Way.Crawl);
             double dir = Combat.Advance(st, sq.Side);
+            bool fresh = false;
             if (may && (st.Tick + sq.Id) % Tune.RefuseEvery == 0)
             {
                 var on = Flanker(st, sq, live, dir);
-                if (on != null) { sq.FlankSeen = st.Tick; sq.FlankMan = on.Id; sq.FlankX = on.X; sq.FlankZ = on.Z; }
+                if (on != null) { fresh = sq.FlankMan < 0; sq.FlankSeen = st.Tick; sq.FlankMan = on.Id; sq.FlankX = on.X; sq.FlankZ = on.Z; }
             }
             if (sq.FlankMan < 0) return;
             if (!may || st.Tick - sq.FlankSeen > Tune.RefuseHold)
@@ -51,38 +59,61 @@ namespace LanesOfVietnam.Sim
                 for (int i = 0; i < live.Count; i++) live[i].TurnedAt = Senses.Never;
                 return;
             }
-            // How many: all of it, or with an enemy in front as well the nearer half; those turned already first.
+            // How many: all of it, or with an enemy in front as well half of it; those turned already first.
             int able = 0, turned = 0;
             for (int i = 0; i < live.Count; i++)
             {
-                if (live[i].Held || live[i].Lone) { live[i].TurnedAt = Senses.Never; continue; }
+                if (!May(sq, live[i], live.Count)) { live[i].TurnedAt = Senses.Never; continue; }
                 able++;
                 if (Turned(live[i])) turned++;
             }
-            int want = InFront(st, sq, dir) ? Math.Max(1, able / 2) : able;
-            bool first = turned == 0;
-            for (; turned < want; turned++) Pick(sq, live, false).TurnedAt = st.Tick;
-            for (; turned > want; turned--) Pick(sq, live, true).TurnedAt = Senses.Never;
+            int want = InFront(st, sq, dir) ? Math.Min(able, Math.Max(1, able / 2)) : able;
+            for (; turned < want; turned++) Pick(st, sq, live, false).TurnedAt = st.Tick;
+            for (; turned > want; turned--) Pick(st, sq, live, true).TurnedAt = Senses.Never;
+            // One who can do nothing about him where he is (pinned, or something between them) changes with one who can.
+            if (turned < able && (st.Tick + sq.Id) % Tune.RefuseEvery == 0)
+            {
+                Man idle = Pick(st, sq, live, true), free = Pick(st, sq, live, false);
+                if (Cost(st, sq, idle) >= Cost(st, sq, free) + Tune.RefuseIdle) { idle.TurnedAt = Senses.Never; free.TurnedAt = st.Tick; }
+            }
+            // (While he turns to one in front of him to fire, that is where he looks: Hearing.Bears.)
             for (int i = 0; i < live.Count; i++)
-                if (Turned(live[i])) { live[i].LookX = sq.FlankX; live[i].LookZ = sq.FlankZ; live[i].LookUntil = st.Tick + Tune.LookOn; }
-            if (!first || turned == 0) return;
+                if (Turned(live[i]) && st.Tick > live[i].LookUntil) { live[i].LookX = sq.FlankX; live[i].LookZ = sq.FlankZ; live[i].LookUntil = st.Tick; }
+            if (!fresh || turned == 0) return;
             sq.Thought = $"TURNED TO ITS FLANK · {turned} of its men, the enemy {JsMath.Hypot(sq.FlankX - sq.AnchorX, sq.FlankZ - sq.AnchorZ):F0} m off";
             st.Events.Add(new SimEvent { Kind = EventKind.FlankFaced, Tick = st.Tick, Side = sq.Side, Id = sq.Id, Target = sq.FlankMan, Rounds = turned, X = sq.FlankX, Z = sq.FlankZ });
         }
 
-        /// <summary>The nearest man to the flank who is not turned, or the furthest from it who is.</summary>
-        private static Man Pick(Squad sq, IReadOnlyList<Man> live, bool turned)
+        /// <summary>The man to turn to the flank next, of those who have not, or to turn back first, of those who have.</summary>
+        private static Man Pick(SimState st, Squad sq, IReadOnlyList<Man> live, bool turned)
         {
             Man best = null;
-            double bestD = 0;
+            double bestC = 0;
             for (int i = 0; i < live.Count; i++)
             {
                 var m = live[i];
-                if (m.Held || m.Lone || Turned(m) != turned) continue;
-                double dx = m.X - sq.FlankX, dz = m.Z - sq.FlankZ, d2 = dx * dx + dz * dz;
-                if (best == null || (turned ? d2 > bestD : d2 < bestD)) { best = m; bestD = d2; }
+                if (!May(sq, m, live.Count) || Turned(m) != turned) continue;
+                double c = Cost(st, sq, m);
+                if (best == null || (turned ? c > bestC : c < bestC)) { best = m; bestC = c; }
             }
             return best;
+        }
+
+        /// <summary>
+        /// How little he would do about the enemy on the flank, in metres: how far off that one is, more if he is pinned or
+        /// could not see him on a knee either, and less if he is the one being shot at.
+        /// </summary>
+        private static double Cost(SimState st, Squad sq, Man m)
+        {
+            var e = st.Men[sq.FlankMan];
+            double c = Combat.Dist(m, e);
+            if (m.Pin >= Tune.PinDrop) c += Tune.RefuseIdle;
+            var was = m.Posture;
+            if (was == Posture.Prone) m.Posture = Posture.Crouched;
+            if (!Senses.Open(st, m, e)) c += Tune.RefuseIdle;
+            m.Posture = was;
+            if (e.Mark == m.Id && st.Tick - e.FiredAt <= Tune.RefuseFired) c -= Tune.RefuseShotAt;
+            return c;
         }
 
         /// <summary>The nearest enemy it has found who is on its flank: off its front by more than sixty degrees from the man of it nearest him.</summary>
@@ -94,7 +125,9 @@ namespace LanesOfVietnam.Sim
             {
                 var e = st.Men[i];
                 if (!e.Alive || e.Side == sq.Side || !Senses.Knows(st, sq, e)) continue;
-                bool atUs = st.Tick - e.FiredAt <= Tune.RefuseFired && e.Mark >= 0 && st.Men[e.Mark].Squad == sq.Id;
+                // (Any man of a squad that is firing on it from there already, whether he has fired himself or not.)
+                bool atUs = st.Tick - e.FiredAt <= Tune.RefuseFired && e.Mark >= 0 && st.Men[e.Mark].Squad == sq.Id
+                            || sq.FlankMan >= 0 && !e.Lone && st.Men[sq.FlankMan].Squad == e.Squad;
                 double within = atUs ? Tune.RefuseFiredWithin : e.Lone ? Tune.RefuseWithin
                               : Math.Abs(e.Z - st.Lanes[sq.Lane]) <= 6.5 ? Tune.RefuseBehind : 0;
                 if (within <= 0) continue;

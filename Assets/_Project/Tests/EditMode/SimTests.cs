@@ -6579,6 +6579,509 @@ namespace LanesOfVietnam.Tests
             Assert.AreEqual(Senses.Sight(clear, a, b), Senses.Sight(st, a, b), 1e-9, "the flash seen less far in the mist");
         }
 
+        // --- MatchOptions.Hearing, Refuse and Crossing (PLAN §12.190) ---------------------------------------------------
+
+        // The firebase as the game plays it, with one squad of the VC's settled in a position and one American, taken, a long way
+        // off; nobody else alive. Sneak() steps it and lets nobody else come.
+        private static (LiveMatch m, Squad sq, Man man, HashSet<int> keep) Stalk(int seed = 1, Action<MatchOptions> change = null)
+        {
+            var o = Scenarios.Firebase.Options(seed, null, Difficulty.Veteran);
+            change?.Invoke(o);
+            var m = new LiveMatch(o);
+            var st = m.State;
+            var sq = st.Squads.First(x => x.Side == Side.Vc && st.Men.Count(y => y.Alive && y.Squad == x.Id) >= 4);
+            var man = st.Men.First(x => x.Alive && x.Side == Side.Us && x.Weapon == Weapon.M16);
+            var at = st.Cover.Where(c => Math.Abs(c.Z - st.Lanes[sq.Lane]) < 3 && c.Capacity >= 3).OrderBy(c => Math.Abs(c.X)).ThenBy(c => c.Id).First();
+            var keep = new HashSet<int>(st.Men.Where(x => x.Alive && x.Squad == sq.Id).Select(x => x.Id)) { man.Id };
+            double back = -Combat.Advance(st, sq.Side) * 3;
+            foreach (var x in st.Men)
+            {
+                if (!keep.Contains(x.Id)) x.Alive = false;
+                else if (x != man) { x.X = at.X + back + (x.Rank - 2) * 0.7; x.Z = at.Z; }
+            }
+            sq.AnchorX = at.X + back; sq.AnchorZ = at.Z;
+            man.X = -Combat.Advance(st, Side.Us) * 44; man.Z = -26;
+            m.Issue(Command.OrderSquad(sq.Side, sq.Id, Order.Hold));
+            m.Issue(Command.Take(Side.Us, man.Id));
+            m.Issue(Command.Steer(Side.Us, 0, 0, false, Posture.Prone));
+            st.Phase = Phase.Fight; st.ContactTick = 0;
+            for (int i = 0; i < 400; i++) Sneak(m, keep);
+            sq.LoneHeed = 0; sq.LoneKnownAt = sq.LoneSawAt = Senses.Never; sq.Alarmed = false; sq.FlankMan = -1;
+            foreach (var x in st.Men) x.TurnedAt = Senses.Never;
+            Assert.IsTrue(st.Men.Count(x => x.Alive && x.Squad == sq.Id) >= 4, "the test's premise: a squad in its position");
+            return (m, sq, man, keep);
+        }
+
+        private static void Sneak(LiveMatch m, HashSet<int> keep)
+        {
+            m.State.Cp[0] = m.State.Cp[1] = 0;
+            m.Step();
+            foreach (var x in m.State.Men) if (x.Alive && !keep.Contains(x.Id)) x.Alive = false;
+        }
+
+        // Its nearest man to him, and how far.
+        private static Man Nearest(SimState st, Squad sq, Man man, out double far)
+        {
+            var who = st.Men.Where(x => x.Alive && x.Squad == sq.Id).OrderBy(x => Combat.Dist(x, man)).FirstOrDefault();
+            far = who != null ? Combat.Dist(who, man) : double.PositiveInfinity;
+            return who;
+        }
+
+        // He is put this far from the squad: ahead of it along the lane (behind it, less than nothing) and to the lens's side.
+        private static void Put(SimState st, Squad sq, Man man, double ahead, double side)
+        {
+            var men = st.Men.Where(x => x.Alive && x.Squad == sq.Id).ToList();
+            man.X = men.Average(x => x.X) + Combat.Advance(st, sq.Side) * ahead; man.Z = men.Average(x => x.Z) + side;
+            man.Pin = 0; man.Cooldown = 0; man.Rest = 30; man.Seen = false;
+        }
+
+        /// <summary>
+        /// Hearing, his eyes: a man sees as far as ever in front of him, a third of that square to his side and next to nothing
+        /// behind him; up on a post he looks about him.
+        /// </summary>
+        [Test]
+        public void A_man_sees_a_third_as_far_to_his_side_and_next_to_nothing_behind_him()
+        {
+            var st = new LiveMatch(Scenarios.Firebase.Options(1, null, Difficulty.Veteran)).State;
+            Assert.IsTrue(st.Hearing && st.Refuse && st.Crossing, "the three rules are on in the game");
+            var o = Figure(0, 7, Posture.Standing);
+            o.FaceX = 1;
+            Assert.AreEqual(1, Hearing.Cone(st, o, 10, 0, 10), 1e-9, "in front");
+            Assert.AreEqual(1, Hearing.Cone(st, o, 8, 6, 10), 1e-9, "37 degrees off it");
+            Assert.AreEqual(Tune.ConeSide, Hearing.Cone(st, o, 0, -10, 10), 1e-9, "square to his side");
+            Assert.AreEqual(Tune.ConeBack, Hearing.Cone(st, o, -10, 0, 10), 1e-9, "behind");
+            double at = Hearing.Cone(st, o, 1, 0, 1);
+            for (double x = 1; x >= -1; x -= 0.05)
+            {
+                double c = Hearing.Cone(st, o, x, Math.Sqrt(Math.Max(0, 1 - x * x)), 1);
+                Assert.LessOrEqual(c, at + 1e-9, "further round he sees more");
+                at = c;
+            }
+            var ahead = Figure(12, 7, Posture.Standing); var behind = Figure(-12, 7, Posture.Standing);
+            Assert.IsTrue(Hearing.Sees(st, o, ahead), "not seen 12 m in front of him");
+            Assert.IsTrue(Senses.Sees(st, o, behind), "the test's premise: nothing stands between");
+            Assert.IsFalse(Hearing.Sees(st, o, behind), "seen 12 m behind his back");
+            o.High = 5;
+            Assert.AreEqual(Tune.ConePost, Hearing.Cone(st, o, -10, 0, 10), 1e-9, "up on a post");
+        }
+
+        /// <summary>Hearing, his ears: a run carries furthest, a crawl hardly at all, and a man who keeps still makes no sound; the bank between the lanes takes a quarter of it.</summary>
+        [Test]
+        public void A_run_carries_furthest_and_a_man_who_keeps_still_is_not_heard()
+        {
+            var (m, man) = Walker();
+            var st = m.State;
+            m.Issue(Command.Take(Side.Us, man.Id));
+            m.Step();
+            double Going(Posture p, bool run, Sim.Sight sights)
+            {
+                man.Rest = 0; man.Reloading = 0; man.Vault = 0; man.Climb = 0;
+                man.Posture = p; man.SteerRun = run; man.Sights = sights;
+                return Hearing.Noise(st, man);
+            }
+            Assert.AreEqual(Tune.NoiseRun, Going(Posture.Standing, true, Sim.Sight.Hip), "a run");
+            Assert.AreEqual(Tune.NoiseWalk, Going(Posture.Standing, false, Sim.Sight.Hip), "a walk");
+            Assert.AreEqual(Tune.NoiseStalk, Going(Posture.Standing, false, Sim.Sight.Sights), "with his rifle up");
+            Assert.AreEqual(Tune.NoiseCrouch, Going(Posture.Crouched, false, Sim.Sight.Hip), "bent double");
+            Assert.AreEqual(Tune.NoiseCrawl, Going(Posture.Prone, false, Sim.Sight.Hip), "a crawl");
+            man.Rest = 5;
+            Assert.AreEqual(0, Hearing.Noise(st, man), "still");
+            man.Reloading = 10;
+            Assert.AreEqual(Tune.NoiseReload, Hearing.Noise(st, man), "changing his magazine");
+
+            Assert.AreEqual(1, Hearing.Carries(st, 0, 7, 9, 7), 1e-9, "along the lane");
+            double least = 1;
+            for (double x = -20; x <= 20; x += 0.5) least = Math.Min(least, Hearing.Carries(st, x, st.Lanes[0], x, st.Lanes[1]));
+            Assert.AreEqual(Tune.NoiseBank, least, 1e-9, "over the bank");
+            var rz = RazorbackAtStart();
+            Assert.AreEqual(Tune.NoiseWall, Hearing.Carries(rz, -8, 3, -8, -3), 1e-9, "over a terrace's wall");
+        }
+
+        /// <summary>
+        /// The man the player walks, by himself, is noticed for himself: come up behind a squad at a run and its heads turn a good
+        /// way off, bent double and he is nearly on it; and by himself is what he is with none of his squad near him.
+        /// </summary>
+        [Test]
+        public void Run_up_behind_a_squad_and_it_finds_him_creep_and_he_is_nearly_on_it()
+        {
+            double Found(int seed, bool run, Action<MatchOptions> change = null)
+            {
+                var (m, sq, man, keep) = Stalk(seed, change);
+                var st = m.State;
+                Put(st, sq, man, -26, 0);
+                for (int i = 0; i < 1500; i++)
+                {
+                    var who = Nearest(st, sq, man, out double d);
+                    if (man.Seen || d <= 1.9) return d;
+                    m.Issue(Command.Steer(Side.Us, who.X - man.X, who.Z - man.Z, run, run ? Posture.Standing : Posture.Crouched));
+                    m.Issue(Command.Aim(Side.Us, who.X, who.Z, Sight.Hip, false));
+                    Sneak(m, keep);
+                    if (st.Hearing) Assert.IsTrue(man.Lone, "with nobody near him he is by himself");
+                }
+                Assert.Fail("he never got there");
+                return 0;
+            }
+            double ran = 0, crept = 0, deaf = 0;
+            const int Seeds = 8;
+            for (int seed = 1; seed <= Seeds; seed++) { ran += Found(seed, true) / Seeds; crept += Found(seed, false) / Seeds; deaf += Found(seed, false, o => o.Hearing = false) / Seeds; }
+            TestContext.WriteLine($"found, on the average, at {ran:F1} m running and {crept:F1} m bent double; without the rule at {deaf:F1} m");
+            Assert.Greater(ran, crept + 3, "a run up behind it is as quiet as creeping");
+            Assert.Less(crept, 9, "bent double behind it, he was found a long way off");
+            Assert.Greater(deaf, 15, "without the rule he is found as far behind it as in front");
+        }
+
+        /// <summary>
+        /// A squad grows surer of a man by himself while he is in front of it, and has him (Spotted); out of its sight for
+        /// LoneKeep ticks it has lost him, though it looks for him where he was.
+        /// </summary>
+        [Test]
+        public void In_front_of_it_a_squad_grows_sure_of_him_and_out_of_sight_it_loses_him()
+        {
+            var (m, sq, man, keep) = Stalk();
+            var st = m.State;
+            Put(st, sq, man, 18, 0);
+            double was = 0;
+            int looks = 0;
+            for (int i = 0; i < 100 && !man.Seen; i++)
+            {
+                m.Issue(Command.Steer(Side.Us, 0, 0, false, Posture.Crouched));
+                Sneak(m, keep);
+                if (sq.LoneHeed > was) looks++;
+                was = sq.LoneHeed;
+            }
+            Assert.IsTrue(man.Seen && Hearing.Knows(st, sq) && Senses.Knows(st, sq, man), "eighteen metres in front of it for five seconds, it has not found him");
+            Assert.Greater(looks, 5, "found at once, not by degrees");
+            Assert.AreEqual(1, Hearing.Sure(st, sq, man), 1e-9);
+            Assert.AreEqual(1, st.Events.Count(e => e.Kind == EventKind.Spotted && e.Id == sq.Id && e.Target == man.Id), "nobody said so");
+            Assert.IsFalse(Senses.Knows(st, sq, man.Squad), "it has found his squad, which is dead, in him");
+            // Gone: a long way off, flat and still.
+            man.X = -Combat.Advance(st, Side.Us) * 44; man.Z = -26; man.Pin = 0;
+            m.Issue(Command.Steer(Side.Us, 0, 0, false, Posture.Prone));
+            for (int i = 0; i <= Tune.LoneKeep + 2; i++) Sneak(m, keep);
+            Assert.IsTrue(man.Alive);
+            Assert.IsFalse(man.Seen, "it has him still, three seconds after it saw him last");
+            Assert.IsFalse(Hearing.Remembers(st, sq, man), "it knows where he has gone");
+            Assert.Less(Hearing.Sure(st, sq, man), 1);
+        }
+
+        /// <summary>
+        /// At arm's length of a man who does not know he is there, he strikes when the trigger is pulled and not before; that one
+        /// is dead without a sound, and the rest of his squad has found nobody.
+        /// </summary>
+        [Test]
+        public void A_man_struck_down_from_behind_makes_no_sound()
+        {
+            var (m, sq, man, keep) = Stalk();
+            var st = m.State;
+            // One of it by himself, his back to him; the others a long way ahead, in the same squad.
+            var men = st.Men.Where(x => x.Alive && x.Squad == sq.Id).OrderBy(x => x.Id).ToList();
+            var victim = men[0];
+            double dir = Combat.Advance(st, sq.Side);
+            victim.FaceX = dir; victim.FaceZ = 0;
+            man.X = victim.X - dir * 1.2; man.Z = victim.Z; man.Cooldown = 0; man.Rest = 30; man.Pin = 0;
+            Assert.IsTrue(Hearing.Unawares(st, man, victim), "the test's premise: he does not know he is there");
+            m.Issue(Command.Steer(Side.Us, 0, 0, false, Posture.Crouched));
+            m.Issue(Command.Aim(Side.Us, victim.X, victim.Z, Sight.Hip, false));
+            Sneak(m, keep);
+            Assert.IsTrue(victim.Alive, "he struck without being told to");
+            m.Issue(Command.Aim(Side.Us, victim.X, victim.Z, Sight.Hip, true));
+            int rounds = man.Rounds;
+            for (int i = 0; i < 3 && victim.Alive; i++) Sneak(m, keep);
+            Assert.IsFalse(victim.Alive, "he did not strike, or missed a man who did not know he was there");
+            Assert.AreEqual(rounds, man.Rounds, "he fired");
+            Assert.IsTrue(st.Events.Any(e => e.Kind == EventKind.Melee && e.Id == man.Id && e.Target == victim.Id && e.Amount == 1), "not a silent blow");
+            Assert.IsFalse(man.Seen, "somebody heard it");
+        }
+
+        /// <summary>Fired on by one it did not know of, from where it was not looking, a squad gets its heads down: once, not at every round.</summary>
+        [Test]
+        public void Fired_on_unawares_a_squads_heads_go_down()
+        {
+            var (m, sq, man, keep) = Stalk();
+            var st = m.State;
+            Put(st, sq, man, -12, 0);
+            var men = st.Men.Where(x => x.Alive && x.Squad == sq.Id).ToList();
+            double dir = Combat.Advance(st, sq.Side);
+            foreach (var x in men) { x.FaceX = dir; x.FaceZ = 0; x.Pin = 0; }
+            var who = Nearest(st, sq, man, out _);
+            double plain = Combat.HitChance(st, man, who);
+            var was = st.Hearing; st.Hearing = false;
+            Assert.AreEqual(Math.Min(0.92, Combat.HitChance(st, man, who) * Tune.AmbushHit), plain, 0.05, "a man who does not know he is there is the easier to hit");
+            st.Hearing = was;
+            m.Issue(Command.Steer(Side.Us, 0, 0, false, Posture.Crouched));
+            m.Issue(Command.Aim(Side.Us, who.X, who.Z, Sight.Sights, true, who.Id, 0));
+            for (int i = 0; i < 6 && !st.Events.Any(e => e.Kind == EventKind.Ambushed); i++) Sneak(m, keep);
+            var told = st.Events.Where(e => e.Kind == EventKind.Ambushed).ToList();
+            Assert.AreEqual(1, told.Count, "nobody was taken unawares");
+            Assert.AreEqual(sq.Id, told[0].Id); Assert.AreEqual(man.Id, told[0].Target); Assert.AreEqual(sq.Side, told[0].Side);
+            foreach (var x in men.Where(x => x.Alive && Combat.Dist(x, who) <= Tune.AmbushWithin))
+                Assert.Greater(x.Pin, Tune.AmbushPin * 0.5, "his head did not go down");
+            for (int i = 0; i < 40; i++)
+            {
+                who = Nearest(st, sq, man, out _);
+                if (who == null || !man.Alive) break;
+                m.Issue(Command.Aim(Side.Us, who.X, who.Z, Sight.Sights, true, who.Id, 0));
+                Sneak(m, keep);
+            }
+            Assert.AreEqual(1, st.Events.Count(e => e.Kind == EventKind.Ambushed), "taken unawares again two seconds later");
+        }
+
+        /// <summary>
+        /// Refuse: a squad fired on from its side turns men to it, says so once, and they fire back; with the rule off none of it
+        /// turns. (The owner, 2026-12-25: "ai is very dumb and doesnt handle flanks at all sometimes".)
+        /// </summary>
+        [Test]
+        public void A_squad_fired_on_from_its_side_turns_men_to_it_and_they_fire_back()
+        {
+            int answered = 0, faced = 0, turnedOff = 0;
+            for (int seed = 1; seed <= 4; seed++)
+            {
+                var (m, sq, man, keep) = Stalk(seed);
+                var st = m.State;
+                // (To the side the map has more of.)
+                Put(st, sq, man, 0, st.Lanes[sq.Lane] > (st.Lanes.Min() + st.Lanes.Max()) * 0.5 ? -14 : 14);
+                bool turned = false;
+                for (int i = 0; i < 160 && man.Alive; i++)
+                {
+                    var who = Nearest(st, sq, man, out _);
+                    if (who == null) break;
+                    m.Issue(Command.Steer(Side.Us, 0, 0, false, Posture.Crouched));
+                    // (At the ground beside him: it is their answer that is looked at, and dead men give none.)
+                    m.Issue(Command.Aim(Side.Us, who.X, who.Z - Math.Sign(who.Z - man.Z) * 1.5, Sight.Sights, i % 10 == 0));
+                    Sneak(m, keep);
+                    if (!st.Men.Any(x => x.Alive && x.Squad == sq.Id && Refuse.Turned(x))) continue;
+                    turned = true;
+                    Assert.IsTrue(sq.Way == Way.Bound || Refuse.Holds(st, sq), "turned to its flank and still going");
+                }
+                if (turned) faced++;
+                Assert.AreEqual(turned ? 1 : 0, st.Events.Count(e => e.Kind == EventKind.FlankFaced && e.Id == sq.Id), "it said so more than once, or not at all");
+                if (st.Events.Any(e => e.Kind == EventKind.Fire && e.Side == Side.Vc && e.Target == man.Id)) answered++;
+
+                var (m2, sq2, man2, keep2) = Stalk(seed, o => o.Refuse = false);
+                Put(m2.State, sq2, man2, 0, m2.State.Lanes[sq2.Lane] > (m2.State.Lanes.Min() + m2.State.Lanes.Max()) * 0.5 ? -14 : 14);
+                m2.Issue(Command.Aim(Side.Us, man2.X, m2.State.Lanes[sq2.Lane], Sight.Sights, true));
+                for (int i = 0; i < 80 && man2.Alive; i++) Sneak(m2, keep2);
+                if (m2.State.Men.Any(x => x.TurnedAt != Senses.Never)) turnedOff++;
+            }
+            Assert.GreaterOrEqual(faced, 3, "a squad fired on from its side turned nobody");
+            Assert.GreaterOrEqual(answered, 3, "nobody fired back");
+            Assert.AreEqual(0, turnedOff, "men turned with the rule off");
+        }
+
+        /// <summary>
+        /// A man turned to the flank long enough has got round what he is behind: it covers him from there, less well than from
+        /// the front, and the front is his flank now.
+        /// </summary>
+        [Test]
+        public void Turned_a_while_his_cover_is_between_him_and_the_flank_and_not_the_front()
+        {
+            var (m, sq, man, _) = Stalk();
+            var st = m.State;
+            var b = st.Men.FirstOrDefault(x => x.Alive && x.Squad == sq.Id && x.Cover >= 0 && Fieldcraft.IsPosition(st.Cover[x.Cover]));
+            if (b == null) Assert.Inconclusive("nobody of it is in a position");
+            var c = st.Cover[b.Cover];
+            double dir = Combat.Advance(st, sq.Side);
+            var front = Figure(b.X + dir * 15, b.Z, Posture.Crouched); var side = Figure(b.X, b.Z + 15, Posture.Crouched);
+            Assert.AreEqual(1, Flank.Facing(st, front, b, c), 1e-9);
+            double before = Flank.Facing(st, side, b, c);
+            Assert.Less(before, 1, "the test's premise: his cover is worth less from his side");
+            b.TurnedAt = st.Tick; b.FaceX = 0; b.FaceZ = 1;
+            Assert.IsTrue(Refuse.Turned(b) && !Refuse.Settled(st, b));
+            Assert.AreEqual(before, Flank.Facing(st, side, b, c), 1e-9, "round it at once");
+            b.TurnedAt = st.Tick - Tune.RefuseSettle;
+            Assert.AreEqual(Math.Max(before, Tune.RefuseCover), Flank.Facing(st, side, b, c), 1e-9, "still not round it");
+            Assert.Less(Flank.Facing(st, front, b, c), 1, "covered in front as well as before");
+        }
+
+        /// <summary>
+        /// Over whole matches nobody plays: men turned to a flank are of a squad that has an enemy there, and never of the half
+        /// whose bound it is; a squad with one there stays where it is unless it goes by bounds; every man faces a way; and
+        /// nobody is by himself, for only a man the player walks can be.
+        /// </summary>
+        [TestCase("firebase", 2)]
+        [TestCase("rice-fields", 1)]
+        public void In_a_match_only_men_who_stay_are_turned_and_every_man_faces_a_way(string id, int seed)
+        {
+            var m = new LiveMatch(Scenarios.ById(id).Options(seed, null, Difficulty.Veteran));
+            var st = m.State;
+            int turned = 0, bounding = 0;
+            while (!st.Over && st.Tick < 4000)
+            {
+                m.Step();
+                foreach (var x in st.Men)
+                {
+                    if (!x.Alive) continue;
+                    // (0 and 0: he has come on this tick.)
+                    if (x.FaceX != 0 || x.FaceZ != 0) Assert.AreEqual(1, x.FaceX * x.FaceX + x.FaceZ * x.FaceZ, 1e-6, $"tick {st.Tick}: man {x.Id} faces no way");
+                    Assert.IsFalse(x.Lone, "a man by himself with nobody walked");
+                    if (!Refuse.Turned(x)) continue;
+                    var sq = st.Squads[x.Squad];
+                    if (sq.FlankMan < 0 && x.TurnedAt == st.Tick) Assert.Fail($"tick {st.Tick}: man {x.Id} turned to nobody");
+                    turned++;
+                    if (sq.Way == Way.Bound && sq.FlankMan >= 0) bounding++;
+                }
+            }
+            Assert.Greater(turned, 40, "nobody turned to a flank in it");
+            TestContext.WriteLine($"{turned} man-ticks turned, {bounding} of them in a squad going by bounds");
+        }
+
+        /// <summary>Crossing: the man the player walks is in the lane he stands in, once well into it, and his match says so once; with the rule off he is in his squad's.</summary>
+        [Test]
+        public void The_walked_man_is_in_the_lane_he_stands_in()
+        {
+            foreach (bool on in new[] { true, false })
+            {
+                var o = Scenarios.Firebase.Options(1, null, Difficulty.Veteran);
+                o.Crossing = on;
+                var m = new LiveMatch(o);
+                while (!m.State.Over && (m.State.Phase == Phase.Opening || !m.State.Men.Any(x => x.Alive && x.Side == Side.Us))) m.Step();
+                var st = m.State;
+                var man = st.Men.First(x => x.Alive && x.Side == Side.Us);
+                int own = st.Squads[man.Squad].Lane, next = own == 1 ? 0 : 1;
+                m.Issue(Command.Take(Side.Us, man.Id));
+                m.Issue(Command.Steer(Side.Us, 0, 0, false, Posture.Prone));
+                m.Step();
+                Assert.AreEqual(own, Crossing.Lane(st, man));
+                // Halfway between: still in his own, so that he does not change to and fro along the bank.
+                man.Z = (st.Lanes[own] + st.Lanes[next]) / 2 + Math.Sign(st.Lanes[next] - st.Lanes[own]) * 0.5;
+                m.Step();
+                Assert.AreEqual(own, Crossing.Lane(st, man), "over at the bank");
+                man.Z = st.Lanes[next];
+                for (int i = 0; i < 3; i++) m.Step();
+                if (!man.Alive) Assert.Inconclusive("he was killed");
+                Assert.AreEqual(on ? next : own, Crossing.Lane(st, man));
+                Assert.AreEqual(own, st.Squads[man.Squad].Lane, "his squad went with him without being told");
+                var said = st.Events.Where(e => e.Kind == EventKind.LaneCrossed && e.Id == man.Id).ToList();
+                Assert.AreEqual(on ? 1 : 0, said.Count);
+                if (on) { Assert.AreEqual(next, said[0].Rounds); Assert.IsNull(said[0].Target, "his squad said to have come"); }
+            }
+        }
+
+        /// <summary>
+        /// On me over the bank: his squad is of the new lane when most of it is there, and stays there when he lets go of it;
+        /// without the rule it was its old lane's all along, and walked back.
+        /// </summary>
+        [Test]
+        public void On_me_over_the_bank_his_squad_is_the_new_lanes_and_stays()
+        {
+            foreach (bool on in new[] { true, false })
+            {
+                var o = Scenarios.Firebase.Options(1, null, Difficulty.Veteran);
+                o.Crossing = on;
+                var m = new LiveMatch(o);
+                while (!m.State.Over && (m.State.Phase == Phase.Opening || !m.State.Men.Any(x => x.Alive && x.Side == Side.Us))) m.Step();
+                var st = m.State;
+                var man = st.Men.First(x => x.Alive && x.Side == Side.Us);
+                var sq = st.Squads[man.Squad];
+                int own = sq.Lane, next = own == 1 ? 0 : 1;
+                m.Issue(Command.Take(Side.Us, man.Id));
+                m.Issue(Command.Rally(Side.Us, true));
+                m.Step();
+                if (!sq.OnMe) Assert.Inconclusive("his squad had broken");
+                // (Nobody to shoot them on the way: one enemy is left, at the far end with his head down, or the match is won.)
+                var last = st.Men.Last(x => x.Alive && x.Side == Side.Vc);
+                void On()
+                {
+                    m.Step();
+                    foreach (var x in st.Men) if (x.Side == Side.Vc && x != last) x.Alive = false;
+                    last.X = -Combat.Advance(st, Side.Vc) * 45; last.Pin = 1;
+                    st.Morale[0] = st.Morale[1] = 100;
+                }
+                double to = st.Lanes[next];
+                for (int i = 0; i < 400 && Math.Abs(man.Z - to) > 0.5; i++) { m.Issue(Command.Steer(Side.Us, 0, to - man.Z, false, Posture.Standing)); On(); }
+                m.Issue(Command.Steer(Side.Us, 0, 0, false, Posture.Standing));
+                for (int i = 0; i < 100; i++) On();
+                Assert.IsTrue(!st.Over && man.Alive && sq.OnMe, "the test's premise: he walked over with his squad behind him");
+                Assert.AreEqual(on ? next : own, sq.Lane, "on me over the bank");
+                m.Issue(Command.Release(Side.Us));
+                m.Step();
+                Assert.IsFalse(sq.OnMe);
+                Assert.AreEqual(on ? next : own, sq.Lane, "let go over the bank");
+                if (on) Assert.IsTrue(st.Events.Any(e => e.Kind == EventKind.LaneCrossed && e.Target == sq.Id), "nobody said his squad had come over");
+            }
+        }
+
+        /// <summary>Crossing at The Razorback: with a terrace's wall between him and his place he goes by the stair that makes it shortest, and nowhere else is changed.</summary>
+        [Test]
+        public void With_a_wall_between_he_goes_round_by_the_stair()
+        {
+            var st = RazorbackAtStart();
+            var w = st.Walls.First(x => Math.Abs(x.Z - 0.5) < 3);
+            Assert.IsNotEmpty(w.Stairs);
+            double foot = w.Z + 3, stair = w.Stairs.OrderBy(s => Math.Abs(s)).First();
+            // Below the wall, well away from a stair; his place is above it.
+            var m = Figure(stair + 4, foot, Posture.Standing);
+            double tx = m.X, tz = w.Z - 4;
+            Crossing.Round(st, m, ref tx, ref tz);
+            Assert.IsTrue(w.Stairs.Any(s => Math.Abs(s - tx) < 1e-9), "not to a stair");
+            Assert.AreEqual(w.Z + Tune.StairFoot, tz, 1e-9, "not to its foot");
+            // At its foot, up it.
+            m.X = tx; m.Z = tz; tx = stair + 4; tz = w.Z - 4;
+            Crossing.Round(st, m, ref tx, ref tz);
+            Assert.Less(tz, w.Z, "at the foot of the stair he does not go up it");
+            // On his own terrace, or on a map with no walls, his place is where it was.
+            m.X = 0; m.Z = foot; tx = 9; tz = foot + 1;
+            Crossing.Round(st, m, ref tx, ref tz);
+            Assert.AreEqual(9, tx, 1e-9); Assert.AreEqual(foot + 1, tz, 1e-9);
+            var fb = new LiveMatch(Scenarios.Firebase.Options(1, null, Difficulty.Veteran)).State;
+            tx = 9; tz = fb.Lanes[1];
+            Crossing.Round(fb, m, ref tx, ref tz);
+            Assert.AreEqual(9, tx, 1e-9); Assert.AreEqual(fb.Lanes[1], tz, 1e-9);
+        }
+
+        /// <summary>
+        /// In the opening nobody fires; but the man the player walks may, at an enemy he has in his sights, and his round begins
+        /// the fight. (A VC, who has come up behind an American while his side was creeping up the lanes.)
+        /// </summary>
+        [Test]
+        public void In_the_opening_his_round_at_an_enemy_he_sees_begins_the_fight()
+        {
+            var m = new LiveMatch(Scenarios.Firebase.Options(1, null, Difficulty.Veteran));
+            var st = m.State;
+            Assert.AreEqual(Side.Vc, st.Attacker, "the test's premise: it is the VC who come on");
+            while (!st.Over && st.Tick < 20) m.Step();
+            Assert.AreEqual(Phase.Opening, st.Phase, "the test's premise: a second in, nobody has met");
+            var man = st.Men.First(x => x.Alive && x.Side == Side.Vc && x.Weapon == Weapon.Ak);
+            m.Issue(Command.Take(Side.Vc, man.Id));
+            m.Issue(Command.Steer(Side.Vc, 0, 0, false, Posture.Crouched));
+            m.Issue(Command.Aim(Side.Vc, man.X + Combat.Advance(st, Side.Vc) * 20, man.Z, Sight.Sights, true));
+            for (int i = 0; i < 5; i++) m.Step();
+            Assert.IsFalse(Hearing.MayOpen(st, man), "he may fire at nobody");
+            Assert.AreEqual(Phase.Opening, st.Phase, "a round at nobody began it");
+            m.Issue(Command.Aim(Side.Vc, man.X, man.Z, Sight.Sights, false));
+            m.Step();
+            Assert.IsFalse(man.Shot, "a round kept for later");
+            // Behind an American, with nothing between, and his crosshair on him.
+            var enemy = st.Men.Where(x => x.Alive && x.Side == Side.Us).OrderBy(x => x.X * Combat.Advance(st, Side.Us)).First();
+            man.X = enemy.X - Combat.Advance(st, Side.Us) * 9; man.Z = enemy.Z; man.Pin = 0; man.Cooldown = 0;
+            m.Issue(Command.Aim(Side.Vc, enemy.X, enemy.Z, Sight.Sights, false, enemy.Id, 0));
+            m.Step();
+            Assert.AreEqual(Phase.Opening, st.Phase, "found nine metres behind them in a twentieth of a second");
+            Assert.IsTrue(Hearing.MayOpen(st, man), "an enemy nine metres in front of him, and he may not fire");
+            m.Issue(Command.Aim(Side.Vc, enemy.X, enemy.Z, Sight.Sights, true, enemy.Id, 0));
+            for (int i = 0; i < 4; i++) m.Step();
+            Assert.AreEqual(Phase.Fight, st.Phase, "his round did not begin the fight");
+            Assert.IsTrue(st.Events.Any(e => e.Kind == EventKind.Fire && e.Id == man.Id), "he did not fire");
+        }
+
+        /// <summary>Each rule needs what it is made of: Hearing the Senses, Refuse Hearing and the mind, Crossing the man the player walks.</summary>
+        [Test]
+        public void The_three_rules_need_what_they_are_made_of()
+        {
+            SimState With(Action<MatchOptions> change)
+            {
+                var o = Scenarios.Firebase.Options(1, null, Difficulty.Veteran);
+                change(o);
+                return new LiveMatch(o).State;
+            }
+            Assert.IsFalse(With(o => o.Senses = false).Hearing, "hearing without the senses");
+            Assert.IsFalse(With(o => o.Hearing = false).Refuse, "a flank answered by men with no ears");
+            Assert.IsFalse(With(o => o.Mind = false).Refuse, "and by a squad with no mind");
+            Assert.IsFalse(With(o => o.Possess = false).Crossing, "lanes changed by nobody");
+            var plain = Match.Create(new MatchOptions { Seed = 1 });
+            Assert.IsFalse(plain.Hearing || plain.Refuse || plain.Crossing, "on in the baseline");
+        }
+
         /// <summary>A_fight_with_his_rifle_replays_to_the_bit_and_is_pinned's final hash (PLAN §12.108).</summary>
         private const uint PossessFirePin = 4184551165u; // (3994774223u before the belts, PLAN §12.185. Marksman on again, PLAN §12.171. 224730844u before Marksman and Stride, PLAN §12.169: a steady rifle finds its man, cover a smaller mark. 2059759294u before his rifle settled on a man whatever the ground behind him did, PLAN §12.143. 1046192963u before his misses came down where his crosshair was. 1594408262u before free aim. 3579983314u before the round went to the enemy under the crosshair, mucfl4 03f855e. 3028814823u before the rounds went where he aims, mucfl4 a527276. 1076413057u before the firebase's third lane, PLAN §12.124. 3411077258u on its own branch, PLAN §12.108, where the match is §12.109's without Spread; 231980846u before the rifle's own pace.)
     }

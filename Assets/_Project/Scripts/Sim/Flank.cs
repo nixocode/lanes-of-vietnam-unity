@@ -95,10 +95,16 @@ namespace LanesOfVietnam.Sim
         /// <summary>How much of a position's protection is left against a round from shooter a at man b in cover c.</summary>
         public static double Facing(SimState st, Man a, Man b, Cover c)
         {
-            double cos = Cos(st, a, b);
-            // (Refuse: round the other side of it, he has most of it, not all.)
-            if (cos >= Tune.FlankFront) return st.Refuse && Refuse.Settled(st, b) ? Tune.RefuseCover : 1;
-            double round = AllRound(c.Kind);
+            double round = AllRound(c.Kind), cos = Cos(st, a, b);
+            // (Refuse: round the other side of it he has most of it, not all; and never less than he had there before he turned.)
+            if (st.Refuse && Refuse.Settled(st, b) && cos >= Tune.FlankFront) return Math.Max(Tune.RefuseCover, Kept(Ahead(st, a, b), round));
+            return Kept(cos, round);
+        }
+
+        /// <summary>By the angle: all of it from in front, only what it gives all round (<paramref name="round"/>) from behind.</summary>
+        private static double Kept(double cos, double round)
+        {
+            if (cos >= Tune.FlankFront) return 1;
             if (cos <= Tune.FlankRear) return round;
             double t = (Tune.FlankFront - cos) / (Tune.FlankFront - Tune.FlankRear);
             return 1 - t * (1 - round);
@@ -110,10 +116,15 @@ namespace LanesOfVietnam.Sim
         /// <summary>The cosine between where b faces (his enemy's end of the lane; Refuse: the flank he has turned to) and the way to a.</summary>
         public static double Cos(SimState st, Man a, Man b)
         {
+            if (!st.Refuse || !Refuse.Settled(st, b)) return Ahead(st, a, b);
             double dx = a.X - b.X, dz = a.Z - b.Z, d = Math.Sqrt(dx * dx + dz * dz);
-            if (d < 1e-6) return 1;
-            if (st.Refuse && Refuse.Settled(st, b)) return (b.FaceX * dx + b.FaceZ * dz) / d;
-            return Combat.Advance(st, b.Side) * dx / d;
+            return d < 1e-6 ? 1 : (b.FaceX * dx + b.FaceZ * dz) / d;
+        }
+
+        private static double Ahead(SimState st, Man a, Man b)
+        {
+            double dx = a.X - b.X, dz = a.Z - b.Z, d = Math.Sqrt(dx * dx + dz * dz);
+            return d < 1e-6 ? 1 : Combat.Advance(st, b.Side) * dx / d;
         }
 
         /// <summary>What a kind of position keeps of its worth against a round from straight behind.</summary>

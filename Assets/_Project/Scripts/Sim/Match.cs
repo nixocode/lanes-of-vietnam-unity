@@ -968,8 +968,11 @@ namespace LanesOfVietnam.Sim
                 {
                     var m = st.Men[i];
                     if (m.Alive && m.Side == st.Attacker && m.Seen) { spotted = true; break; }
-                    // (Hearing: or the man the player walks has pulled his trigger: with nobody found yet, that begins it.)
-                    if (st.Hearing && m.Alive && m.Held && (m.Trigger || m.Shot)) { spotted = true; break; }
+                    // (Hearing: or the man the player walks, with an enemy in his sights, has pulled his trigger: that begins it.
+                    // With nobody in them nothing goes, and no round is kept for later.)
+                    if (!st.Hearing || !m.Alive || !m.Held || !(m.Trigger || m.Shot)) continue;
+                    if (Hearing.MayOpen(st, m)) { spotted = true; break; }
+                    m.Shot = false;
                 }
                 if (spotted || st.Tick >= Tune.OpeningMaxSeconds * Tune.TickHz)
                 {

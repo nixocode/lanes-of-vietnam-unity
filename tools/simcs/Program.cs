@@ -67,6 +67,8 @@ namespace LanesOfVietnam.SimCs
                     "crowd" => Crowd(args),
                     "climb" => Climb.Run(args),
                 "slides" => Slides.Run(args),
+                    "sneak" => Sneak.Run(args),
+                    "flanked" => Sneak.Flanked(args),
                     "backturns" => BackTurns(args),
                     "advance" => AdvanceTable(args),
                     "together" => TogetherTable(args),
@@ -1765,7 +1767,7 @@ namespace LanesOfVietnam.SimCs
         private static readonly string[] RuleWords = { "hearing", "nohearing", "refuse", "norefuse", "crossing", "nocrossing", "flank", "noflank", "shock", "noshock", "airframe", "noairframe", "mind", "nomind", "slopes", "noslopes", "noheights", "aircav", "noaircav", "armour", "noarmour", "formation", "noformation", "spread", "nospread", "possess", "nopossess", "eyesight", "noeyesight", "overwatch", "nooverwatch", "hulls", "nohulls", "night", "nonight", "terraces", "noterraces", "screens", "noscreens", "mist", "nomist", "rally", "norally", "marksman", "nomarksman", "stride", "nostride" };
 
         /// <summary>The rules after Soldiering, as the words on the command line ask: on with the word, off with `no` before it.</summary>
-        private static void Rules(MatchOptions o, string[] a)
+        internal static void Rules(MatchOptions o, string[] a)
         {
             if (a.Contains("flank")) o.Flank = true;
             if (a.Contains("noflank")) o.Flank = false;

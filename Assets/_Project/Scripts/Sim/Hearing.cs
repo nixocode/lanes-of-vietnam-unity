@@ -15,9 +15,9 @@ namespace LanesOfVietnam.Sim
     ///   his front    each man faces a way: the man he is firing at, where he is going, what he has been set to look at, or
     ///                the enemy's end of the lane. He turns to a new one at half a turn a second (slower lying flat), and
     ///                fires only at a man in front of him: at one to the side he turns first
-    ///   his eyes     within sixty degrees of his front he sees as far as ever; square to his side less than half of that;
-    ///                behind him a tenth. A man bent double or crawling draws no more eyes than one who is still
-    ///   his ears     a step carries: a crawl two metres, bent double four, a walk ten, a run eighteen; a climb, a magazine
+    ///   his eyes     within fifty degrees or so of his front he sees as far as ever; square to his side a third of that;
+    ///                behind him a twelfth. A man bent double or crawling draws no more eyes than one who is still
+    ///   his ears     a step carries: a crawl two metres, bent double three, a walk ten, a run eighteen; a climb, a magazine
     ///                changed, a wade each its own; less over the bank between the lanes. Fire close by drowns half of it.
     ///                A shot carries across the map, a blast draws every eye near it to where it went off
     ///   by himself   the man the player walks, with none of his squad near him, is noticed for himself and not through his
@@ -125,7 +125,7 @@ namespace LanesOfVietnam.Sim
 
         /// <summary>
         /// How much of his sight a man has toward a place (dx, dz) from him, <paramref name="d"/> metres off: all of it within
-        /// sixty degrees of the way he faces, ConeSide square to his side, ConeBack behind. (Up on a post, or at a carrier's
+        /// 53 degrees of the way he faces, ConeSide square to his side, ConeBack behind. (Up on a post, or at a carrier's
         /// gun, he looks about him.)
         /// </summary>
         public static double Cone(SimState st, Man o, double dx, double dz, double d)
@@ -347,9 +347,10 @@ namespace LanesOfVietnam.Sim
         }
 
         /// <summary>
-        /// The squad and the enemy's man who is by himself: in sight, it grows surer of him by the nearest thing to a clear look
-        /// any of its men has at him (at once inside half the distance that man would see him from, the way he faces; more
-        /// slowly the further out); heard, it grows wary of him, no more; neither, it forgets. Sure, it has found him.
+        /// The squad and the enemy's man who is by himself: in sight, it grows surer of him by the clearest look any of its men
+        /// has at him (a third of a second under that man's nose, two at the end of what he would see of him, the way he
+        /// faces; twice as long if he keeps still); heard, it grows wary of him, no more; neither, it forgets. Sure, it has
+        /// found him.
         /// </summary>
         private static void Notice(SimState st, Squad sa, List<Man> men, Man ours, Man lone)
         {
@@ -364,9 +365,9 @@ namespace LanesOfVietnam.Sim
                 double d = Math.Sqrt(d2);
                 if (!known) r *= Cone(st, o, dx, dz, d);
                 if (d > r || !Senses.Open(st, o, lone)) continue;
-                double x = d / r;
-                rise = known || x <= Tune.NoticeNear ? 1 : Math.Max(rise, Math.Min(1, 1 / (Tune.NoticeTicks * (x - Tune.NoticeNear) / (1 - Tune.NoticeNear))));
+                rise = known ? 1 : Math.Max(rise, 1 / (Tune.NoticeNear + (Tune.NoticeFar - Tune.NoticeNear) * (d / r)));
             }
+            if (!known && lone.Rest > 0) rise *= Tune.NoticeStill;
             double loud = 0, lx = 0, lz = 0;
             if (rise <= 0) Loudest(st, sa, men, lone, ref loud, ref lx, ref lz);
             if (rise > 0)
@@ -482,7 +483,7 @@ namespace LanesOfVietnam.Sim
         /// Every man's front, after he has moved and before he fires: the player's man the way he aims, at once; any other
         /// turned as far as a tick allows toward what he has been set to look at, the man he fired at last, the way he is going,
         /// or the enemy's end of the lane. The last man of a squad with nobody in sight looks behind him and to each side in
-        /// turn, a second and a half in twelve.
+        /// turn, a second and a half in fifteen.
         /// </summary>
         public static void Face(SimState st)
         {
@@ -581,24 +582,50 @@ namespace LanesOfVietnam.Sim
             st.Events.Add(new SimEvent { Kind = EventKind.Ambushed, Tick = st.Tick, Side = b.Side, Id = sq.Id, Target = a.Id, X = a.X, Z = a.Z });
         }
 
+        // --- what the player is shown (View/UI/SneakOverlay) ----------------------------------------
+
         /// <summary>
-        /// The enemy squad that has the side's man by himself nearest to found, for the view: how sure it is (1: it has him, or
-        /// has just lost him), and its id; -1 for none. Of squads that have found him, the one that saw him last.
+        /// How sure an enemy squad is of the man the player walks: 1, it has him in sight, or had him a moment ago; under that,
+        /// what it has seen or heard of him. With his squad round him it is his squad it is sure of, or has heard near him.
         /// </summary>
-        public static int Surest(SimState st, Side side, out double sure)
+        public static double Sure(SimState st, Squad sa, Man m)
         {
-            sure = 0;
-            int best = -1;
-            if (!st.Hearing || Loner(st, side) == null) return -1;
-            for (int a = 0; a < st.Squads.Count; a++)
+            if (m.Lone) return Knows(st, sa) ? 1 : Math.Min(sa.LoneHeed, 0.99);
+            if (Senses.Knows(st, sa, m.Squad)) return 1;
+            double dx = sa.WaryX - m.X, dz = sa.WaryZ - m.Z;
+            return dx * dx + dz * dz <= Tune.WaryInFight * Tune.WaryInFight ? Math.Min(sa.Wary, 0.99) : 0;
+        }
+
+        /// <summary>
+        /// From how far off the enemy hears him now, in metres (0: he makes no sound), and whether fire close to the squad of
+        /// them nearest him drowns half of it.
+        /// </summary>
+        public static double Heard(SimState st, Man m, out bool masked)
+        {
+            Man near = null;
+            double best = double.PositiveInfinity;
+            for (int i = 0; i < st.Men.Count; i++)
             {
-                var sa = st.Squads[a];
-                if (sa.Side == side || !Squads.AnyAlive(st, a)) continue;
-                double s = Knows(st, sa) ? 2 - (st.Tick - sa.LoneKnownAt) / (double)(Tune.LoneKeep + 1) : Math.Min(sa.LoneHeed, 0.99);
-                if (s > sure) { sure = s; best = a; }
+                var e = st.Men[i];
+                if (!e.Alive || e.Side == m.Side || e.Squad < 0) continue;
+                double dx = e.X - m.X, dz = e.Z - m.Z, d2 = dx * dx + dz * dz;
+                if (d2 < best) { best = d2; near = e; }
             }
-            sure = Math.Min(1, sure);
-            return best;
+            masked = near != null && st.Tick <= st.Squads[near.Squad].DeafUntil;
+            return Noise(st, m) * (masked ? Tune.NoiseMasked : 1);
+        }
+
+        /// <summary>
+        /// In the opening, when nobody fires: may the man the player walks? With an enemy under his crosshair whom his round
+        /// would reach, or one in his sight; and that round begins the fight (Match.Step).
+        /// </summary>
+        public static bool MayOpen(SimState st, Man m)
+        {
+            if (!st.Hearing) return false;
+            if (Possess.Aimed(st, m, out _) != null) return true;
+            for (int i = 0; i < st.Men.Count; i++)
+                if (st.Men[i].Alive && st.Men[i].Side != m.Side && Senses.Sees(st, m, st.Men[i])) return true;
+            return false;
         }
     }
 }

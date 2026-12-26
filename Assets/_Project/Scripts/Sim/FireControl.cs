@@ -119,7 +119,7 @@ namespace LanesOfVietnam.Sim
                 // (Vantage: from up on a post both lanes are his.)
                 bool other = st.Gunnery && Crossing.Lane(st, b) != sq.Lane && !(st.Vantage && Vantage.Up(a));
                 // Refuse: a man turned to his squad's flank fires there, whichever lane that is, and ahead only with nobody there.
-                if (st.Refuse && Refuse.Turned(a)) { other = !Refuse.Side(st, a, b); if (!other) w *= Tune.RefuseFirst; }
+                if (st.Refuse && Refuse.Turned(a)) other = !Refuse.Side(st, a, b);
                 if (other) { if (w > acrossW) { acrossW = w; across = b; } }
                 else if (w > bestW) { bestW = w; best = b; }
             }

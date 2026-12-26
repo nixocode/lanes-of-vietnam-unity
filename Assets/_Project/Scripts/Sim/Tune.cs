@@ -1095,15 +1095,15 @@ namespace LanesOfVietnam.Sim
         public const double AloneFrom = 8, AloneUntil = 6, LoneStray = 5, LoneWord = 22;
         public const int LoneKeep = 60, LoneMemory = 160;
         /// <summary>
-        /// What a man sees of his sight away from his front: all of it within sixty degrees (the cosine ConeFront), ConeSide of it
-        /// square to his side, ConeBack from a hundred and twenty degrees round; up on a post, never less than ConePost.
+        /// What a man sees of his sight away from his front: all of it within 53 degrees (the cosine ConeFront), ConeSide of it
+        /// square to his side, ConeBack from 127 degrees round; up on a post, never less than ConePost.
         /// </summary>
-        public const double ConeFront = 0.5, ConeSide = 0.45, ConeBack = 0.1, ConePost = 0.6;
+        public const double ConeFront = 0.6, ConeSide = 0.35, ConeBack = 0.08, ConePost = 0.6;
         /// <summary>
-        /// Noticing a man by himself: at once inside NoticeNear of the way he is seen from, in NoticeTicks at the end of it (1.2 s).
+        /// Noticing a man by himself: the ticks it takes one who sees him to be sure of him, under his nose (0.3 s) and at the end
+        /// of what he sees of him (2 s); of one who keeps still, NoticeStill of that a tick.
         /// </summary>
-        public const double NoticeNear = 0.5;
-        public const int NoticeTicks = 24;
+        public const double NoticeNear = 6, NoticeFar = 40, NoticeStill = 0.5;
         /// <summary>
         /// How sure a squad is that somebody is there, 0 to 1: at WaryAt a man looks, at WaryMore half of it with no fight on its
         /// hands; what it hears takes it to HeedHeard and no further (he has to be seen to be found), another squad's word to
@@ -1115,7 +1115,7 @@ namespace LanesOfVietnam.Sim
         /// changing a magazine, wading. Of that, NoiseBank over a bank at least NoiseBankHigh tall, NoiseWall over a terrace's
         /// wall, NoiseMasked with fire close by.
         /// </summary>
-        public const double NoiseCrawl = 2, NoiseCrouch = 4, NoiseStalk = 6, NoiseWalk = 10, NoiseRun = 18, NoiseClimb = 8, NoiseReload = 5, NoiseWater = 9;
+        public const double NoiseCrawl = 2, NoiseCrouch = 3, NoiseStalk = 6, NoiseWalk = 10, NoiseRun = 18, NoiseClimb = 8, NoiseReload = 5, NoiseWater = 9;
         public const double NoiseBank = 0.75, NoiseBankHigh = 0.3, NoiseWall = 0.6, NoiseMasked = 0.5;
         /// <summary>How much surer a second of it makes a squad: at its feet, and as far off as it is heard.</summary>
         public const double HearNear = 1.0, HearFar = 0.4;
@@ -1129,7 +1129,7 @@ namespace LanesOfVietnam.Sim
         /// </summary>
         public const double ShotNear = 20, ShotFar = 45, ShotHeed = 0.5, ShotHeedFar = 0.25, ShotAtUs = 0.5, BlastHeard = 25, FallSeen = 12, FallHeed = 0.6;
         /// <summary>Ticks a man set to look at something goes on looking; and faces the man he last fired at. Its last man looks round for GlanceTicks in GlanceEvery.</summary>
-        public const int LookOn = 10, FaceMark = 60, ScanTurn = 2, GlanceEvery = TickHz * 12, GlanceTicks = TickHz * 3 / 2;
+        public const int LookOn = 10, FaceMark = 60, ScanTurn = 2, GlanceEvery = TickHz * 15, GlanceTicks = TickHz * 3 / 2;
         /// <summary>On the march, as sure as ListenAt, it stops for ListenTicks to listen, and not again for ListenAgain.</summary>
         public const double ListenAt = 0.5;
         public const int ListenTicks = TickHz * 2, ListenAgain = TickHz * 10;
@@ -1146,9 +1146,10 @@ namespace LanesOfVietnam.Sim
         /// Refuse: an enemy on a squad's flank is answered within RefuseWithin metres if he is by himself, RefuseFiredWithin if he
         /// has fired at it in the last RefuseFired ticks, RefuseBehind if he is behind it in its lane; for RefuseHold ticks after
         /// he was last there. Looked for every RefuseEvery ticks. A man turned RefuseSettle ticks has RefuseCover of his cover on
-        /// that side, and fires at an enemy there RefuseFirst times as readily.
+        /// that side. Who turns: the nearest to him, a man who is pinned or could not see him taken for RefuseIdle metres further,
+        /// the one he is firing at for RefuseShotAt nearer.
         /// </summary>
-        public const double RefuseWithin = 35, RefuseFiredWithin = 45, RefuseBehind = 25, RefuseCover = 0.75, RefuseFirst = 3;
+        public const double RefuseWithin = 35, RefuseFiredWithin = 45, RefuseBehind = 25, RefuseCover = 0.75, RefuseIdle = 20, RefuseShotAt = 10;
         public const int RefuseFired = TickHz * 4, RefuseHold = TickHz * 8, RefuseEvery = 4, RefuseSettle = TickHz * 2;
         /// <summary>Crossing: the walked man is in another lane once he is LaneNearer metres nearer it than the last; the foot of a stair is StairFoot from its wall.</summary>
         public const double LaneNearer = 3, StairFoot = 0.9;
