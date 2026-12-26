@@ -59,9 +59,15 @@ namespace LanesOfVietnam.View
         }
 
         /// <summary>A belt's model under an object: what of it stands whole, what goes when it is opened, and the meshes made for it, whoever asks freeing them.</summary>
-        public void Model(Belt b, GameObject at, List<Renderer> whole, List<Renderer> gap, List<Mesh> made)
+        public void Model(Belt b, GameObject at, List<Renderer> whole, List<Renderer> gap, List<Mesh> made, bool earth = true)
         {
             if (_root.CoverView == null || !_root.CoverView.Structures.Ready) return;
+            // The ground under it trampled by the men who laid it, and the coils' feet in it.
+            if (earth)
+            {
+                var r = Footing.Lay(at.transform, _root.CoverView.Earth, _root.Ground, b.X, b.Z - Tune.BeltHalf, b.X, b.Z + Tune.BeltHalf, Footing.Belt, b.Id, out var mesh);
+                if (r != null) { whole.Add(r); made.Add(mesh); }
+            }
             if (b.Kind == WorkKind.Wire) Wire(b, _root.CoverView.Structures, at.transform, whole, gap); else Stakes(b, at.transform, whole, gap, made);
         }
 
@@ -78,7 +84,7 @@ namespace LanesOfVietnam.View
                     var p0 = Coords.World(x, z0, (float)g.HeightAt(x, z0));
                     var p1 = Coords.World(x, z1, (float)g.HeightAt(x, z1));
                     var mid = (p0 + p1) * 0.5f;
-                    mid.y = Mathf.Min(mid.y, (float)g.HeightAt(x, (z0 + z1) * 0.5)) - 0.04f;
+                    mid.y = Mathf.Min(mid.y, (float)g.HeightAt(x, (z0 + z1) * 0.5)) - 0.09f;
                     var along = p1 - p0;
                     float size = 0.86f + 0.05f * ((row * 3 + k + b.Id) % 3);
                     // (A coil is modelled 2.4 m long along x, and 7 cm of it past each end.)

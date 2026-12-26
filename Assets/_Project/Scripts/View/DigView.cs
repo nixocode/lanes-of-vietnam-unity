@@ -101,7 +101,7 @@ namespace LanesOfVietnam.View
                 TowersView.Model(_root, d.X, d.Z, r.At, r.Parts, step / (float)(Courses + 1));
             }
             else BuildMode.Model(_root, new BuildSite { Kind = d.Kind, Lane = d.Lane, Cover = d.Cover, X = d.X, Z = d.Z, Length = d.Length },
-                                 d.Cover >= 0 ? d.Cover : _root.Driver.State.Cover.Count, r.At, step / (float)Courses);
+                                 d.Cover >= 0 ? d.Cover : _root.Driver.State.Cover.Count, r.At, step / (float)Courses, earth: true);
         }
 
         /// <summary>What was going up and is finished (or all of it) is taken away: the thing itself is there now.</summary>

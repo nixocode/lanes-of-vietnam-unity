@@ -154,6 +154,7 @@ namespace LanesOfVietnam.View
             // (The Razorback has no landing zone's termite mounds: its own works instead, WorldDressing.Terraces.cs.)
             else if (_map.Walls.Length == 0) LandingZone(g, cover, rng.Fork("landing zone"));
             Terraces(g, cover, rng.Fork("terraces"));
+            Weeds(g, cover, rng.Fork("weeds"));
             CombineByMaterial();
             _built.AddRange(_plants.Build(transform));
             if (_plants.Count > 0) Debug.Log($"[LOV] plants: {_plants.Count:N0} of {_species.Count} species");
@@ -1429,7 +1430,47 @@ namespace LanesOfVietnam.View
 
         /// <summary>The sandbag walls' meshes for the revetments (set by GameRoot from CoverView's); not set: boxes.</summary>
         public BagSet Bags;
+        /// <summary>The ground's material, for the earth at the foot of a wall (Footing; set by GameRoot); not set: none.</summary>
+        public Material Earth;
         private int _wallSeed;
+
+        private void Foot(Ground g, double x0, double z0, double x1, double z1, in Footing.Shape shape, int seed)
+        {
+            var r = Footing.Lay(transform, Earth, g, x0, z0, x1, z1, shape, seed, out _);
+            if (r != null) _built.Add(r);
+        }
+
+        /// <summary>
+        /// Weeds and short grass up against the positions' walls, along both sides and at the ends, in clumps with gaps
+        /// between: nothing grows within a stride of a position otherwise (NearCover), and a wall on a clean lawn looked laid
+        /// on it. None on a trench's own side. No higher than the lower bags, so nobody's sight line is grown over.
+        /// </summary>
+        private void Weeds(Ground g, IReadOnlyList<Cover> cover, Rng rng)
+        {
+            if (!Bags.Ready || Species("grass_tuft") == null) return;
+            foreach (var c in cover)
+            {
+                if (c.Kind != CoverKind.Sandbag && c.Kind != CoverKind.Bunker && c.Kind != CoverKind.Trench) continue;
+                double line = CoverView.WallLine(c), half = c.Length * 0.5;
+                foreach (int side in new[] { 1, -1 })
+                {
+                    if (side > 0 && c.Kind == CoverKind.Trench) continue;
+                    for (double u = -half - 0.7; u < half + 0.7; u += 0.3)
+                    {
+                        double x = c.X + u + rng.Range(-0.15, 0.15), out_ = 0.34 + rng.Next() * rng.Next() * 1.1;
+                        bool end = System.Math.Abs(u) > half - 0.3;
+                        // (Its own slow noise: a clump, a gap, a clump; thicker at the ends, where nobody treads.)
+                        double clump = Mathf.PerlinNoise((float)x * 0.8f + 11.3f, (float)line * 0.8f + side * 3.7f);
+                        double roll = rng.Next(), tall = rng.Range(0.2, 0.42);
+                        if (roll > (end ? 0.75 : clump * 1.7 - 0.45)) continue;
+                        if (System.Math.Abs(u) > half + 0.15) out_ -= 0.34;
+                        double z = line + side * out_;
+                        if (GroundView.Masks(g, x, z).r > 170) continue;   // the track's middle, driven over
+                        Plant(g, x, z, (float)(end ? tall * 1.25 : tall), "grass_tuft", "grass_tuft", "grass_tuft", "fern");
+                    }
+                }
+            }
+        }
 
         private void Wall(Ground g, double x, double z, double lenX, double h, double lenZ)
         {
@@ -1438,6 +1479,7 @@ namespace LanesOfVietnam.View
                 // Along whichever way it is longer: the east wall runs away from the lens.
                 double dx = lenX >= lenZ ? lenX / 2 : 0, dz = lenX >= lenZ ? 0 : lenZ / 2;
                 Bags.Wall(transform, _built, g, x - dx, z - dz, x + dx, z + dz, (float)h, false, 1000 + _wallSeed++);
+                Foot(g, x - dx, z - dz, x + dx, z + dz, Footing.TallWall, 1000 + _wallSeed);
                 Walls.Add((x - dx, z - dz, x + dx, z + dz, (float)h));
                 return;
             }

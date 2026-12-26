@@ -315,11 +315,13 @@ namespace LanesOfVietnam.View
             // 2026-11-26 they are dug in as the firebase's are, sandbags and a log bunker, and the termite mounds stand
             // about the ground between them, WorldDressing.LandingZone.)
             CoverView.LandingZone = false;
+            CoverView.Earth = GroundView.Material;
             CoverView.Build(cover, Ground);
             if (Mountains != null) Mountains.Build();
             if (Dressing != null)
             {
                 Dressing.Bags = CoverView.Bags;
+                Dressing.Earth = GroundView.Material;
                 Dressing.Structures = CoverView.Structures;
                 Dressing.Build(Ground, cover, MapSeed, map);
             }

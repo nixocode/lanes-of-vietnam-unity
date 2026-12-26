@@ -13961,3 +13961,11 @@ squad on its way was marked `Way.Run`, the mind's word for one that is beaten an
 regrouping; it is `Way.Rush` now. Seconds and points are about halved (`Tune.BuildSeconds`, `BuildCp`), and a side has `WorkHeart`, 0.02, of its
 will back for each of the first four it finishes in the match (a medevac gives 0.09 for 16 points). `tools/works/measure.sh raise raiserear
 raisenoheart towers` measures it: `raiserear` has the hindmost squad build, as a player would sooner than one in a firefight.
+
+**What is built stands in the ground (2026-12-26; compiled, not yet seen in Unity).** The owner, of the end of a wall of bags in a picture
+of The Wire: "still looks quite bad, needs to blend in more". It stood on clean grass with a straight line under it. `Footing` lays a piece of
+the ground itself, in the ground's own material and by its own masks, along the foot of every wall, a trench's parapet (its far side), the
+base's revetments and under a belt: earth heaped against it and higher at the ends, damp at the foot, trodden out into the grass in patches,
+and under the ground at its edge, so there is no line where it stops. `WorldDressing.Weeds` puts short grass up against the positions' walls in
+clumps; the wire's coils sit 5 cm lower. A position's preview has none; one going up has it from the first. Left for the Mac: look at it on
+each map, at the trenches' cuts above all, and the frame's draw calls (one more for each position in view).

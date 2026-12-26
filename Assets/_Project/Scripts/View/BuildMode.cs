@@ -229,7 +229,7 @@ namespace LanesOfVietnam.View
             g.At.transform.SetParent(transform, false);
             var st = State;
             if (Belts.Is(at.Kind))
-                Root.Belts.Model(new Belt { Id = st.Belts.Count, Kind = at.Kind, Side = Root.PlayerSide, Lane = at.Lane, X = at.X, Z = at.Z }, g.At, g.Parts, g.Parts, g.Made);
+                Root.Belts.Model(new Belt { Id = st.Belts.Count, Kind = at.Kind, Side = Root.PlayerSide, Lane = at.Lane, X = at.X, Z = at.Z }, g.At, g.Parts, g.Parts, g.Made, earth: false);
             else if (Towers.Is(at.Kind)) TowersView.Model(Root, at.X, at.Z, g.At, g.Parts);
             else
                 Model(Root, at, at.Cover >= 0 ? at.Cover : st.Cover.Count, g.At, 1f).ForEach(g.Parts.Add);
@@ -261,20 +261,20 @@ namespace LanesOfVietnam.View
         }
 
         /// <summary>The walls and roof of a position as it will stand (CoverView's own), up to a part of their height, under `at`.</summary>
-        public static List<Renderer> Model(GameRoot root, in BuildSite site, int id, GameObject at, float part)
+        public static List<Renderer> Model(GameRoot root, in BuildSite site, int id, GameObject at, float part, bool earth = false)
         {
             var real = root.CoverView;
             var view = at.GetComponent<CoverView>();
             if (view == null) view = at.AddComponent<CoverView>();
             view.enabled = false;
-            view.SandbagMaterial = real.SandbagMaterial; view.TimberMaterial = real.TimberMaterial;
+            view.SandbagMaterial = real.SandbagMaterial; view.TimberMaterial = real.TimberMaterial; view.Earth = earth ? real.Earth : null;
             view.Bags = real.Bags; view.Structures = real.Structures; view.LandingZone = real.LandingZone;
             // (Its walls first; a roof goes on when they are up.)
             var kind = site.Kind == WorkKind.Bunker && part < 0.75f ? CoverKind.Sandbag : Works.KindOf(site.Kind);
             view.Build(new[] { new Cover { Id = id, Kind = kind, X = site.X, Z = site.Z, Length = site.Length } }, root.Ground);
             float tall = site.Kind == WorkKind.Bunker ? Mathf.Clamp01(part / 0.75f) : part;
             if (tall < 0.999f)
-                foreach (var r in view.Built) { var s = r.transform.localScale; s.y *= Mathf.Max(0.12f, tall); r.transform.localScale = s; }
+                foreach (var r in view.Built) if (r.name != Footing.Name) { var s = r.transform.localScale; s.y *= Mathf.Max(0.12f, tall); r.transform.localScale = s; }
             return view.Built;
         }
 

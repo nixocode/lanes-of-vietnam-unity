@@ -21,6 +21,8 @@ namespace LanesOfVietnam.View
     {
         public Material SandbagMaterial;
         public Material TimberMaterial;
+        /// <summary>What the earth at the foot of a wall is drawn in: the ground's own (Footing; set by GameRoot). Not set: none is thrown up.</summary>
+        public Material Earth;
         /// <summary>The sandbag walls' meshes (sandbag_mesh.py); not set: boxes.</summary>
         public BagSet Bags;
         /// <summary>The timbers of a bunker's roof (firebase_mesh.py); not set: a box.</summary>
@@ -43,6 +45,7 @@ namespace LanesOfVietnam.View
         public void Build(IReadOnlyList<Cover> cover, Ground g)
         {
             foreach (Transform c in transform) Destroy(c.gameObject);
+            Free();
             Built.Clear();
             Walls.Clear();
             _pieces.Clear();
@@ -60,6 +63,27 @@ namespace LanesOfVietnam.View
             _wrecked.Remove(c.Id);
             Raise(c, g);
         }
+
+        /// <summary>The meshes made here (the earth at the walls' feet): not freed with their objects.</summary>
+        private readonly List<Mesh> _made = new List<Mesh>();
+        private void Free()
+        {
+            foreach (var m in _made) if (m != null) Destroy(m);
+            _made.Clear();
+        }
+        private void OnDestroy() => Free();
+
+        /// <summary>The earth thrown up along a wall.</summary>
+        private void Foot(Ground g, double x0, double x1, double z, in Footing.Shape shape, int seed)
+        {
+            var r = Footing.Lay(transform, Earth, g, x0, z, x1, z, shape, seed, out var mesh);
+            if (r == null) return;
+            Built.Add(r);
+            _made.Add(mesh);
+        }
+
+        /// <summary>Where a wall is drawn for a position (its line, sim z): behind its men, and clear of the lane's files.</summary>
+        public static double WallLine(Cover c) => c.Kind == CoverKind.Trench ? c.Z - 1.05 : System.Math.Min(c.Z - 1.3, LaneOf(c) - WallBehind);
 
         /// <summary>Where a wall that is no more is put, out of everyone's way (its place in the list kept, for the others').</summary>
         private const double Gone = 1e6;
@@ -87,6 +111,7 @@ namespace LanesOfVietnam.View
                 // (the owner, playtest 6: "soldiers clipping next to the US spawn (sandbags)"; the
                 // third squad into a lane walked the length of the perimeter wall inside it).
                 double wall = System.Math.Min(c.Z - 1.3, LaneOf(c) - WallBehind);
+                Foot(g, w, e, WallLine(c), c.Kind == CoverKind.Trench ? Footing.Parapet : Footing.TallWall, c.Id);
                 switch (c.Kind)
                 {
                     case CoverKind.Sandbag: Bags.Wall(transform, Built, g, w, wall, e, wall, 0.95f, false, c.Id); Walls.Add((w, e, wall, TallHalf)); break;
@@ -265,11 +290,11 @@ namespace LanesOfVietnam.View
         /// <summary>Half the depth of a wall of bags, tall and low (BagSet's courses: a bag and a half deep).</summary>
         public const double TallHalf = 0.36, LowHalf = 0.3;
 
-        /// <summary>What is drawn of a piece of cover (its walls, parapets, roof), by its id: for the clip audit.</summary>
+        /// <summary>What is drawn of a piece of cover (its walls, parapets, roof; not the earth at their foot, which men stand on), by its id: for the clip audit.</summary>
         public IEnumerable<Renderer> Of(int cover)
         {
             if (!_pieces.TryGetValue(cover, out var range)) yield break;
-            for (int i = range.Item1; i < range.Item2 && i < Built.Count; i++) if (Built[i] != null) yield return Built[i];
+            for (int i = range.Item1; i < range.Item2 && i < Built.Count; i++) if (Built[i] != null && Built[i].name != Footing.Name) yield return Built[i];
         }
 
         /// <summary>The middle of the lane a piece of cover is in.</summary>
