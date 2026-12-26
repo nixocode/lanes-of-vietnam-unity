@@ -49,7 +49,14 @@ namespace LanesOfVietnam.View
 
         private void Terraces(Ground g, IReadOnlyList<Cover> cover, Rng rng)
         {
-            if (_map.Walls.Length == 0 && _map.Screens.Length == 0 && _map.Caves.Length == 0) return;
+            // (A map whose only screens are belts, PLAN §12.185, is no ridge: its belts alone, planted after every other plant so
+            // that none of them moves.)
+            if (_map.Walls.Length == 0 && _map.Caves.Length == 0 && !System.Array.Exists(_map.Screens, k => !k.Belt))
+            {
+                int belts = BeltsDrawn(g, rng.Fork("belts"));
+                if (belts > 0) Debug.Log($"[LOV] belts: {belts} plants across the lanes");
+                return;
+            }
             RockMaterials();
             int logs = _built.Count;
             Revetments(g, rng.Fork("revetments"));
@@ -338,6 +345,7 @@ namespace LanesOfVietnam.View
             int n = 0;
             foreach (var k in _map.Screens)
             {
+                if (k.Belt) continue;   // (BeltsDrawn's)
                 double cx = 0.5 * (k.X0 + k.X1), cz = 0.5 * (k.Z0 + k.Z1), lx = k.X1 - k.X0, lz = k.Z1 - k.Z0;
                 if (k.Rock)
                 {
@@ -387,6 +395,48 @@ namespace LanesOfVietnam.View
                     }
                 }
                 n++;
+            }
+            return n;
+        }
+
+        /// <summary>How far past a lane's line each of a belt's two rows reaches, metres: so that no line along the lane goes
+        /// through neither (PLAN §12.185).</summary>
+        public const double BeltOverlap = 1.2;
+
+        /// <summary>
+        /// The belts (MapDef.Screens marked Belt, PLAN §12.185; the owner, 2026-12-25: "You also shouldnt be able to see enemies
+        /// from spawn of eacother ... use bushes, jungle and terrain"): the jungle's edge across a lane, which hides each end of
+        /// the map from the other, as Senses.Sees has it. Two rows, staggered: the first, the belt's west half, from the belt's
+        /// edge on one side to BeltOverlap past the lane's line; the second, its east half, from BeltOverlap short of the line to
+        /// its edge on the other side. No straight line along the lane misses both, and the trail bends between them. Tall
+        /// grass, bush and young bamboo about half a metre apart. Unverified until the Mac builds and looks at it.
+        /// </summary>
+        private int BeltsDrawn(Ground g, Rng rng)
+        {
+            int n = 0;
+            foreach (var k in _map.Screens)
+            {
+                if (!k.Belt) continue;
+                double lane = _map.Lanes[NearestLane(0.5 * (k.Z0 + k.Z1))], mid = 0.5 * (k.X0 + k.X1);
+                for (int row = 0; row < 2; row++)
+                {
+                    double x0 = row == 0 ? k.X0 : mid, x1 = row == 0 ? mid : k.X1;
+                    double z0 = row == 0 ? k.Z0 : lane - BeltOverlap, z1 = row == 0 ? lane + BeltOverlap : k.Z1;
+                    for (double z = z0 + 0.25; z < z1; z += 0.55)
+                        for (double x = x0 + 0.2; x < x1; x += 0.5)
+                        {
+                            double px = x + rng.Range(-0.18, 0.18), pz = z + rng.Range(-0.2, 0.2), pick = rng.Next();
+                            float h = (float)(pick < 0.5 ? rng.Range(2.0, 3.0) : pick < 0.8 ? rng.Range(1.3, 2.1) : rng.Range(3.0, 4.5));
+                            bool planted = pick < 0.5 ? Plant(g, px, pz, h, "elephant_grass")
+                                : pick < 0.8 ? Plant(g, px, pz, h, "understory", "calathea", "fern", "aroid")
+                                : Plant(g, px, pz, h, "bamboo", "elephant_grass");
+                            // (Nothing of the kind baked: a stem of the foliage's green, as ScreensDrawn's bamboo.)
+                            if (!planted)
+                                Prim(PrimitiveType.Cylinder, Coords.World(px, pz, (float)g.HeightAt(px, pz) + h * 0.5f),
+                                     new Vector3(0.12f, h * 0.5f, 0.12f), Foliage, "belt");
+                            n++;
+                        }
+                }
             }
             return n;
         }

@@ -11,6 +11,9 @@ namespace LanesOfVietnam.Sim
     {
         public double X0, X1, Z0, Z1;
         public bool Rock;
+        /// <summary>A belt of tall grass, bush and young bamboo across a lane at the jungle's end (MatchOptions.Belts, PLAN
+        /// §12.185): it stops sight as bamboo does past Tune.BeltNear, and a man up on a post sees over it.</summary>
+        public bool Belt;
         public SightScreen Clone() => (SightScreen)MemberwiseClone();
     }
 
@@ -60,12 +63,15 @@ namespace LanesOfVietnam.Sim
         }
 
         /// <summary>Does bamboo hide one point from the other: more than BambooSeen metres of a stand between them?</summary>
-        public static bool Bamboo(SimState st, double ax, double az, double bx, double bz)
+        public static bool Bamboo(SimState st, double ax, double az, double bx, double bz, bool over = false)
         {
             for (int i = 0; i < st.Screens.Count; i++)
             {
                 var s = st.Screens[i];
-                if (!s.Rock && Through(s, ax, az, bx, bz) > Tune.BambooSeen) return true;
+                if (s.Rock || (over && s.Belt)) continue;
+                // (A belt hides the far end of a lane, not the man across it: a line shorter than BeltNear sees through.)
+                if (s.Belt && (bx - ax) * (bx - ax) + (bz - az) * (bz - az) < Tune.BeltNear * Tune.BeltNear) continue;
+                if (Through(s, ax, az, bx, bz) > Tune.BambooSeen) return true;
             }
             return false;
         }

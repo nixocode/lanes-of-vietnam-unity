@@ -102,8 +102,10 @@ namespace LanesOfVietnam.Sim
             if (st.Gunnery && !Gunnery.Sightline(st, observer, target)) return false;
             // Slopes: and not over a hill's crest.
             if (st.Slopes && st.Hills.Count > 0 && Slopes.Crest(st, observer, target)) return false;
-            // Screens: and not through a bamboo stand (a rock is in SmokeBlocks: it stops rounds as well).
-            if (st.Screens.Count > 0 && SightScreens.Bamboo(st, observer.X, observer.Z, target.X, target.Z)) return false;
+            // Screens: and not through a bamboo stand (a rock is in SmokeBlocks: it stops rounds as well), or a belt, which a
+            // man up on a post sees over (Belts, PLAN §12.185).
+            if (st.Screens.Count > 0 && SightScreens.Bamboo(st, observer.X, observer.Z, target.X, target.Z,
+                    over: Vantage.Up(observer) || Vantage.Up(target))) return false;
             return !Combat.SmokeBlocks(st, observer.X, observer.Z, target.X, target.Z);
         }
 

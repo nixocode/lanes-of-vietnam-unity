@@ -171,6 +171,59 @@ namespace LanesOfVietnam.Tests
             Assert.LessOrEqual(off, looks / 200, line);
         }
 
+        /// <summary>
+        /// No man's rifle stock through the sleeve of the arm that holds it (the owner, 2026-12-25: "look at the arm its clipping";
+        /// PLAN §12.181): half a minute of a match, each man's stock against his right arm before his elbow is swung clear
+        /// and after, in the same frames; and each American body close from its right, with it off and on.
+        /// </summary>
+        [UnityTest, Category("GunHold")]
+        public IEnumerator Men_in_a_fight_have_their_stock_out_of_their_sleeve()
+        {
+            yield return UIAuditInterfaceTests.LoadAndDeploy(Side.Us, seed: 4);
+            var st = Root.Driver.State;
+            foreach (var id in new[] { "us-rifle", "us-mg", "us-rifle" }) { st.Cp[(int)Side.Us] = 1000; Root.Driver.Match.Issue(Command.Buy(Side.Us, id, 0, 0)); }
+            Root.Driver.FastForward(600);
+            int looks = 0, was = 0, now = 0; double sumWas = 0, sumNow = 0; float worstWas = 0, worst = 0; string at = "";
+            var shot = new HashSet<string>(); var byPosture = new int[6];
+            string dir = $"captures/gunhold/{Name()}";
+            Directory.CreateDirectory(dir);
+            for (float t = 0; t < 30f; t += 0.2f)
+            {
+                yield return new WaitForSeconds(0.2f);
+                foreach (var m in st.Men)
+                {
+                    var f = m.Alive ? Root.ArmyView.FigureOf(m.Id) : null;
+                    if (f == null || f.Rifle == null || !f.Rifle.enabled || f.HandR == null || f.ClimbAt >= 0f || f.Rifle.transform.parent == f.transform) continue;
+                    looks++;
+                    float before = f.StockWas, after = f.StockInArm();
+                    if (before > StockIn) { was++; sumWas += before; }
+                    if (after > StockIn) { now++; sumNow += after; byPosture[(m.Posture == Posture.Prone ? 0 : m.Posture == Posture.Crouched ? 1 : 2) * 2 + (Squads.IsMoving(m) ? 1 : 0)]++; }
+                    worstWas = Mathf.Max(worstWas, before);
+                    if (after > worst) { worst = after; at = $"man {m.Id} ({f.Carrying}, {m.Posture}) at tick {st.Tick}"; }
+                    string body = f.name + "_" + (f.GetComponentsInChildren<SkinnedMeshRenderer>().FirstOrDefault()?.sharedMesh?.name ?? "");
+                    if (m.Side != Side.Us || m.Posture == Posture.Prone || before < 0.03f || shot.Count >= 6 || !shot.Add(body)) continue;
+                    Root.Paused = true;
+                    foreach (bool on in new[] { false, true })
+                    {
+                        SoldierFigure.ClearOfArmOn = on;
+                        yield return null; yield return null;
+                        var mid = f.LowerArmR.position;
+                        Close($"{dir}/stock{shot.Count}_{(on ? "after" : "before")}.png", mid + f.transform.right * 1.0f - f.transform.forward * 0.35f + Vector3.up * 0.35f, mid);
+                    }
+                    Debug.Log($"[LOV] stock picture {shot.Count}: {body}, man {m.Id}, {before * 100:F1} cm in");
+                    Root.Paused = false;
+                }
+            }
+            string line = $"{looks} looks; the stock in the sleeve by over {StockIn * 100:F0} cm: before {was} (mean {100 * sumWas / Mathf.Max(1, was):F1} cm, worst {worstWas * 100:F1}), "
+                          + $"after {now} (mean {100 * sumNow / Mathf.Max(1, now):F1} cm, worst {worst * 100:F1}, {at}; lying still {byPosture[0]}, crawling {byPosture[1]}, kneeling {byPosture[2]}, going low {byPosture[3]}, standing {byPosture[4]}, walking {byPosture[5]})";
+            Debug.Log("[LOV] stock " + line);
+            Assert.Greater(looks, 500, line);
+            Assert.LessOrEqual(now, looks / 50, line);
+        }
+
+        /// <summary>A stock this far into a sleeve shows through it, metres.</summary>
+        private const float StockIn = 0.02f;
+
         private static string Name()
         {
             var args = System.Environment.GetCommandLineArgs();

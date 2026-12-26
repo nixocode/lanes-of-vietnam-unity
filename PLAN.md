@@ -13763,3 +13763,107 @@ Shots 20 of 20. The build's first download is 35.05 MB, as it was. Not measured:
 
 **Left:** a small point at the right armhole of `us_a` with the arm well forward. And seen while looking, not the vest's: on the
 run the rifle's butt comes through the right sleeve.
+
+### 12.181 The smoke rolls, and the stock is kept out of the sleeve (2026-12-25, branch `claude/project-thread-x8o3r8`)
+
+The owner, 2026-12-25: "look at the arm its clipping ... frame drops when the smokes come out (also the smoke itself looks
+like it has few frames or the frames are dropping either way fix it)".
+
+**Smoke.** A screen was up to 18 clouds, each a nearly still picture (seven frames, to and fro over half a minute): that is the
+"few frames". It is now 16 (a fire mission; 9 for a squad's canister): 7 thick ones that turn and swell slowly, and 9 of the
+looping sheet at twelve frames a second. Each puff of the dust and hanging-smoke sheets is cut to where its smoke is
+(`FxSheet.Filled`, made by `tools/art/fx_filled.py`): a third of each square was clear. Measured in the web build, headless,
+HIGH, smoke called on the near lane: at 2592 x 1370 old and new are alike (medians 7 to 9 ms, no frame over 28 ms), so the drops the owner
+saw were **not reproduced**; at `scale=2`, where the GPU is the limit, the frame after the smoke has built is 24.7 ms old,
+23.8 new, 22.3 with no smoke: what the smoke costs is down by about a third. Picture: `Docs/shots/smoke-2026-12-25.jpg` (old above).
+
+**Stock.** The black patch at the elbow is the rifle's stock through the right sleeve. `SoldierFigure.ClearOfArm` swings the
+elbow round the line from shoulder to wrist until the stock is clear; hand and gun stay put. GunHoldTests, half a minute of
+a fight, the same frames: over 2 cm in, 472 of 2,308 looks before, 72 after. The new test asks for 46 at most and **fails**;
+the worst left is a man lying down (5.3 cm). The other five GunHold tests pass. Pictures: `Docs/shots/stock-sleeve-2026-12-25.jpg` (pairs, before
+and after). In the fourth pair the larger swing shows a small brown patch at the shoulder: look at it.
+
+**Left.** (1) Stock: men lying down, and that shoulder patch. (2) The spawns hidden from each other: nothing built. `simcs
+sightlines` has the firebase and Rice Fields open for 89 of their 90 m along every lane, LZ X-Ray 79, The Razorback 67 of
+68. The plan: a belt of tall grass, bush and young bamboo 2.6 m deep across each lane, behind each side's first line and clear of its cover,
+as `SightScreen`s (Screens is on in the game already) marked as belts, which a man up on a post sees over (`Senses.Sees`
+passing `Vantage.Up`); drawn by WorldDressing in two overlapping rows so the trail winds through. Not in Tune. LZ X-Ray's American belt
+goes ahead of the landing zone (x -34). Then `scenario hash 1`, the pins and 192 seeds for every operation on each map
+touched. (3) The whole PlayMode suite and a look in the browser at the sleeve.
+
+### 12.184 The stock out of the sleeve lying down too, and smoke that does not blink at the lower details (2026-12-25)
+
+**Stock.** §12.181 left 72 looks of 2,308 and its test failing. Crawling, the rifle was laid along the middle of the forearm: now on
+top of it. Lying and aiming, the arm is all but straight along the stock and swinging the elbow clears nothing:
+`SoldierFigure.OffTheArm` moves the rifle off the arm across its own line, 4 cm at most, the left hand with it; the aim does not turn.
+The elbow swings 40 degrees at most, 15 on a knee or lying. Over 2 cm in, the same frames: 464 of 2,307 before, 3 after (worst
+3.0 cm). GunHold and Shots 15 of 15; Soldiers passed with the limits at 50 and 15. Pictures: `Docs/shots/stock-sleeve-2026-12-25.jpg`.
+
+**Smoke that blinked.** Below the top detail only the 150 nearest puffs were drawn, cut off short: two about as far off as each
+other took turns to be the last, and blinked. The last 40 now thin out to nothing (`CombatView.ThriftyShown`), the faintest come up from
+nothing, and a smoke screen's own clouds are always drawn. Compiled and in a build; the blink itself was **not** measured, nor looked at on LOW.
+
+**The release** (049af67, §12.177 and §12.179, on main c861df4, of which it is a direct descendant): PlayMode 84 of 84, EditMode 219 of 219, built and staged,
+and in `main` and on the demo since 23:08 UTC on the owner's word, the live files the staged ones byte for byte. It is without §12.181 and this section.
+
+**Skin at the shoulder.** The brown patch at the top of the right shoulder was his own skin, a centimetre under the shirt and moved
+some 40% by the upper arm: arm well forward, it came through. `tools/art/webbing_fit.py` now takes away the skin under the shirt (us_a
+48 faces, us_b 62, us_c 53), all but two faces' width in from the collar and the cuffs, and keeps the shirt under the vest for 8 cm in
+from the vest's edge instead of 3.5. Files made again from those of c861df4, limbs cut again. GunHold, Soldiers and Shots 21 of 21 with
+them; the stock in the sleeve 465 before, 7 after in that run (2 to 4 in the ones before). Before and after:
+`Docs/shots/shoulder-skin-2026-12-25.jpg`. The release (049af67) still has the patch.
+
+**Left.** The belts' look (§12.181); the smoke's blink looked at on LOW; the whole of PlayMode with these bodies.
+
+### 12.185 The ends hidden from each other: a belt of undergrowth across each lane (2026-12-25, a cloud session, `claude/project-thread-6r3nfo`)
+
+**Asked.** The owner, 2026-12-25: "You also shouldnt be able to see enemies from spawn of eacother esecaially at the start. Try and
+use bushes, jungle and terrain to fix that." `simcs sightlines` had the firebase and Rice Fields open for 89 of their 90 m along every
+lane, and LZ X-Ray for 79 (§12.181).
+
+**Built.** The rule `Belts`, `MatchOptions.Belts`, on in the game (`Scenario.Options`) and needing Screens: a `SightScreen` marked
+`Belt`, the undergrowth across a lane, which stops sight as the Razorback's bamboo does (more than `BambooSeen`, 1.5 m, of it between
+two men and neither sees the other, in `Senses.Sees`, through `SightScreens.Bamboo`), with two differences. A line shorter than
+`Tune.BeltNear`, 30 m, goes through it: the belt cuts the long look down a lane, not the fight across it (a belt of two staggered rows,
+as the view draws it, is seen through at close range where the trail bends). And a man up on a post (`Vantage.Up`) sees over it. One a
+lane, at the jungle's end, in a gap between the first positions there, 1.8 to 2.6 m deep and 4.5 m either side of the lane's line
+(`Maps.Belt`): the firebase at x 31.1 to 33.4 (near lane), 22.2 to 24.8 (far), 18.1 to 19.9 (back); Rice Fields in the VC's forest at
+-31.3 to -29.2, -28.8 to -26.7 and -17.8 to -15.2; LZ X-Ray at the PAVN's treeline at 20.1 to 22.7 and 24.1 to 25.9. One belt is
+enough: a line from one end to the other crosses it whichever end it is seen from, and the base's own ground, the paddies and the
+clearing stay open, as they were. The Razorback has none. `simcs` words `belts`, `nobelts`.
+
+A first try had a belt at each end and no `BeltNear`: The Creek Bed went from 127 of 192 to 163, Rice Fields as the VC 125 to 166, The
+Wire 120 to 95. Both ends with `BeltNear` 30: The Sappers 99, The Crossing 110, both out of the band; with 40, Rice Fields as the US 111.
+One belt a lane at 30, the operations at their own means, is what is built.
+
+**Measured.** `simcs scenario 192 <id> [side=] level=veteran`, before (the pins of §12.110 to §12.125, every `scenario hash 1` with
+`nobelts` the same to the bit) and after: the firebase as the US 122 → 121, as the VC 128 → 137; The Wire 120 → 120; First Light 123 →
+122; The Earth Fights 125 → 138; Rice Fields as the US 121 → 114, as the VC 125 → 119; LZ X-Ray 121 → 115; The Creek Bed 127 → 128;
+Broken Arrow 128 → 129; The Crossing 124 → 117; The Dikes 124 → 119; The Sappers 119 → 117. All in the band (112 to 160); the
+Americans' own operations at its low end. The Razorback and Up the Steps unmoved. `simcs determinism` ok; `simcs mirror 12 rice-fields`
+and `lz-x-ray` a mirror throughout 12/12; `tools/editrun` 220 of 220. Every `hash` line in CLAUDE.md is unmoved: they are played on
+the two-lane firebase, which has no belts, and without the word. `hash 1 frag smoke drill fieldcraft arms senses gunnery ammo tactics
+fortune firecontrol ballistics vantage commander cohesion bearing inbound map emplace satchel destruction shootdown water heights screens
+belts map=ricefields`: 3788 `4115013412u` (4146 `4094085984u` without `screens belts`).
+
+`scenario hash 1` now: the firebase 2628 `3814091595u`; The Wire 3729 `2538645822u`; First Light 8400 `678320080u`; The Earth Fights 7569
+`2444059305u`; rice-fields 3029 `2906931947u`; lz-x-ray 4481 `3075466314u`; creek-bed 3568 `2665208064u`; broken-arrow 4600 `216530967u`;
+the-crossing 4442 `3395859460u`; sappers 7200 `3474516485u`; the-dikes, razorback and up-the-steps unmoved. The pins in `SimTests` are
+those, and First Light's seeds 7 (taken) and 10 (wiped out) for 11 and 4, both now held; the assault's seed 9 for 11; the veterans'
+match 3060 `327826248u` (the doctrine's unmoved); `PossessWalkPin` `4180231529u`, `PossessFirePin` `4184551165u`. Two tests measured,
+not pinned, were moved by the belts' matches and are counted more carefully: going in together counts the odds half a metre inside a
+squad's reach (seed 2 had a man 18.95 m ahead of a reach of 19: in at 3 to 1, counted after the tick at 3 to 2), and Spread's pile is
+weighed over sixteen of LZ X-Ray's seeds, not eight (the first eight 0.62 with the belts, the next eight 0.09; the sixteen 0.24, and
+0.22 without them). New test: `A_belt_hides_one_end_of_a_lane_from_the_other`.
+
+**The view** (unverified: compiled with `tools/viewcheck`, 0 errors, not built or looked at). `WorldDressing.BeltsDrawn` plants each
+belt in two staggered rows, its west half from the box's edge to 1.2 m past the lane's line (`BeltOverlap`) and its east half from
+1.2 m short of it to the other edge, so that no straight line along the lane misses both and the trail bends between them: elephant
+grass 2 to 3 m, bush 1.3 to 2.1 m, young bamboo 3 to 4.5 m, about half a metre apart, after every other plant so that none moves. A map
+with belts and no ridge no longer runs the Razorback's dressing (its banyan, its burnt hut) only because it has screens. The figures are
+drawn whether seen or not: the foliage is what hides them. The minimap and an enemy squad's tag already go by `Seen`.
+
+**Left for the Mac.** Build and look: the firebase, Rice Fields and LZ X-Ray from the start, in the soldier's view and from the camera,
+from each end; that a walked man goes through a belt without the leaves filling the lens (`SoldierLook`'s near-lens fade is the
+bamboo's: it may need the grass and bush too); the belt's plants against the cost of drawing them (about 50 a belt). Then a playtest
+of each map's start from both sides.
