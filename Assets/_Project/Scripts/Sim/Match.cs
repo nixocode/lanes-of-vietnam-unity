@@ -237,7 +237,7 @@ namespace LanesOfVietnam.Sim
         /// <summary>Part 2: rocks stop sight and rounds, bamboo stops sight (<see cref="SightScreens"/>, PLAN §12.151). Nothing on a map without them.</summary>
         public bool Screens;
         /// <summary>Part 2: a belt of undergrowth across each lane at the jungle's end, so the two ends are not seen from each
-        /// other (the owner, 2026-12-25; PLAN §12.185). Needs Screens; nothing on a map without belts.</summary>
+        /// other (the owner, 2026-12-25; PLAN §12.190). Needs Screens; nothing on a map without belts.</summary>
         public bool Belts;
         /// <summary>Part 2: a morning mist; men seen at MistSight of the way, a muzzle flash as far as ever (a scenario's Weather "mist"; with Senses).</summary>
         public bool Mist;

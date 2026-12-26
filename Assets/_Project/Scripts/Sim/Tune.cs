@@ -546,7 +546,7 @@ namespace LanesOfVietnam.Sim
         /// stand hides what is past it. (A man at a stand's edge sees out of it, and two men inside one see each other.)
         /// </summary>
         public const double BambooSeen = 1.5;
-        /// <summary>Belts (PLAN §12.185): a line of sight shorter than this goes through a belt; a longer one through more
+        /// <summary>Belts (PLAN §12.190): a line of sight shorter than this goes through a belt; a longer one through more
         /// than BambooSeen metres of it does not. Long sight down a lane is cut; a fight across the belt is not.</summary>
         public const double BeltNear = 30;
         /// <summary>
