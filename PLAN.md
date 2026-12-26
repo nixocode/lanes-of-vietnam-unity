@@ -13982,3 +13982,147 @@ he pulls (`HoldFireShown`).
 Left for the Mac: viewcheck; GunHold, whose tap test taps after the opening (240 ticks fast-forwarded on the firebase, seed 4).
 In play: the label at the start of a match in the soldier's view, gone at first contact, and a click during it firing nothing,
 then or later.
+
+### 12.200 Sneaking, flanks and lanes: the rules `Hearing`, `Refuse` and `Crossing` (2026-12-26, a cloud session, `claude/project-thread-7afv9o`)
+
+The owner, 2026-12-25: "work on switching lanes in third person as well(ai is very dumb and doesnt handle flanks at all
+sometimes, soldiers need to be radius aware especially of noise, so we can make sneaking a tactic".
+
+**What was there.** A man had no front and no ears: he saw as far behind him as before him. A squad that had any man of a squad in
+sight had all of it, so the man the player walked round their flank was known wherever he went for as long as his squad was in
+sight in its trench. A squad counted only the enemy ahead of it in its own lane; one beside it or behind it was shot at only by a man
+with nobody else to shoot at, and nobody turned, stopped or got down for him. And the man walked over to the next lane went on being
+in his squad's: his squad, brought over "on me", walked back the moment he let go of it.
+
+**Built, in the simulation** (three rules, on in the game, the same for both sides; off, the match is what it was to the bit):
+
+- `Hearing` (`Sim/Hearing.cs`; needs Senses). *His front*: each man faces a way (whom he fires at, where he is going, what he has
+  been set to look at, or the enemy's end), turns at half a turn a second, and fires only at a man in front of him. *His eyes*: all
+  of his sight within 53 degrees of his front, a third of it square to his side, a twelfth behind him; up on a post he looks about
+  him; a squad's last man looks behind him and to each side for a second and a half in fifteen. *His ears*: a crawl carries 2 m, bent
+  double 3, with his rifle up 6, a walk 10, a run 18, a climb 8, a magazine 5, a wade 9; three quarters of it over the bank between
+  the lanes, and half of it with fire close by. A shot carries across the map; a blast draws every eye near it to where it went off,
+  which is what a thrown grenade is for. *By himself*: the man the player walks, more than 8 m from any of his squad, is noticed
+  for himself: a squad grows surer of him by what it sees and hears, has a man turn and look at a third of the way there (`Wary`)
+  and half of it at two thirds, and has him when it is sure (`Spotted`): a third of a second under their noses, two seconds at the
+  end of what they see, twice that if he keeps still. Lying flat he is seen from six tenths as far, 10 m in the open and not 16.
+  Hearing alone never finds him: somebody has to see him. Out of everyone's sight for three seconds he is lost again, and they look
+  where he was. The squads beside it are told where to look, no more. He takes no ground by being behind them: the front is where
+  squads are. *Going to see*: half sure of him, with no fight on its hands, a squad sends the nearest man it can spare a second and a
+  half later (`GoesToSee`; not its leader nor its machine gun): he walks to where the noise was, 14 m off at the most, looks beyond it
+  and to each side, and goes back, and the rest wait for him. Two go to where they had him and lost him, and two, four seconds after,
+  for a man who has not come back. *Unawares*: a man shot at by one his squad does not know of, from where he is not looking, is hit
+  three times in ten more often, with half his cover, and his squad's heads go down (`Ambushed`); at arm's length the trigger strikes
+  him down without a sound. In the opening, when nobody fires, he may fire at an enemy he sees, and his round begins the fight.
+- `Refuse` (`Sim/Refuse.cs`; needs Hearing and the mind): a squad with an enemy it knows of more than sixty degrees off its front (a
+  man by himself within 35 m, one who has fired at it in the last four seconds within 45, one behind it in its lane within 25)
+  turns to him: the half of it that can do most about him, or all of it with nobody in front. They stay where they are, on a knee,
+  and fire at him first; after two seconds they are round the other side of their cover. The squad goes no further till he has been
+  gone eight seconds, unless it is going by bounds: then it goes on, and some of the half that stays and fires see to him.
+- `Crossing` (`Sim/Crossing.cs`; needs Possess): the walked man is in the lane he stands in (`LaneCrossed`); his squad "on me" is in
+  the new lane when most of it is, and stays there when he lets go of it or gives it an order; and with a terrace's wall between him
+  and his place a man goes round by the stair.
+
+**Built, in the view** (compiled against Unity's DLLs, 0 errors; not played):
+
+- `UI/SneakOverlay.cs`: an arc round the crosshair on the side of each enemy squad that has seen or heard something of him,
+  filling as it grows surer: white, amber when a man turns to look, red when it has him; a ? over each man looking, with how far off
+  he is over one who is coming to see, and a ! over the one who has found him; at the lower right, over his rounds, the lane he is in
+  and his squad's, how far off he is heard with five bars, and UNSEEN, THEY ARE LOOKING FOR YOU, ONE IS COMING TO LOOK or SEEN; the
+  lane's name when he comes into it, and where his squad is; at The Razorback, where the nearest stair is while he pushes at a wall.
+  Two dull beats when he is noticed, or a man sets out, from recordings the game has.
+- X (LANE on a phone) takes the leader of his squad nearest along the line in the next lane.
+- The sights say UNAWARE over a man who does not know he is there, FIRE: STRIKE HIM DOWN, SILENT at arm's length, and in the
+  opening YOUR ROUND BEGINS IT in place of HOLD FIRE UNTIL CONTACT when he may fire.
+- Men are drawn facing the way the simulation has them face. A squad's tag says FACING ITS FLANK or HEARD SOMETHING; the radio,
+  that a squad was CAUGHT UNAWARES or is TURNING TO ITS FLANK. Two lines of teaching: the first time he is by himself, and the first
+  time a man comes to look for him.
+- For the Mac's checks: `behind=12` in the build's address (with `soldier=` and `god=1`, `PerfProbe.Behind`) puts the walked man 12 m
+  behind an enemy squad.
+
+**Measured** (`simcs` in the cloud, 2026-12-26; "without" is `nohearing norefuse`):
+
+- One man coming up on a squad holding its place on the firebase, from 26 m off (`sneak seeds=48`): how far off he is when it has
+  found him, the middle one of 48, and how often he is at arm's length first. Without the rules he is found at 16 to 25 m whichever
+  way he comes and however he goes.
+
+| he goes | in front | its side | behind | behind, at arm's length first |
+|---|---|---|---|---|
+| running | 18 m | 19 m | 12 m | never |
+| walking | 19 m | 21 m | 7 m | never |
+| bent double | 17 m | 14 m | 5 m | 27% |
+| crawling | 6 m | 6 m | at arm's length | 58% |
+| bent double, flat when they grow wary and for the last 5 m | 7 m | 8 m | at arm's length | 69% |
+| flat at 14 m till a man has looked round and away, then bent double | | 12 m | at arm's length | 83% |
+
+  A VC on Rice Fields (`rice-fields by=vc`) and an American on The Razorback do less well from behind, where there is a squad's last
+  man to look round oftener or a wall to come by: 19 to 33% and 38 to 48% bent double or lower.
+- What a flank wins (`sneak fire`: he kneels 12 m off and fires over his sights for ten seconds): from behind, 4.8 of the 5 killed
+  (2.7 without), the first shot back after 1.6 s (0.1), and he is hit in none of 48 (12); from its side 3.5 (2.8).
+- Noise (`sneak lure`: up behind them over the bank at a run, flat behind it half a second after the first head turns): a man comes to
+  see in 39 of 48, 1.8 s after; the man lying there is found in 28. He can strike the one who comes, but the rest are looking that
+  way and see him do it: noise is a risk, not a trick.
+- A squad fired on from more than sixty degrees off its front, with nobody walked (`flanked <operation> seeds=24`): how often it fires
+  back, or to that side, within two seconds and within ten, and the men it loses first.
+
+| operation | within 2 s | within 10 s | men lost first |
+|---|---|---|---|
+| the firebase | 31% (12%) | 66% (41%) | 0.36 (0.46) |
+| The Wire | 26% (15%) | 54% (38%) | 0.39 (0.73) |
+| Rice Fields | 31% (19%) | 57% (45%) | 0.33 (0.30) |
+| The Earth Fights | 32% (12%) | 59% (38%) | 0.39 (0.49) |
+| LZ X-Ray | 32% (23%) | 69% (46%) | 0.34 (0.57) |
+| The Razorback | 31% (16%) | 57% (43%) | 0.34 (0.59) |
+
+- Balance at 192 battles against a Veteran (`scenario 192 <id> side= level=veteran`), before (the belts, §12.190) and now. Four
+  operations have new wills, each with what it was measured at in `Scenario.cs`: the firebase's American player 0.92 (0.83), The Wire's
+  Americans 0.64 (0.62), The Crossing's VC 0.54 (0.45), The Sappers' Americans 0.53 (0.5).
+
+| operation | before | now | | operation | before | now |
+|---|---|---|---|---|---|---|
+| the firebase, US | 121 | 120 | | Broken Arrow | 129 | 125 |
+| the firebase, VC | 137 | 142 | | The Crossing | 117 | 125 |
+| The Wire | 120 | 125 | | The Dikes | 119 | 124 |
+| First Light | 122 | 126 | | The Sappers | 117 | 123 |
+| The Earth Fights | 138 | 129 | | The Razorback, US | 125 | 117 |
+| Rice Fields, US | 114 | 119 | | The Razorback, VC | 142 | 143 |
+| Rice Fields, VC | 119 | 121 | | Up the Steps | 130 | 140 |
+| LZ X-Ray | 115 | 123 | | The Creek Bed | 128 | 116 |
+
+- At 48 battles each, the other levels stand either side of the Veteran's on every one of the sixteen sides (Recruit, Elite): the
+  firebase US 42, 23 and VC 48, 21; The Wire 35, 26; First Light 44, 26; The Earth Fights 45, 27; Rice Fields US 33, 19 and VC 42, 26; LZ
+  X-Ray 38, 19; The Creek Bed 40, 23; Broken Arrow 36, 28; The Crossing 44, 17; The Dikes 39, 22; The Sappers 34, 29; The Razorback US
+  40, 19 and VC 41, 24; Up the Steps 46, 25.
+- A tick of the match costs 0.09 ms in .NET, 7% more than without the two rules (24 matches on the firebase). `mirror 12` on the
+  firebase, Rice Fields and LZ X-Ray: a mirror throughout, 12 of 12 each. `determinism` ok.
+- Sappers get in less often: of those of 48 nights of The Sappers, 59 charges thrown (99 without): the squads in the lanes beside them
+  turn and fire on them now. The night is balanced with it.
+
+**Pins.** With the three rules off every pin on file is what it was (`nohearing norefuse nocrossing`; the 13 operations with the wills
+they had). `hash 1|7 ... shootdown mind formation eyesight overwatch hearing refuse` and `scenario hash 1` are in CLAUDE.md's line for this
+branch; `PossessWalkPin` and `PossessFirePin` and the operations' in `SimTests.cs`, with what each was before.
+
+**Tests** (`tools/editrun`, 227, all passed; 0 errors from `tools/viewcheck/run.sh`): two seeds pinned with the rules on; what a man sees
+to his side and behind; what carries how far, over a bank and a wall; a run found further off than a creep, and neither as far as
+without the rule; sure by degrees, and lost again; flat not found where a man on a knee is; one goes to see and comes back; one who does
+not is missed and two go; one man behind them takes no ground; struck down without a sound, and only one who does not know; taken
+unawares, once; a flank answered by half with an enemy in front and by all without, and not on the player's order to advance; the cover's
+other side; only men who stay turn; the lane he is in; "on me" over the bank and staying there; round by the stair; his round in the
+opening; each rule off without the ones it needs. `PlayMode/SneakTests.cs` (category `Sneak`) has the player told UNSEEN, THEY ARE LOOKING
+FOR YOU and SEEN as he runs up behind a squad, and X and a walk over the bank between the lanes: it compiles, and has not been run.
+
+**Left for the Mac.**
+- New files without their `.meta`: `Sim/Hearing.cs`, `Sim/Refuse.cs`, `Sim/Crossing.cs`, `View/UI/SneakOverlay.cs`, `Tests/PlayMode/SneakTests.cs`.
+- `tools/unity.sh -runTests -testPlatform PlayMode -testCategory Sneak`, then GunHold, Shots and Controls, whose code this touched.
+- In a WebGL build, `node tools/browser/drive.mjs "<url>/?perf=1&god=1&seed=12&ff=200&soldier=0.001&behind=12" tools/browser/sneak.json <folder>`:
+  eight pictures, from behind them unseen to found, over the bank, and X. The arcs, the marks and the lines are drawn there and in no
+  test. To look at: is the state read at a glance; is the arc on the right side; do the marks sit over their heads; does the lane's name
+  cover anything; are the two beats heard over a fight and not tiresome.
+- In play: up behind a squad bent double (C) while the others fight it; a grenade thrown past them to turn their heads; and being come up
+  on oneself.
+
+**Next.**
+- The computer's squads do not go round a flank or creep: they answer one. The commander sending a squad with nobody ahead of it along the
+  next lane, bent double near the enemy, to fire from the bank, is the next piece, behind a flag of its own.
+- The game has no recording of a footstep, the player's own or the man's coming up behind him. It is the first thing this rule wants, and
+  a download, so it is the owner's to allow.
