@@ -1,0 +1,19 @@
+[
+ {"waitFor": "\\[LOV\\] perf: fast-forwarded", "timeout": 300},
+ {"wait": 1.5},
+ {"shot": "1-behind-them"},
+ {"key": "g"},
+ {"wait": 0.9},
+ {"shot": "2-in-the-air"},
+ {"wait": 0.6},
+ {"shot": "3-on-the-ground"},
+ {"wait": 0.3},
+ {"shot": "4-away-from-it"},
+ {"wait": 0.3},
+ {"shot": "5-away-from-it"},
+ {"wait": 0.4},
+ {"shot": "6-it-goes-off"},
+ {"wait": 1.5},
+ {"shot": "7-back-again"},
+ {"grep": "\\[LOV\\] perf: fast-forwarded|Exception|take man|grenade", "cut": 300}
+]

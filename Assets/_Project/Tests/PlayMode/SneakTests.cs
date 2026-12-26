@@ -13,7 +13,7 @@ namespace LanesOfVietnam.Tests
     /// <summary>
     /// Sneaking and changing lanes as the player meets them (MatchOptions.Hearing and Crossing, PLAN §12.200): a man of his
     /// round behind an enemy squad is told he is unseen, then that they are looking for him, then that he is seen; the lane he
-    /// is in is named as he comes into it; and X takes his man in the next lane. What UI.SneakOverlay paints is IMGUI, which a
+    /// is in is named as he comes into it; X takes his man in the next lane; and a grenade by him is marked. What UI.SneakOverlay paints is IMGUI, which a
     /// batch run does not draw: its look is for the build in a browser, `node tools/browser/drive.mjs
     /// "&lt;url&gt;/?perf=1&amp;god=1&amp;seed=12&amp;ff=200&amp;soldier=0.001&amp;behind=12" tools/browser/sneak.json &lt;folder&gt;`.
     ///
@@ -135,6 +135,39 @@ namespace LanesOfVietnam.Tests
                 int walked = me.Id;
                 yield return Press(Controls.Act.NextLane);
                 Assert.AreNotEqual(walked, _cmd.Held, "X from the next lane took the man he was walking");
+            }
+            finally { Controls.PressedForTest.Clear(); Root.Paused = false; }
+        }
+
+        /// <summary>
+        /// A grenade by him is marked as soon as one of his men would have noticed it (MatchOptions.Scatter, PLAN §12.203): thrown from
+        /// behind him, as it lands and not before; and when it has gone off the mark goes.
+        /// </summary>
+        [UnityTest, Category("Sneak")]
+        public IEnumerator A_grenade_that_comes_down_by_him_is_marked()
+        {
+            try
+            {
+                yield return Taken();
+                var st = Root.Driver.State;
+                var me = st.Men[_cmd.Held];
+                Assert.IsTrue(st.Scatter);
+                Root.Driver.Match.Issue(Command.God(Side.Us, true));
+                var foe = st.Men.First(x => x.Alive && x.Side == Side.Vc);
+                foe.X = me.X - me.FaceX * 10; foe.Z = me.Z - me.FaceZ * 10;
+                var g = new Grenade { Id = st.GrenadeId++, Side = Side.Vc, Thrower = foe.Id, X = me.X + 2, Z = me.Z, Ticks = Tune.FragFuse };
+                st.Grenades.Add(g);
+                int from = -1;
+                for (int t = 1; t <= Tune.FragFuse; t++)
+                {
+                    Root.Driver.FastForward(1);
+                    yield return null;
+                    if (from < 0 && Said().Contains("grenade")) from = t;
+                }
+                Debug.Log($"[LOV] sneak: a grenade two metres from him, thrown from behind, is marked {from} ticks after it was thrown");
+                Assert.GreaterOrEqual(from, Tune.ScatterLands, "marked before he could have heard it land");
+                Assert.LessOrEqual(from, Tune.ScatterLands + 2);
+                Assert.IsFalse(Said().Contains("grenade"), "it has gone off, and is still marked");
             }
             finally { Controls.PressedForTest.Clear(); Root.Paused = false; }
         }

@@ -3115,6 +3115,8 @@ namespace LanesOfVietnam.Tests
         /// the mind and 5.00 with it off, six seeds being too few to tell (seeds 1 to 48: 3.64 against 6.02). Seeds 1 to 24:
         /// 4.07 with the mind, 6.21 with it off; 4.33 once its squads went over rivers and in together (§12.77). In §12.75, on six seeds and before Warfare's rules: 4.50 with the rule, 6.00
         /// without it, 5.50 with the mind off (a squad pinned or half gone may still go back); in §12.73, 2.83 against 6.83.
+        /// (Since Nook and Scatter, PLAN §12.202 and §12.203, a man who stops steps back a pace into a hole he has just passed, and gets
+        /// away from a grenade, some 4.5 times a minute between them all: that is his own doing and not where his squad was sent, and is not counted.)
         /// </summary>
         [Test]
         public void With_the_mind_a_squad_coming_on_does_not_go_back_for_cover()
@@ -3142,7 +3144,8 @@ namespace LanesOfVietnam.Tests
                         // Turned about (his way now more than 120 degrees off his last step's), along the lane and back the
                         // way his side came, to a place, with his squad not falling back.
                         if (head.TryGetValue(p.Id, out var h) && h.x * vx + h.z * vz < -0.5 * Math.Sqrt((h.x * h.x + h.z * h.z) * (vx * vx + vz * vz))
-                            && p.Place >= 0 && Math.Abs(vx) >= Math.Abs(vz) && vx * Combat.Advance(st, p.Side) < 0 && st.Squads[p.Squad].Order != Order.Fallback)
+                            && p.Place >= 0 && Math.Abs(vx) >= Math.Abs(vz) && vx * Combat.Advance(st, p.Side) < 0 && st.Squads[p.Squad].Order != Order.Fallback
+                            && !p.Nook && p.Dodge < 0)
                             turns++;
                         head[p.Id] = (vx, vz);
                     }
@@ -3709,31 +3712,39 @@ namespace LanesOfVietnam.Tests
         // 511509510u; 3992 679027964u; 5804 3300445478u; The Sappers' seed 2, now broken, 7200 4079666323u (seed 12 holds out); 2870
         // 596336706u; 4967 2905172982u; The Razorback's seed 3, now the PAVN broken, 4995 3659084374u (seed 7: the Americans); 7054
         // 4208922519u; 6138 2771681488u. With `nosettle`, and the means they had, every one of them as it was.)
-        [TestCase("firebase", 1, 3989, 3002923881u, 1938619636u, 2099266184u, "us morale broke")]
-        [TestCase("the-wire", 1, 3356, 991731685u, 3585887369u, 2976291023u, "us morale broke")]
-        [TestCase("the-wire", 7, 6000, 996260285u, 1512958553u, 4089595070u, "us held out")]
-        [TestCase("first-light", 1, 3566, 3753061423u, 421415732u, 1494775563u, "us took the line")]
-        [TestCase("first-light", 2, 7854, 1005823721u, 2990411250u, 3355514005u, "vc wiped out")]
-        [TestCase("first-light", 7, 8400, 2617138198u, 2363914884u, 748160556u, "vc held the line")]
-        [TestCase("earth-fights", 1, 3913, 1795428979u, 2263688935u, 2496715531u, "us morale broke")]
+        // (And the same day: under fire each man looks after himself, MatchOptions.Nook, PLAN §12.202, and gets away from a grenade,
+        // Scatter, §12.203, with five of these at new means. Before, in this order: 3989 2099266184u; 3356 2976291023u; The Wire's seed 7,
+        // now broken, 6000 4089595070u (seed 2 holds out); First Light's three 3566 1494775563u; seed 7, held then, 8400 748160556u; seed 2,
+        // wiped out then, 7854 3355514005u (The Crossing's seed 1 and Up the Steps' end so now); 3913 2496715531u; 3345
+        // 2952849510u; 5921 3726925956u; 3174 3965539158u; 5726 4199857971u; 5159 2938416499u; The Sappers' seed 12, 7200 3014649413u
+        // (seed 2 now); 4850 1835165089u; 4697 3389482687u; The Razorback's seed 1, now the Americans broken, 3741 1239978397u (seed 2: the
+        // PAVN); 4437 2011098380u; Up the Steps' seed 1, now the PAVN wiped out, 3829 2706747526u; its seed 2, the same again, 2070
+        // 3329323639u (seed 3 is held). With `nonook noscatter`, and the means they had, every one of them as it was.)
+        [TestCase("firebase", 1, 2770, 3646128753u, 2376594013u, 1070152823u, "us morale broke")]
+        [TestCase("the-wire", 1, 5842, 3458823905u, 1274303398u, 680560362u, "us morale broke")]
+        [TestCase("the-wire", 2, 6000, 1012445464u, 2467071694u, 3238222852u, "us held out")]
+        [TestCase("first-light", 1, 3795, 2513289231u, 2350782376u, 242486072u, "us took the line")]
+        [TestCase("first-light", 7, 6916, 2426409944u, 35724887u, 395901705u, "us took the line")]
+        [TestCase("first-light", 2, 8400, 1336639645u, 2133716064u, 2583304056u, "vc held the line")]
+        [TestCase("earth-fights", 1, 6730, 1449856779u, 3182337276u, 2500473258u, "us morale broke")]
         // (Ia Drang's three, Day 6 of PLAN §12.80, with MatchOptions.AirCav: `simcs scenario hash 1`.)
-        [TestCase("lz-x-ray", 1, 3345, 2479679662u, 1309922778u, 2952849510u, "us morale broke")]
-        [TestCase("creek-bed", 1, 5921, 1048192612u, 3488317479u, 3726925956u, "vc morale broke")]
-        [TestCase("broken-arrow", 1, 3174, 641776591u, 2070564938u, 3965539158u, "us morale broke")]
+        [TestCase("lz-x-ray", 1, 5835, 3759672330u, 4158127093u, 3009805220u, "us morale broke")]
+        [TestCase("creek-bed", 1, 5845, 1650421408u, 1364518636u, 1835531169u, "us morale broke")]
+        [TestCase("broken-arrow", 1, 4414, 2682751727u, 3786478227u, 2249245098u, "us morale broke")]
         // (The Crossing, PLAN §12.113: an assault over Rice Fields' river, its line three positions wide.)
-        [TestCase("the-crossing", 1, 5726, 3548813911u, 2866933509u, 4199857971u, "vc morale broke")]
+        [TestCase("the-crossing", 1, 4747, 4112998808u, 2061519736u, 305078580u, "vc wiped out")]
         // (The Dikes, PLAN §12.114: the same river the other way, as the PAVN; at night since §12.117.)
         // (The Sappers, PLAN §12.125: a siege at night on the firebase's three lanes.)
-        [TestCase("sappers", 1, 5159, 991731685u, 2901178321u, 2938416499u, "us morale broke")]
-        [TestCase("sappers", 12, 7200, 2341008738u, 3121731927u, 3014649413u, "us held out")]
-        [TestCase("the-dikes", 1, 4850, 969940442u, 361437998u, 1835165089u, "us morale broke")]
-        [TestCase("the-dikes", 2, 4697, 674148399u, 924177573u, 3389482687u, "vc took the line")]
+        [TestCase("sappers", 1, 4263, 3458823905u, 147695713u, 2015177616u, "us morale broke")]
+        [TestCase("sappers", 2, 7200, 807159708u, 1601816464u, 609652359u, "us held out")]
+        [TestCase("the-dikes", 1, 8842, 1720127930u, 2335766264u, 3672140784u, "us morale broke")]
+        [TestCase("the-dikes", 2, 2693, 3007799951u, 2802529632u, 1868317373u, "vc took the line")]
         // (The Razorback, PLAN §12.151: the terraced ridge, with Terraces, Screens, Mist and Rally.)
-        [TestCase("razorback", 1, 3741, 3052624724u, 2472904466u, 1239978397u, "vc morale broke")]
-        [TestCase("razorback", 7, 4437, 3076395473u, 3655012885u, 2011098380u, "us morale broke")]
+        [TestCase("razorback", 2, 3510, 3483278146u, 852500718u, 351948542u, "vc morale broke")]
+        [TestCase("razorback", 7, 3921, 3261138216u, 3681841510u, 969958195u, "us morale broke")]
         // (Up the Steps, PLAN §12.152: an assault up The Razorback to the PAVN's second line.)
-        [TestCase("up-the-steps", 1, 3829, 3438993733u, 4042504857u, 2706747526u, "us took the line")]
-        [TestCase("up-the-steps", 2, 2070, 3924891340u, 1651825521u, 3329323639u, "vc wiped out")]
+        [TestCase("up-the-steps", 1, 4827, 75274487u, 2783350745u, 2363918820u, "vc wiped out")]
+        [TestCase("up-the-steps", 3, 7200, 1317266997u, 544055384u, 189027258u, "vc held the line")]
         public void A_scenario_is_pinned_and_still_a_pure_function_of_its_seed(
             string id, int seed, int ticks, uint at100, uint at1000, uint final, string reason)
         {
@@ -3771,7 +3782,7 @@ namespace LanesOfVietnam.Tests
 
             var o = Scenarios.Firebase.Options(5, Side.Vc, Difficulty.Elite, MatchLength.Long);
             Assert.IsTrue(o.Frag && o.SquadSmoke && o.Drill && o.Fieldcraft && o.Arms && o.Senses && o.Gunnery && o.Ammo
-                          && o.Tactics && o.Fortune && o.FireControl && o.Ballistics && o.Vantage && o.Commander && o.Cohesion && o.Bearing && o.Inbound && o.FragCard && o.Emplace && o.Satchel && o.Destruction && o.Strike && o.Soldiering && o.Flank && o.Shock && o.Airframe && o.Mind && o.Formation && o.Spread && o.Hearing && o.Refuse && o.Crossing && o.Settle, "a rule the game plays with is off");
+                          && o.Tactics && o.Fortune && o.FireControl && o.Ballistics && o.Vantage && o.Commander && o.Cohesion && o.Bearing && o.Inbound && o.FragCard && o.Emplace && o.Satchel && o.Destruction && o.Strike && o.Soldiering && o.Flank && o.Shock && o.Airframe && o.Mind && o.Formation && o.Spread && o.Hearing && o.Refuse && o.Crossing && o.Settle && o.Nook && o.Scatter, "a rule the game plays with is off");
             Assert.IsTrue(o.Armour, "the firebase without its carriers");
             Assert.IsFalse(o.ComputerPosts);
             Assert.AreEqual(Scenario.CpRate, o.CpRate); Assert.AreEqual(Scenario.StartCp, o.StartCp); Assert.AreEqual(Scenario.OpeningStrength, o.OpeningStrength);
@@ -3811,6 +3822,8 @@ namespace LanesOfVietnam.Tests
             kept.Hearing = true; kept.Refuse = true;
             // (And nobody who shuffles, nor a squad that stands where it is for good, PLAN §12.201.)
             kept.Settle = true;
+            // (And who look after themselves under fire, and get away from a grenade, PLAN §12.202, §12.203.)
+            kept.Nook = true; kept.Scatter = true;
             kept.MusterCost = Scenario.CostFor(Difficulty.Veteran); kept.MoraleRate = Scenario.RateFor(MatchLength.Standard);
             var (was, _) = Played(kept);
             var (now, _) = Played(Scenarios.Firebase.Options(5, null, Difficulty.Veteran));
@@ -5132,10 +5145,11 @@ namespace LanesOfVietnam.Tests
             // (And on the firebase's three lanes, PLAN §12.124; before, 8861 ticks, 1818001430u, the Americans broken.)
             // (And with Hearing and Refuse since 2026-12-26, PLAN §12.200; before, 3607 ticks, 2814865505u.)
             // (And with Settle since the same day, PLAN §12.201; before, 3812 ticks, 1954520625u.)
-            Assert.AreEqual(4440, m.State.Tick);
-            Assert.AreEqual(1543904692u, a[100], "tick 100");
-            Assert.AreEqual(3443057922u, a[1000], "tick 1000");
-            Assert.AreEqual(265238088u, a[a.Count - 1], "final tick");
+            // (And with Nook and Scatter, PLAN §12.202 and §12.203; before, 4440 ticks, 265238088u.)
+            Assert.AreEqual(4571, m.State.Tick);
+            Assert.AreEqual(484761100u, a[100], "tick 100");
+            Assert.AreEqual(141905255u, a[1000], "tick 1000");
+            Assert.AreEqual(448180793u, a[a.Count - 1], "final tick");
             Assert.AreEqual("us morale broke", m.State.Reason);
         }
 
@@ -5165,11 +5179,12 @@ namespace LanesOfVietnam.Tests
             // (And with the belts since 2026-12-25, PLAN §12.190; before, 2657 ticks, 1489552260u.)
             // (And with Hearing and Refuse since 2026-12-26, PLAN §12.200; before, 3060 ticks, 327826248u.)
             // (And with Settle since the same day, PLAN §12.201; before, 3763 ticks, 2149316390u.)
-            Assert.AreEqual(5626, m.State.Tick);
-            Assert.AreEqual(418038221u, a[100], "tick 100");
-            Assert.AreEqual(3818602927u, a[1000], "tick 1000");
-            Assert.AreEqual(276510334u, a[a.Count - 1], "final tick");
-            Assert.AreEqual("us morale broke", m.State.Reason);
+            // (And with Nook and Scatter, PLAN §12.202 and §12.203; before, 5626 ticks, 276510334u.)
+            Assert.AreEqual(6334, m.State.Tick);
+            Assert.AreEqual(2602584037u, a[100], "tick 100");
+            Assert.AreEqual(3868856939u, a[1000], "tick 1000");
+            Assert.AreEqual(2841166146u, a[a.Count - 1], "final tick");
+            Assert.AreEqual("vc morale broke", m.State.Reason);
         }
 
         /// <summary>
@@ -5390,8 +5405,9 @@ namespace LanesOfVietnam.Tests
         // (And 2026-12-25: its belts, PLAN §12.190; 3985, 3710774495u before, and with `nobelts`.)
         // (And 2026-12-26: Hearing and Refuse, PLAN §12.200; 3029, 2906931947u before, and with `nohearing norefuse`.)
         // (And the same day: Settle, PLAN §12.201; 2617, 1446129711u before, and with `nosettle`.)
-        private const int RiceTicks = 4590;
-        private const uint RiceFinal = 1144909872u;
+        // (And Nook and Scatter, PLAN §12.202 and §12.203; 4590, 1144909872u before, and with `nonook noscatter`.)
+        private const int RiceTicks = 4250;
+        private const uint RiceFinal = 1795360117u;
         // `simcs scenario lz-x-ray hash 1` (PLAN §12.85). With MatchOptions.Formation and the Americans' will 0.58 (PLAN
         // §12.105) since 2026-12-07: 3794 and 2845835949u before it; with Eyes and Overwatch and their will 0.7 (§12.109),
         // 2411 and 1024323722u before that.
@@ -5400,8 +5416,9 @@ namespace LanesOfVietnam.Tests
         // (And 2026-12-25: its belts, PLAN §12.190; 2581, 4193632190u before, and with `nobelts`.)
         // (And 2026-12-26: Hearing and Refuse, PLAN §12.200; 4481, 3075466314u before, and with `nohearing norefuse`.)
         // (And the same day: Settle, PLAN §12.201, and the Americans' will 0.75; 5623, 116860906u before.)
-        private const int XRayTicks = 3345;
-        private const uint XRayFinal = 2952849510u;
+        // (And Nook and Scatter, PLAN §12.202 and §12.203, and their will 0.72; 3345, 2952849510u before.)
+        private const int XRayTicks = 5835;
+        private const uint XRayFinal = 3009805220u;
 
         /// <summary>
         /// Shootdown (MatchOptions.Shootdown; the owner, 2026-10-15: "have the chopper have a chance to be knocked down
@@ -5544,8 +5561,9 @@ namespace LanesOfVietnam.Tests
             // and 6 since Soldiering, §12.64: seed 3 ends with them wiped out. Seeds 1 and 3 since Eyes and Overwatch, §12.109:
             // seed 6 ends with them broken. Seeds 1 and 6 since Spread met Eyes and Overwatch, §12.110: seed 3 ends with them broken.
             // Seeds 1 and 3 since the firebase's third lane, §12.124: seed 6 ends with them broken. Seeds 1 and 2 since Hearing and
-            // Refuse, §12.200: seed 3 ends with them broken. Seeds 1 and 7 since Settle, §12.201: seed 2 ends with them broken.)
-            foreach (int seed in new[] { 1, 7 })
+            // Refuse, §12.200: seed 3 ends with them broken. Seeds 1 and 7 since Settle, §12.201: seed 2 ends with them broken. Seeds 1
+            // and 2 since Nook and Scatter, §12.202: seed 7 ends with them broken.)
+            foreach (int seed in new[] { 1, 2 })
             {
                 var m = new LiveMatch(wire.Options(seed, null, Difficulty.Veteran));
                 var st = m.State;
@@ -6052,7 +6070,7 @@ namespace LanesOfVietnam.Tests
 
         /// <summary>A_walk_replays_to_the_bit_and_is_pinned's final hash (PLAN §12.107; recorded again in §12.108, when the man the player walks
         /// stopped firing of himself and fires only when the player does).</summary>
-        private const uint PossessWalkPin = 2228327268u; // (1384065020u before Settle, PLAN §12.201: the match he walks in is another. 4180231529u before Hearing and Refuse, PLAN §12.200: the match he walks in is another, and he is seen and heard for himself. 2260269183u before the belts, PLAN §12.190: the match he walks in is another. 3812648421u before the walk at 1.8, PLAN §12.169. 1316189929u before Stride, PLAN §12.169: his own walk and run, his own men out of his way. 2769385997u before the player's man squeezed past a friend he could not go round, PLAN §12.156. 2799094737u before the round went to the enemy under the crosshair, mucfl4 03f855e. 796759969u before the rounds went where he aims and the M60 at ten a second, PLAN §12.108 on mucfl4 a527276. 1641197880u before the firebase's third lane, PLAN §12.124. 371394452u before Spread met Eyes and Overwatch, PLAN §12.110: the match he walks in is another.)
+        private const uint PossessWalkPin = 3768476226u; // (2228327268u before Nook and Scatter, PLAN §12.202: the match he walks in is another. 1384065020u before Settle, PLAN §12.201: the match he walks in is another. 4180231529u before Hearing and Refuse, PLAN §12.200: the match he walks in is another, and he is seen and heard for himself. 2260269183u before the belts, PLAN §12.190: the match he walks in is another. 3812648421u before the walk at 1.8, PLAN §12.169. 1316189929u before Stride, PLAN §12.169: his own walk and run, his own men out of his way. 2769385997u before the player's man squeezed past a friend he could not go round, PLAN §12.156. 2799094737u before the round went to the enemy under the crosshair, mucfl4 03f855e. 796759969u before the rounds went where he aims and the M60 at ten a second, PLAN §12.108 on mucfl4 a527276. 1641197880u before the firebase's third lane, PLAN §12.124. 371394452u before Spread met Eyes and Overwatch, PLAN §12.110: the match he walks in is another.)
 
         // --- MatchOptions.Possess, stage 2: the player's rifle (PLAN §12.108) ------------------------------------------
 
@@ -7506,7 +7524,7 @@ namespace LanesOfVietnam.Tests
                                                     (Scenarios.BrokenArrow, new Means { Opening = 4, Income = 1.2, Purse = 2, Will = 0.76 }, 511509510u) })
             {
                 var o = sc.Options(1, null, Difficulty.Veteran);
-                o.Settle = false;
+                o.Settle = false; o.Scatter = false;
                 if (us != null) o.UsMeans = us;
                 var (h, _) = Played(o);
                 Assert.AreEqual(final, h[h.Count - 1], $"{sc.Id} without Settle is not the match it was");
@@ -7774,6 +7792,7 @@ namespace LanesOfVietnam.Tests
         public void With_nook_men_get_up_to_go_somewhere()
         {
             Assert.IsFalse(Match.Create(new MatchOptions { Seed = 1 }).Nook, "on in the baseline");
+            Assert.IsTrue(Match.Create(Scenarios.Firebase.Options(1, null, Difficulty.Veteran)).Nook, "off in the game");
             int rose = 0, foot = 0, roseWas = 0, footWas = 0;
             foreach (var (sc, seed) in new[] { (Scenarios.BrokenArrow, 1), (Scenarios.Firebase, 1), (Scenarios.Razorback, 1), (Scenarios.LzXRay, 1) })
             {
@@ -7836,6 +7855,16 @@ namespace LanesOfVietnam.Tests
                 Assert.IsTrue(Match.Create(o).Nook);
                 change(o);
                 Assert.IsFalse(Match.Create(o).Nook);
+            }
+            // (`simcs scenario <id> hash 1 nonook noscatter`; Broken Arrow at the means it had, PLAN §12.201.)
+            foreach (var (sc, us, final) in new[] { (Scenarios.Firebase, null, 2099266184u),
+                                                    (Scenarios.BrokenArrow, new Means { Opening = 4, Income = 1.2, Purse = 2, Will = 0.88 }, 3965539158u) })
+            {
+                var o = sc.Options(1, null, Difficulty.Veteran);
+                o.Nook = false; o.Scatter = false;
+                if (us != null) o.UsMeans = us;
+                var (h, _) = Played(o);
+                Assert.AreEqual(final, h[h.Count - 1], $"{sc.Id} without Nook and Scatter is not the match it was");
             }
         }
 
@@ -8017,6 +8046,7 @@ namespace LanesOfVietnam.Tests
             Assert.Less((double)now.by / now.burst, 0.8 * was.by / was.burst, all);
 
             Assert.IsFalse(Match.Create(new MatchOptions { Seed = 1 }).Scatter, "on in the baseline");
+            Assert.IsTrue(Match.Create(Scenarios.Firebase.Options(1, null, Difficulty.Veteran)).Scatter, "off in the game");
             foreach (var change in new Action<MatchOptions>[] { o => o.Hearing = false, o => o.Senses = false, o => o.Bearing = false, o => o.Fieldcraft = false })
             {
                 var o = Scenarios.Firebase.Options(1, null, Difficulty.Veteran);
@@ -8028,6 +8058,6 @@ namespace LanesOfVietnam.Tests
         }
 
         /// <summary>A_fight_with_his_rifle_replays_to_the_bit_and_is_pinned's final hash (PLAN §12.108).</summary>
-        private const uint PossessFirePin = 2231934629u; // (3389383467u before Settle, PLAN §12.201. 4184551165u before Hearing and Refuse, PLAN §12.200. 3994774223u before the belts, PLAN §12.190. Marksman on again, PLAN §12.171. 224730844u before Marksman and Stride, PLAN §12.169: a steady rifle finds its man, cover a smaller mark. 2059759294u before his rifle settled on a man whatever the ground behind him did, PLAN §12.143. 1046192963u before his misses came down where his crosshair was. 1594408262u before free aim. 3579983314u before the round went to the enemy under the crosshair, mucfl4 03f855e. 3028814823u before the rounds went where he aims, mucfl4 a527276. 1076413057u before the firebase's third lane, PLAN §12.124. 3411077258u on its own branch, PLAN §12.108, where the match is §12.109's without Spread; 231980846u before the rifle's own pace.)
+        private const uint PossessFirePin = 2346407220u; // (2231934629u before Nook and Scatter, PLAN §12.202. 3389383467u before Settle, PLAN §12.201. 4184551165u before Hearing and Refuse, PLAN §12.200. 3994774223u before the belts, PLAN §12.190. Marksman on again, PLAN §12.171. 224730844u before Marksman and Stride, PLAN §12.169: a steady rifle finds its man, cover a smaller mark. 2059759294u before his rifle settled on a man whatever the ground behind him did, PLAN §12.143. 1046192963u before his misses came down where his crosshair was. 1594408262u before free aim. 3579983314u before the round went to the enemy under the crosshair, mucfl4 03f855e. 3028814823u before the rounds went where he aims, mucfl4 a527276. 1076413057u before the firebase's third lane, PLAN §12.124. 3411077258u on its own branch, PLAN §12.108, where the match is §12.109's without Spread; 231980846u before the rifle's own pace.)
     }
 }

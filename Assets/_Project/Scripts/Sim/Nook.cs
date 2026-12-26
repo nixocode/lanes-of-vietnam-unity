@@ -177,11 +177,12 @@ namespace LanesOfVietnam.Sim
         /// <summary>
         /// Down, with a place to get up and go to (<paramref name="tx"/>, <paramref name="tz"/>): does he stay down for now, and why?
         /// While the fire that put him down has not let up; with too little of his half's turn left to get anywhere in; and while
-        /// a man of his own bars his way. (Bearing had it so, WhyDown, until the mind took over how a man carries himself.)
+        /// a man of his own bars his way. (Bearing had it so, WhyDown, until the mind took over how a man carries himself.) Not when
+        /// his squad runs for it, nor when it goes over the river, all together or not at all.
         /// </summary>
         public static Idle Waits(SimState st, Squad sq, Man m, double tx, double tz)
         {
-            if (!st.Nook || m.Posture == Posture.Standing || sq.Order == Order.Fallback) return Idle.No;
+            if (!st.Nook || m.Posture == Posture.Standing || sq.Order == Order.Fallback || sq.Way == Way.Cross) return Idle.No;
             double away = JsMath.Hypot(tx - m.X, tz - m.Z);
             if (away <= Tune.GetUpBeyond || Mind.Crawls(st, m, sq, away)) return Idle.No;
             if (m.Pin >= Tune.NookRise) return Idle.UnderFire;

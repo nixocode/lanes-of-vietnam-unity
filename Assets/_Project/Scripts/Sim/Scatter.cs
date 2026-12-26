@@ -75,7 +75,7 @@ namespace LanesOfVietnam.Sim
             var c = m.Cover >= 0 && m.Cover < st.Cover.Count ? st.Cover[m.Cover] : null;
             double far = Math.Min((g.Ticks - Tune.ScatterFlat) * Tune.Dt * (c != null ? Tune.ScatterLow : Tune.ScatterPace), g.Radius + 0.5 - d);
             if (far < Tune.ScatterWorth) return;
-            double dir = Combat.Advance(st, m.Side), back = dx * dir > 0 ? 1 : -1;
+            double dir = Combat.Advance(st, m.Side);
             if (c != null)
             {
                 double end = Math.Max(0, c.Length * 0.5 - 0.3), way = Math.Abs(dx) < 0.05 ? -dir : Math.Sign(dx);
@@ -84,8 +84,7 @@ namespace LanesOfVietnam.Sim
                 if (Fieldcraft.Dug(c) || d > Tune.ScatterOut) return;
             }
             // (Over the ground: straight away from it, but across the lane if that is toward the enemy.)
-            double ux = dx, uz = dz;
-            if (back > 0) ux = 0;
+            double ux = dx * dir > 0 ? 0 : dx, uz = dz;
             if (JsMath.Hypot(ux, uz) < 0.2) { ux = 0; uz = m.Id % 2 == 0 ? 1 : -1; }
             double l = JsMath.Hypot(ux, uz), lane = st.Lanes[st.Squads[m.Squad].Lane];
             double z = Math.Max(lane - Tune.MindWide, Math.Min(lane + Tune.MindWide, m.Z + uz / l * far));
@@ -129,6 +128,7 @@ namespace LanesOfVietnam.Sim
             m.Still = false; m.Wait = 0;
             m.Rest = m.X != wasX || m.Z != wasZ ? 0 : m.Rest + 1;
             if (m.Rest > 0) m.Pace = 0;
+            else m.Pack = 0;
             m.Idle = m.Rest == 0 ? Idle.No : climbing ? Idle.Climbing : down ? Idle.Down : Idle.Blocked;
             Squads.PushTrail(m);
             Match.TakeCover(st, m, plan, false);

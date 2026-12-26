@@ -17,6 +17,9 @@ namespace LanesOfVietnam.SimCs
     ///   sneak ... fire [at=M]
     ///       the same man, on a knee at M metres (12), empties his rifle at the squad over his sights for ten seconds: the
     ///       squad's losses, how long before a man of it fires at him, and how often he is hit.
+    ///   sneak ... frag [at=M]
+    ///       the same man, on a knee at M metres (12), throws one grenade at the nearest of them: how many of them are still within
+    ///       two metres of it when it goes off, and how many it kills (MatchOptions.Scatter, PLAN §12.203).
     ///   sneak ... lure [lie|on] [slow=T]
     ///       the same man comes up behind them on the far side of the bank at a run, goes flat behind it T ticks after they have
     ///       grown wary (10), and crawls four metres back. How often a man of it comes to see, and how near; how often the man lying there is found; how
@@ -112,7 +115,7 @@ namespace LanesOfVietnam.SimCs
             var sc = Scenarios.ById(a.Skip(1).FirstOrDefault(x => Scenarios.ById(x) != null) ?? "firebase");
             int seeds = Arg(a, "seeds", 24);
             var by = a.Contains("by=vc") ? Side.Vc : Side.Us;
-            return a.Contains("fire") ? Fire(sc, seeds, by, Arg(a, "at", 12), a) : a.Contains("lure") ? Lure(sc, seeds, by, Arg(a, "slow", 10), a) : Walk(sc, seeds, by, a);
+            return a.Contains("frag") ? Lob(sc, seeds, by, Arg(a, "at", 12), a) : a.Contains("fire") ? Fire(sc, seeds, by, Arg(a, "at", 12), a) : a.Contains("lure") ? Lure(sc, seeds, by, Arg(a, "slow", 10), a) : Walk(sc, seeds, by, a);
         }
 
         static int Walk(Scenario sc, int seeds, Side by, string[] a)
@@ -207,6 +210,46 @@ namespace LanesOfVietnam.SimCs
                     killed += start - st.Men.Count(x => x.Alive && x.Squad == sq.Id);
                 }
                 Console.WriteLine($"  {Ways[w],-10} {n} squads of {men / (double)Math.Max(1, n):F1}: {killed / (double)Math.Max(1, n):F1} killed each, the first after {Mid(first):F1} s; it fired at him in {back.Count}, after {Mid(back):F1} s ({Mid(back, 0.9):F1} the slowest tenth); he was hit in {hit}, it was gone in {gone}; {rounds / (double)Math.Max(1, n):F0} rounds");
+            }
+            return 0;
+        }
+
+        static int Lob(Scenario sc, int seeds, Side by, double off, string[] a)
+        {
+            Console.WriteLine($"  {sc.Id}: one man of {Match.Name(by)}'s on a knee {off:F0} m from a squad holding its place, one grenade at the nearest of them, {seeds} seeds");
+            for (int w = 0; w < Ways.Length; w++)
+            {
+                int n = 0, landed = 0, near = 0, killed = 0;
+                for (int seed = 1; seed <= seeds; seed++)
+                {
+                    var s = Scene(sc, seed, by, a);
+                    if (s == null) continue;
+                    var (m, sq, man) = s.Value;
+                    var st = m.State;
+                    var keep = new HashSet<int>(st.Men.Where(x => x.Alive).Select(x => x.Id));
+                    Put(st, sq, man, w, off);
+                    Near(st, sq, man, out var who);
+                    if (who == null) continue;
+                    m.Issue(Command.Steer(by, 0, 0, false, Posture.Crouched));
+                    m.Issue(Command.Throw(by, who.X, who.Z));
+                    Grenade g = null;
+                    for (int t = 0; t < Tune.FragFuse + 20 && !st.Over; t++)
+                    {
+                        g ??= st.Grenades.FirstOrDefault(x => x.Thrower == man.Id);
+                        int By(double within) => st.Men.Count(x => x.Alive && x.Squad == sq.Id && JsMath.Hypot(x.X - g.X, x.Z - g.Z) < within);
+                        if (g != null && g.Ticks == Tune.FragFuse - Tune.ScatterThrown) landed += By(2);
+                        if (g != null && g.Ticks == 1)
+                        {
+                            n++; near += By(2);
+                            Tick(m, keep);
+                            killed += st.Events.Skip(m.TickEventsFrom).Count(e => e.Kind == EventKind.Kill && e.Side != by);
+                            break;
+                        }
+                        Tick(m, keep);
+                    }
+                }
+                double each = Math.Max(1, n);
+                Console.WriteLine($"  {Ways[w],-10} {n} grenades: {landed / each:F2} men within 2 m of where it comes down as it leaves his hand, {near / each:F2} when it goes off; {killed / each:F2} killed by each");
             }
             return 0;
         }
