@@ -25,7 +25,7 @@ namespace LanesOfVietnam.View
             PanLeft, PanRight, NextView, Follow, FightCamera, NextSquad, PrevSquad, HoldHere, GoHere, LaneUp, LaneDown,
             Call1, Call2, Call3, Call4, Call5, Call6, Unit1, Unit2, Unit3, Unit4, Unit5, Unit6, Unit7,
             // Walking a man.
-            Forward, Back, Left, Right, TurnLeft, TurnRight, Sprint, Crouch, Prone, Reload, Grenade, OnMe, Sights, NextLane,
+            Forward, Back, Left, Right, TurnLeft, TurnRight, Sprint, Crouch, Prone, Reload, Grenade, OnMe, Sights, NextLane, Stone,
             // The mouse, said on the sheet but not a key (not rebound).
             Fire, Aim, Look, ScopePower, Drag, Zoom, Select,
         }
@@ -74,6 +74,8 @@ namespace LanesOfVietnam.View
             M(Act.ScopePower, Mode.Soldier, GroupSoldier, "THE SCOPE'S POWER; THE CAMERA IN AND OUT", "WHEEL"),
             B(Act.Reload, Mode.Soldier, GroupSoldier, "CHANGE THE MAGAZINE", "RELOAD", KeyCode.R),
             B(Act.Grenade, Mode.Soldier, GroupSoldier, "THROW A GRENADE WHERE THE CROSSHAIR IS", "GRENADE", KeyCode.G),
+            // (MatchOptions.Stones, PLAN §12.207. Not in the line of hints, which is long enough: the lesson says it when it is of use.)
+            B(Act.Stone, Mode.Soldier, GroupSoldier, "THROW A STONE THERE: THEY LOOK, AND ONE GOES TO SEE", null, KeyCode.T),
             B(Act.OnMe, Mode.Soldier, GroupSoldier, "HIS SQUAD KEEPS WITH HIM, OR NOT", "SQUAD ON YOU", KeyCode.Space),
             B(Act.NextLane, Mode.Soldier, GroupSoldier, "TAKE A MAN OF YOURS IN THE NEXT LANE (OR WALK OVER)", "NEXT LANE", KeyCode.X),
 

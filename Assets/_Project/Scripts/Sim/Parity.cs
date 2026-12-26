@@ -97,8 +97,12 @@ namespace LanesOfVietnam.Sim
                     h = MixI(h, s.DeafUntil); h = MixI(h, s.ListenUntil); h = MixI(h, s.AmbushedAt);
                     // (Only while somebody has gone to see, or not come back: nobody goes but after a man the player walks.)
                     if (s.Scouts > 0 || s.Warned || s.SendDue != Senses.Never) { h = MixI(h, s.Id); h = MixI(h, s.Scouts); h = MixI(h, s.ScoutsBack); h = MixI(h, s.SendDue); h = MixB(h, s.Warned); }
+                    // (And nobody hears a stone but one the player threw.)
+                    if (s.StoneAt != Senses.Never) { h = MixI(h, s.Id); h = MixI(h, s.StoneAt); h = MixD(h, s.Lure); h = MixD(h, s.LureX); h = MixD(h, s.LureZ); }
                 }
             }
+            foreach (var s in st.StoneOf)
+                if (s.At != Senses.Never) { h = MixI(h, s.By); h = MixI(h, s.At); h = MixD(h, s.X); h = MixD(h, s.Z); h = MixD(h, s.FromX); h = MixD(h, s.FromZ); h = MixB(h, s.Down); }
             if (st.Settle)
             {
                 foreach (var m in st.Men) { h = MixI(h, m.Spot); h = MixI(h, m.Jam); if (m.Shift) { h = MixD(h, m.ShiftX); h = MixD(h, m.ShiftZ); } }

@@ -305,6 +305,7 @@ namespace LanesOfVietnam.View
                     // Satchel: the bag thrown in, and its burst, a shell's size: its grenade burst is under it too.
                     case EventKind.SatchelThrown: GrenadeFlight(e, (float)age, true); break;
                     case EventKind.SatchelBlast: Explosion(e, (float)age, 0.8f); break;
+                    case EventKind.StoneThrown: StoneFlight(e, i, (float)age); break;
                     case EventKind.GrenadeBlast: GrenadeBurst(e, (float)age); break;
                     case EventKind.Melee: Blow(ev, i, (float)age); break;
                     case EventKind.Launch: Launched(e, i, (float)age); break;
@@ -370,6 +371,7 @@ namespace LanesOfVietnam.View
                 case EventKind.GrenadeThrown: return Tune.FragFuse * (float)Tune.Dt;
                 case EventKind.SatchelThrown: return Tune.SatchelFuse * (float)Tune.Dt;
                 case EventKind.SatchelBlast: return (float)MaxAge;
+                case EventKind.StoneThrown: return StoneLies;
                 case EventKind.GrenadeBlast: return 6f;
                 case EventKind.Shell: case EventKind.TrapSprung: case EventKind.Launch: return (float)MaxAge;
                 case EventKind.CallIn: return CallLife;
@@ -1288,6 +1290,44 @@ namespace LanesOfVietnam.View
             }
             // Down: on its side, a little turned, until it goes off.
             else Show(kind, to, Quaternion.AngleAxis(seed * 360f, Vector3.up) * Quaternion.Euler(0, 0, 90f));
+        }
+
+        /// <summary>Seconds after a stone is thrown that it lies where it came to rest.</summary>
+        private const float StoneLies = 12f;
+
+        /// <summary>
+        /// A stone (MatchOptions.Stones) from his hand to where it is heard, as a grenade goes but lower; one hop on from there,
+        /// and a little dust off dry ground.
+        /// </summary>
+        private void StoneFlight(SimEvent e, int i, float age)
+        {
+            if (e.X == null || age < Ordnance.ThrowRelease || age > StoneLies) return;
+            var men = _root.Driver.State.Men;
+            if (e.Id >= men.Count) return;
+            double lx = e.X.Value, lz = e.Z.Value;
+            bool wet = RiverView.Depth(_root.Ground, lx, lz) > 0.03;
+            var to = Coords.World(lx, lz, (float)(wet ? _root.Ground.WaterAt(lx, lz) : _root.Ground.HeightAt(lx, lz)) + 0.03f);
+            var chest = Chest(men[e.Id]);
+            var flat = new Vector3(to.x - chest.x, 0, to.z - chest.z);
+            var way = flat.sqrMagnitude > 1e-4f ? flat.normalized : Vector3.forward;
+            var across = Vector3.Cross(Vector3.up, way);
+            float t = (age - Ordnance.ThrowRelease) / Ordnance.ThrowFlight, down = age - Ordnance.ThrowRelease - Ordnance.ThrowFlight;
+            if (t < 1f)
+            {
+                var from = chest + Vector3.up * 0.55f + way * 0.25f;
+                float apex = 1.2f + 0.08f * Vector3.Distance(from, to);
+                Show(Ordnance.Kind.Stone, Vector3.Lerp(from, to, t) + Vector3.up * (4f * apex * t * (1 - t)), Quaternion.AngleAxis(t * 400f, across));
+                return;
+            }
+            if (wet) { Ring(to, down, 1.2f, 0.2f + 0.9f * down, 0.3f, H(i, 70)); return; }
+            // (One hop, a third of a second and half a metre on.)
+            float hop = Mathf.Clamp01(down / 0.32f);
+            var on = to + way * (0.5f * hop);
+            on.y = (float)_root.Ground.HeightAt(on.x, Coords.SimZ(on.z)) + 0.03f;
+            Show(Ordnance.Kind.Stone, on + Vector3.up * (0.5f * hop * (1 - hop)), Quaternion.AngleAxis(400f + 200f * hop, across));
+            if (down >= 0.6f) return;
+            float f = 1f - down / 0.6f;
+            Dust(to + Vector3.up * (0.05f + 0.15f * down), 0.18f + 0.5f * down, new Color(0.46f, 0.40f, 0.31f, 0.5f * f * f), H(i, 71), 0.15f + 0.7f * down);
         }
 
         // --- what was called for, coming -----------------------------------------------------

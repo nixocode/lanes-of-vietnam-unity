@@ -275,6 +275,11 @@ namespace LanesOfVietnam.Sim
         /// </summary>
         public bool Pointman;
         /// <summary>
+        /// Part 2: the man the player walks throws a stone, and the enemy looks where it comes down, and goes to see (<see
+        /// cref="Sim.Stones"/>, PLAN §12.207; with Hearing and Possess). Nobody walked, nothing moves: it is on in the game.
+        /// </summary>
+        public bool Stones;
+        /// <summary>
         /// Part 2: a hillside in terraces, a lane on each, the walls between them climbed only at their stairs and not seen
         /// through (<see cref="Sim.Terraces"/>, PLAN §12.151). Nothing on a map without them: it is on in the game.
         /// </summary>
@@ -503,6 +508,7 @@ namespace LanesOfVietnam.Sim
                 Skirt = opts.Skirt && opts.Armour && opts.Settle && opts.Spread && opts.Mind && opts.Senses && opts.Fieldcraft,
                 Across = opts.Across && opts.FireControl && opts.Gunnery && opts.Senses,
                 Pointman = opts.Pointman && opts.Possess,
+                Stones = opts.Stones && opts.Possess && opts.Hearing && opts.Senses,
                 Mist = opts.Mist && opts.Senses,
                 Rally = opts.Rally && (opts.Map ?? Maps.FirebaseTwoLanes).Rally,
                 MusterEvery = opts.MusterEvery, ForceCap = opts.ForceCap,

@@ -1127,6 +1127,17 @@ namespace LanesOfVietnam.Sim
         /// <summary>How far short of a trap's edge the walked man sees it, in metres: going slowly, and at a walk. At a run he does not.</summary>
         public const double PointSlow = 4, PointWalk = 1.5;
 
+        // --- Stones (MatchOptions.Stones, PLAN §12.207) ----------------------------------------------------------------
+        /// <summary>
+        /// A stone: thrown StoneReach metres at the most, StoneFlies ticks on its way (as a grenade is), the next StoneGap ticks
+        /// after it, and his rifle down for StoneBusy. It is heard from StoneHeard metres, less over a bank and with fire close
+        /// by (NoiseBank, NoiseMasked), and draws a squad by StoneNear at its feet, down to StoneFar at the end of that. All of it
+        /// looks round for StoneTurn; the man who goes to see is there StoneLook, half of that looking past it. The same squad is
+        /// fooled once in StoneWise ticks.
+        /// </summary>
+        public const double StoneReach = 25, StoneHeard = 16, StoneNear = 0.8, StoneFar = 0.45;
+        public const int StoneFlies = ScatterLands, StoneGap = TickHz * 3, StoneBusy = TickHz, StoneWise = TickHz * 20, StoneTurn = TickHz * 4, StoneLook = TickHz * 4;
+
         // --- Armour (MatchOptions.Armour, Sim.Armour) ---------------------------------------------------------------
         /// <summary>The M113 card: its price and the wait after it (a carrier is worth a squad and a half).</summary>
         public const int VehicleCost = 48, VehicleCooldown = TickHz * 75;

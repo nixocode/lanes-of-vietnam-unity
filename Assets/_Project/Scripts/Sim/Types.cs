@@ -461,6 +461,12 @@ namespace LanesOfVietnam.Sim
         public int Scouts, ScoutsBack = Senses.Never, SendDue = Senses.Never;
         /// <summary>One it sent has not come back: it sends two.</summary>
         public bool Warned;
+        /// <summary>
+        /// MatchOptions.Stones: how much a stone the enemy's walked man threw draws it (as LoneHeed, and fading as that does), and
+        /// where it came down; the tick it last heard one.
+        /// </summary>
+        public double Lure, LureX, LureZ;
+        public int StoneAt = Senses.Never;
 
         // --- MatchOptions.Refuse ----------------------------------------------------------
         /// <summary>The tick it last had an enemy on its flank to answer, who he is and where he was (<see cref="Sim.Refuse"/>).</summary>
@@ -554,6 +560,17 @@ namespace LanesOfVietnam.Sim
         public int Call;
         /// <summary>MatchOptions.Pointman: a trap the other side has seen (<see cref="Sim.Pointman"/>): it catches nobody.</summary>
         public bool Found;
+    }
+
+    /// <summary>
+    /// A stone a side's walked man has thrown (MatchOptions.Stones, <see cref="Sim.Stones"/>): by whom, the tick he threw it, where
+    /// from, where it comes down; whether it has; and how many squads of the enemy's heard it.
+    /// </summary>
+    public struct Stone
+    {
+        public int By, At, Heard;
+        public double FromX, FromZ, X, Z;
+        public bool Down;
     }
 
     public enum EventKind
@@ -654,6 +671,9 @@ namespace LanesOfVietnam.Sim
         // Pointman (MatchOptions.Pointman): man Target of Side, whom the player walks, has seen trap Id at X, Z before he was in
         // it, Amount metres across its middle to its edge: it catches nobody now.
         TrapFound,
+        // Stones (MatchOptions.Stones): man Id of Side, whom the player walks, has thrown a stone, which comes down at X, Z; and it
+        // has come down there, Rounds squads of the enemy's in earshot of it.
+        StoneThrown, StoneLands,
     }
 
     /// <summary>A carrier (MatchOptions.Armour, <see cref="Sim.Armour"/>): an M113 and the squad it carries.</summary>
@@ -864,6 +884,9 @@ namespace LanesOfVietnam.Sim
         public bool Across;
         /// <summary>Part 2: the walked man sees a trap in time (MatchOptions.Pointman).</summary>
         public bool Pointman;
+        /// <summary>Part 2: the walked man throws a stone (MatchOptions.Stones); and the last of each side's.</summary>
+        public bool Stones;
+        public readonly Stone[] StoneOf = { new Stone { By = -1, At = Sim.Senses.Never, Down = true }, new Stone { By = -1, At = Sim.Senses.Never, Down = true } };
         /// <summary>MatchOptions.Hearing: each side's man who is by himself (Man.Lone), or -1.</summary>
         public readonly int[] LoneMan = { -1, -1 };
         /// <summary>Part 2: a morning mist, and forward musters (MatchOptions.Mist, Rally; PLAN §12.151). Terraces and Screens are their lists below.</summary>

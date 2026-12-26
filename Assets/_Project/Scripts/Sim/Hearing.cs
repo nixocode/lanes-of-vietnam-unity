@@ -87,7 +87,7 @@ namespace LanesOfVietnam.Sim
                 if (sa.Side == side) continue;
                 if (was >= 0 && st.Men[was].Alive && sa.LoneKnownAt > Senses.At(sa.KnownAt, st.Men[was].Squad))
                     Senses.Set(sa.KnownAt, st.Men[was].Squad, sa.LoneKnownAt);
-                sa.LoneHeed = 0; sa.LoneKnownAt = sa.LoneSawAt = Senses.Never;
+                sa.LoneHeed = sa.Lure = 0; sa.LoneKnownAt = sa.LoneSawAt = Senses.Never;
                 if (now < 0 || !Senses.Knows(st, sa, st.Men[now].Squad)) continue;
                 var m = st.Men[now];
                 sa.LoneHeed = 1; sa.LoneX = m.X; sa.LoneZ = m.Z;
@@ -211,16 +211,22 @@ namespace LanesOfVietnam.Sim
         /// <summary>How loud he is to this squad, if louder than what it has heard already (0: nothing; 1: at its feet), and where he is.</summary>
         private static void Loudest(SimState st, Squad sa, List<Man> men, Man t, ref double loud, ref double x, ref double z)
         {
-            double n = Noise(st, t);
-            if (n <= 0) return;
+            double n = Noise(st, t), l = n > 0 ? Loud(st, sa, men, t.X, t.Z, n) : 0;
+            if (l > loud) { loud = l; x = t.X; z = t.Z; }
+        }
+
+        /// <summary>How loud a sound at a place is to this squad, one that is heard from <paramref name="n"/> metres off (0: it does not hear it; 1: at its feet).</summary>
+        internal static double Loud(SimState st, Squad sa, List<Man> men, double x, double z, double n)
+        {
+            double loud = 0;
             if (st.Tick <= sa.DeafUntil) n *= Tune.NoiseMasked;
             for (int i = 0; i < men.Count; i++)
             {
-                double dx = t.X - men[i].X, dz = t.Z - men[i].Z, d2 = dx * dx + dz * dz;
+                double dx = x - men[i].X, dz = z - men[i].Z, d2 = dx * dx + dz * dz;
                 if (d2 >= n * n) continue;
-                double r = n * Carries(st, men[i].X, men[i].Z, t.X, t.Z), l = 1 - Math.Sqrt(d2) / r;
-                if (l > loud) { loud = l; x = t.X; z = t.Z; }
+                loud = Math.Max(loud, 1 - Math.Sqrt(d2) / (n * Carries(st, men[i].X, men[i].Z, x, z)));
             }
+            return loud;
         }
 
         private static double PerTick(double loud) => (Tune.HearFar + (Tune.HearNear - Tune.HearFar) * loud) * Tune.Dt;
@@ -244,8 +250,9 @@ namespace LanesOfVietnam.Sim
                         var sa = st.Squads[a];
                         double d = Nearest(rosters[a], s.X, s.Z, out _);
                         if (d <= Tune.DrownWithin) sa.DeafUntil = st.Tick + Tune.DrownTicks;
+                        bool atUs = sa.Side != s.Side && e.Target.HasValue && st.Men[e.Target.Value].Squad == a;
+                        if (atUs && st.Stones) Stones.Over(st, sa, rosters[a]);
                         if (sa.Side == s.Side || Senses.Knows(st, sa, s)) continue;
-                        bool atUs = e.Target.HasValue && st.Men[e.Target.Value].Squad == a;
                         // (A squad in a fight of its own does not look round at every shot in the next lane.)
                         if (!atUs && d > Tune.ShotNear && Senses.InContact(sa)) continue;
                         double add = d <= Tune.ShotNear ? Tune.ShotHeed
@@ -296,7 +303,7 @@ namespace LanesOfVietnam.Sim
             return false;
         }
 
-        private static void Heed(Squad sq, bool lone, double add, double most, double x, double z)
+        internal static void Heed(Squad sq, bool lone, double add, double most, double x, double z)
         {
             if (lone)
             {
@@ -333,6 +340,7 @@ namespace LanesOfVietnam.Sim
         {
             Alone(st, rosters);
             Din(st, rosters);
+            if (st.Stones) Stones.Land(st, rosters);
             for (int a = 0; a < st.Squads.Count; a++)
             {
                 if (rosters[a].Count == 0) continue;
@@ -355,6 +363,7 @@ namespace LanesOfVietnam.Sim
                 }
                 if (loud > 0) Heed(sa, false, PerTick(loud), Tune.HeedHeard, lx, lz);
                 else sa.Wary = Math.Max(0, sa.Wary - Tune.HeedFade * Tune.Dt);
+                if (st.Tick - sa.StoneAt > Tune.StoneTurn) sa.Lure = Math.Max(0, sa.Lure - Tune.HeedFade * Tune.Dt);
                 var lone = Loner(st, Combat.Other(sa.Side));
                 if (lone != null) Notice(st, sa, rosters[a], ours, lone);
             }
@@ -393,6 +402,7 @@ namespace LanesOfVietnam.Sim
                 if (st.Tick - sa.LoneKnownAt > Tune.LoneMemory)
                     st.Events.Add(new SimEvent { Kind = EventKind.Spotted, Tick = st.Tick, Side = sa.Side, Id = sa.Id, Target = lone.Id, X = lone.X, Z = lone.Z });
                 sa.LoneKnownAt = sa.LoneSawAt = st.Tick;
+                sa.Lure = 0;
             }
             else if (loud > 0) Heed(sa, true, PerTick(loud), Tune.HeedHeard, lx, lz);
             else if (!known) sa.LoneHeed = Math.Max(0, sa.LoneHeed - Tune.HeedFade * Tune.Dt);
@@ -434,6 +444,7 @@ namespace LanesOfVietnam.Sim
         {
             double heed = lone != null && !Knows(st, sa) ? sa.LoneHeed : 0;
             double level = Math.Max(heed, sa.Wary), x = heed >= sa.Wary ? sa.LoneX : sa.WaryX, z = heed >= sa.Wary ? sa.LoneZ : sa.WaryZ;
+            if (sa.Lure > level) { level = sa.Lure; x = sa.LureX; z = sa.LureZ; }
             if (level < Tune.WaryAt)
             {
                 sa.Looker = -1;
@@ -462,7 +473,7 @@ namespace LanesOfVietnam.Sim
                 looking.Add(best);
             }
             sa.Looker = looking.Count > 0 ? looking[0].Id : -1;
-            for (int i = 0; i < looking.Count; i++) { looking[i].LookX = x; looking[i].LookZ = z; looking[i].LookUntil = st.Tick + Tune.LookOn; }
+            for (int i = 0; i < looking.Count; i++) { looking[i].LookX = x; looking[i].LookZ = z; looking[i].LookUntil = Math.Max(looking[i].LookUntil, st.Tick + Tune.LookOn); }
             if (level >= Tune.ListenAt && sa.Task == SquadTask.March && st.Tick > sa.ListenUntil + Tune.ListenAgain) sa.ListenUntil = st.Tick + Tune.ListenTicks;
             if (sa.Alarmed || looking.Count == 0) return;
             sa.Alarmed = true;
@@ -470,13 +481,16 @@ namespace LanesOfVietnam.Sim
         }
 
         /// <summary>Has he a head to turn: not the player's man, not firing, not pinned, not turned to the flank already?</summary>
-        private static bool Free(SimState st, Man m)
+        internal static bool Free(SimState st, Man m)
             => m.Alive && !m.Held && !m.Lone && m.Pin < Tune.PinDrop && m.TurnedAt == Senses.Never && st.Tick - m.FiredAt > Tune.FaceMark;
 
         /// <summary>Has it stopped on the march to listen?</summary>
         public static bool Listening(SimState st, Squad sq) => st.Tick <= sq.ListenUntil;
 
         // --- going to see ---------------------------------------------------------------------------
+
+        /// <summary>Is it a stone the squad is after (MatchOptions.Stones), and not the man who threw it?</summary>
+        public static bool Lured(Squad sq) => sq.Lure > sq.LoneHeed;
 
         /// <summary>Is he out of his place, gone to see what his squad heard?</summary>
         public static bool Out(Man m) => m.SentAt != Senses.Never;
@@ -498,7 +512,7 @@ namespace LanesOfVietnam.Sim
                     var m = men[i];
                     if (!Out(m)) continue;
                     if (off || m.Held || m.Pin >= Tune.PinDrop || st.Tick - m.SentAt > Tune.SendMost
-                        || (m.ThereAt != Senses.Never && st.Tick - m.ThereAt > Tune.SendLook)) { m.SentAt = m.ThereAt = Senses.Never; continue; }
+                        || (m.ThereAt != Senses.Never && st.Tick - m.ThereAt > (Lured(sa) ? Tune.StoneLook : Tune.SendLook))) { m.SentAt = m.ThereAt = Senses.Never; continue; }
                     still++;
                     Seek(st, sa, m);
                 }
@@ -510,20 +524,23 @@ namespace LanesOfVietnam.Sim
                     m.SentAt = m.ThereAt = Senses.Never;
                     sa.Warned = true; sa.SendDue = st.Tick + Tune.SendMissed;
                     sa.LoneX = m.X; sa.LoneZ = m.Z;
+                    // (If it was a stone he went after, it is a man they look for now.)
+                    if (sa.Lure > 0) { sa.LoneHeed = Math.Max(sa.LoneHeed, sa.Lure); sa.Lure = 0; }
                 }
                 sa.Scouts = still; sa.ScoutsBack = st.Tick;
             }
             if (off) { sa.SendDue = Senses.Never; if (lone == null) sa.Warned = false; return; }
             if (sa.Scouts == 0 && sa.SendDue == Senses.Never)
             {
-                if (sa.LoneHeed < Tune.SendAt || men.Count < Tune.SendLeast || st.Tick - sa.ScoutsBack < Tune.SendEvery) return;
+                if (Math.Max(sa.LoneHeed, sa.Lure) < Tune.SendAt || men.Count < Tune.SendLeast || st.Tick - sa.ScoutsBack < Tune.SendEvery) return;
                 sa.SendDue = st.Tick + Tune.SendWait;
             }
             // (While it makes up its mind, and with a man out, it stays wary, and where it is.)
-            sa.LoneHeed = Math.Max(sa.LoneHeed, Tune.WaryAt);
+            if (Lured(sa)) sa.Lure = Math.Max(sa.Lure, Tune.WaryAt); else sa.LoneHeed = Math.Max(sa.LoneHeed, Tune.WaryAt);
             sa.ListenUntil = Math.Max(sa.ListenUntil, st.Tick + 1);
             if (sa.Scouts > 0 || st.Tick < sa.SendDue) return;
             sa.SendDue = Senses.Never; sa.ScoutsBack = st.Tick;
+            double tx = Lured(sa) ? sa.LureX : sa.LoneX, tz = Lured(sa) ? sa.LureZ : sa.LoneZ;
             int want = Math.Min(men.Count - Tune.SendLeast + 1, sa.Warned || st.Tick - sa.LoneKnownAt <= Tune.LoneMemory ? 2 : 1);
             for (; want > 0; want--)
             {
@@ -534,14 +551,14 @@ namespace LanesOfVietnam.Sim
                 {
                     var m = men[i];
                     if (Out(m) || !Free(st, m) || m.Leader || m.High > 0 || m.Climb != 0 || m.Vault > 0 || Stays(m.Weapon)) continue;
-                    double dx = m.X - sa.LoneX, dz = m.Z - sa.LoneZ, d2 = dx * dx + dz * dz;
+                    double dx = m.X - tx, dz = m.Z - tz, d2 = dx * dx + dz * dz;
                     if (d2 < bestD) { bestD = d2; best = m; }
                 }
                 if (best == null) return;
                 best.SentAt = st.Tick; best.ThereAt = Senses.Never;
                 sa.Scouts++;
                 Seek(st, sa, best);
-                st.Events.Add(new SimEvent { Kind = EventKind.GoesToSee, Tick = st.Tick, Side = sa.Side, Id = sa.Id, Target = best.Id, Rounds = sa.Scouts, X = sa.LoneX, Z = sa.LoneZ });
+                st.Events.Add(new SimEvent { Kind = EventKind.GoesToSee, Tick = st.Tick, Side = sa.Side, Id = sa.Id, Target = best.Id, Rounds = sa.Scouts, X = tx, Z = tz });
             }
         }
 
@@ -554,7 +571,7 @@ namespace LanesOfVietnam.Sim
         /// </summary>
         internal static Slot Spot(SimState st, Squad sq, Man m)
         {
-            double x = sq.LoneX, z = sq.LoneZ, dx = x - sq.AnchorX, dz = z - sq.AnchorZ, d = Math.Sqrt(dx * dx + dz * dz);
+            double x = Lured(sq) ? sq.LureX : sq.LoneX, z = Lured(sq) ? sq.LureZ : sq.LoneZ, dx = x - sq.AnchorX, dz = z - sq.AnchorZ, d = Math.Sqrt(dx * dx + dz * dz);
             if (d > Tune.SendLeash) { x = sq.AnchorX + dx / d * Tune.SendLeash; z = sq.AnchorZ + dz / d * Tune.SendLeash; }
             for (int i = 0; i < st.Men.Count; i++)
             {
@@ -573,11 +590,12 @@ namespace LanesOfVietnam.Sim
             double dx = to.X - m.X, dz = to.Z - m.Z;
             if (m.ThereAt == Senses.Never && (dx * dx + dz * dz <= Tune.SendNear * Tune.SendNear || (m.Rest > Tune.TickHz && st.Tick - m.SentAt > Tune.TickHz * 3))) m.ThereAt = st.Tick;
             m.LookUntil = st.Tick;
-            if (m.ThereAt == Senses.Never) { m.LookX = sa.LoneX; m.LookZ = sa.LoneZ; return; }
+            if (m.ThereAt == Senses.Never) { m.LookX = Lured(sa) ? sa.LureX : sa.LoneX; m.LookZ = Lured(sa) ? sa.LureZ : sa.LoneZ; return; }
             double ax = to.X - sa.AnchorX, az = to.Z - sa.AnchorZ, l = Math.Sqrt(ax * ax + az * az);
             if (l < 1e-6) { ax = -Combat.Advance(st, sa.Side); az = 0; l = 1; }
             ax /= l; az /= l;
-            int third = (st.Tick - m.ThereAt) * 3 / Tune.SendLook;
+            // (After a stone he looks past it for the first half of his time there, to see what threw it that way; then to each side.)
+            int third = Lured(sa) ? Math.Max(0, (st.Tick - m.ThereAt) * 4 / Tune.StoneLook - 1) : (st.Tick - m.ThereAt) * 3 / Tune.SendLook;
             m.LookX = m.X + (third == 0 ? ax : third == 1 ? -az : az) * 6;
             m.LookZ = m.Z + (third == 0 ? az : third == 1 ? ax : -ax) * 6;
         }

@@ -573,7 +573,7 @@ namespace LanesOfVietnam.View
         public int AimedAt { get; private set; } = -1;
 
         // Each frame the player walks a man: the right button raises the sights (a sniper's man, his scope), the left fires,
-        // R changes the magazine, T throws a grenade where the crosshair is. Where it is: where the line through the middle of
+        // R changes the magazine, G throws a grenade where the crosshair is and T a stone. Where it is: where the line through the middle of
         // the picture meets the ground (and the enemy whose body it passes, if any); else, over the skyline, along the way the
         // camera looks as far as his rifle carries.
         private void AimHeld()
@@ -724,6 +724,7 @@ namespace LanesOfVietnam.View
             if (SoldierLook.Trace) TraceShots(on, off);
             if (Controls.Down(Controls.Act.Reload)) { Root.Driver.Match.Issue(Command.Reload(Root.PlayerSide)); Log.Add("reload"); }
             if (Controls.Down(Controls.Act.Grenade)) { Root.Driver.Match.Issue(Command.Throw(Root.PlayerSide, x, z)); Log.Add("grenade"); }
+            if (Controls.Down(Controls.Act.Stone)) { Root.Driver.Match.Issue(Command.Stone(Root.PlayerSide, x, z)); Log.Add("stone"); }
         }
 
         /// <summary>

@@ -3801,7 +3801,7 @@ namespace LanesOfVietnam.Tests
 
             var o = Scenarios.Firebase.Options(5, Side.Vc, Difficulty.Elite, MatchLength.Long);
             Assert.IsTrue(o.Frag && o.SquadSmoke && o.Drill && o.Fieldcraft && o.Arms && o.Senses && o.Gunnery && o.Ammo
-                          && o.Tactics && o.Fortune && o.FireControl && o.Ballistics && o.Vantage && o.Commander && o.Cohesion && o.Bearing && o.Inbound && o.FragCard && o.Emplace && o.Satchel && o.Destruction && o.Strike && o.Soldiering && o.Flank && o.Shock && o.Airframe && o.Mind && o.Formation && o.Spread && o.Hearing && o.Refuse && o.Crossing && o.Settle && o.Nook && o.Scatter && o.Skirt && o.Across && o.Pointman, "a rule the game plays with is off");
+                          && o.Tactics && o.Fortune && o.FireControl && o.Ballistics && o.Vantage && o.Commander && o.Cohesion && o.Bearing && o.Inbound && o.FragCard && o.Emplace && o.Satchel && o.Destruction && o.Strike && o.Soldiering && o.Flank && o.Shock && o.Airframe && o.Mind && o.Formation && o.Spread && o.Hearing && o.Refuse && o.Crossing && o.Settle && o.Nook && o.Scatter && o.Skirt && o.Across && o.Pointman && o.Stones, "a rule the game plays with is off");
             Assert.IsTrue(o.Armour, "the firebase without its carriers");
             Assert.IsFalse(o.ComputerPosts);
             Assert.AreEqual(Scenario.CpRate, o.CpRate); Assert.AreEqual(Scenario.StartCp, o.StartCp); Assert.AreEqual(Scenario.OpeningStrength, o.OpeningStrength);
@@ -3844,8 +3844,8 @@ namespace LanesOfVietnam.Tests
             // (And who look after themselves under fire, and get away from a grenade, PLAN §12.202, §12.203.)
             kept.Nook = true; kept.Scatter = true;
             // (And who go round a carrier, PLAN §12.204; fire at the better mark whichever lane he is in, §12.205; and the man the
-            // player walks sees a trap in time if he goes slowly, §12.206: he walks nobody here.)
-            kept.Skirt = true; kept.Across = true; kept.Pointman = true;
+            // player walks sees a trap in time if he goes slowly, §12.206, and throws stones, §12.207: he walks nobody here.)
+            kept.Skirt = true; kept.Across = true; kept.Pointman = true; kept.Stones = true;
             kept.MusterCost = Scenario.CostFor(Difficulty.Veteran); kept.MoraleRate = Scenario.RateFor(MatchLength.Standard);
             var (was, _) = Played(kept);
             var (now, _) = Played(Scenarios.Firebase.Options(5, null, Difficulty.Veteran));
@@ -7093,6 +7093,172 @@ namespace LanesOfVietnam.Tests
             }
             Assert.IsTrue(Caught(false), "the test's premise: it catches a man standing in it");
             Assert.IsFalse(Caught(true), "marked, and it caught one of his own");
+        }
+
+        // He throws a stone at a place that far ahead of the squad's middle (behind it, less than nothing), and it comes down.
+        private static SimEvent Stone(LiveMatch m, Squad sq, HashSet<int> keep, double ahead)
+        {
+            var st = m.State;
+            var men = st.Men.Where(x => x.Alive && x.Squad == sq.Id).ToList();
+            int from = st.Events.Count;
+            m.Issue(Command.Stone(Side.Us, men.Average(x => x.X) + Combat.Advance(st, sq.Side) * ahead, men.Average(x => x.Z)));
+            for (int i = 0; i <= Tune.StoneFlies; i++) Sneak(m, keep);
+            Assert.AreEqual(1, st.Events.Skip(from).Count(e => e.Kind == EventKind.StoneThrown && e.Side == Side.Us), "he did not throw it");
+            return st.Events.Skip(from).Single(e => e.Kind == EventKind.StoneLands);
+        }
+
+        /// <summary>
+        /// Stones (PLAN §12.207): one comes down eight metres behind a squad that does not know of the man who threw it, flat on his face
+        /// twenty-four behind it. Every head turns to it for four seconds, one of them goes to see what it was and comes back, and
+        /// it is no surer of him for it all. One further off than it is heard stirs nobody.
+        /// </summary>
+        [Test]
+        public void A_stone_turns_their_heads_and_one_goes_to_see()
+        {
+            var (m, sq, man, keep) = Stalk();
+            var st = m.State;
+            Assert.IsTrue(st.Stones, "it is on in the game");
+            var men = st.Men.Where(x => x.Alive && x.Squad == sq.Id).ToList();
+            Put(st, sq, man, -24, 0);
+            bool To(Man x, SimEvent e) { double dx = e.X.Value - x.X, dz = e.Z.Value - x.Z; return x.FaceX * dx + x.FaceZ * dz >= Tune.BearCos * JsMath.Hypot(dx, dz); }
+            var e = Stone(m, sq, keep, -8);
+            Assert.AreEqual(1, e.Rounds, "nobody heard it");
+            Assert.IsFalse(men.Any(x => To(x, e)), "the test's premise: they had their backs to it");
+            Assert.IsTrue(Hearing.Lured(sq));
+            for (int i = 0; i < Tune.SendWait * 2 && !men.Any(Hearing.Out); i++) Sneak(m, keep);
+            var o = men.Single(Hearing.Out);
+            while (st.Tick < e.Tick + 40) Sneak(m, keep);
+            Assert.AreEqual(men.Count, men.Count(x => To(x, e)), "not all of them have looked round at it after two seconds");
+            while (st.Tick < e.Tick + Tune.StoneTurn + 40) Sneak(m, keep);
+            Assert.Greater(men.Count(x => x != o && !To(x, e)), 0, "they look at it still, all of them, two seconds past their time");
+            Assert.IsTrue(st.Events.Any(x => x.Kind == EventKind.GoesToSee && x.Target == o.Id && x.X == e.X && x.Z == e.Z), "he went to look somewhere else");
+            double near = double.PositiveInfinity;
+            for (int i = 0; i < Tune.SendMost + 20 && Hearing.Out(o); i++)
+            {
+                Sneak(m, keep);
+                near = Math.Min(near, JsMath.Hypot(o.X - e.X.Value, o.Z - e.Z.Value));
+                Assert.AreEqual(0, Hearing.Sure(st, sq, man), 1e-9, "it is surer of him for the stone");
+            }
+            Assert.Less(near, Tune.SendNear + 0.5, "he never got to it");
+            Assert.IsFalse(Hearing.Out(o), "he is out there still");
+            Assert.IsTrue(man.Alive && !man.Seen);
+
+            // (The hindmost of them is so far behind the middle of them.)
+            var (m2, sq2, man2, keep2) = Stalk();
+            var them = m2.State.Men.Where(x => x.Alive && x.Squad == sq2.Id).ToList();
+            double tail = them.Max(x => (them.Average(y => y.X) - x.X) * Combat.Advance(m2.State, sq2.Side));
+            Put(m2.State, sq2, man2, -44, 0);
+            Assert.AreEqual(0, Stone(m2, sq2, keep2, -tail - Tune.StoneHeard - 1).Rounds, "it was heard from too far off");
+            for (int i = 0; i < 60; i++) { Sneak(m2, keep2); Assert.IsFalse(m2.State.Men.Any(Hearing.Out)); }
+        }
+
+        /// <summary>Stones: with one of his own squad beside him they look round at it all the same, and nobody goes to see.</summary>
+        [Test]
+        public void With_his_squad_by_him_they_look_and_nobody_goes()
+        {
+            var (m, sq, man, keep) = Stalk();
+            var st = m.State;
+            var men = st.Men.Where(x => x.Alive && x.Squad == sq.Id).ToList();
+            var mate = st.Men.First(x => x.Squad == man.Squad && x != man);
+            mate.Alive = true; mate.Pin = 0; keep.Add(mate.Id);
+            Put(st, sq, man, -24, 0);
+            void Beside() { mate.X = man.X; mate.Z = man.Z + 1; mate.Posture = Posture.Prone; mate.Cooldown = 60; }
+            Beside(); Sneak(m, keep); Beside();
+            Assert.IsFalse(man.Lone, "the test's premise: one of his squad is with him");
+            int from = st.Events.Count;
+            m.Issue(Command.Stone(Side.Us, men.Average(x => x.X) - Combat.Advance(st, sq.Side) * 8, men.Average(x => x.Z)));
+            int most = 0;
+            for (int i = 0; i < Tune.StoneFlies + Tune.StoneTurn; i++)
+            {
+                Sneak(m, keep); Beside();
+                most = Math.Max(most, men.Count(x => x.LookUntil >= st.Tick));
+                Assert.IsFalse(men.Any(Hearing.Out), "one of them went to see");
+            }
+            Assert.AreEqual(1, st.Events.Skip(from).Single(e => e.Kind == EventKind.StoneLands).Rounds);
+            Assert.AreEqual(men.Count, most, "they did not look round at it");
+        }
+
+        /// <summary>Stones: half a second after it has come down behind them he opens fire on them from in front, and not a head of theirs is turned to it a second and a half on.</summary>
+        [Test]
+        public void Fired_on_they_have_no_eyes_for_a_stone()
+        {
+            var (m, sq, man, keep) = Stalk();
+            var st = m.State;
+            var men = st.Men.Where(x => x.Alive && x.Squad == sq.Id).ToList();
+            Put(st, sq, man, 20, 0);
+            m.Issue(Command.God(Side.Us, true));
+            var e = Stone(m, sq, keep, -5);
+            int To() => men.Count(x => x.Alive && !Hearing.Out(x) && (e.X.Value - x.X) * x.FaceX + (e.Z.Value - x.Z) * x.FaceZ >= Tune.BearCos * JsMath.Hypot(e.X.Value - x.X, e.Z.Value - x.Z));
+            for (int i = 0; i < 15; i++) Sneak(m, keep);
+            Assert.Greater(To(), 0, "the test's premise: they are looking round at it");
+            for (int i = 0; i < 30; i++)
+            {
+                var at = Nearest(st, sq, man, out _);
+                m.Issue(Command.Steer(Side.Us, 0, 0, false, Posture.Crouched));
+                m.Issue(Command.Aim(Side.Us, at.X, at.Z, Sight.Sights, true, at.Id, 0));
+                Sneak(m, keep);
+            }
+            Assert.IsTrue(st.Events.Any(x => x.Kind == EventKind.Fire && x.Id == man.Id), "he never fired");
+            Assert.AreEqual(0, To(), "fired on from in front, and they are looking at a stone behind them");
+        }
+
+        /// <summary>Stones: a second that the same squad hears soon after the first tells it whose they are, and it looks where it came from; and a squad that has him in sight is not to be fooled.</summary>
+        [Test]
+        public void A_second_stone_and_they_look_for_whoever_throws_them()
+        {
+            var (m, sq, man, keep) = Stalk();
+            var st = m.State;
+            Put(st, sq, man, -24, 0);
+            double x = man.X, z = man.Z;
+            Stone(m, sq, keep, -8);
+            Assert.AreEqual(0, sq.LoneHeed, 1e-9);
+            // (Not another till three seconds after it.)
+            Assert.IsFalse(Stones.Throw(st, Side.Us, x, z + 5), "one straight after the other");
+            for (int i = 0; i < Tune.StoneGap; i++) Sneak(m, keep);
+            Stone(m, sq, keep, -8);
+            Assert.Greater(sq.LoneHeed, Tune.StoneFar, "fooled twice");
+            Assert.AreEqual(x, sq.LoneX, 1e-9); Assert.AreEqual(z, sq.LoneZ, 1e-9);
+            // Long after, one is a stone again.
+            sq.LoneHeed = 0; sq.StoneAt = st.Tick - Tune.StoneWise - 60;
+            for (int i = 0; i < Tune.StoneGap; i++) Sneak(m, keep);
+            Stone(m, sq, keep, -8);
+            Assert.IsTrue(Hearing.Lured(sq));
+
+            var (m2, sq2, man2, keep2) = Stalk();
+            Put(m2.State, sq2, man2, 14, 0);
+            m2.Issue(Command.God(Side.Us, true));
+            for (int i = 0; i < 100 && !man2.Seen; i++) { m2.Issue(Command.Steer(Side.Us, 0, 0, false, Posture.Crouched)); Sneak(m2, keep2); }
+            Assert.IsTrue(Hearing.Knows(m2.State, sq2), "the test's premise: it has him");
+            Stone(m2, sq2, keep2, -8);
+            Assert.AreEqual(0, sq2.Lure, 1e-9, "with him in front of it, it looked behind it");
+        }
+
+        /// <summary>Stones: no further than he can throw; not without the rule or the ears it is for; and a match with one thrown in it replays to the bit.</summary>
+        [Test]
+        public void A_stone_goes_no_further_than_he_can_throw_and_replays()
+        {
+            LiveMatch Up(Action<MatchOptions> change, out Man man)
+            {
+                var o = Scenarios.Firebase.Options(3, null, Difficulty.Veteran);
+                change?.Invoke(o);
+                var m = new LiveMatch(o);
+                while (m.State.Phase != Phase.Fight) m.Step();
+                man = m.State.Men.First(x => x.Alive && x.Side == Side.Us && Possess.CanTake(m.State, Side.Us, x.Id));
+                m.Issue(Command.Take(Side.Us, man.Id));
+                for (int i = 0; i < 40; i++) m.Step();
+                m.Issue(Command.Stone(Side.Us, man.X + 60, man.Z));
+                m.Step();
+                return m;
+            }
+            var a = Up(null, out var who);
+            var stone = a.State.StoneOf[(int)Side.Us];
+            Assert.AreEqual(Tune.StoneReach, JsMath.Hypot(stone.X - stone.FromX, stone.Z - stone.FromZ), 1e-6, "how far it went");
+            Assert.AreEqual(who.Id, stone.By); Assert.IsFalse(stone.Down);
+            while (!a.State.Over && a.State.Tick < a.Cap) a.Step();
+            Assert.IsTrue(a.State.StoneOf[(int)Side.Us].Down);
+            Assert.AreEqual(Parity.Hash(a.State, 0), Parity.Hash(LiveMatch.Replay(a.Options, a.Log).State, 0), "its replay is another match");
+            foreach (var change in new Action<MatchOptions>[] { o => o.Stones = false, o => o.Hearing = false })
+                Assert.IsFalse(Up(change, out _).State.Events.Any(e => e.Kind == EventKind.StoneThrown));
         }
 
         /// <summary>Fired on by one it did not know of, from where it was not looking, a squad gets its heads down: once, not at every round.</summary>

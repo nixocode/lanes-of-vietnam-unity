@@ -13,10 +13,11 @@ namespace LanesOfVietnam.Tests
     /// <summary>
     /// Sneaking and changing lanes as the player meets them (MatchOptions.Hearing and Crossing, PLAN §12.200): a man of his
     /// round behind an enemy squad is told he is unseen, then that they are looking for him, then that he is seen; the lane he
-    /// is in is named as he comes into it; X takes his man in the next lane; a grenade by him is marked, and a trap he has seen.
+    /// is in is named as he comes into it; X takes his man in the next lane; a grenade by him is marked, and a trap he has seen; and
+    /// he is told when they look at a stone he has thrown.
     /// What UI.SneakOverlay paints is IMGUI, which a batch run does not draw: its look is for the build in a browser,
     /// `node tools/browser/drive.mjs "&lt;url&gt;/?perf=1&amp;god=1&amp;seed=12&amp;ff=200&amp;soldier=0.001&amp;behind=12"
-    /// tools/browser/sneak.json &lt;folder&gt;` (and with grenade.json; and with `trap=14` in place of `behind=12`, trap.json).
+    /// tools/browser/sneak.json &lt;folder&gt;` (and with grenade.json and stone.json; and with `trap=14` in place of `behind=12`, trap.json).
     ///
     /// <code>tools/unity.sh -runTests -testPlatform PlayMode -testCategory Sneak -testResults "$PWD/Logs/sneak.xml"</code>
     /// </summary>
@@ -203,6 +204,39 @@ namespace LanesOfVietnam.Tests
                 Assert.AreEqual(trap.Radius + Tune.PointSlow, seen, 0.5, "it was not marked when he could see it");
                 Assert.Greater((me.X - trap.X) * ahead, 0, "he never got to it");
                 Assert.IsFalse(st.Events.Any(e => e.Kind == EventKind.TrapSprung && JsMath.Hypot((e.X ?? 0) - trap.X, (e.Z ?? 0) - trap.Z) < trap.Radius + 1), "it caught somebody");
+            }
+            finally { Controls.PressedForTest.Clear(); Root.Paused = false; }
+        }
+
+        /// <summary>T, flat behind them with the crosshair over their heads: they look at where the stone comes down, a mark over each who does, and he is told that they do; and he is unseen till then.</summary>
+        [UnityTest, Category("Sneak")]
+        public IEnumerator T_throws_a_stone_and_he_is_told_that_they_look_at_it()
+        {
+            try
+            {
+                yield return Taken();
+                var st = Root.Driver.State;
+                var me = st.Men[_cmd.Held];
+                Assert.IsTrue(PerfProbe.Behind(st, me.Id, 14), "no enemy squad with room behind it");
+                Root.CameraRig.Soldier.Look(180f, 0f);
+                var states = new List<string>();
+                int fooled = 0;
+                for (int t = 0; t < 12 + Tune.StoneFlies + 25 && me.Alive; t++)
+                {
+                    if (t == 12) yield return Press(Controls.Act.Stone);
+                    Root.Driver.Match.Issue(Command.Steer(Side.Us, 0, 0, false, Posture.Prone));
+                    Root.Driver.FastForward(1);
+                    yield return null;
+                    var said = Said();
+                    if (states.Count == 0 || states[states.Count - 1] != said[2]) states.Add(said[2]);
+                    foreach (string s in said) if (s.StartsWith("fooled ")) fooled = Mathf.Max(fooled, int.Parse(s.Substring(7)));
+                }
+                Assert.AreEqual(1, st.Events.Count(e => e.Kind == EventKind.StoneThrown), "T threw nothing");
+                var down = st.Events.Last(e => e.Kind == EventKind.StoneLands);
+                Debug.Log($"[LOV] sneak: a stone from {me.X:F0}, {me.Z:F0} to {down.X:F0}, {down.Z:F0}, {down.Rounds} squads in hearing: {string.Join(", ", states)}; {fooled} men turned to it");
+                Assert.AreEqual("UNSEEN", states[0], "flat, fourteen metres behind them, he was noticed before he threw it");
+                Assert.Contains("THEY ARE LOOKING AT THE STONE", states);
+                Assert.Greater(fooled, 1, "a mark over none of them, or only one");
             }
             finally { Controls.PressedForTest.Clear(); Root.Paused = false; }
         }

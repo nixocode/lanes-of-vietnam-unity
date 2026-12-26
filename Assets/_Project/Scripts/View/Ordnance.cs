@@ -17,13 +17,14 @@ namespace LanesOfVietnam.View
     ///   Round    an M79's 40 mm round in flight
     ///   Bomb     a 60 mm mortar bomb
     ///   Satchel  a satchel charge: a canvas bag of explosive with its strap (MatchOptions.Satchel)
+    ///   Stone    a stone the size of his palm (MatchOptions.Stones)
     ///
     /// Each mesh's long axis is +Y, about its middle. They are drawn larger
     /// than life: at this camera a grenade ten centimetres long is five pixels.
     /// </summary>
     public static class Ordnance
     {
-        public enum Kind { Lemon, Stick, Round, Bomb, Satchel }
+        public enum Kind { Lemon, Stick, Round, Bomb, Satchel, Stone }
 
         /// <summary>How much larger than life they are drawn. A hand grenade at half that, 1.1: at 2.2 a thrown lemon read as a
         /// melon down the sights (the owner, 2026-12-25: "lower size by half").</summary>
@@ -61,6 +62,11 @@ namespace LanesOfVietnam.View
                     Box(v, uv, tris, Canvas, new Vector3(0.124f, 0.012f, 0.079f), new Vector3(0f, 0.06f, 0f));
                     Box(v, uv, tris, Steel, new Vector3(0.02f, 0.30f, 0.09f), new Vector3(0f, 0f, 0f));
                     break;
+                case Kind.Stone:
+                    // (Longer one way than the other, and flatter underneath: turned true, it is a ball.)
+                    Lathe(v, uv, tris, Canvas, (0f, 0f), (0.024f, 0.003f), (0.035f, 0.019f), (0.031f, 0.037f), (0.016f, 0.048f), (0f, 0.051f));
+                    for (int i = 0; i < v.Count; i++) v[i] = new Vector3(v[i].x * 1.3f + v[i].y * 0.2f, v[i].y, v[i].z * 0.9f);
+                    break;
                 default:
                     Lathe(v, uv, tris, Steel, (0f, 0f), (0.011f, 0f), (0.011f, 0.07f), (0f, 0.07f));
                     Lathe(v, uv, tris, Olive, (0f, 0.065f), (0.016f, 0.07f), (0.030f, 0.11f), (0.030f, 0.16f), (0.021f, 0.21f), (0.008f, 0.235f), (0f, 0.24f));
@@ -70,7 +76,7 @@ namespace LanesOfVietnam.View
             float lo = float.MaxValue, hi = float.MinValue;
             foreach (var p in v) { lo = Mathf.Min(lo, p.y); hi = Mathf.Max(hi, p.y); }
             float mid = (lo + hi) * 0.5f;
-            for (int i = 0; i < v.Count; i++) v[i] = new Vector3(v[i].x, v[i].y - mid, v[i].z) * (kind == Kind.Lemon || kind == Kind.Stick ? GrenadeLarger : Larger);
+            for (int i = 0; i < v.Count; i++) v[i] = new Vector3(v[i].x, v[i].y - mid, v[i].z) * (kind == Kind.Lemon || kind == Kind.Stick || kind == Kind.Stone ? GrenadeLarger : Larger);
             m = new Mesh { name = "ordnance " + kind };
             m.SetVertices(v); m.SetUVs(0, uv); m.SetTriangles(tris, 0);
             m.RecalculateNormals();

@@ -101,6 +101,7 @@ namespace LanesOfVietnam.View
             System.Array.Clear(_rounds, 0, _rounds.Length);
             System.Array.Clear(_threw, 0, _threw.Length);
             System.Array.Clear(_bag, 0, _bag.Length);
+            System.Array.Clear(_stone, 0, _stone.Length);
             System.Array.Clear(_talkUntil, 0, _talkUntil.Length);
             System.Array.Clear(_burned, 0, _burned.Length);
             foreach (var set in _sets.Values) if (set != null) Destroy(set.gameObject);
@@ -132,7 +133,7 @@ namespace LanesOfVietnam.View
             // plays LZ X-Ray third, which is why it floated its dead there and nowhere else (§12.93, §12.100).
             _speed = new float[0]; _vx = new float[0]; _vz = new float[0]; _yaw = new float[0];
             _target = new int[0]; _shot = new bool[0]; _pinnedAt = new bool[0]; _rounds = new int[0];
-            _threw = new bool[0]; _bag = new bool[0]; _talkUntil = new int[0]; _reload = new bool[0];
+            _threw = new bool[0]; _bag = new bool[0]; _stone = new bool[0]; _talkUntil = new int[0]; _reload = new bool[0];
             _fall = new SoldierFigure.Fall[0]; _push = new float[0]; _burst = new Vector2[0]; _blown = new bool[0];
             _burned = new bool[0]; _shook = new byte[0]; _hitBy = new float[0]; _hitWay = new Vector2[0];
             _stood = new sbyte[0]; _idled = new int[0]; _task = new SquadTask[0]; _signal = new string[0];
@@ -159,6 +160,8 @@ namespace LanesOfVietnam.View
         private bool[] _threw = new bool[0];
         /// <summary>What he threw was a satchel charge (MatchOptions.Satchel).</summary>
         private bool[] _bag = new bool[0];
+        /// <summary>What he threw was a stone (MatchOptions.Stones).</summary>
+        private bool[] _stone = new bool[0];
         /// <summary>The tick until which a radio man is on the handset (a call of his side's, MatchOptions.Inbound's CallIn).</summary>
         private int[] _talkUntil = new int[0];
         /// <summary>Seconds a radio man is on the handset for a call.</summary>
@@ -516,6 +519,7 @@ namespace LanesOfVietnam.View
                 System.Array.Resize(ref _rounds, n);
                 System.Array.Resize(ref _threw, n);
                 System.Array.Resize(ref _bag, n);
+                System.Array.Resize(ref _stone, n);
                 System.Array.Resize(ref _talkUntil, n);
                 System.Array.Resize(ref _reload, n);
                 System.Array.Resize(ref _fall, n);
@@ -589,6 +593,8 @@ namespace LanesOfVietnam.View
                 if (e.Kind == EventKind.GrenadeThrown && e.Id < _threw.Length) { _threw[e.Id] = true; continue; }
                 // Satchel: the throw, with the bag in his hand.
                 if (e.Kind == EventKind.SatchelThrown && e.Id < _threw.Length) { _threw[e.Id] = true; _bag[e.Id] = true; continue; }
+                // Stones: the same throw, with a stone in it.
+                if (e.Kind == EventKind.StoneThrown && e.Id < _threw.Length) { _threw[e.Id] = true; _stone[e.Id] = true; continue; }
                 // A call going out (not the ranging round, which is the guns' own): the radio man nearest where it is
                 // called to puts the handset to his ear.
                 if (e.Kind == EventKind.CallIn && e.Rounds != Inbound.Ranging && e.X != null)
@@ -1339,7 +1345,7 @@ namespace LanesOfVietnam.View
                 bool talking = m.Alive && i < _talkUntil.Length && st.Tick < _talkUntil[i];
                 f.Talk(talking);
                 if (talking) Talking = i; else if (Talking == i) Talking = -1;
-                if (_threw[i]) { if (!jump) f.Throw(Ordnance.Get(_bag[i] ? Ordnance.Kind.Satchel : m.Side == Side.Us ? Ordnance.Kind.Lemon : Ordnance.Kind.Stick), _moving[i] && _speed[i] > RunAbove); _threw[i] = false; _bag[i] = false; }
+                if (_threw[i]) { if (!jump) f.Throw(Ordnance.Get(_stone[i] ? Ordnance.Kind.Stone : _bag[i] ? Ordnance.Kind.Satchel : m.Side == Side.Us ? Ordnance.Kind.Lemon : Ordnance.Kind.Stick), _moving[i] && _speed[i] > RunAbove); _threw[i] = _bag[i] = _stone[i] = false; }
                 if (_struck[i]) { if (!jump) f.Strike((int)(Hash(m.Id + st.Tick, 6) * 2)); _struck[i] = false; }
                 // Burned: what is left of him is black.
                 if (_burned[i] && !m.Alive) { f.Char(); _burned[i] = false; }

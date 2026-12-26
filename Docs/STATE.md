@@ -108,6 +108,7 @@ download, the 192-seed balance (last numbers below).
 | Skirt (men go round a carrier, nobody's place is under one) | §12.204 |
 | Across (the better mark, whichever lane he is in; two who meet in the river fight there) | §12.205 |
 | Pointman (the walked man sees a trap in time, going slowly) | §12.206 |
+| Stones (the walked man throws one: they look round at it, and one goes to see) | §12.207 |
 
 ### Content and balance
 
@@ -229,10 +230,10 @@ turns men to an enemy on its flank. Crossing: the walked man is in the lane he s
 his man in the next lane. And Settle (§12.201): men who went to and fro on the spot and squads that stood for good short of where they meant
 to be do neither. Under fire each man looks after himself (Nook, §12.202), men get away from a grenade (Scatter, §12.203) and go round a
 carrier (Skirt, §12.204). They fire at the better mark whichever lane he is in (Across, §12.205), and the walked man sees a trap in time
-if he goes slowly (Pointman, §12.206). Balance at 192 against a Veteran with them on: the firebase US 118 / VC 127, The Wire 133, First
+if he goes slowly (Pointman, §12.206). T throws a stone, and they look at that and send a man to see (Stones, §12.207; nobody walked, nothing moves). Balance at 192 against a Veteran with them on: the firebase US 118 / VC 127, The Wire 133, First
 Light 133, The Earth Fights 120, Rice Fields US 125 / VC 126, LZ X-Ray 124, The Creek Bed 128, Broken Arrow 128, The Crossing 123, The
 Dikes 121, The Sappers 128, The Razorback US 114 / PAVN 131, Up the Steps 120. Played out by a stand-in in 264 battles, one man going
-round their flank wins 185, the same man firing from the trench 207, nobody walked 133.
+round their flank wins 185, 200 with a stone each time, the same man firing from the trench 207, nobody walked 133.
 Open: the Mac to compile, test (`-testCategory Sneak`) and play it
-(`tools/browser/sneak.json`, `tools/browser/grenade.json`, `tools/browser/trap.json`); footsteps (the game has no recording of any). The computer's squads do not go round a flank: measured, the
+(`tools/browser/sneak.json`, `tools/browser/grenade.json`, `tools/browser/trap.json`, `tools/browser/stone.json`); footsteps (the game has no recording of any). The computer's squads do not go round a flank: measured, the
 chance comes too seldom to be worth a rule (§12.201).

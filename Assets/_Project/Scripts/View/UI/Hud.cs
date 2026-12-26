@@ -1285,7 +1285,7 @@ namespace LanesOfVietnam.View.UI
                     case EventKind.Posted when e.Side == me: Tutor.Teach("posted"); break;
                     case EventKind.FirstContact: Tutor.Teach("concealed"); Tutor.Teach("glasses"); break;
                     case EventKind.SquadSpawned when e.Side == me: Tutor.Teach("roster"); break;
-                    case EventKind.GoesToSee when e.Side != me: Tutor.Teach("looked"); break;
+                    case EventKind.GoesToSee when e.Side != me: Tutor.Teach(Hearing.Lured(st.Squads[e.Id]) ? "drawn" : "looked"); break;
                 }
                 string said = LogLine(st, e, me, out double x);
                 if (said != null) { Radio.Say(said, e.Tick, x); Tutor.Teach("radio"); }
@@ -1295,6 +1295,13 @@ namespace LanesOfVietnam.View.UI
             {
                 var him = st.Men[Commander.Held];
                 if (him.Lone) Tutor.Teach("sneak");
+                // (Within a throw of one that has not found him.)
+                if (him.Lone && st.Stones)
+                    for (int i = 0; i < st.Squads.Count; i++)
+                    {
+                        var sq = st.Squads[i];
+                        if (sq.Side != me && Squads.AnyAlive(st, i) && !Hearing.Knows(st, sq) && JsMath.Hypot(sq.AnchorX - him.X, sq.AnchorZ - him.Z) < Tune.StoneReach - 3) { Tutor.Teach("stone"); break; }
+                    }
                 if (him.Alive && Possess.Aimed(st, him, out _) is Man on && Hearing.Unawares(st, him, on)) Tutor.Teach("unaware");
             }
             // A squad of his closing with the enemy, by bounds (Tactics): no event says so, its task does.

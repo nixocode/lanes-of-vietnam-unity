@@ -11,9 +11,10 @@ namespace LanesOfVietnam.SimCs
     ///   sneak [scenario] [seeds=N] [by=us|vc] [nohearing norefuse nocrossing]
     ///       one squad in its place and nobody else about; the man the player walks comes at it from in front, from its side and
     ///       from behind it, running, walking, with his rifle up, bent double, crawling, carefully (bent double, flat for the last
-    ///       five metres, and still whenever they grow surer of him), and by the clock (flat 14 m off till a man has looked round
-    ///       and away again, then bent double): how near he is when a head turns, how near when it has found him, and how often
-    ///       he is at arm's length first.
+    ///       five metres, and still whenever they grow surer of him), by the clock (flat 14 m off till a man has looked round
+    ///       and away again, then bent double), and with a stone (carefully till he is `near=` metres off, 8, where he throws one
+    ///       that comes down `past=` metres beyond the middle of them, 7, and in, bent double, while they look at it; PLAN §12.207):
+    ///       how near he is when a head turns, how near when it has found him, and how often he is at arm's length first.
     ///   sneak ... fire [at=M]
     ///       the same man, on a knee at M metres (12), empties his rifle at the squad over his sights for ten seconds: the
     ///       squad's losses, how long before a man of it fires at him, and how often he is hit.
@@ -24,14 +25,15 @@ namespace LanesOfVietnam.SimCs
     ///       the same man comes up behind them on the far side of the bank at a run, goes flat behind it T ticks after they have
     ///       grown wary (10), and crawls four metres back. How often a man of it comes to see, and how near; how often the man lying there is found; how
     ///       often he strikes down the one who comes, from behind, as he looks the other way; and how often two come for that
-    ///       one. `lie`: he only lies there. `on`: he creeps on round behind them while the man is out.
+    ///       one. `lie`: he only lies there. `on`: he creeps on round behind them while the man is out. `stone`: he lies there from
+    ///       the first, `at=` metres behind them (5), and throws a stone `past=` metres beyond himself (1; PLAN §12.207).
     ///   flanked [scenario] [seeds=N]
     ///       matches as the game plays them, nobody walking: each time a squad is fired on from more than sixty degrees off its
     ///       front, how long before a man of it fires to that side. `why`, `list`: those that did not in ten seconds.
     /// </summary>
     public static class Sneak
     {
-        static readonly string[] Gaits = { "run", "walk", "rifle up", "crouch", "crawl", "careful", "timed" };
+        static readonly string[] Gaits = { "run", "walk", "rifle up", "crouch", "crawl", "careful", "timed", "a stone" };
         static readonly string[] Ways = { "in front", "its side", "behind" };
 
         static int Arg(string[] a, string key, int or)
@@ -120,6 +122,7 @@ namespace LanesOfVietnam.SimCs
 
         static int Walk(Scenario sc, int seeds, Side by, string[] a)
         {
+            double close = Arg(a, "near", 8), past = Arg(a, "past", 7);
             Console.WriteLine($"  {sc.Id}: one man of {Match.Name(by)}'s from 26 m off at a squad holding its place, {seeds} seeds: a head turns at, found at (the middle one, m), at arm's length first");
             Console.WriteLine($"  {"",-10}" + string.Join("", Ways.Select(w => $"{w,30}")));
             for (int g = 0; g < Gaits.Length; g++)
@@ -140,14 +143,14 @@ namespace LanesOfVietnam.SimCs
                         n++;
                         bool turned = false;
                         double heed = 0;
-                        int looked = 0;
+                        int looked = 0, thrown = -1;
                         for (int t = 0; t < 1800 && !st.Over && man.Alive; t++)
                         {
                             double d = Near(st, sq, man, out var who);
                             if (who == null) break;
                             if (d <= 1.9 && !man.Seen) { reached++; found.Add(0); if (!turned) wary.Add(0); break; }
                             // (Careful: bent double, still while the squad grows surer of him, flat for the last of it.)
-                            bool freeze = g == 5 && sq.LoneHeed > heed, flat = g == 4 || g == 5 && (d <= 5 || sq.LoneHeed >= 0.2);
+                            bool freeze = (g == 5 || g == 7) && sq.LoneHeed > heed, flat = g == 4 || (g == 5 || g == 7) && (d <= 5 || sq.LoneHeed >= 0.2);
                             heed = sq.LoneHeed;
                             // (Timed: flat and still 14 m off until a man of it has looked round at him and away again, then bent double.)
                             if (g == 6 && looked < 2)
@@ -156,6 +159,21 @@ namespace LanesOfVietnam.SimCs
                                 if (looked == 0 && eyes) looked = 1;
                                 if (looked == 1 && !eyes) looked = 2;
                                 freeze = d <= 14; flat = true;
+                            }
+                            // (With a stone: flat from 14 m to where he throws it, and till it is down; then at them till their heads turn back.)
+                            if (g == 7)
+                            {
+                                if (d <= close && thrown < 0)
+                                {
+                                    var men = st.Men.Where(x => x.Alive && x.Squad == sq.Id).ToList();
+                                    double cx = men.Average(x => x.X), cz = men.Average(x => x.Z), off = JsMath.Hypot(cx - man.X, cz - man.Z);
+                                    m.Issue(Command.Stone(by, cx + (cx - man.X) / off * past, cz + (cz - man.Z) / off * past));
+                                    thrown = st.Tick;
+                                }
+                                int since = thrown < 0 ? -1 : st.Tick - thrown - Tune.StoneFlies;
+                                if (thrown < 0) flat |= d <= 14;
+                                else if (since < 10) freeze = flat = true;
+                                else if (since < Tune.StoneTurn) freeze = flat = false;
                             }
                             m.Issue(Command.Steer(by, freeze ? 0 : who.X - man.X, freeze ? 0 : who.Z - man.Z, g == 0,
                                 flat ? Posture.Prone : g >= 3 ? Posture.Crouched : Posture.Standing));
@@ -256,7 +274,7 @@ namespace LanesOfVietnam.SimCs
 
         static int Lure(Scenario sc, int seeds, Side by, int slow, string[] a)
         {
-            bool lie = a.Contains("lie"), on = a.Contains("on"), list = a.Contains("list");
+            bool lie = a.Contains("lie"), on = a.Contains("on"), list = a.Contains("list"), stone = a.Contains("stone");
             double hug = Arg(a, "hug", 6) * 0.1, aside = Arg(a, "aside", 0);
             var came = new List<double>(); var near = new List<double>(); var fell = new List<double>(); var off = new List<double>();
             int n = 0, found = 0, foundFirst = 0, struck = 0, two = 0, reached = 0;
@@ -273,6 +291,14 @@ namespace LanesOfVietnam.SimCs
                 if (banks.Count == 0) continue;
                 double bz = banks.OrderBy(z => Math.Abs(z - sq.AnchorZ)).First(), over = Math.Sign(bz - sq.AnchorZ), dir = Combat.Advance(st, sq.Side), best = double.PositiveInfinity;
                 man.Z = bz + over * hug;
+                // (With a stone: flat behind the bank already, and the stone comes down beyond him, on their side of the bank.)
+                if (stone)
+                {
+                    man.X = st.Men.Where(x => x.Alive && x.Squad == sq.Id).Min(x => x.X * dir) * dir - dir * Arg(a, "at", 5);
+                    m.Issue(Command.Steer(by, 0, 0, false, Posture.Prone));
+                    for (int t = 0; t < 20; t++) Tick(m, keep);
+                    m.Issue(Command.Stone(by, man.X - dir * Arg(a, "past", 1), bz - over * 1.2));
+                }
                 n++;
                 int wary = -1, went = -1;
                 bool down = false, seen = false;
@@ -283,10 +309,10 @@ namespace LanesOfVietnam.SimCs
                     double d = Near(st, sq, man, out var who);
                     if (who == null) break;
                     var o = went >= 0 && st.Men[went].Alive && Hearing.Out(st.Men[went]) ? st.Men[went] : null;
-                    bool run = wary < 0 || st.Tick - wary < slow, up = false;
+                    bool run = !stone && (wary < 0 || st.Tick - wary < slow), up = false;
                     // (Flat, and four metres back along the bank from where they heard him.)
                     if (run) nx = man.X;
-                    double sx = run ? dir : (nx - man.X) * dir < aside ? -dir : 0, sz = 0;
+                    double sx = stone ? 0 : run ? dir : (nx - man.X) * dir < aside ? -dir : 0, sz = 0;
                     if (o != null)
                     {
                         double od = Combat.Dist(o, man);
@@ -325,7 +351,7 @@ namespace LanesOfVietnam.SimCs
                 if (went >= 0) near.Add(best);
                 if (list) Console.WriteLine($"    seed {seed}:{how}");
             }
-            Console.WriteLine($"  {sc.Id}: one man of {Match.Name(by)}'s at a run along the far side of the bank behind a squad holding its place, flat {slow * Tune.Dt:F1} s after it is wary, {n} seeds, a minute");
+            Console.WriteLine($"  {sc.Id}: one man of {Match.Name(by)}'s {(stone ? "flat behind the bank, behind a squad holding its place, and a stone past him" : $"at a run along the far side of the bank behind a squad holding its place, flat {slow * Tune.Dt:F1} s after it is wary")}, {n} seeds, a minute");
             Console.WriteLine($"  wary of him {Mid(off):F0} m off; a man came to see in {came.Count}, {Mid(came):F1} s after, and to {Mid(near):F1} m of him; he was found in {found}{(lie ? "" : $", {foundFirst} of them before he had struck anybody; " + (on ? $"round behind them he struck one of the others down in {reached}" : $"he struck down the one who came in {struck} ({Mid(fell):F0} s after), and two came for that one in {two}"))}");
             return 0;
         }

@@ -13,7 +13,8 @@ namespace LanesOfVietnam.SimCs
     /// double while they are far off, and flat as he comes by them or as soon as one of them grows surer of him; then in to the
     /// bank behind them, with his grenades and his sights and a human hand on them. How often he gets there before he is found, what
     /// he kills, and how often and by what he is killed. (`stay`: the same man at the same moments, firing from his squad's place,
-    /// to set it against; `none`: nobody walked, for the matches won. `crawl=` and the rest: how he goes, below.)
+    /// to set it against; `none`: nobody walked, for the matches won; `stone`: he throws a stone over them to their far side as he
+    /// comes near, once each time (PLAN §12.207). `crawl=` and the rest: how he goes, below.)
     /// </summary>
     public static class Stalk
     {
@@ -27,6 +28,7 @@ namespace LanesOfVietnam.SimCs
         /// </summary>
         [ThreadStatic] private static double _still, _back, _hand, _crawl, _past, _wide, _run, _quit;
         [ThreadStatic] private static Rng _dice;
+        [ThreadStatic] private static bool _stone;
 
         /// <summary>One go at it.</summary>
         private sealed class Go
@@ -38,6 +40,8 @@ namespace LanesOfVietnam.SimCs
             public double Heed;
             /// <summary>Whom he has his sights on and since when, and when he last fired.</summary>
             public int On = -1, OnFrom, Fired = -1000;
+            /// <summary>When he threw his stone.</summary>
+            public int Stone = -1;
             /// <summary>Where they were when he set out, and how near he was to one of them when they found him.</summary>
             public double X, Off;
             public int Shot, Blown;
@@ -75,6 +79,7 @@ namespace LanesOfVietnam.SimCs
             bool stay = a.Contains("stay"), none = a.Contains("none");
             double Try(string key, double def) => a.Where(x => x.StartsWith(key + "=")).Select(x => double.Parse(x.Substring(key.Length + 1), System.Globalization.CultureInfo.InvariantCulture)).DefaultIfEmpty(def).First();
             _still = Try("still", 0); _hand = Try("hand", 0.3); _crawl = Try("crawl", 10); _past = Try("past", 4); _wide = Try("wide", 4); _run = Try("run", 30); _quit = Try("quit", 120); _back = Try("back", 0);
+            _stone = a.Contains("stone");
             var t = new Tally();
             double minutes = 0;
             int won = 0;
@@ -331,6 +336,16 @@ namespace LanesOfVietnam.SimCs
 
             if (_back > 0 && !known && st.Men.Any(e => e.Alive && e.Side != side && (me.X - e.X) * dir > 0 && Combat.Dist(me, e) < _back && Hearing.Unawares(st, me, e) && Senses.Sees(st, me, e))) { go.Set = go.Saw = st.Tick; return false; }
 
+            // A stone, six metres past the nearest of them from where he is, with none of them looking for him yet; and flat till it is down.
+            int down = go.Stone < 0 ? -1000 : st.Tick - go.Stone - Tune.StoneFlies;
+            if (_stone && go.Stone < 0 && near != null && d < 19 && d > 5 && heed < Tune.WaryAt && (past - me.X) * dir > 1)
+            {
+                m.Issue(Command.Stone(side, near.X + (near.X - me.X) / d * 6, near.Z + (near.Z - me.Z) / d * 6));
+                go.Stone = st.Tick; down = -Tune.StoneFlies;
+            }
+            if (go.Stone >= 0 && down < 8) { m.Issue(Command.Steer(side, 0, 0, false, Posture.Prone)); return false; }
+            bool dash = go.Stone >= 0 && down < Tune.StoneTurn - 8;
+
             double tx, tz;
             // (Wide of them as he goes by, on the far side of the lane; in to the bank once he is behind them.)
             if ((past - me.X) * dir > 1) { tx = past; tz = lz + his * _wide; }
@@ -338,7 +353,7 @@ namespace LanesOfVietnam.SimCs
             // (At a run only behind his own front.)
             double front = double.NegativeInfinity;
             foreach (var o in st.Men) if (o.Alive && o.Side == side && o != me) front = Math.Max(front, o.X * dir);
-            bool run = d > _run && st.Tick >= go.Flat && me.X * dir < front - 2;
+            bool run = d > _run && st.Tick >= go.Flat && me.X * dir < front - 2 || dash && (past - me.X) * dir > 1;
             // (Abreast of them and near, he crawls.)
             bool low = st.Tick < go.Flat || d < _crawl && (ex - me.X) * dir > -4;
             m.Issue(Command.Steer(side, tx - me.X, tz - me.Z, run, run ? Posture.Standing : low ? Posture.Prone : Posture.Crouched));

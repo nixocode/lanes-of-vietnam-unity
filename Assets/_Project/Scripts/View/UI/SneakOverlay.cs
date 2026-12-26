@@ -22,6 +22,8 @@ namespace LanesOfVietnam.View.UI
     ///                 noticed it: in the air if he is facing whoever threw it, as it lands if he is not
     ///   a trap        he has seen in time (MatchOptions.Pointman, PLAN §12.206): what it is and how far off, over it, while it
     ///                 is near him and in the picture. It is marked, and catches nobody
+    ///   a stone       he has thrown (MatchOptions.Stones, PLAN §12.207): a ? in the quiet green over each man looking at that and
+    ///                 not for him, how far off the one who goes to it is, and the third line says so, or that nobody heard it
     ///
     /// With his squad round him and the enemy fighting it, there is nothing to hide: only the lane is shown. Two dull beats,
     /// as of a heart, when a man turns to look for him or sets out to, and louder when he is found. Commander adds it to itself the first
@@ -48,12 +50,12 @@ namespace LanesOfVietnam.View.UI
 
         private readonly Dictionary<int, Eye> _eyes = new Dictionary<int, Eye>();
         private readonly List<int> _order = new List<int>();
-        private readonly List<int> _looking = new List<int>();
+        private readonly List<int> _looking = new List<int>(), _fooled = new List<int>();
         private SimState _of;
         private Commander _commander;
         private AudioView _audio;
         private bool _on;
-        private int _held = -1, _lane = -1, _squadLane = -1, _notice, _coming;
+        private int _held = -1, _lane = -1, _squadLane = -1, _notice, _coming, _going, _whereLane = -1, _whereTheirs = -1, _heardAt = -1;
         private float _beatAt = -10f;
         private string _laneName, _laneMore;
         private float _laneAt = -10f;
@@ -66,7 +68,10 @@ namespace LanesOfVietnam.View.UI
         private bool _hiding;
 
         /// <summary>What the lines say now, and how many arcs are up: for a test, and the log.</summary>
-        public string Told => _on ? $"{_where} | {_heard} | {_state} | arcs {_order.Count}{(_grenade != null ? " | grenade" : "")}{(_traps > 0 ? " | trap" : "")}" : "off";
+        public string Told => _on ? $"{_where} | {_heard} | {_state} | arcs {_order.Count}{(_grenade != null ? " | grenade" : "")}{(_traps > 0 ? " | trap" : "")}{(_fooled.Count > 0 ? $" | fooled {_fooled.Count}" : "")}" : "off";
+
+        // (Nothing here is laid out by Unity's old GUI: without its layout pass the picture is drawn once a frame and not gone through twice.)
+        private void Awake() => useGUILayout = false;
 
         // (After Commander has taken the frame's keys.)
         private void LateUpdate()
@@ -80,12 +85,12 @@ namespace LanesOfVietnam.View.UI
             int held = _commander.Held;
             if (!eye.On || !eye.Controlling || held < 0 || held >= st.Men.Count || !st.Men[held].Alive) { _held = -1; return; }
             var me = st.Men[held];
-            if (_of != st) { _of = st; _eyes.Clear(); _held = -1; _lane = -1; _laneAt = _stairAt = -10f; }
+            if (_of != st) { _of = st; _eyes.Clear(); _held = -1; _lane = _whereLane = -1; _laneAt = _stairAt = -10f; }
             _on = true;
             Lane(st, me);
             Stairs(st, me);
             By(st, me);
-            if (!st.Hearing) { _order.Clear(); _looking.Clear(); _hiding = false; _held = held; return; }
+            if (!st.Hearing) { _order.Clear(); _looking.Clear(); _fooled.Clear(); _hiding = false; _held = held; return; }
             Eyes(st, me, held != _held);
             Lines(st, me);
             _held = held;
@@ -99,7 +104,11 @@ namespace LanesOfVietnam.View.UI
             var sq = me.Squad >= 0 && me.Squad < st.Squads.Count ? st.Squads[me.Squad] : null;
             int theirs = sq != null ? sq.Lane : lane;
             string name = Hud.LaneName(lane, lanes);
-            _where = theirs == lane || sq == null ? name : $"{name} · YOUR SQUAD: {Hud.LaneName(theirs, lanes)}";
+            if (lane != _whereLane || theirs != _whereTheirs)
+            {
+                _where = theirs == lane || sq == null ? name : $"{name} · YOUR SQUAD: {Hud.LaneName(theirs, lanes)}";
+                _whereLane = lane; _whereTheirs = theirs;
+            }
             bool first = _lane < 0;
             if (!first && lane != _lane)
             {
@@ -166,11 +175,15 @@ namespace LanesOfVietnam.View.UI
             float dt = Time.unscaledDeltaTime, now = Time.unscaledTime;
             _order.Clear();
             _looking.Clear();
-            int notice = 0, coming = 0;
+            _fooled.Clear();
+            int notice = 0, coming = 0, going = 0;
             for (int id = 0; id < st.Squads.Count; id++)
             {
                 var sq = st.Squads[id];
                 if (sq.Side == me.Side || !Squads.AnyAlive(st, id)) { _eyes.Remove(id); continue; }
+                // (Stones: it is a stone they look at, and gone to that is whoever has gone.)
+                bool lured = st.Stones && Hearing.Lured(sq);
+                if (lured) { going += sq.Scouts; Lookers(st, id, _fooled); }
                 double sure = Hearing.Sure(st, sq, me);
                 bool known = _eyes.TryGetValue(id, out var e);
                 if (!known && sure < ArcLeast) continue;
@@ -185,15 +198,28 @@ namespace LanesOfVietnam.View.UI
                 notice = Mathf.Max(notice, found ? 2 : sure >= Tune.WaryAt ? 1 : 0);
                 if (e.Shown < ArcLeast && sure < ArcLeast) { _eyes.Remove(id); continue; }
                 if (e.Shown >= ArcLeast) _order.Add(id);
-                if (!found && sure >= Tune.WaryAt)
-                    for (int i = 0; i < st.Men.Count; i++)
-                        if (st.Men[i].Squad == id && st.Men[i].Alive && st.Men[i].LookUntil >= st.Tick) _looking.Add(i);
-                if (!found) coming += sq.Scouts;
+                if (found || lured) continue;
+                if (sure >= Tune.WaryAt) Lookers(st, id, _looking);
+                coming += sq.Scouts;
             }
-            _order.Sort((a, b) => _eyes[b].Shown.CompareTo(_eyes[a].Shown));
+            if (_order.Count > 1) _order.Sort((a, b) => _eyes[b].Shown.CompareTo(_eyes[a].Shown));
             if (_order.Count > ArcsMost) _order.RemoveRange(ArcsMost, _order.Count - ArcsMost);
             if (notice > _notice || coming > _coming) Beat(notice);
-            _notice = notice; _coming = coming;
+            _notice = notice; _coming = coming; _going = going;
+        }
+
+        /// <summary>The men of a squad who are looking at something they have been set to look at.</summary>
+        private static void Lookers(SimState st, int squad, List<int> into)
+        {
+            for (int i = 0; i < st.Men.Count; i++)
+                if (st.Men[i].Squad == squad && st.Men[i].Alive && st.Men[i].LookUntil >= st.Tick) into.Add(i);
+        }
+
+        /// <summary>The last stone he threw came down out of everybody's hearing, a moment ago.</summary>
+        private static bool Unheard(SimState st, Man me)
+        {
+            var stone = st.StoneOf[(int)me.Side];
+            return stone.By == me.Id && stone.Down && stone.Heard == 0 && st.Tick - stone.At < Tune.StoneFlies + 3 * Tune.TickHz;
         }
 
         /// <summary>Who of a squad to point at: the man looking for him, else the nearest; the same one while he is as near as makes no odds.</summary>
@@ -234,9 +260,17 @@ namespace LanesOfVietnam.View.UI
             if (!_hiding) return;
             double heard = Hearing.Heard(st, me, out bool masked);
             _bars = heard <= 0 ? 0 : heard <= 3 ? 1 : heard <= 6 ? 2 : heard <= 10 ? 3 : heard <= 14 ? 4 : 5;
-            _heard = heard <= 0 ? "SILENT" : $"HEARD WITHIN {heard:0} m{(masked ? " · GUNFIRE COVERS YOU" : "")}";
+            // (Written again only when it says something else.)
+            int says = Mathf.RoundToInt((float)heard) * 2 + (masked ? 1 : 0);
+            if (says != _heardAt || _heard == null)
+            {
+                _heardAt = says;
+                _heard = heard <= 0 ? "SILENT" : $"HEARD WITHIN {heard:0} m{(masked ? " · GUNFIRE COVERS YOU" : "")}";
+            }
             _state = _notice == 2 ? "SEEN" : _coming > 1 ? "TWO ARE COMING TO LOOK" : _coming == 1 ? "ONE IS COMING TO LOOK"
-                   : _notice == 1 ? "THEY ARE LOOKING FOR YOU" : "UNSEEN";
+                   : _notice == 1 ? "THEY ARE LOOKING FOR YOU"
+                   : _going > 1 ? "TWO ARE GOING TO THE STONE" : _going == 1 ? "ONE IS GOING TO THE STONE" : _fooled.Count > 0 ? "THEY ARE LOOKING AT THE STONE"
+                   : Unheard(st, me) ? "NOBODY HEARD THE STONE" : "UNSEEN";
         }
 
         // --- the drawing ----------------------------------------------------------------------------------
@@ -268,6 +302,7 @@ namespace LanesOfVietnam.View.UI
 
             // Over their heads.
             foreach (int id in _looking) Over(cam, id, "?", Amber, u, Hearing.Out(st.Men[id]) ? $"{Combat.Dist(st.Men[id], me):0} m" : null);
+            foreach (int id in _fooled) Over(cam, id, "?", Quiet, u, Hearing.Out(st.Men[id]) ? $"{Combat.Dist(st.Men[id], me):0} m" : null);
             foreach (int id in _order)
                 if (_eyes[id].Found && now - _eyes[id].FoundAt < FoundShown) Over(cam, _eyes[id].Man, "!", Red, u);
 

@@ -14673,3 +14673,95 @@ time, at a walk at the last moment, and at a run he does not; and one he has poi
 - The label over a trap, the diamond on the strip, the line on the radio and the three lessons have been compiled and not seen. To look at: whether
   the label stands over the trap as the view draws it, and is not in the way at 25 m; whether a trap that has been seen should look different
   itself.
+
+### 12.207 A stone: the rule `Stones` (2026-12-26, the same)
+
+The owner: "soldiers need to be radius aware especially of noise, so we can make sneaking a tactic". Hearing (§12.200) made a noise a thing for the
+man he walks to be careful of. It gave him nothing to do with it: a man who can be heard at eighteen metres should be able to be heard where he is
+not. In §12.206 one man going round a flank won 185 battles of 264 and the same man firing from his squad's place 207, and he was killed in 38% of
+his goes round. So: a stone. `MatchOptions.Stones` (`Sim/Stones.cs`; with Possess, Hearing and Senses), on in the game.
+
+**The rule.**
+
+- T throws one where the crosshair is, 25 m at the most (`Tune.StoneReach`), as often as every three seconds. It is a second and a half in the air, as
+  a grenade is, and makes no sound till it comes down. He cannot from a ladder, a tower or the water, and for a second after it he can neither fire nor
+  throw a grenade.
+- Every squad of theirs with a man within 16 m of where it comes down hears it (`StoneHeard`; less over a bank, and half that with fire close by),
+  unless it has him in sight already.
+- With no fight on its hands all of it looks round at it, for four seconds (`StoneTurn`). Then one man goes on looking, or half of them if it came
+  down close, till it is forgotten. In a fight one man looks up, if it is within fifteen metres, as at any noise.
+- A second and a half after it is down one of them goes to see, as one goes after the man himself (§12.200). He looks past the place first, for two
+  seconds, then to each side for one, and goes back. Two go if they had the man himself in sight a little before, or if the first does not come
+  back: then it is a man they look for.
+- A second stone that the same squad hears within twenty seconds tells it what they are. It looks where that one was thrown from.
+- A shot at them, and they have no more eyes for a stone.
+- With his squad round him heads turn and nobody goes, so it serves to turn a squad's backs on his own men as well.
+
+Both sides' men are fooled alike, whichever the player is. The computer throws none, so with nobody walked the match is what it was to the bit: all
+thirteen `scenario hash 1` are the lines of §12.205, and the two Possess pins.
+
+**What it is worth, one squad and nobody else about** (`simcs sneak <operation> seeds=24`, and `... lure stone`; `lure` alone is the noise he makes
+himself, at a run behind the bank):
+
+| operation | coming up from behind, at arm's length first: carefully, with a stone past them | from their side, found at: carefully, with a stone | one comes to see: his own noise, a stone by him | he strikes that one down: his own noise, a stone |
+|---|---|---|---|---|
+| the firebase | 75%, 67% | 9 m, 3 m | 21, 24 of 24 | 0, 14 |
+| First Light | 71%, 96% | 9 m, 3 m | 19, 24 | 0, 17 |
+| Rice Fields | 58%, 79% | 9 m, 3 m | 10, 20 | 0, 4 |
+| The Crossing | 50%, 88% | 9 m, 3 m | 15, 23 | 0, 9 |
+| The Creek Bed | 21%, 54% | 9 m, 4 m | 20, 24 | 0, 5 |
+| Broken Arrow | 25%, 67% | 9 m, 4 m | 17, 24 | 0, 5 |
+| all six | 50%, 75% | | 102, 139 of 144 | 0, 54 |
+
+- The stone comes down 7 m past the middle of them, thrown from 8 m off, and he goes in bent double while their heads are turned. For the last column
+  he lies behind the bank 5 m behind the last of them and it comes down a metre beyond him, on their side. Thrown 4 m beyond him from 8 m behind them
+  it is 20 of 144: the one who comes sees him on the way. Where the bank hides him, on the firebase, it is two in three.
+- When one has been struck down two come for him, 45 times of 54.
+
+**And in a whole battle** (`simcs stalk <operation> seeds=24`, and `stone`: he throws one over the nearest of them to their far side when he is
+within 19 m, lies flat till it is down, and goes by at a run while their backs are turned), without and with:
+
+| operation | goes a battle | seconds till he is there, or found | killed in each | he was killed | battles won of 24 |
+|---|---|---|---|---|---|
+| the firebase | 2.2, 2.8 | 49, 28 | 3.8, 3.8 | 25%, 16% | 20, 23 |
+| The Wire | 2.2, 2.6 | 35, 25 | 2.7, 3.7 | 52%, 34% | 10, 13 |
+| First Light | 3.5, 3.8 | 51, 29 | 2.5, 3.2 | 25%, 13% | 21, 23 |
+| The Earth Fights | 2.3, 2.4 | 46, 29 | 3.7, 4.4 | 23%, 14% | 24, 24 |
+| Rice Fields | 1.3, 1.5 | 45, 27 | 3.2, 2.7 | 31%, 14% | 5, 5 |
+| LZ X-Ray | 3.5, 3.7 | 27, 21 | 3.0, 3.0 | 42%, 39% | 11, 12 |
+| The Creek Bed | 2.1, 2.4 | 35, 24 | 2.0, 2.2 | 26%, 21% | 22, 22 |
+| Broken Arrow | 4.5, 4.6 | 28, 24 | 1.8, 2.1 | 55%, 51% | 10, 12 |
+| The Crossing | 2.0, 2.3 | 45, 35 | 1.2, 1.5 | 33%, 16% | 24, 24 |
+| The Dikes | 2.0, 1.7 | 44, 25 | 2.4, 3.5 | 31%, 22% | 23, 23 |
+| The Sappers | 3.4, 4.0 | 39, 26 | 3.8, 3.8 | 49%, 34% | 15, 19 |
+| all eleven | 2.6, 2.9 | 39, 26 | 2.7, 3.1 | 38%, 28% | 185, 200 of 264 |
+
+Going round with a stone wins as often as firing from his squad's place does (200 of 264 and 207), and costs him his life in 28% of his goes, for 38%
+without. He is not found less for it: at a run past them he is found sooner (70% of his goes for 55%), but by then he is beside them and they are
+looking the other way. The squads in the lane beyond are often those who see him: a stone between them and him turns them his way too.
+
+**How it came to that.** The first form of it had only the men who look at any noise look at a stone, one or half of them. It was worse than none: on
+four operations he got behind them unseen in 8% of his goes for 10%, killed 2.1 for 2.4, and was killed in 32% for 27%. From their side half a squad's
+eyes find him as well as a whole squad's. Hence all of them, for as long as it takes him to go five metres. And the man who goes to see looked
+about him as he does after a man, to each side within a second: given two seconds to look past the place first, he was struck down 107 times of 278 for 93.
+
+**What he sees and presses.** T, on the H sheet and not in the line of hints, which is long enough; STONE on a phone, over AIM. His throw is the
+grenade's, with a stone in his hand (`Ordnance.Kind.Stone`); it flies lower than a grenade, hops on once and lies there, with a little dust, or a ring
+in the water. It knocks as it lands (a round into earth, played half as fast again, and once more, fainter). Over the head of each man who looks at it is a
+? in the green of UNSEEN, not the amber of one who looks for him, with how far off he is over the one who goes to it. And the third line over his
+rounds says THEY ARE LOOKING AT THE STONE, ONE IS GOING TO THE STONE, or NOBODY HEARD THE STONE. Two lessons: the first time he is by himself within a throw of
+a squad that does not know of him, and the first time one of them goes to see what fell.
+
+`SneakOverlay` is lighter than it was as well: it skips the layout pass of Unity's old GUI, and writes its lines again only when they change.
+
+**Tests.** Five new in `SimTests`: heads turn to it, all of them, one goes to see and comes back, and they are no surer of him for it; with one of his squad by
+him nobody goes; shot at, they have no eyes for it; a second soon after and they look where it came from, and a squad that has him in sight is not
+fooled; it goes no further than he can throw, does nothing without its rules, and a match with one thrown replays to the bit.
+
+**Left for the Mac.**
+- One more new file without its `.meta`: `Sim/Stones.cs`.
+- A PlayMode test, `T_throws_a_stone_and_he_is_told_that_they_look_at_it` (category Sneak), and a script for the build, `node tools/browser/drive.mjs
+  "<url>/?perf=1&god=1&seed=12&ff=200&soldier=0.001&behind=14" tools/browser/stone.json <folder>`: he lies behind them, throws one over their heads,
+  and a second when one has gone to see. Both compile and neither has been run.
+- To look at and listen to: whether a stone can be seen in the air from behind him and in his hand; whether its knock is loud enough to tell him
+  where it fell and too light to be taken for a round; and the green ? against the jungle.

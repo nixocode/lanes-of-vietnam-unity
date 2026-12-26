@@ -287,6 +287,10 @@ and say so:
   128; The Razorback 114 / 131; Up the Steps 120. `PossessWalkPin` `1829653542u`, `PossessFirePin` `893150760u`. `simcs near [id…]
   seeds=N [list]` (what a man does about an enemy close by), `simcs stalk [id…] seeds=N [stay|none]` (one man going round their flank
   through whole battles, or firing from his place, or nobody walked); `simcs flanked` tells squads in their place from those on the run.
+- Also on `claude/project-thread-7afv9o` (PLAN §12.207: the rule `Stones`, `MatchOptions.Stones`, on in the game and needing Possess, Hearing
+  and Senses: the man the player walks throws a stone (T), every squad that hears it looks round at it for four seconds and sends one man to
+  see; words `stones`, `nostones`; nobody walked, nothing moves, so every line above holds, the Possess pins too). `simcs stalk <id> seeds=N
+  stone` and `simcs sneak <id> lure stone` (what it is worth: whole battles, and one squad by itself).
 - **To find out why a squad does something, use `simcs follow`, not the `turn=`/`why` sample lines.**
   `tools/simcs/run.sh follow <seed> <squad> <from> <to> <every> squad think ${=BASE} mind` prints the whole squad
   tick by tick — anchor, every man's X/Z, his place and cover, and the squad's line as the thinking view shows it.
@@ -302,7 +306,7 @@ and say so:
 - **Every Part 2 rule sits behind a `MatchOptions` flag** (Frag, SquadSmoke,
   Drill, Fieldcraft, Arms, Senses, Gunnery, Ammo, Tactics, Fortune, FireControl, Ballistics,
   Vantage, Commander, Cohesion, Bearing, Inbound, FragCard, Emplace, Satchel, Destruction, Shootdown, Water, Heights, Strike, Soldiering,
-  Flank, Shock, Airframe, Mind, Slopes, AirCav, Armour, Formation, Eyes, Overwatch, Spread, Possess, Marksman, Stride, Hulls, Belts, Hearing, Refuse, Crossing, Settle, Nook, Scatter, Skirt, Across, Pointman, Night: all on in the game, Night where a scenario is at night: The Dikes and The Sappers). With a
+  Flank, Shock, Airframe, Mind, Slopes, AirCav, Armour, Formation, Eyes, Overwatch, Spread, Possess, Marksman, Stride, Hulls, Belts, Hearing, Refuse, Crossing, Settle, Nook, Scatter, Skirt, Across, Pointman, Stones, Night: all on in the game, Night where a scenario is at night: The Dikes and The Sappers). With a
   flag off the match is what it was to the bit: check with `simcs hash` that
   only the layers you meant to change have moved.
 - **A scenario is data** (`Sim/Scenario.cs`, on a map from `Sim/Maps.cs`), and

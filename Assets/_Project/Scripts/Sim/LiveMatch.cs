@@ -2,7 +2,7 @@ using System.Collections.Generic;
 
 namespace LanesOfVietnam.Sim
 {
-    public enum CommandKind { Order, Buy, Lever, Take, Release, Steer, Rally, Aim, Reload, Throw, God }
+    public enum CommandKind { Order, Buy, Lever, Take, Release, Steer, Rally, Aim, Reload, Throw, God, Stone }
 
     /// <summary>
     /// Something a player asked for. Commands are queued and applied at the
@@ -69,6 +69,8 @@ namespace LanesOfVietnam.Sim
             => new Command { Kind = CommandKind.Aim, Side = side, Dx = x, Dz = z, Sights = sights, Trigger = trigger, Man = at, Off = off };
         public static Command Reload(Side side) => new Command { Kind = CommandKind.Reload, Side = side };
         public static Command Throw(Side side, double x, double z) => new Command { Kind = CommandKind.Throw, Side = side, Dx = x, Dz = z };
+        /// <summary>A stone, thrown at a place as a grenade is (MatchOptions.Stones).</summary>
+        public static Command Stone(Side side, double x, double z) => new Command { Kind = CommandKind.Stone, Side = side, Dx = x, Dz = z };
         /// <summary>God (for testing, PLAN §12.170): the man the side walks cannot be killed while it is on.</summary>
         public static Command God(Side side, bool on) => new Command { Kind = CommandKind.God, Side = side, On = on };
     }
@@ -142,6 +144,7 @@ namespace LanesOfVietnam.Sim
                 case CommandKind.Aim: return Possess.Aim(State, c.Side, c.Dx, c.Dz, c.Sights, c.Trigger, c.Man, c.Off);
                 case CommandKind.Reload: return Possess.Reload(State, c.Side);
                 case CommandKind.Throw: return Possess.Throw(State, c.Side, c.Dx, c.Dz);
+                case CommandKind.Stone: return Stones.Throw(State, c.Side, c.Dx, c.Dz);
                 case CommandKind.God: return Possess.SetGod(State, c.Side, c.On);
 
                 case CommandKind.Order:

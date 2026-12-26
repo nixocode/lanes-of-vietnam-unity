@@ -467,6 +467,14 @@ namespace LanesOfVietnam.View
                     case EventKind.SatchelBlast:
                         Boom(e, "shell", 0.9f, lx, lz);
                         break;
+                    // Stones: what they hear and he does, where it comes down: a light dry knock, and a lesser one as it hops on.
+                    case EventKind.StoneLands:
+                        if (e.X == null) break;
+                        if (RiverView.Depth(_root.Ground, e.X.Value, e.Z.Value) > 0.03) { Play(Pick("splash"), e.X.Value, e.Z.Value, 0.5f, Range(1.7f, 2f), false); break; }
+                        Play(Pick("dirt"), e.X.Value, e.Z.Value, 0.7f, Range(1.35f, 1.55f), false);
+                        string hop = Pick("dirt");
+                        if (hop != null) Out.Play(hop, (float)e.X.Value, (float)e.Z.Value, 0.3f, Range(1.7f, 1.9f), 0f, false, 0.32f / _root.Pace);
+                        break;
                     // Destruction: the tower going over.
                     case EventKind.Collapsed:
                         Toppled(e, st);
