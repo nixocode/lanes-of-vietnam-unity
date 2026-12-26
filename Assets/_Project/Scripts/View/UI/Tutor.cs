@@ -42,9 +42,11 @@ namespace LanesOfVietnam.View.UI
             ["armed"] = "POINT AT A LANE, OR A SQUAD IN IT · THE LANE'S TAG AT THE RIGHT, OR UP AND DOWN: ANOTHER LANE · CLICK TO PLACE · RIGHT CLICK OR ESC TO CANCEL",
             // The watchtower (MatchOptions.Vantage; the owner, 2026-10-10): taught the first time a squad it takes is in hand.
             ["post"] = "THE WATCHTOWER TAKES A SNIPER TEAM, AN M60 TEAM OR A RIFLE SQUAD: POINT AT IT, OR ITS TAG. FROM UP THERE THEY SEE AND SHOOT FAR FURTHER",
-            // Hearing (PLAN §12.200): taught the first time the man the player walks is away from his squad.
-            ["sneak"] = "BY YOURSELF YOU ARE SEEN AND HEARD FOR YOURSELF: RUNNING FROM 18 m, ON A KNEE (C) FROM 3; THE ARC FILLS AS THEY NOTICE. GET BEHIND THEM, AND FIRE AS SOON AS THE SIGHTS SAY UNAWARE",
-            ["looked"] = "THEY HEARD YOU, AND ONE IS COMING TO LOOK: LIE FLAT (Z) AND STILL, BEHIND THE BANK IF IT IS NEAR. STRUCK DOWN FROM BEHIND HE MAKES NO SOUND, BUT TWO WILL COME FOR HIM",
+            // Hearing (PLAN §12.200): taught the first time the man the player walks is away from his squad, the first time he has
+            // one in his sights who does not know of him, and the first time one of them comes to look for him.
+            ["sneak"] = "BY YOURSELF THEY NOTICE YOU, NOT YOUR SQUAD: RUNNING IS HEARD FROM 18 m, ON A KNEE (C) FROM 3. THE ARC FILLS AS THEY DO",
+            ["unaware"] = "UNAWARE: HE DOES NOT KNOW YOU ARE THERE. FIRE NOW, OR COME UP BEHIND HIM AND STRIKE HIM DOWN WITHOUT A SOUND",
+            ["looked"] = "ONE OF THEM IS COMING TO SEE WHAT HE HEARD: LIE FLAT (Z) AND STILL TILL HE GOES BACK, BEHIND THE BANK IF IT IS NEAR",
             // Pointman (PLAN §12.206): the first trap that catches his men, and the first the man he walks has seen in time.
             ["trapped"] = "A TRAP HAS SPRUNG: EVERYONE NEAR IT GOES FLAT. WALK A MAN YOURSELF AHEAD OF THEM, SLOWLY, AND HE SEES THE NEXT ONE IN TIME",
             ["found"] = "A TRAP, SEEN IN TIME: GOING SLOWLY YOU SEE THEM, AT A RUN YOU DO NOT. IT IS MARKED NOW, AND CATCHES NOBODY",
@@ -57,8 +59,8 @@ namespace LanesOfVietnam.View.UI
         /// </summary>
         public static readonly Dictionary<string, string> TouchLines = new Dictionary<string, string>
         {
-            ["sneak"] = "BY YOURSELF YOU ARE SEEN AND HEARD FOR YOURSELF: RUNNING FROM 18 m, ON A KNEE FROM 3; THE ARC FILLS AS THEY NOTICE. GET BEHIND THEM, AND FIRE AS SOON AS THE SIGHTS SAY UNAWARE",
-            ["looked"] = "THEY HEARD YOU, AND ONE IS COMING TO LOOK: LIE FLAT AND STILL, BEHIND THE BANK IF IT IS NEAR. STRUCK DOWN FROM BEHIND HE MAKES NO SOUND, BUT TWO WILL COME FOR HIM",
+            ["sneak"] = "BY YOURSELF THEY NOTICE YOU, NOT YOUR SQUAD: RUNNING IS HEARD FROM 18 m, ON A KNEE FROM 3. THE ARC FILLS AS THEY DO",
+            ["looked"] = "ONE OF THEM IS COMING TO SEE WHAT HE HEARD: LIE FLAT AND STILL TILL HE GOES BACK, BEHIND THE BANK IF IT IS NEAR",
             ["roster"] = "YOUR SQUADS ARE LISTED AT THE LEFT: TAP ONE TO GO TO IT, TWICE TO FOLLOW IT",
             ["select"] = "SELECTED: ITS ORDERS ARE UNDER ITS ROW AT THE LEFT · ADVANCE · HOLD · FALL BACK · AUTO",
             ["follow"] = "FOLLOWING IT: THE CAMERA STAYS WITH THE SQUAD · A DRAG OR A TAP ON THE STRIP LETS GO",
@@ -82,7 +84,8 @@ namespace LanesOfVietnam.View.UI
 
         /// <summary>Seconds of match before anything is taught: the player is deploying, not reading.</summary>
         public const float Quiet = 6f;
-        public const float HoldSeconds = 5.2f;
+        /// <summary>How long a line stays up at the least, and the letters a second it is given time to be read at.</summary>
+        public const float HoldSeconds = 5.2f, ReadPerSecond = 20f;
 
         public Tutor()
         {
@@ -120,7 +123,7 @@ namespace LanesOfVietnam.View.UI
             }
             catch { /* best effort */ }
             Showing = LineOf(k);
-            _hold = HoldSeconds;
+            _hold = Mathf.Max(HoldSeconds, Showing.Length / ReadPerSecond);
         }
 
         /// <summary>Forget everything taught, so the next match teaches it all again.</summary>

@@ -1290,8 +1290,13 @@ namespace LanesOfVietnam.View.UI
                 string said = LogLine(st, e, me, out double x);
                 if (said != null) { Radio.Say(said, e.Tick, x); Tutor.Teach("radio"); }
             }
-            // The man he walks gone off by himself (Hearing): seen and heard for himself.
-            if (st.Hearing && Commander != null && Commander.Held >= 0 && Commander.Held < st.Men.Count && st.Men[Commander.Held].Lone) Tutor.Teach("sneak");
+            // The man he walks (Hearing): gone off by himself, seen and heard for himself; and with one in his sights who does not know of him.
+            if (st.Hearing && Commander != null && Commander.Held >= 0 && Commander.Held < st.Men.Count)
+            {
+                var him = st.Men[Commander.Held];
+                if (him.Lone) Tutor.Teach("sneak");
+                if (him.Alive && Possess.Aimed(st, him, out _) is Man on && Hearing.Unawares(st, him, on)) Tutor.Teach("unaware");
+            }
             // A squad of his closing with the enemy, by bounds (Tactics): no event says so, its task does.
             if (st.Tactics)
                 for (int i = 0; i < st.Squads.Count; i++)
