@@ -153,7 +153,7 @@ namespace LanesOfVietnam.View.UI
             }
             // The opening holds fire until one side finds the other (Phase.Opening), and his trigger with it: said under the
             // crosshair all through it, so a pull that does nothing is not taken for a broken trigger; brighter for a moment
-            // after he pulls (Commander.HoldFireAt). PLAN §12.185.
+            // after he pulls (Commander.HoldFireAt). PLAN §12.193.
             if (st.Phase == Phase.Opening)
             {
                 bool pulled = Time.unscaledTime - _commander.HoldFireAt < HoldFireShown;

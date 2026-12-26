@@ -553,7 +553,7 @@ namespace LanesOfVietnam.View
             // Held, a tap keeps them up as well, as F does: pressed and let go inside GlassesTap, the sights stay up until the
             // next press; held longer, they come down when it is let go. A trackpad's two-finger tap raises them and leaves them
             // up, and nobody has to hold a button to aim and fire (the owner, 2026-12-25: "lock on sights so trackpad users can
-            // also play without having to hold down"). PLAN §12.184.
+            // also play without having to hold down"). PLAN §12.192.
             if (right && !_rightWas) { if (_rightKept) { _rightKept = false; _rightDropped = true; } else _rightFrom = Time.unscaledTime; }
             if (!right && _rightWas)
             {
@@ -593,13 +593,13 @@ namespace LanesOfVietnam.View
             if (!finger && pulled && !AwaitingClick && Time.frameCount != _resumedFrame)
             { _firing = true; _tapRounds = me.Rounds; _tapUntil = Time.unscaledTime + TapHolds; }
             // A tap (a trackpad's click is a short one) still fires his round: the trigger is held until a round has gone or
-            // TapHolds has passed, rather than let go before the simulation's next tick saw it pulled (PLAN §12.184).
+            // TapHolds has passed, rather than let go before the simulation's next tick saw it pulled (PLAN §12.192).
             bool tapping = _tapUntil > Time.unscaledTime && me.Rounds >= _tapRounds && me.Reloading <= 0;
             if (finger || !left && !tapping) _firing = false;
             if (Controls.FireByTouch && !AwaitingClick) _firing = true;
             // The opening (Phase.Opening): nobody fires until one side finds the other, the man he walks included. A pull then
-            // is not kept for later (it went as one round when the opening ended, PLAN §12.184); the sights say HOLD FIRE
-            // instead, brighter for a moment after he pulls (SightsOverlay, PLAN §12.185).
+            // is not kept for later (it went as one round when the opening ended, PLAN §12.192); the sights say HOLD FIRE
+            // instead, brighter for a moment after he pulls (SightsOverlay, PLAN §12.193).
             if (State.Phase == Phase.Opening)
             {
                 if (_firing) HoldFireAt = Time.unscaledTime;

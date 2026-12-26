@@ -13807,6 +13807,97 @@ Shots 20 of 20. The build's first download is 35.05 MB, as it was. Not measured:
 **Left:** a small point at the right armhole of `us_a` with the arm well forward. And seen while looking, not the vest's: on the
 run the rifle's butt comes through the right sleeve.
 
+### 12.181 The smoke rolls, and the stock is kept out of the sleeve (2026-12-25, branch `claude/project-thread-x8o3r8`)
+
+The owner, 2026-12-25: "look at the arm its clipping ... frame drops when the smokes come out (also the smoke itself looks
+like it has few frames or the frames are dropping either way fix it)".
+
+**Smoke.** A screen was up to 18 clouds, each a nearly still picture (seven frames, to and fro over half a minute): that is the
+"few frames". It is now 16 (a fire mission; 9 for a squad's canister): 7 thick ones that turn and swell slowly, and 9 of the
+looping sheet at twelve frames a second. Each puff of the dust and hanging-smoke sheets is cut to where its smoke is
+(`FxSheet.Filled`, made by `tools/art/fx_filled.py`): a third of each square was clear. Measured in the web build, headless,
+HIGH, smoke called on the near lane: at 2592 x 1370 old and new are alike (medians 7 to 9 ms, no frame over 28 ms), so the drops the owner
+saw were **not reproduced**; at `scale=2`, where the GPU is the limit, the frame after the smoke has built is 24.7 ms old,
+23.8 new, 22.3 with no smoke: what the smoke costs is down by about a third. Picture: `Docs/shots/smoke-2026-12-25.jpg` (old above).
+
+**Stock.** The black patch at the elbow is the rifle's stock through the right sleeve. `SoldierFigure.ClearOfArm` swings the
+elbow round the line from shoulder to wrist until the stock is clear; hand and gun stay put. GunHoldTests, half a minute of
+a fight, the same frames: over 2 cm in, 472 of 2,308 looks before, 72 after. The new test asks for 46 at most and **fails**;
+the worst left is a man lying down (5.3 cm). The other five GunHold tests pass. Pictures: `Docs/shots/stock-sleeve-2026-12-25.jpg` (pairs, before
+and after). In the fourth pair the larger swing shows a small brown patch at the shoulder: look at it.
+
+**Left.** (1) Stock: men lying down, and that shoulder patch. (2) The spawns hidden from each other: nothing built. `simcs
+sightlines` has the firebase and Rice Fields open for 89 of their 90 m along every lane, LZ X-Ray 79, The Razorback 67 of
+68. The plan: a belt of tall grass, bush and young bamboo 2.6 m deep across each lane, behind each side's first line and clear of its cover,
+as `SightScreen`s (Screens is on in the game already) marked as belts, which a man up on a post sees over (`Senses.Sees`
+passing `Vantage.Up`); drawn by WorldDressing in two overlapping rows so the trail winds through. Not in Tune. LZ X-Ray's American belt
+goes ahead of the landing zone (x -34). Then `scenario hash 1`, the pins and 192 seeds for every operation on each map
+touched. (3) The whole PlayMode suite and a look in the browser at the sleeve.
+
+### 12.184 The stock out of the sleeve lying down too, and smoke that does not blink at the lower details (2026-12-25)
+
+**Stock.** §12.181 left 72 looks of 2,308 and its test failing. Crawling, the rifle was laid along the middle of the forearm: now on
+top of it. Lying and aiming, the arm is all but straight along the stock and swinging the elbow clears nothing:
+`SoldierFigure.OffTheArm` moves the rifle off the arm across its own line, 4 cm at most, the left hand with it; the aim does not turn.
+The elbow swings 40 degrees at most, 15 on a knee or lying. Over 2 cm in, the same frames: 464 of 2,307 before, 3 after (worst
+3.0 cm). GunHold and Shots 15 of 15; Soldiers passed with the limits at 50 and 15. Pictures: `Docs/shots/stock-sleeve-2026-12-25.jpg`.
+
+**Smoke that blinked.** Below the top detail only the 150 nearest puffs were drawn, cut off short: two about as far off as each
+other took turns to be the last, and blinked. The last 40 now thin out to nothing (`CombatView.ThriftyShown`), the faintest come up from
+nothing, and a smoke screen's own clouds are always drawn. Compiled and in a build; the blink itself was **not** measured, nor looked at on LOW.
+
+**The release** (049af67, §12.177 and §12.179, on main c861df4, of which it is a direct descendant): PlayMode 84 of 84, EditMode 219 of 219, built and staged,
+and in `main` and on the demo since 23:08 UTC on the owner's word, the live files the staged ones byte for byte. It is without §12.181 and this section.
+
+**Skin at the shoulder.** The brown patch at the top of the right shoulder was his own skin, a centimetre under the shirt and moved
+some 40% by the upper arm: arm well forward, it came through. `tools/art/webbing_fit.py` now takes away the skin under the shirt (us_a
+48 faces, us_b 62, us_c 53), all but two faces' width in from the collar and the cuffs, and keeps the shirt under the vest for 8 cm in
+from the vest's edge instead of 3.5. Files made again from those of c861df4, limbs cut again. GunHold, Soldiers and Shots 21 of 21 with
+them; the stock in the sleeve 465 before, 7 after in that run (2 to 4 in the ones before). Before and after:
+`Docs/shots/shoulder-skin-2026-12-25.jpg`. The release (049af67) still has the patch.
+
+**Left.** The belts' look (§12.181); the smoke's blink looked at on LOW; the whole of PlayMode with these bodies.
+
+### 12.191 The radio man's sleeve, on the owner's own view: the stock out of it, and no blue edge (2026-12-26, branch `claude/project-thread-x8o3r8`)
+
+**Asked.** The owner, 2026-12-25, with a picture (`Docs/shots/sleeve-radio-man-2026-12-25.png` on `claude/project-thread-6r3nfo`): "STILL HAVE
+THIS CLIPPING ISSUE". The fixes of §12.181 and §12.184 did not cure it: they measured the line of the bore, and an M16's butt hangs 4 to 16 cm
+under that line, so their test passed with the stock still in the sleeve.
+
+**The stock.** `SoldierFigure.StockOf` has each gun's real stock, measured on guns.fbx, and everything is measured on that now. Off his sights the
+rifle is turned about his firing hand by the least that clears his arm, body and face (`TurnOffArm`, ten looks a second, followed at 150
+degrees a second). Then the elbow swings as before (`ClearOfArm`: 40 degrees at most, 70 lying down, and not to the other side for a trifle).
+What is left, the gun moves up to 5 cm off the arm, looked for all the way round it (`OffTheArm`): lying down it is inside the bend of his
+arm, and moved straight off his forearm it went into his upper arm.
+
+**The blue edge** along the arm was not a gap. The uniform's gloss was 0.30, and at a grazing angle it mirrored the sky more brightly than it was
+lit. `tools/art/cloth_matt.py` takes it to 0.05 in the six men's masks; run it again after anything that writes them. Turning
+the material's reflections off does **not** cure it (tried: URP puts one flat sky colour in their place).
+
+**Measured.** `GunHoldTests.The_radio_mans_stock_is_out_of_his_sleeve_from_behind`: the share of the gun's own points behind the grip that is
+inside his drawn sleeve, his shoulder left out, where the butt belongs. The code of §12.184 **fails** it, this passes:
+
+| radio man | nothing done | §12.184 | now |
+|---|---|---|---|
+| kneeling, hip (the owner's view) | 30% | 6% | 0% |
+| kneeling, sights | 24% | 4% | 0% |
+| kneeling, walking | 24% | 1% | 0% |
+| standing, hip | 6% | 6% | 0% |
+| standing, sights | 17% | 17% | 0% |
+| standing, walking | 12% | 12% | 0% |
+| lying, sights | 3% | 0% | 0% |
+
+In half a minute of a fight (all men, all guns, on the stock's real shape): over 2 cm in, 627 of 2,308 looks with nothing done, 22 now, the
+test's limit 46 (18 to 27 in the runs before with 55 or 70 degrees for a man lying down; 48 and 60 with less). The front hand
+is off the gun in none of 2,141. Pictures: `Docs/shots/sleeve-radio-man-2026-12-26.jpg` (nothing done, §12.184, now) and
+`Docs/shots/sleeve-before-after-2026-12-26.jpg` (the web build: before, after).
+
+**Checked** on the code as it is: PlayMode 86 of 86 (all but Capture), EditMode 219 of 219, a web build that runs with no errors in the
+browser. **Not** in `main` and not on the demo.
+
+**Left.** The 22 looks: men lying down (13), and men for a moment as they change pose, seven of them walking. A VC machine gunner lying down can show a
+little of the butt's wood at the top of his shoulder. The smoke that blinked (§12.184) has still not been looked at on LOW.
+
 ### 12.183 Rifles up after the first seconds, a smaller grenade, no X (2026-12-25, `claude/project-thread-6rjy0g`; looked at on the Mac)
 
 The owner, 2026-12-25: "the walk is like a walk in the park, immediately after spawn ok but very soon after they should military
@@ -13833,7 +13924,7 @@ then three after it, 0.2 s apart; the log has the man felled).
 
 Left: this branch has neither `main`'s slower world (§12.178) nor the new vest (§12.179); the walk should be looked at again with both.
 
-### 12.184 The stoop kept while he aims, and sights that stay up on a tap (2026-12-25, a cloud session, `claude/project-thread-6rjy0g`)
+### 12.192 The stoop kept while he aims, and sights that stay up on a tap (2026-12-25, a cloud session, `claude/project-thread-6rjy0g`)
 
 Asked (the owner, 2026-12-25): "make it so its lock on sights so trackpad users can also play without having to hold down left
 mouse"; and §12.183 left a man aiming on the move leaning back about 5 degrees.
@@ -13864,9 +13955,9 @@ Looked at on the Mac the same day:
 Tests: viewcheck 0 errors, editrun 220, Unity EditMode 239 (before these view changes), GunHold 6, Shots 9, Motion 3, all passed.
 Picture: `Docs/shots/aim-walk-2026-12-25.png`. Not tried: a real trackpad.
 
-### 12.185 HOLD FIRE in the opening (2026-12-25, a cloud session, `claude/project-thread-6rjy0g`)
+### 12.193 HOLD FIRE in the opening (2026-12-25, a cloud session, `claude/project-thread-6rjy0g`)
 
-Found on the Mac (§12.184): nobody fires in the opening infiltration (`Phase.Opening`, until an attacker is seen or
+Found on the Mac (§12.192): nobody fires in the opening infiltration (`Phase.Opening`, until an attacker is seen or
 `Tune.OpeningMaxSeconds`), the walked man included, and nothing told the player so. A pull made then was kept and went as one round
 when the opening ended, so the trigger looked broken and then fired by itself.
 
