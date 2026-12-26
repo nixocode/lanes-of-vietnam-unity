@@ -58,7 +58,8 @@ namespace LanesOfVietnam.View
 
             // (A capture makes every frame. The frame-time probe's match slows when it stands still as a player's does: the
             // heat bench measures a paused match under it.)
-            bool measured = CaptureSettings.Active != null;
+            // ?still=0: never slowed, every frame made as before this (the heat bench's baseline, PLAN §12.168).
+            bool measured = CaptureSettings.Active != null || PerfProbe.Param("still") == "0";
             bool still = root != null && root.Paused && !measured && Quiet(root);
             _quietFor = still ? _quietFor + Time.unscaledDeltaTime : 0f;
             Idle = _quietFor > QuietAfter;

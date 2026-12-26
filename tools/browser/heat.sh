@@ -7,6 +7,7 @@
 #   POWERMETRICS=1 tools/browser/heat.sh           also the processor's and graphics' own watts and the thermal
 #                                                  pressure, from powermetrics (sudo: run `sudo -v` first, the owner's yes)
 #   HELD=1                                         a window on the screen at its own rate (headless Chrome is held to 60)
+#   OLD=1                                          the game as it was before day 2: a still match not slowed (?still=0)
 #   FRAMES=60                                      the game's FRAME RATE at 60 (or 30) instead of the screen's (?frames=)
 # Scenes: start (the start screen), menu (the settings over a running match), paused (a match paused with P),
 # fight:<scenario> (the stress match's fight, the battle view), soldier:<scenario> (the soldier's view, walked),
@@ -86,8 +87,9 @@ else
       menu|paused) q="?perf=1&seed=$SEED&scenario=$map" ;;
     esac
     [[ -n $FRAMES ]] && q="$q&frames=$FRAMES"
+    [[ -n $OLD ]] && q="$q&still=0"
     steps $kind > "$OUT/$kind.json"
-    name=${sc//:/-}${FRAMES:+-f$FRAMES}
+    name=${sc//:/-}${FRAMES:+-f$FRAMES}${OLD:+-old}
     if [[ -n $HELD ]]; then
       measure $name env REAL=1 HEADFUL=1 FPS60=1 node "$here/drive.mjs" "$URL$q" "$OUT/$kind.json" "$OUT/$name/run"
     else

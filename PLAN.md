@@ -13935,7 +13935,8 @@ stretch of Mac time. Built, and **unverified until the Mac compiles and plays it
   FRAME RATE gives (`FrameLimit.PlayHz`), not the screen's.
 - **A tab in the background** is left to the browser: Chrome gives a hidden tab no requestAnimationFrame, and the player
   is built with Run In Background off. Measured, not changed: the bench's `background` scene.
-- `?frames=60` says the limit in the address; the bench's `FRAMES=60`. A test, `A_frame_limit_is_every_nth_of_the_screens_frames`.
+- `?frames=60` says the limit in the address; the bench's `FRAMES=60`. `?still=0` turns the still match's slowing off,
+  the game as it was (the bench's `OLD=1`): the baseline is taken with it, so day 2's saving is not in it. A test, `A_frame_limit_is_every_nth_of_the_screens_frames`.
 
 For the Mac: compile; check the console's `[LOV] frames:` lines (every one of the screen's in play, every 4th then 8th
 paused on a 120 Hz screen) and that the frames really come at that rate (the probe's frame lines, paused). If Unity sets
