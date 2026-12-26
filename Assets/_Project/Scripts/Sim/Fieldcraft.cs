@@ -190,6 +190,19 @@ namespace LanesOfVietnam.Sim
             return Clear(st, m, ref nx, ref nz, step) && nx == m.X && nz == m.Z;
         }
 
+        /// <summary>Is no man of his side within a man's room of him?</summary>
+        internal static bool Alone(SimState st, Man m)
+        {
+            for (int i = 0; i < st.Men.Count; i++)
+            {
+                var f = st.Men[i];
+                if (!f.Alive || f == m || f.Side != m.Side) continue;
+                double dx = m.X - f.X, dz = m.Z - f.Z;
+                if (dx * dx + dz * dz < Room * Room) return false;
+            }
+            return true;
+        }
+
         private static Man Blocker(SimState st, Man m, double nx, double nz, double room)
         {
             for (int i = 0; i < st.Men.Count; i++)

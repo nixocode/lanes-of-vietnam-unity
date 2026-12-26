@@ -1820,6 +1820,8 @@ namespace LanesOfVietnam.SimCs
             if (a.Contains("norefuse")) o.Refuse = false;
             if (a.Contains("crossing")) o.Crossing = true;
             if (a.Contains("nocrossing")) o.Crossing = false;
+            if (a.Contains("settle")) o.Settle = true;
+            if (a.Contains("nosettle")) o.Settle = false;
             // (`noheights`: a scenario without the higher ground's rule, to measure what it does there.)
             if (a.Contains("noheights")) o.Heights = false;
             // `usperks=<id>,<id>` and `vcperks=...`: each side's doctrine (Sim.Doctrine), as a campaign gives it.
@@ -2962,8 +2964,14 @@ namespace LanesOfVietnam.SimCs
             if (a.Contains("why")) Mind.Changes = new Dictionary<string, int>();
             var nums = a.Skip(1).Where(x => int.TryParse(x, out _)).Select(int.Parse).ToArray();
             int seed0 = nums.Length > 0 ? nums[0] : 3, ticks = nums.Length > 1 ? nums[1] : 2400, seeds = nums.Length > 2 ? nums[2] : 1;
-            double through = 0, onTop = 0, crossed = 0, about = 0, blank = 0, minutes = 0, men = 0;
+            double through = 0, onTop = 0, crossed = 0, about = 0, blank = 0, minutes = 0, men = 0, shuffled = 0;
+            // (Each man's last turns about, for the shuffling: three or more of them within a second.)
+            var lastTurns = new Dictionary<(int, int), Queue<int>>();
+            // (Going somewhere and getting nowhere: since when none of a squad's men has gone a metre, by what it is doing.)
+            var stood = new Dictionary<(int, int), (Dictionary<int, (double x, double z)> men, int since)>();
+            var stuck = new Dictionary<string, double>();
             var where = new Dictionary<string, double>();
+            var pairs = new Dictionary<string, double>();
             var flips = new Dictionary<string, double>();
             var kinds = new Dictionary<string, double>();
             double postures = 0, starts = 0, hops = 0, orders = 0, targets = 0, goals = 0, manSeconds = 0, squadSeconds = 0, closingBack = 0, bunched = 0, openSeconds = 0, masked = 0, contactOpen = 0;
@@ -3028,6 +3036,23 @@ namespace LanesOfVietnam.SimCs
                             flips[k] = flips.GetValueOrDefault(k) + 1;
                         }
                         if (st.Squads[i].Target != orderWas[i].Target) targets++;
+                        var sq0 = st.Squads[i];
+                        if (st.Mind)
+                        {
+                            var his = st.Men.Where(x => x.Alive && x.Squad == i).ToList();
+                            if (!stood.TryGetValue((seed, i), out var at0) || sq0.Way == Way.Hold || his.Any(x => !at0.men.TryGetValue(x.Id, out var w) || JsMath.Hypot(x.X - w.x, x.Z - w.z) > 1))
+                                stood[(seed, i)] = (his.ToDictionary(x => x.Id, x => (x.X, x.Z)), st.Tick);
+                            else if (st.Tick - at0.since > 5 * Tune.TickHz && sq0.Post < 0 && st.Phase == Phase.Fight)
+                            {
+                                string why = his.Count(x => x.Pin >= Tune.PinDrop) * 2 >= his.Count ? "half of it pinned"
+                                    : sq0.Bank > 0 || his.Any(x => Water.In(st, x)) ? "at the river"
+                                    : st.Refuse && sq0.FlankMan >= 0 ? "turned to its flank"
+                                    : st.Tick < sq0.ListenUntil ? "listening" : $"{sq0.Way}, nothing in its way";
+                                stuck[why] = stuck.GetValueOrDefault(why) + Tune.Dt;
+                                if (a.Contains("stuck") && why.EndsWith("its way") && (st.Tick - at0.since) % 100 == 1 && shown++ < 40)
+                                    Console.WriteLine($"    seed {seed} t{st.Tick} sq{i} {sq0.Side} {his.Count} men, {(st.Tick - at0.since) * Tune.Dt:F0} s | {sq0.Way} {sq0.Order} goal {sq0.GoalCover} kind {sq0.GoalKind} at {(sq0.GoalCover >= 0 ? Fieldcraft.StopX(st.Cover[sq0.GoalCover], Combat.Advance(st, sq0.Side)) : sq0.GoalX):F1} bound {sq0.BoundCover} mover {sq0.Mover} anchor {sq0.AnchorX:F1},{sq0.AnchorZ:F1} | {string.Join("; ", his.Select(x => $"r{x.Rank} {x.Posture} {x.X:F1},{x.Z:F1} {KindName(x.GoKind)} {x.GoX - x.X:F1},{x.GoZ - x.Z:F1} {x.Idle}"))}");
+                            }
+                        }
                         // (Mind: a new place to be.)
                         if (st.Mind && st.Squads[i].GoalSince != goalWas[i] && goalWas[i] != Senses.Never) goals++;
                         // A squad closing on the enemy whose anchor goes the other way.
@@ -3064,6 +3089,18 @@ namespace LanesOfVietnam.SimCs
                             }
                         }
                     }
+                    foreach (var kv in lastTurns)
+                    {
+                        if (kv.Key.Item1 != seed) continue;
+                        while (kv.Value.Count > 0 && st.Tick - kv.Value.Peek() > Tune.TickHz) kv.Value.Dequeue();
+                        var p = st.Men[kv.Key.Item2];
+                        if (kv.Value.Count < 3 || !p.Alive) continue;
+                        shuffled += Tune.Dt;
+                        // (`shuffle`: who, and what sends him each way.)
+                        var q = st.Squads[p.Squad];
+                        if (a.Contains("shuffle") && shown++ < 60)
+                            Console.WriteLine($"    seed {seed} t{st.Tick} man {p.Id} sq{p.Squad} {p.Side} r{p.Rank} of {q.Men} {q.Way} {q.Order} goal {q.GoalCover} kind {q.GoalKind} tgt {q.Target} anchor {q.AnchorX:F1} | {KindName(p.GoKind)} place {p.Place}@{p.PlaceCover} at ({p.X:F2},{p.Z:F2}) going ({p.GoX:F2},{p.GoZ:F2}) idle {p.Idle}");
+                    }
                     for (int i = 0; i < live.Count; i++)
                     {
                         var p = live[i];
@@ -3074,6 +3111,8 @@ namespace LanesOfVietnam.SimCs
                             if (head.TryGetValue(p.Id, out var h) && h.x * vx + h.z * vz < -0.5 * Math.Sqrt((h.x * h.x + h.z * h.z) * (vx * vx + vz * vz)))
                             {
                                 about++;
+                                if (!lastTurns.TryGetValue((seed, p.Id), out var lt)) lastTurns[(seed, p.Id)] = lt = new Queue<int>();
+                                lt.Enqueue(st.Tick);
                                 var psq = st.Squads[p.Squad];
                                 string why = psq.Order == Order.Fallback ? "falling back"
                                     : live.Any(e => e.Side != p.Side && (e.X - p.X) * (e.X - p.X) + (e.Z - p.Z) * (e.Z - p.Z) < 49) ? "in a close fight"
@@ -3144,6 +3183,18 @@ namespace LanesOfVietnam.SimCs
                                         : p.Cover >= 0 || q.Cover >= 0 ? (p.Squad == q.Squad ? "in cover, one squad" : "in cover, two squads")
                                         : p.Squad == q.Squad ? "in the open, one squad" : "in the open, two squads";
                                     where[why] = where.GetValueOrDefault(why) + Tune.Dt;
+                                    if (a.Contains("ontop"))
+                                    {
+                                        // (`ontop`: who the two are, and whether either is squeezing past, on his way or at rest.)
+                                        string Of(Man x) => $"{KindName(x.GoKind)}{(x.Jam < 0 ? ", squeezing" : x.Rest > 0 ? ", at rest " + x.Idle : ", on his way")}";
+                                        string one = Of(p), two = Of(q);
+                                        string k = string.CompareOrdinal(one, two) < 0 ? one + " / " + two : two + " / " + one;
+                                        pairs[k] = pairs.GetValueOrDefault(k) + Tune.Dt;
+                                    }
+                                    // (`ontop=in cover, two`: the first of a kind, every second of it.)
+                                    string onAsked = a.FirstOrDefault(x => x.StartsWith("ontop="))?.Substring(6);
+                                    if (onAsked != null && why.StartsWith(onAsked) && st.Tick % Tune.TickHz == 0 && shown++ < 30)
+                                        Console.WriteLine($"    seed {seed} t{st.Tick} " + string.Join(" | ", new[] { p, q }.Select(x => $"man {x.Id} sq{x.Squad} {st.Squads[x.Squad].Way} {x.Posture} {KindName(x.GoKind)} place {x.Place}@{x.PlaceCover} cover {x.Cover} ({x.X:F2},{x.Z:F2}) going {x.GoX - x.X:F2},{x.GoZ - x.Z:F2} {x.Idle} rest {x.Rest} jam {x.Jam} pin {x.Pin:F1}")));
                                     if (a.Contains("why") && why.StartsWith("in cover, one") && shown++ < 12)
                                         Console.WriteLine($"    t{st.Tick} sq{p.Squad} {st.Squads[p.Squad].Order} target {st.Squads[p.Squad].Target} anchor {st.Squads[p.Squad].AnchorX:F1} | man {p.Id} rank {p.Rank} place {p.Place}@{p.PlaceCover} cover {p.Cover} pin {p.Pin:F2} ({p.X:F2},{p.Z:F2}) | man {q.Id} rank {q.Rank} place {q.Place}@{q.PlaceCover} cover {q.Cover} pin {q.Pin:F2} ({q.X:F2},{q.Z:F2})");
                                 }
@@ -3175,8 +3226,12 @@ namespace LanesOfVietnam.SimCs
             Console.WriteLine($"  point blank (under 3 m)   {blank / minutes:F1} man-seconds");
             Console.WriteLine($"  stood on a friend         {onTop / minutes:F1} man-seconds");
             foreach (var kv in where.OrderByDescending(k => k.Value)) Console.WriteLine($"      {kv.Key,-24} {kv.Value / minutes:F1}");
+            foreach (var kv in pairs.OrderByDescending(k => k.Value).Take(30)) Console.WriteLine($"        {kv.Value / minutes,5:F2}  {kv.Key}");
             Console.WriteLine($"  crossed a squadmate       {crossed / minutes:F1}");
             Console.WriteLine($"  turned about              {about / minutes:F1}");
+            Console.WriteLine($"  shuffling                 {shuffled / minutes:F1} man-seconds (three turns about or more within a second)");
+            Console.WriteLine($"  getting nowhere           {stuck.Values.Sum() / squadSeconds * 60:F1} seconds of a squad's minute: going somewhere, and none of it has gone a metre in 5 s or more");
+            foreach (var kv in stuck.OrderByDescending(k => k.Value)) Console.WriteLine($"      {kv.Key,-24} {kv.Value / squadSeconds * 60:F2}");
             Console.WriteLine($"  bunched                   {100 * bunched / Math.Max(1e-9, openSeconds):F0}% of men's time in the open at the fight with one of their squad within 1.5 m");
             Console.WriteLine($"  masked                    {100 * masked / Math.Max(1e-9, contactOpen):F0}% of men's time in the open in contact with one of their squad in their line of fire (ahead within 10 m, within 0.7 m across)");
             Console.WriteLine($"  a man, a minute: changes posture {postures / manSeconds * 60:F1}, sets off {starts / manSeconds * 60:F1}, of which hops under a second {hops / manSeconds * 60:F1}");
@@ -3360,7 +3415,7 @@ namespace LanesOfVietnam.SimCs
         /// he was making for moved with it unchanged (and with what of his squad's), or neither — he overshot, or was
         /// put off his line by a friend and came back to it.
         /// </summary>
-        private static string KindName(byte k) => k switch { 1 => "his half stays", 2 => "a place", 3 => "a place beside", 4 => "waiting file", 5 => "march file", 6 => "open file", 7 => "down where he is", _ => "-" };
+        private static string KindName(byte k) => k switch { 1 => "his half stays", 2 => "a place", 3 => "a place beside", 4 => "waiting file", 5 => "march file", 6 => "open file", 7 => "down where he is", 8 => "on its lip", 9 => "between places", _ => "-" };
 
         private static string How(SimState st, Man p, Squad sq, (double gx, double gz, int place, int pc, Way way, int target, int mover, bool stays, int tick) lg,
                                   (double x, double z) p0, (double x, double z) h, double dt)

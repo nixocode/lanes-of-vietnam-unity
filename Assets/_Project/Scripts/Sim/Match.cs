@@ -243,6 +243,11 @@ namespace LanesOfVietnam.Sim
         /// </summary>
         public bool Crossing;
         /// <summary>
+        /// Part 2: nobody shuffles to and fro between two rules, and no squad stands for good where it means to leave
+        /// (<see cref="Sim.Settle"/>, PLAN §12.201; with Spread and the mind). Off is the baseline.
+        /// </summary>
+        public bool Settle;
+        /// <summary>
         /// Part 2: a hillside in terraces, a lane on each, the walls between them climbed only at their stairs and not seen
         /// through (<see cref="Sim.Terraces"/>, PLAN §12.151). Nothing on a map without them: it is on in the game.
         /// </summary>
@@ -465,6 +470,7 @@ namespace LanesOfVietnam.Sim
                 Hearing = opts.Hearing && opts.Senses,
                 Refuse = opts.Refuse && opts.Hearing && opts.Mind && opts.Senses && opts.Fieldcraft,
                 Crossing = opts.Crossing && opts.Possess,
+                Settle = opts.Settle && opts.Spread && opts.Mind && opts.Senses && opts.Fieldcraft,
                 Mist = opts.Mist && opts.Senses,
                 Rally = opts.Rally && (opts.Map ?? Maps.FirebaseTwoLanes).Rally,
                 MusterEvery = opts.MusterEvery, ForceCap = opts.ForceCap,
@@ -700,7 +706,8 @@ namespace LanesOfVietnam.Sim
                 double behind = (m.X - tx) * dir;
                 // (Tactics: and waiting, he stands where he is. Following his file's line across the lane while
                 // it came up to him, he shuffled a pace to one side and back.)
-                if (behind > 0 && behind < Tune.FileWait) { tx = m.X; if (st.Tactics) tz = m.Z; m.Idle = Idle.FileWait; }
+                // (Settle: but he does go back to a place in cover, and with his squad when it is the file that is going back.)
+                if (behind > 0 && behind < Tune.FileWait && !(st.Settle && (slot.InCover || Sim.Settle.Back(st, sq, dir)))) { tx = m.X; if (st.Tactics) tz = m.Z; m.Idle = Idle.FileWait; }
             }
             // Tactics: in contact a squad moves by halves. It is the other half's turn: he stays where he is, down, and fires.
             if (st.Tactics && !st.Mind && quarry == null && !swim && !flee && Tactics.Waits(st, sq, m, tx, tz, slot.InCover)) { tx = m.X; tz = m.Z; m.Idle = Idle.OtherHalf; }
@@ -721,8 +728,13 @@ namespace LanesOfVietnam.Sim
             {
                 var why = st.Mind ? Idle.No : Bearing.WhyDown(st, sq, m, tx, tz, slot.InCover);
                 if (why != Idle.No) { tx = m.X; tz = m.Z; m.Idle = why; }
-                else if (Bearing.Balked(st, sq, m, tx, tz)) { tx = m.X; tz = m.Z; m.Idle = Idle.Blocked; }
+                else if (!Sim.Settle.Squeezes(st, m) && Bearing.Balked(st, sq, m, tx, tz)) { tx = m.X; tz = m.Z; m.Idle = Idle.Blocked; }
             }
+            // Settle: falling back, nobody turns round for his place in the file: he waits for the rest to come up with him.
+            if (st.Settle && sq.Order == Order.Fallback && quarry == null && !swim && !flee && !slot.InCover && (tx - m.X) * dir > 0) { tx = m.X; tz = m.Z; m.Idle = Idle.FileWait; }
+            // Settle: and nobody stops on a man of his own side: he shifts over, as he is.
+            bool shifts = st.Settle && quarry == null && !swim && !flee && !seeks && Sim.Settle.Room(st, sq, m, dir, ref tx, ref tz);
+            if (shifts) m.Still = false;
             // Crossing: with a terrace's wall between him and his place, he goes round by its stairs.
             if (st.Crossing && st.Walls.Count > 0 && quarry == null) Crossing.Round(st, m, ref tx, ref tz);
             // (For the measures: where he is making for, every rule having had its say.)
@@ -735,7 +747,7 @@ namespace LanesOfVietnam.Sim
             var want = Posture.Standing;
             // Mind: how he carries himself is the mind's.
             if (st.Mind)
-                want = Mind.Carry(st, m, sq, JsMath.Hypot(tx - m.X, tz - m.Z), quarry != null,
+                want = Mind.Carry(st, m, sq, shifts ? 0 : JsMath.Hypot(tx - m.X, tz - m.Z), quarry != null,
                                   hushed || st.Arms && sq.Reach <= Tune.Stalks && !m.Seen && quarry == null && m.Pin < Tune.PinDrop);
             else if (m.Pin >= Tune.PinStop) want = Posture.Prone;
             else if (m.Pin >= Tune.PinDrop) want = Posture.Crouched;
@@ -806,7 +818,7 @@ namespace LanesOfVietnam.Sim
             bool stepped = false, waited = false;
             // Gunnery: getting to his feet takes its time, and a man who is down stays where he is.
             // (Mind: and a man down a few paces from his place crawls to it.)
-            bool crawls = st.Mind && quarry == null && !swim && !flee && Mind.Crawls(st, m, sq, JsMath.Hypot(tx - m.X, tz - m.Z));
+            bool crawls = shifts || st.Mind && quarry == null && !swim && !flee && Mind.Crawls(st, m, sq, JsMath.Hypot(tx - m.X, tz - m.Z));
             bool held = st.Gunnery && !swim && !flee && !(covering && m.Posture != Posture.Standing) && !crawls && (m.Posture == Posture.Standing ? m.Dwell < Gunnery.RiseTicks(m.Before) : !stalking);
             if (!pinnedDown && !climbing && !held)
             {
@@ -859,7 +871,8 @@ namespace LanesOfVietnam.Sim
                     double stepLen = st.Bearing && !swim ? Bearing.Stride(m, speed, d) : Math.Min(d, speed * Tune.Dt);
                     // (Senses: men running to their places in the strongpoint behind go round each other too.)
                     // (Water: not in the river, where they get past each other as they can, and nobody waits.)
-                    if (st.Fieldcraft && !swim && (sq.Order != Order.Fallback || (st.Senses && sq.Target >= 0)))
+                    // (Settle: nor a man who has waited long enough for the men in his way, till he is a pace from his place.)
+                    if (st.Fieldcraft && !swim && (sq.Order != Order.Fallback || (st.Senses && sq.Target >= 0)) && !shifts && !(Sim.Settle.Squeezes(st, m) && d > Tune.SetOff + 0.7))
                     {
                         double nx = m.X + (dx / d) * stepLen, nz = m.Z + (dz / d) * stepLen;
                         bool blocked = Fieldcraft.Clear(st, m, ref nx, ref nz, stepLen);
@@ -891,6 +904,7 @@ namespace LanesOfVietnam.Sim
             else if (climbing) m.Idle = Idle.Climbing;
             else if (held) m.Idle = m.Posture == Posture.Standing ? Idle.Rising : m.Idle == Idle.No ? Idle.Down : m.Idle;
             else if (m.Idle == Idle.No) m.Idle = stepped ? Idle.Blocked : waited ? Idle.HisTurn : Idle.AtPlace;
+            if (st.Settle) Sim.Settle.Count(st, m, m.Rest > 0 && m.Idle == Idle.Blocked);
             // (On his way: his turn is spent, and he waits again the next time his squad stops and goes.)
             if (m.Rest == 0 && m.Wait < 0) m.Wait = 0;
             Squads.PushTrail(m);

@@ -100,9 +100,11 @@ namespace LanesOfVietnam.Sim
             bool broken = (double)live.Count / Math.Max(1, raised) < Tune.SquadBreak;
             var was = sq.Task;
             var wasWay = sq.Way;
-            bool contact = sq.Threat >= 0 && (Senses.InContact(sq) || pin >= Tune.BoundSweepPin);
+            // (Settle: in contact, it is in it till the enemy is SettleContact further off again. On the line, a man's step decided
+            // it: marching it closed up its file and was out of it, by halves it opened it and was in it, tick about. PLAN §12.201.)
+            bool contact = sq.Threat >= 0 && (Senses.InContact(sq, st.Settle && was != SquadTask.March ? Tune.SettleContact : 0) || pin >= Tune.BoundSweepPin);
             var goal = sq.GoalCover >= 0 && sq.GoalCover < st.Cover.Count ? st.Cover[sq.GoalCover] : null;
-            bool arrived = goal != null ? Fieldcraft.Arrived(sq, goal, dir) : JsMath.Hypot(sq.GoalX - sq.AnchorX, sq.GoalZ - sq.AnchorZ) < 0.6;
+            bool arrived = goal != null ? Settle.There(st, sq, live, goal, dir) : JsMath.Hypot(sq.GoalX - sq.AnchorX, sq.GoalZ - sq.AnchorZ) < 0.6;
             bool fresh = sq.GoalSince == Senses.Never;
 
             // Going in, and running: decided on their own terms, and held to.
@@ -134,7 +136,10 @@ namespace LanesOfVietnam.Sim
                 if (backward && sq.Way != Way.Withdraw && sq.Way != Way.Run)
                 {
                     int behind = Senses.Ground(st, sq, live, dir, Tune.WithdrawReach, double.NegativeInfinity, -Tune.GroundClear);
-                    SetGoal(st, sq, live, behind, behind >= 0 ? Fieldcraft.StopX(st.Cover[behind], dir) : sq.AnchorX - dir * 15,
+                    double back = sq.AnchorX - dir * 15;
+                    // (Settle: not past the map's end, where it never got to and lay down short of.)
+                    if (st.Settle) back = Math.Max(1 - st.HalfLength, Math.Min(st.HalfLength - 1, back));
+                    SetGoal(st, sq, live, behind, behind >= 0 ? Fieldcraft.StopX(st.Cover[behind], dir) : back,
                             behind >= 0 ? st.Cover[behind].Z : st.Lanes[sq.Lane], 0, OpenBack);
                     sq.Way = pin >= Tune.PinDrop || broken ? Way.Run : Way.Withdraw;
                     sq.Thought = $"TO {Name(st, behind).ToUpperInvariant()} · {(order == Order.Fallback ? "your order" : broken ? $"{live.Count} of {raised} left" : "the enemy inside its distance")}";
@@ -181,7 +186,8 @@ namespace LanesOfVietnam.Sim
             double far = JsMath.Hypot(gx - sq.AnchorX, gz - sq.AnchorZ);
             if (sq.Way != Way.Assault && sq.Way != Way.Withdraw && sq.Way != Way.Run && sq.Way != Way.Cross)
             {
-                if (far < 0.6) sq.Way = Way.Hold;
+                // (Settle: there, it is there till it is SettleFar off again; and at its cover, when its men are in their places in it.)
+                if (far < (st.Settle && wasWay == Way.Hold && !think ? Tune.SettleFar : 0.6) || (st.Settle && goal != null && Settle.There(st, sq, live, goal, dir))) sq.Way = Way.Hold;
                 else if (!contact) sq.Way = Way.March;
                 else if (pin >= Tune.PinStop && far <= Tune.MindCrawl) sq.Way = Way.Crawl;
                 else if (st.Overwatch && live.Count >= Tune.LeapMen && far > Tune.LeapDash && sq.Threat >= 0 && sq.ThreatSeen && sq.ThreatGap <= sq.Reach + Tune.LongMost)
@@ -205,7 +211,11 @@ namespace LanesOfVietnam.Sim
                 case Way.Assault: task = SquadTask.Assault; said = Order.Advance; sq.Charge = Math.Max(sq.Charge, 2); break;
                 case Way.Withdraw:
                 case Way.Run: task = SquadTask.Withdraw; said = Order.Fallback; break;
-                default: task = (gx - sq.AnchorX) * dir > 1 ? SquadTask.Close : SquadTask.Firefight; said = (gx - sq.AnchorX) * dir > 1 ? Order.Advance : Order.Hold; break;
+                default:
+                    // (Settle: going on, it goes on till it is there. Held on this bank of the river by a hold of the last metre, its
+                    // lead man was let into the water by the next tick's advance, and called back.)
+                    bool on = (gx - sq.AnchorX) * dir > (st.Settle && prev == Order.Advance ? 0 : 1);
+                    task = on ? SquadTask.Close : SquadTask.Firefight; said = on ? Order.Advance : Order.Hold; break;
             }
             // (Its first sight of the enemy: every man down where he is, a moment, as before.)
             if (was == SquadTask.March && task != SquadTask.March && sq.Threat >= 0)
@@ -249,7 +259,7 @@ namespace LanesOfVietnam.Sim
 
             var furthest = FurthestOn(live, dir);
             // Where it is: its cover, or cover it is at (a pace or two off it is not in the open).
-            var here = sq.GoalCover >= 0 && sq.GoalCover < st.Cover.Count && Fieldcraft.Arrived(sq, st.Cover[sq.GoalCover], dir) ? sq.GoalCover : -1;
+            var here = sq.GoalCover >= 0 && sq.GoalCover < st.Cover.Count && Settle.There(st, sq, live, st.Cover[sq.GoalCover], dir) ? sq.GoalCover : -1;
             if (here < 0)
             {
                 double nearest = Tune.MindSnap;
@@ -832,7 +842,7 @@ namespace LanesOfVietnam.Sim
             // The anchor, at the pace of how it goes.
             double was = sq.AnchorX;
             double dx = tx - sq.AnchorX, dz = tz - sq.AnchorZ, d = JsMath.Hypot(dx, dz);
-            if (d < 0.6) { sq.Halted = true; sq.Held++; }
+            if (d < 0.6 || (st.Settle && sq.Way == Way.Hold)) { sq.Halted = true; sq.Held++; }
             // Refuse, Hearing: it goes no further with an enemy on its flank, nor while it has stopped to listen.
             if (Refuse.Holds(st, sq) || (st.Hearing && sq.Way == Way.March && Hearing.Listening(st, sq))) sq.Halted = true;
             else if (d > 0.05 && sq.Way != Way.Hold)
@@ -945,8 +955,12 @@ namespace LanesOfVietnam.Sim
             // at all eleven sites in this file) is the most principled of the attempts and measures worse on its
             // own — turning about 26.5 -> 30.8, crossing 9.6 -> 12.5 — and 27.2 / 10.1 stacked with the rest.
             // PLAN.md §12.70.
-            bool near = tc != null && (Math.Abs(sq.AnchorX - Fieldcraft.StopX(tc, dir)) < tc.Length + 4 || sq.Way == Way.Run || sq.Way == Way.Withdraw);
-            bool there = tc != null && Fieldcraft.Arrived(sq, tc, dir);
+            bool near = tc != null && (Math.Abs(sq.AnchorX - Fieldcraft.StopX(tc, dir)) < tc.Length + 4 + (st.Settle && sq.NearCover == tc.Id ? Tune.SettleNear : 0)
+                                       || sq.Way == Way.Run || sq.Way == Way.Withdraw);
+            // (Settle: near a cover, it is near it till it is SettleNear further off again. A squad's anchor goes with its men, who
+            // go forward to a place in it and back to their file: it was near and not near by turns. PLAN §12.201.)
+            if (st.Settle) sq.NearCover = near ? tc.Id : -1;
+            bool there = tc != null && Settle.There(st, sq, live, tc, dir);
             if (near)
             {
                 var byRank = _byRank ??= new List<Man>(Tune.SquadMax);
@@ -1094,7 +1108,8 @@ namespace LanesOfVietnam.Sim
                     m.GoKind = 6;
                     var at = Formation.Place(st, sq, lineOf[m.Id], live.Count, dir, FileZ(sq));
                     // (Holding in the open, a man near his place stays where he is, unless one of his own is in his line of fire there.)
-                    if (sq.Way == Way.Hold && tc == null && JsMath.Hypot(at.X - m.X, at.Z - m.Z) <= Tune.MindHere && !Formation.Masked(live, m, m.X, m.Z, dir))
+                    if (sq.Way == Way.Hold && tc == null && JsMath.Hypot(at.X - m.X, at.Z - m.Z) <= Tune.MindHere && !Formation.Masked(live, m, m.X, m.Z, dir)
+                        && !(st.Settle && Spread.AtEnd(st, m)))
                     { at = new Slot { X = m.X, Z = m.Z }; m.GoKind = 7; }
                     into.Add(at);
                     continue;
@@ -1110,12 +1125,17 @@ namespace LanesOfVietnam.Sim
                     };
                     // (Holding in the open, a man near his place in the file goes down where he is. Walking and crawling to it
                     // under fire, the mind's men did not fire: 25.6 man-seconds a minute of them moving while their squad held.)
-                    if (sq.Way == Way.Hold && tc == null && JsMath.Hypot(at.X - m.X, at.Z - m.Z) <= Tune.MindHere) { at = new Slot { X = m.X, Z = m.Z }; m.GoKind = 7; }
+                    // (Settle: but not at the end of a trench, from where Spread sends him back onto its lip: he goes on to his place.
+                    // Sent back three metres and on again, tick about, he shuffled there as long as his squad held. PLAN §12.201.)
+                    if (sq.Way == Way.Hold && tc == null && JsMath.Hypot(at.X - m.X, at.Z - m.Z) <= Tune.MindHere && !(st.Settle && Spread.AtEnd(st, m)))
+                    { at = new Slot { X = m.X, Z = m.Z }; m.GoKind = 7; }
                     into.Add(at);
                 }
             }
             // Spread: and nobody without a place in a trench piles at its end; he goes on its lip.
             if (st.Spread) Spread.Bank(st, sq, live, into, dir, laneZ);
+            // Settle: and a file goes past a trench others of its side are in, not through it.
+            if (st.Settle) Settle.Past(st, sq, live, into);
         }
 
         /// <summary>

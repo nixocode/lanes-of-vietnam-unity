@@ -105,6 +105,8 @@ namespace LanesOfVietnam.Sim
                                   Math.Min(meanZ + Tune.AnchorLeash, sq.AnchorZ));
 
             double ahead = sq.AnchorX * dir;
+            // (Settle: and behind its rear man, if that is where it is going.)
+            if (st.Settle) rear = Sim.Settle.Rear(st, sq, dir, rear);
             double clamped = Math.Min(lead + Tune.AnchorLeash, Math.Max(rear, ahead));
             sq.AnchorX = clamped * dir;
         }

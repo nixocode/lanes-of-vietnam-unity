@@ -42,11 +42,14 @@ namespace LanesOfVietnam.Sim
             {
                 var m = live[i];
                 var at = into[i];
+                int had = m.Spot;
+                m.Spot = -1;
                 // (Only a man who is to stay there: waiting behind a full trench, or in his squad's line while it holds. A
                 // file marching past a trench goes past it.)
                 if (at.InCover || !(m.GoKind == 4 || m.GoKind == 7 || (m.GoKind == 6 && sq.Way == Way.Hold))) continue;
                 var c = EndOf(st, at.X, at.Z, m);
                 if (c == null) continue;
+                if (st.Settle) { Nearest(st, m, into, i, c, had, dir, laneZ, used); continue; }
                 double pitch = c.Length / c.Capacity;
                 if (Fieldcraft.In(at.X, at.Z, c))
                 {
@@ -84,12 +87,43 @@ namespace LanesOfVietnam.Sim
         }
 
         /// <summary>
+        /// Settle (PLAN §12.201): the spot he had at the last tick, as long as it is free, and else the one nearest his place to
+        /// be. The rear of the trench first, a man whose place was at its front was sent the length of it back, his squad's
+        /// anchor after him, and on again; and with two spots as good he went from one to the other as others passed.
+        /// </summary>
+        private static void Nearest(SimState st, Man m, List<Slot> into, int i, Cover c, int had, double dir, double laneZ, List<int> used)
+        {
+            var at = into[i];
+            bool hole = Fieldcraft.In(at.X, at.Z, c);
+            double pitch = c.Length / c.Capacity, best = double.PositiveInfinity;
+            var to = at;
+            // (In the hole, between two of its places; out of it, level with one, on either side: the side behind its parapet, -z, further out.)
+            for (int k = hole ? c.Capacity - 2 : c.Capacity * 2 - 1; k >= 0; k--)
+            {
+                double x = hole ? c.X + dir * (c.Length * 0.5 - (k + 1) * pitch) : Fieldcraft.PlaceOf(c, k / 2, dir).X;
+                double z = hole ? c.Z : c.Z + (k % 2 == 1 ? Tune.SpreadBank : -Tune.SpreadParapet);
+                int key = c.Id * 64 + (hole ? 32 : 0) + k;
+                double d = key == had ? -1 : JsMath.Hypot(x - at.X, z - at.Z);
+                if (d >= best || used.Contains(key) || Near(st, m, into, i, x, z)) continue;
+                if (!hole && (Math.Abs(z - laneZ) > Tune.MindWide || NoLip(st, x, z))) continue;
+                best = d; m.Spot = key; to = new Slot { X = x, Z = z };
+            }
+            if (m.Spot < 0) return;
+            used.Add(m.Spot);
+            into[i] = to;
+            m.GoKind = hole ? Hole : Lip;
+        }
+
+        /// <summary>
         /// Put between two places, a man is on a knee, there and on his way there: flat, he lies into the men in the places,
         /// or across the hole's end wall. (It asked that he be in the hole, by his cover; a man still at its end, pinned
         /// there, has none, and lay across the wall: PLAN §12.104, the Mac's check.)
         /// </summary>
         public static Posture Kneel(SimState st, Man m, Posture want)
             => want == Posture.Prone && m.GoKind == Hole ? Posture.Crouched : want;
+
+        /// <summary>Is he at the end of a trench he has no place in, where he would be spread along it if he stayed there?</summary>
+        internal static bool AtEnd(SimState st, Man m) => EndOf(st, m.X, m.Z, m) != null;
 
         /// <summary>The trench this point is at the end of, or in, for a man without a place in it; null if none.</summary>
         private static Cover EndOf(SimState st, double x, double z, Man m)
@@ -115,7 +149,7 @@ namespace LanesOfVietnam.Sim
         /// or further back toward the lane's middle; on a landing zone the earth or the mound in their place), with a man's
         /// room either side? Where the view stands those walls (CoverView), so a man is not put on one.
         /// </summary>
-        private static bool NoLip(SimState st, double x, double z)
+        internal static bool NoLip(SimState st, double x, double z)
         {
             for (int i = 0; i < st.Cover.Count; i++)
             {

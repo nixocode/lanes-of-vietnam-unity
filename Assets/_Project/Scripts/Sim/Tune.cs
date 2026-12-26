@@ -1057,6 +1057,19 @@ namespace LanesOfVietnam.Sim
         public const double SpreadParapet = 2.0, SpreadWallRoom = 0.6, ParapetBehind = 1.05, ParapetHalf = 0.3,
                             WallBehind = 1.3, WallBehindLane = 2.75, WallHalf = 1.0;
 
+        // --- Settle (MatchOptions.Settle, PLAN §12.201) ------------------------------------------------------------
+        /// <summary>
+        /// A squad that is near its cover, or in contact with the enemy, is so until it is this many metres further off again: the
+        /// one keeps its men's places from being dealt and taken back by turns, the other the way it goes.
+        /// </summary>
+        public const double SettleNear = 2, SettleContact = 3, SettleFar = 1.5;
+        /// <summary>A file going past a trench its own side is in goes beside it from SettlePast metres before it to as much after.</summary>
+        public const double SettlePast = 2;
+        /// <summary>Nobody stops within SettleRoom of a man of his own side; asked of a man SettleShift or less from where he is to stop.</summary>
+        public const double SettleRoom = 0.65, SettleShift = 1.5;
+        /// <summary>Barred by men of his own side SettleJam ticks in all, a man squeezes past them for SettleSqueeze.</summary>
+        public const int SettleJam = TickHz, SettleSqueeze = TickHz * 2;
+
         // --- Armour (MatchOptions.Armour, Sim.Armour) ---------------------------------------------------------------
         /// <summary>The M113 card: its price and the wait after it (a carrier is worth a squad and a half).</summary>
         public const int VehicleCost = 48, VehicleCooldown = TickHz * 75;

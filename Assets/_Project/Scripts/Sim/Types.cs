@@ -269,6 +269,10 @@ namespace LanesOfVietnam.Sim
         public double GoX, GoZ;
         /// <summary>Which of the mind's formations put him there (`Mind.Places`; 0 when the mind is off): for the measures, not hashed.</summary>
         public byte GoKind;
+        /// <summary>MatchOptions.Settle: where along a trench he has no place in he has been put (Sim.Spread), or -1.</summary>
+        public int Spot = -1;
+        /// <summary>MatchOptions.Settle: ticks he has been barred with somewhere to go; below nothing, the ticks he goes on squeezing past.</summary>
+        public int Jam;
 
         /// <summary>
         /// What he is like, against the ordinary man's 1 (MatchOptions.Fortune): how well he shoots, how
@@ -418,6 +422,8 @@ namespace LanesOfVietnam.Sim
         public int Mover;
         public double BoundX, BoundZ;
         public int BoundCover = -1;
+        /// <summary>MatchOptions.Settle: the cover it was near enough to at the last tick for its men to take places in it, or -1.</summary>
+        public int NearCover = -1;
         public int BoundSince;
         /// <summary>The men it had when it last chose where to be (it has lost men since: it thinks again); and has this tick.</summary>
         public int HadMen, Men;
@@ -825,6 +831,8 @@ namespace LanesOfVietnam.Sim
         public bool Marksman, Stride;
         /// <summary>Part 2: men face a way, see that way best, and hear (MatchOptions.Hearing); a squad turns men to its flank (Refuse); the walked man is in the lane he stands in (Crossing).</summary>
         public bool Hearing, Refuse, Crossing;
+        /// <summary>Part 2: nobody goes to and fro at a trench's end (MatchOptions.Settle).</summary>
+        public bool Settle;
         /// <summary>MatchOptions.Hearing: each side's man who is by himself (Man.Lone), or -1.</summary>
         public readonly int[] LoneMan = { -1, -1 };
         /// <summary>Part 2: a morning mist, and forward musters (MatchOptions.Mist, Rally; PLAN §12.151). Terraces and Screens are their lists below.</summary>

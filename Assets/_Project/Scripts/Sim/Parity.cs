@@ -98,6 +98,11 @@ namespace LanesOfVietnam.Sim
                     if (s.Scouts > 0 || s.Warned || s.SendDue != Senses.Never) { h = MixI(h, s.Id); h = MixI(h, s.Scouts); h = MixI(h, s.ScoutsBack); h = MixI(h, s.SendDue); h = MixB(h, s.Warned); }
                 }
             }
+            if (st.Settle)
+            {
+                foreach (var m in st.Men) { h = MixI(h, m.Spot); h = MixI(h, m.Jam); }
+                foreach (var s in st.Squads) h = MixI(h, s.NearCover);
+            }
             if (st.Refuse)
             {
                 foreach (var m in st.Men) h = MixI(h, m.TurnedAt);
