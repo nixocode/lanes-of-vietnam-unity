@@ -148,13 +148,20 @@ namespace LanesOfVietnam.View.UI
             string why = Why(st, me, _commander.AimedAt);
             if (why != null)
             {
-                GUI.color = why == "COVER" ? new Color(1f, 0.72f, 0.25f, 0.95f) : new Color(0.78f, 0.78f, 0.75f, 0.95f);
+                GUI.color = why == "COVER" ? new Color(1f, 0.72f, 0.25f, 0.95f) : why == Knife || why == Unaware ? new Color(0.8f, 0.88f, 0.66f, 0.95f)
+                          : new Color(0.78f, 0.78f, 0.75f, 0.95f);
                 Label(cx + 26f * u, cy + 10f * u, why, u, 15);
             }
             // The opening holds fire until one side finds the other (Phase.Opening), and his trigger with it: said under the
             // crosshair all through it, so a pull that does nothing is not taken for a broken trigger; brighter for a moment
             // after he pulls (Commander.HoldFireAt). PLAN §12.185.
-            if (st.Phase == Phase.Opening)
+            // (Hearing: with an enemy in sight the first round is his to fire, PLAN §12.190.)
+            if (st.Phase == Phase.Opening && Hearing.MayOpen(st, me))
+            {
+                GUI.color = new Color(0.8f, 0.88f, 0.66f, 0.9f);
+                Label(cx - 92f * u, cy + 40f * u, "YOUR ROUND BEGINS IT", u, 15);
+            }
+            else if (st.Phase == Phase.Opening)
             {
                 bool pulled = Time.unscaledTime - _commander.HoldFireAt < HoldFireShown;
                 GUI.color = pulled ? new Color(1f, 0.85f, 0.45f, 0.95f) : new Color(0.85f, 0.85f, 0.82f, 0.75f);
@@ -187,6 +194,9 @@ namespace LanesOfVietnam.View.UI
         /// it; null when nothing stands in the way, or nobody is under it.</summary>
         private static string Why(SimState st, Man a, int on)
         {
+            // (Hearing, PLAN §12.190: one within arm's reach who does not know he is there, under the crosshair or not, he can
+            // strike down without a sound; one further off who is looking the other way he hits more readily, cover or no cover.)
+            if (st.Hearing && st.Fieldcraft && Fieldcraft.InReach(st, a) is Man close && Hearing.Unawares(st, a, close)) return Knife;
             if (on < 0 || on >= st.Men.Count) return null;
             var b = st.Men[on];
             if (!b.Alive || b.Side == a.Side) return null;
@@ -194,9 +204,11 @@ namespace LanesOfVietnam.View.UI
             if (Combat.Dist(a, b) > reach) return "OUT OF RANGE";
             if (st.Gunnery && !Gunnery.Sightline(st, a, b)) return "NO LINE";
             if (Combat.SmokeBlocks(st, a.X, a.Z, b.X, b.Z)) return "SMOKE";
+            if (Hearing.Unawares(st, a, b)) return Unaware;
             return Combat.CoverOf(st, b) != null ? "COVER" : null;
         }
 
+        private const string Knife = "FIRE: STRIKE HIM DOWN, SILENT", Unaware = "UNAWARE";
         private const float HitShown = 0.3f, FlashShown = 0.07f, HoldFireShown = 1.5f;
         /// <summary>The white X on the crosshair for a round of his that killed: off (PLAN §12.183).</summary>
         public static bool ShowHitMark;

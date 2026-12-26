@@ -222,6 +222,8 @@ namespace LanesOfVietnam.View
             // Tab: take the selected squad's leader (into the soldier's view over him) and walk him; Tab again gives him back
             // and the battle view with him (the owner, 2026-12-08, on a card: "Tab, same key both ways"; S and U before).
             if (Controls.Down(Controls.Act.Take)) TakeOrGive();
+            // X: a man of his in the next lane, in place of this one.
+            if (Controls.Down(Controls.Act.NextLane)) NextLane();
             DriveHeld();
             AimHeld();
             // O: the camera follows the fighting, or stops (and stays stopped until O again).
@@ -329,6 +331,7 @@ namespace LanesOfVietnam.View
             _sentAt = -1f;
             _aimSent = Sight.Hip; _triggerSent = false; _aimAt = -1f; _firing = false; _aimToggled = false; _sightsByKey = _sightsKept = false; _rightKept = _rightDropped = false; _tapUntil = 0f;
             if (_sights == null) _sights = gameObject.AddComponent<UI.SightsOverlay>();
+            if (_sneak == null) _sneak = gameObject.AddComponent<UI.SneakOverlay>();
             Root.CameraRig.SetMouseLock(true);
             SetSelected(State.Men[id].Squad, $"take man {id}");
             Log.Add($"take man {id}");
@@ -380,6 +383,47 @@ namespace LanesOfVietnam.View
             bool on = !(sq >= 0 && sq < State.Squads.Count && State.Squads[sq].OnMe);
             Root.Driver.Match.Issue(Command.Rally(Root.PlayerSide, on));
             Log.Add(on ? "on me" : "on me off");
+        }
+
+        /// <summary>
+        /// X while walking a man, and the phone's LANE (the owner, 2026-12-25: "work on switching lanes in third person as
+        /// well"; PLAN §12.190): the leader of the player's squad nearest along the line in the next lane that has one is
+        /// taken in his place; round to the near lane after the last. (Or he walks over: Sim/Crossing.) False if nobody is there.
+        /// </summary>
+        public bool NextLane()
+        {
+            if (_held < 0 || Root.Driver == null) return false;
+            var me = State.Men[_held];
+            int lanes = State.Lanes.Length, from = Crossing.Lane(State, me);
+            for (int k = 1; k < lanes; k++)
+            {
+                int lane = (from + k) % lanes, best = -1;
+                double near = double.PositiveInfinity;
+                foreach (var sq in State.Squads)
+                {
+                    if (sq.Side != Root.PlayerSide || sq.Lane != lane || sq.Post >= 0 || !Squads.AnyAlive(State, sq.Id)) continue;
+                    int id = LeaderOf(sq.Id);
+                    double d = id >= 0 ? Math.Abs(State.Men[id].X - me.X) : double.PositiveInfinity;
+                    if (d < near && Possess.CanTake(State, Root.PlayerSide, id)) { near = d; best = id; }
+                }
+                if (best < 0) continue;
+                Log.Add($"next lane: {lane}");
+                return TakeMan(best);
+            }
+            Log.Add("next lane: nobody of his in another");
+            return false;
+        }
+
+        private int LeaderOf(int squad)
+        {
+            int first = -1;
+            foreach (var m in State.Men)
+            {
+                if (!m.Alive || m.Squad != squad) continue;
+                if (m.Leader) return m.Id;
+                if (first < 0) first = m.Id;
+            }
+            return first;
         }
 
         /// <summary>The man walked now, by number, or -1; and whether his squad is "on me".</summary>
@@ -521,6 +565,7 @@ namespace LanesOfVietnam.View
         private int _roundsSeen = int.MaxValue;
         private double _pinSeen; private int _pinHeld = -1;
         private UI.SightsOverlay _sights;
+        private UI.SneakOverlay _sneak;
 
         /// <summary>Where the crosshair is on the ground (sim x and z), as last sent; and whether the round is meant for a man.</summary>
         public (double x, double z) AimPoint => (_aimX, _aimZ);
@@ -599,8 +644,9 @@ namespace LanesOfVietnam.View
             if (Controls.FireByTouch && !AwaitingClick) _firing = true;
             // The opening (Phase.Opening): nobody fires until one side finds the other, the man he walks included. A pull then
             // is not kept for later (it went as one round when the opening ended, PLAN §12.184); the sights say HOLD FIRE
-            // instead, brighter for a moment after he pulls (SightsOverlay, PLAN §12.185).
-            if (State.Phase == Phase.Opening)
+            // instead, brighter for a moment after he pulls (SightsOverlay, PLAN §12.185). (Hearing: with an enemy in his sights
+            // or in sight, he may: his round is what begins it, PLAN §12.190.)
+            if (State.Phase == Phase.Opening && !Hearing.MayOpen(State, me))
             {
                 if (_firing) HoldFireAt = Time.unscaledTime;
                 _firing = false; _tapUntil = 0f;

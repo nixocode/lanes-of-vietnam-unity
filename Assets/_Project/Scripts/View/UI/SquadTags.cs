@@ -113,6 +113,8 @@ namespace LanesOfVietnam.View.UI
             if (sq.Order == Order.Fallback) return "FALLING BACK";
             if (pin >= Tune.PinStop) return "PINNED";
             if (!st.Senses) return sq.Order == Order.Hold ? "HOLDING" : sq.Order == Order.Bound ? "BOUNDING" : "ADVANCING";
+            // Refuse: part of it, or all of it, turned to an enemy on its flank (PLAN §12.190).
+            if (st.Refuse && sq.FlankMan >= 0) return "FACING ITS FLANK";
             bool held = sq.Order == Order.Hold && sq.Target >= 0 && sq.Target < st.Cover.Count
                         && Fieldcraft.LeverOf(st.Cover[sq.Target], sq.Side) == Lever.Hold;
             switch (sq.Task)
@@ -126,7 +128,9 @@ namespace LanesOfVietnam.View.UI
                 case SquadTask.Assault: return "GOING IN";
                 case SquadTask.Withdraw: return "FALLING BACK";
                 case SquadTask.Regroup: return "SPENT · HOLDING";
-                default: return held || sq.Order == Order.Hold ? "HOLDING" : sq.Halted ? "WAITING" : "MOVING UP";
+                // (Hearing: a man of it is looking round for what he heard.)
+                default: return st.Hearing && sq.Looker >= 0 ? "HEARD SOMETHING"
+                              : held || sq.Order == Order.Hold ? "HOLDING" : sq.Halted ? "WAITING" : "MOVING UP";
             }
         }
 

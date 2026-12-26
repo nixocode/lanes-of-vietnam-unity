@@ -7,7 +7,7 @@ namespace LanesOfVietnam.View.UI
     /// A man walked on a phone (the owner, 2026-12-11: "design the most useful layout thinking mac and mobile"). Until now a
     /// phone could take a man and do nothing with him: no keys to walk him, and a tap on the field was the trigger. Here, as a
     /// shooter on a phone is held: a stick under the left thumb (pushed to its rim, he runs); under the right, FIRE, and AIM
-    /// (his sights, the F key's), RELOAD, NADE, KNEE, FLAT, ON ME; at the top, BACK (give him back, Tab). A finger anywhere
+    /// (his sights, the F key's), RELOAD, NADE, KNEE, FLAT, ON ME, LANE (a man in the next lane); at the top, BACK (give him back, Tab). A finger anywhere
     /// else on the field looks about (CameraRig, the jslib's one-finger drag). The thumbs on the pad are kept from the
     /// camera's gestures by LovInput_Pad. Shown only on a touch screen, and only while a man is walked.
     /// </summary>
@@ -60,6 +60,7 @@ namespace LanesOfVietnam.View.UI
             Tap(Button("pad-knee", "KNEE", 56, 124, 84), Controls.Act.Crouch);
             Tap(Button("pad-flat", "FLAT", 56, 188, 104), Controls.Act.Prone);
             Tap(Button("pad-onme", "ON ME", 56, 110, 158), Controls.Act.OnMe);
+            Tap(Button("pad-lane", "LANE", 56, 176, 172), Controls.Act.NextLane);
 
             _back = new Button(giveBack) { name = "pad-back", text = "BACK", focusable = false };
             _back.AddToClassList("hud-button");

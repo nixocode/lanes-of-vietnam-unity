@@ -1203,6 +1203,20 @@ namespace LanesOfVietnam.View.UI
                     if (double.IsNaN(x)) x = sq.AnchorX;
                     return $"CONTACT · {CardText.SquadTitle(st, sq)} · {LaneName(sq.Lane, st.Lanes.Length)}";
                 }
+                // Hearing and Refuse (PLAN §12.190): a squad shot at by men it did not know of, either side's; one of his
+                // turning to its flank.
+                case EventKind.Ambushed when e.Id >= 0 && e.Id < st.Squads.Count:
+                {
+                    var sq = st.Squads[e.Id];
+                    x = sq.AnchorX;
+                    return mine ? $"{CardText.SquadTitle(st, sq)} CAUGHT UNAWARES" : $"ENEMY {CardText.SquadName(sq)} CAUGHT UNAWARES";
+                }
+                case EventKind.FlankFaced when mine && e.Id >= 0 && e.Id < st.Squads.Count:
+                {
+                    var sq = st.Squads[e.Id];
+                    x = sq.AnchorX;
+                    return $"{CardText.SquadTitle(st, sq)} TURNING TO ITS FLANK";
+                }
                 case EventKind.SquadBroke when e.Id >= 0 && e.Id < st.Squads.Count:
                 {
                     var sq = st.Squads[e.Id];
@@ -1271,6 +1285,8 @@ namespace LanesOfVietnam.View.UI
                 string said = LogLine(st, e, me, out double x);
                 if (said != null) { Radio.Say(said, e.Tick, x); Tutor.Teach("radio"); }
             }
+            // The man he walks gone off by himself (Hearing): seen and heard for himself.
+            if (st.Hearing && Commander != null && Commander.Held >= 0 && Commander.Held < st.Men.Count && st.Men[Commander.Held].Lone) Tutor.Teach("sneak");
             // A squad of his closing with the enemy, by bounds (Tactics): no event says so, its task does.
             if (st.Tactics)
                 for (int i = 0; i < st.Squads.Count; i++)

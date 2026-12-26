@@ -25,7 +25,7 @@ namespace LanesOfVietnam.View
             PanLeft, PanRight, NextView, Follow, FightCamera, NextSquad, PrevSquad, HoldHere, GoHere, LaneUp, LaneDown,
             Call1, Call2, Call3, Call4, Call5, Call6, Unit1, Unit2, Unit3, Unit4, Unit5, Unit6, Unit7,
             // Walking a man.
-            Forward, Back, Left, Right, TurnLeft, TurnRight, Sprint, Crouch, Prone, Reload, Grenade, OnMe, Sights,
+            Forward, Back, Left, Right, TurnLeft, TurnRight, Sprint, Crouch, Prone, Reload, Grenade, OnMe, Sights, NextLane,
             // The mouse, said on the sheet but not a key (not rebound).
             Fire, Aim, Look, ScopePower, Drag, Zoom, Select,
         }
@@ -75,6 +75,7 @@ namespace LanesOfVietnam.View
             B(Act.Reload, Mode.Soldier, GroupSoldier, "CHANGE THE MAGAZINE", "RELOAD", KeyCode.R),
             B(Act.Grenade, Mode.Soldier, GroupSoldier, "THROW A GRENADE WHERE THE CROSSHAIR IS", "GRENADE", KeyCode.G),
             B(Act.OnMe, Mode.Soldier, GroupSoldier, "HIS SQUAD KEEPS WITH HIM, OR NOT", "SQUAD ON YOU", KeyCode.Space),
+            B(Act.NextLane, Mode.Soldier, GroupSoldier, "TAKE A MAN OF YOURS IN THE NEXT LANE (OR WALK OVER)", "NEXT LANE", KeyCode.X),
 
             B(Act.PanLeft, Mode.Command, GroupCamera, "PAN LEFT (OVER A SHOULDER: THE MAN BEFORE)", null, KeyCode.A, KeyCode.LeftArrow),
             B(Act.PanRight, Mode.Command, GroupCamera, "PAN RIGHT (OVER A SHOULDER: THE NEXT MAN)", null, KeyCode.D, KeyCode.RightArrow),
@@ -401,7 +402,7 @@ namespace LanesOfVietnam.View
             {
                 string move = string.Join(" ", new[] { Act.Forward, Act.Left, Act.Back, Act.Right }.Select(Short));
                 var parts = new List<string> { "YOU HAVE HIM", move };
-                foreach (var a in new[] { Act.Sprint, Act.Crouch, Act.Prone, Act.Look, Act.Aim, Act.Sights, Act.Fire, Act.Reload, Act.Grenade, Act.OnMe, Act.Take, Act.Menu })
+                foreach (var a in new[] { Act.Sprint, Act.Crouch, Act.Prone, Act.Look, Act.Aim, Act.Sights, Act.Fire, Act.Reload, Act.Grenade, Act.OnMe, Act.NextLane, Act.Take, Act.Menu })
                 {
                     var b = _byAct[a];
                     string text = $"{Short(a)} {b.Hint}";

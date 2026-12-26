@@ -42,6 +42,8 @@ namespace LanesOfVietnam.View.UI
             ["armed"] = "POINT AT A LANE, OR A SQUAD IN IT · THE LANE'S TAG AT THE RIGHT, OR UP AND DOWN: ANOTHER LANE · CLICK TO PLACE · RIGHT CLICK OR ESC TO CANCEL",
             // The watchtower (MatchOptions.Vantage; the owner, 2026-10-10): taught the first time a squad it takes is in hand.
             ["post"] = "THE WATCHTOWER TAKES A SNIPER TEAM, AN M60 TEAM OR A RIFLE SQUAD: POINT AT IT, OR ITS TAG. FROM UP THERE THEY SEE AND SHOOT FAR FURTHER",
+            // Hearing (PLAN §12.190): taught the first time the man the player walks is away from his squad.
+            ["sneak"] = "BY YOURSELF YOU ARE SEEN AND HEARD FOR YOURSELF: RUNNING FROM 18 m, ON A KNEE (C) FROM 3. COME AT THEM FROM BEHIND; THE ARC FILLS AS THEY NOTICE",
             ["posted"] = "UP THE TOWER. A SNIPER OR A ROCKET CAN STILL REACH THEM · ADVANCE OR FALL BACK BRINGS THEM DOWN",
         };
 
@@ -51,6 +53,7 @@ namespace LanesOfVietnam.View.UI
         /// </summary>
         public static readonly Dictionary<string, string> TouchLines = new Dictionary<string, string>
         {
+            ["sneak"] = "BY YOURSELF YOU ARE SEEN AND HEARD FOR YOURSELF: RUNNING FROM 18 m, ON A KNEE FROM 3. COME AT THEM FROM BEHIND; THE ARC FILLS AS THEY NOTICE",
             ["roster"] = "YOUR SQUADS ARE LISTED AT THE LEFT: TAP ONE TO GO TO IT, TWICE TO FOLLOW IT",
             ["select"] = "SELECTED: ITS ORDERS ARE UNDER ITS ROW AT THE LEFT · ADVANCE · HOLD · FALL BACK · AUTO",
             ["follow"] = "FOLLOWING IT: THE CAMERA STAYS WITH THE SQUAD · A DRAG OR A TAP ON THE STRIP LETS GO",

@@ -752,6 +752,18 @@ namespace LanesOfVietnam.View
             }
         }
 
+        /// <summary>
+        /// A sound at the player's own ear, not out in the field: his heart as he is noticed (UI.SneakOverlay, PLAN §12.190).
+        /// One of a set's recordings, after <paramref name="delay"/> seconds.
+        /// </summary>
+        public void InHisEar(string set, float gain, float rate, float delay = 0f)
+        {
+            string clip = Pick(set);
+            if (clip == null || _root == null || _root.CameraRig == null) return;
+            var cam = _root.CameraRig.Camera.transform.position;
+            Out.Play(clip, cam.x, (float)Coords.SimZ(cam.z) + 2f, gain, rate, 0f, true, delay);
+        }
+
         private void Play(string clip, double x, double z, float gain, float rate, bool immediate)
         {
             if (clip != null) Out.Play(clip, (float)x, (float)z, gain, rate, 0f, immediate);
