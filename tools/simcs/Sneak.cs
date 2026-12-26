@@ -17,6 +17,11 @@ namespace LanesOfVietnam.SimCs
     ///   sneak ... fire [at=M]
     ///       the same man, on a knee at M metres (12), empties his rifle at the squad over his sights for ten seconds: the
     ///       squad's losses, how long before a man of it fires at him, and how often he is hit.
+    ///   sneak ... lure [lie|on] [slow=T]
+    ///       the same man comes up behind them on the far side of the bank at a run, goes flat behind it T ticks after they have
+    ///       grown wary (10), and crawls four metres back. How often a man of it comes to see, and how near; how often the man lying there is found; how
+    ///       often he strikes down the one who comes, from behind, as he looks the other way; and how often two come for that
+    ///       one. `lie`: he only lies there. `on`: he creeps on round behind them while the man is out.
     ///   flanked [scenario] [seeds=N]
     ///       matches as the game plays them, nobody walking: each time a squad is fired on from more than sixty degrees off its
     ///       front, how long before a man of it fires to that side. `why`, `list`: those that did not in ten seconds.
@@ -107,7 +112,7 @@ namespace LanesOfVietnam.SimCs
             var sc = Scenarios.ById(a.Skip(1).FirstOrDefault(x => Scenarios.ById(x) != null) ?? "firebase");
             int seeds = Arg(a, "seeds", 24);
             var by = a.Contains("by=vc") ? Side.Vc : Side.Us;
-            return a.Contains("fire") ? Fire(sc, seeds, by, Arg(a, "at", 12), a) : Walk(sc, seeds, by, a);
+            return a.Contains("fire") ? Fire(sc, seeds, by, Arg(a, "at", 12), a) : a.Contains("lure") ? Lure(sc, seeds, by, Arg(a, "slow", 10), a) : Walk(sc, seeds, by, a);
         }
 
         static int Walk(Scenario sc, int seeds, Side by, string[] a)
@@ -203,6 +208,82 @@ namespace LanesOfVietnam.SimCs
                 }
                 Console.WriteLine($"  {Ways[w],-10} {n} squads of {men / (double)Math.Max(1, n):F1}: {killed / (double)Math.Max(1, n):F1} killed each, the first after {Mid(first):F1} s; it fired at him in {back.Count}, after {Mid(back):F1} s ({Mid(back, 0.9):F1} the slowest tenth); he was hit in {hit}, it was gone in {gone}; {rounds / (double)Math.Max(1, n):F0} rounds");
             }
+            return 0;
+        }
+
+        static int Lure(Scenario sc, int seeds, Side by, int slow, string[] a)
+        {
+            bool lie = a.Contains("lie"), on = a.Contains("on"), list = a.Contains("list");
+            double hug = Arg(a, "hug", 6) * 0.1, aside = Arg(a, "aside", 0);
+            var came = new List<double>(); var near = new List<double>(); var fell = new List<double>(); var off = new List<double>();
+            int n = 0, found = 0, foundFirst = 0, struck = 0, two = 0, reached = 0;
+            for (int seed = 1; seed <= seeds; seed++)
+            {
+                var s = Scene(sc, seed, by, a);
+                if (s == null) continue;
+                var (m, sq, man) = s.Value;
+                var st = m.State;
+                var keep = new HashSet<int>(st.Men.Where(x => x.Alive).Select(x => x.Id));
+                Put(st, sq, man, 2, 26);
+                var banks = new List<double>(st.MoreBanks.Select(b => b.Z));
+                if (st.BankHeight > 0) banks.Add(st.BankZ);
+                if (banks.Count == 0) continue;
+                double bz = banks.OrderBy(z => Math.Abs(z - sq.AnchorZ)).First(), over = Math.Sign(bz - sq.AnchorZ), dir = Combat.Advance(st, sq.Side), best = double.PositiveInfinity;
+                man.Z = bz + over * hug;
+                n++;
+                int wary = -1, went = -1;
+                bool down = false, seen = false;
+                double nx = 0;
+                string how = "";
+                for (int t = 0; t < 1200 && !st.Over && man.Alive; t++)
+                {
+                    double d = Near(st, sq, man, out var who);
+                    if (who == null) break;
+                    var o = went >= 0 && st.Men[went].Alive && Hearing.Out(st.Men[went]) ? st.Men[went] : null;
+                    bool run = wary < 0 || st.Tick - wary < slow, up = false;
+                    // (Flat, and four metres back along the bank from where they heard him.)
+                    if (run) nx = man.X;
+                    double sx = run ? dir : (nx - man.X) * dir < aside ? -dir : 0, sz = 0;
+                    if (o != null)
+                    {
+                        double od = Combat.Dist(o, man);
+                        best = Math.Min(best, od);
+                        // At the one who has come, while he looks the other way.
+                        if (!lie && !on && od < 7 && Hearing.Cone(st, o, man.X - o.X, man.Z - o.Z, od) < 0.4) { sx = o.X - man.X; sz = o.Z - man.Z; up = true; who = o; d = od; }
+                    }
+                    if (on && went >= 0 && !down)
+                    {
+                        // On round behind the others, bent double, over the bank five metres behind the last of them.
+                        var last = st.Men.Where(x => x.Alive && x.Squad == sq.Id && !Hearing.Out(x)).OrderBy(x => x.X * dir).First();
+                        double tx = Math.Abs(man.Z - last.Z) > 2 ? last.X - dir * 5 : last.X;
+                        sx = tx - man.X; sz = Math.Abs(man.X - tx) < 1.5 || Math.Abs(man.Z - last.Z) <= 2 ? last.Z - man.Z : 0; up = true;
+                        who = last; d = Combat.Dist(last, man);
+                    }
+                    m.Issue(Command.Steer(by, sx, sz, run, run ? Posture.Standing : up ? Posture.Crouched : Posture.Prone));
+                    bool reach = !lie && d <= 1.9 && Hearing.Unawares(st, man, who);
+                    m.Issue(Command.Aim(by, who.X, who.Z, Sight.Hip, reach, reach ? who.Id : -1, 0));
+                    Tick(m, keep);
+                    if (reach && !who.Alive && !down)
+                    {
+                        down = true; fell.Add((st.Tick - wary) * Tune.Dt); how += $" struck down {who.Id} at {(st.Tick - wary) * Tune.Dt:F1} s";
+                        if (who.Id == went) struck++; else reached++;
+                    }
+                    foreach (var e in st.Events.Skip(m.TickEventsFrom))
+                    {
+                        if (e.Kind == EventKind.Wary && wary < 0) { wary = st.Tick; off.Add(d); how += $" wary at {d:F0} m"; }
+                        if (e.Kind != EventKind.GoesToSee) continue;
+                        how += $" {e.Target} goes at {(st.Tick - wary) * Tune.Dt:F1} s";
+                        if (went < 0) { went = e.Target.Value; came.Add((st.Tick - wary) * Tune.Dt); }
+                        if (e.Rounds == 2 && down) two++;
+                    }
+                    if (man.Seen && !seen) { seen = true; found++; if (!down) foundFirst++; how += $" found at {(wary < 0 ? 0 : (st.Tick - wary) * Tune.Dt):F1} s, {Near(st, sq, man, out _):F1} m"; }
+                    if (seen) break;
+                }
+                if (went >= 0) near.Add(best);
+                if (list) Console.WriteLine($"    seed {seed}:{how}");
+            }
+            Console.WriteLine($"  {sc.Id}: one man of {Match.Name(by)}'s at a run along the far side of the bank behind a squad holding its place, flat {slow * Tune.Dt:F1} s after it is wary, {n} seeds, a minute");
+            Console.WriteLine($"  wary of him {Mid(off):F0} m off; a man came to see in {came.Count}, {Mid(came):F1} s after, and to {Mid(near):F1} m of him; he was found in {found}{(lie ? "" : $", {foundFirst} of them before he had struck anybody; " + (on ? $"round behind them he struck one of the others down in {reached}" : $"he struck down the one who came in {struck} ({Mid(fell):F0} s after), and two came for that one in {two}"))}");
             return 0;
         }
 

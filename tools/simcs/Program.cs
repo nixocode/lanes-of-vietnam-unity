@@ -3045,17 +3045,19 @@ namespace LanesOfVietnam.SimCs
                             if (close) bunched += Tune.Dt;
                             openSeconds += Tune.Dt;
                             // Masked: in contact, one of his own squad in his line of fire, between him and the enemy
-                            // (ahead of him within 10 m and within 0.7 m of his line across the lane).
+                            // (ahead of him within 10 m and within 0.7 m of his line; ahead is up the lane, or, with a front
+                            // of his own, Hearing, the way he faces).
                             var q0 = st.Squads[b0.Squad];
                             if (st.Senses && q0.Threat >= 0 && Senses.InContact(q0))
                             {
-                                double dir0 = Combat.Advance(st, b0.Side);
+                                bool front = st.Hearing && (b0.FaceX != 0 || b0.FaceZ != 0);
+                                double fx0 = front ? b0.FaceX : Combat.Advance(st, b0.Side), fz0 = front ? b0.FaceZ : 0;
                                 bool mask = false;
                                 for (int j = 0; j < live.Count && !mask; j++)
                                 {
                                     if (j == i || live[j].Squad != b0.Squad) continue;
-                                    double ah = (live[j].X - b0.X) * dir0;
-                                    mask = ah > 0.5 && ah < 10 && Math.Abs(live[j].Z - b0.Z) < 0.7;
+                                    double mx = live[j].X - b0.X, mz = live[j].Z - b0.Z, ah = mx * fx0 + mz * fz0;
+                                    mask = ah > 0.5 && ah < 10 && Math.Abs(mx * fz0 - mz * fx0) < 0.7;
                                 }
                                 if (mask) masked += Tune.Dt;
                                 contactOpen += Tune.Dt;

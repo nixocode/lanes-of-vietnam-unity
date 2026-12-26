@@ -152,13 +152,14 @@ namespace LanesOfVietnam.Sim
         /// with nobody playing, the match the game always had).
         /// With Formation (PLAN §12.105) a player's Americans lose 1.1 of the will they would: at 0.85 he won 154 of 192, at 1.0 137, at 1.1 122. As the VC, 130. With Eyes and Overwatch (§12.109) the computer's Americans' will is 1.15: as the VC he won 111 of 192 at 1, 128 at 1.15; as the US, 122.
         /// With the third lane (PLAN §12.124) a player's Americans lose 0.83 of the will they would: at 1.1 he won 81 of 192, at 0.9 107, at 0.83 122, at 0.8 127, at 0.7 145. As the VC, 128, unchanged.
+        /// With Hearing and Refuse (PLAN §12.200) a player's Americans lose 0.92 of the will they would: at 0.83 he won 72 of 96, at 0.92 120 of 192, at 0.94 115, at 0.96 110. As the VC, 142, unchanged.
         /// </summary>
         public static readonly Scenario Firebase = new Scenario
         {
             Id = "firebase", Title = "THE FIREBASE", DateLine = "CENTRAL HIGHLANDS · 1965",
             Briefing = "A firebase on a red-dirt track, and the jungle that wants it back. Three lanes: the perimeter, dug in and built up; the track verge, where the only cover is what the fighting left; and the back lane, past the base's rear and along the scrub under the treeline.\n\nNo clock but the men's own will. Break theirs before they break yours.",
             Orders = new[] { "Break the enemy's will to fight", "Hold what you take: ground lost costs will", "Follow your field orders at the top of the screen" },
-            UsPlaying = new Means { Opening = Means.None, Will = 0.83 },
+            UsPlaying = new Means { Opening = Means.None, Will = 0.92 },
             Us = new Means { Will = 1.15 },
             Carriers = true,
         };
@@ -170,6 +171,7 @@ namespace LanesOfVietnam.Sim
         /// With the mind (PLAN §12.77) the Americans' will is 0.62: 127 of 192 at 0.6, 119 at 0.62, 110 at 0.65.
         /// With Formation (PLAN §12.105) the Americans' will is 0.64: 136 of 192 at 0.62, 124 at 0.64, 113 at 0.66, 99 at 0.7. With Eyes and Overwatch (§12.109) 0.8: 169 at 0.64, 141 at 0.75, 122 at 0.8.
         /// With the third lane (PLAN §12.124), a third lane to hold with the same men, 0.62: 52 at 0.8, 120 at 0.62, 128 at 0.6, 161 at 0.5 (and 118 with six men at 0.7).
+        /// With Hearing and Refuse (PLAN §12.200) 0.64: 66 of 96 at 0.62, 125 of 192 at 0.64.
         /// </summary>
         public static readonly Scenario TheWire = new Scenario
         {
@@ -178,7 +180,7 @@ namespace LanesOfVietnam.Sim
             Orders = new[] { "Hold until the clock runs out", "If your will breaks first, the firebase falls", "They have the numbers: make every position cost them" },
             Mode = MatchMode.Siege, ClockSeconds = 300, Attacker = Side.Vc, Plays = Side.Us, Length = MatchLength.Standard,
             Carriers = true,
-            Us = new Means { Opening = 4, Will = 0.62 },
+            Us = new Means { Opening = 4, Will = 0.64 },
             Vc = new Means { Opening = 12, Income = 1.5, Will = 0.6 },
         };
 
@@ -339,6 +341,7 @@ namespace LanesOfVietnam.Sim
         /// Operation Masher, early 1966. The other way from Rice Fields: down off their own steps, over both bridges and through
         /// the ford, to take the VC's line on the west bank, the trench short of each bridge and the reeds above the ford, and
         /// hold all three at once. Its numbers are measured in §12.113 (`simcs scenario the-crossing 192 level=veteran`).
+        /// With Hearing and Refuse (PLAN §12.200) the VC's will is 0.54: at 0.45 he won 51 of 96, at 0.54 125 of 192, at 0.57 135.
         /// </summary>
         public static readonly Scenario TheCrossing = new Scenario
         {
@@ -348,7 +351,7 @@ namespace LanesOfVietnam.Sim
             Map = Maps.RiceFields,
             Mode = MatchMode.Assault, ClockSeconds = 480, Attacker = Side.Us, LineBack = 2, Plays = Side.Us, Length = MatchLength.Standard,
             Us = new Means { Opening = 12, Income = 1.4, Will = 0.4 },
-            Vc = new Means { Opening = 10, Income = 0.97, Will = 0.45 },
+            Vc = new Means { Opening = 10, Income = 0.97, Will = 0.54 },
         };
 
         /// <summary>
@@ -384,6 +387,7 @@ namespace LanesOfVietnam.Sim
         /// Americans at the band's low end: with The Wire's means and six minutes they held 24 of 96. With the VC's riflemen their
         /// deck's cells (Captain.Raise; before, the commander's fallback raised NVA squads anyway): the Americans' will at 0.45,
         /// 136 of 192; 0.5, 119; 0.55, 98; 0.6, 73.
+        /// With Hearing and Refuse (PLAN §12.200) the Americans' will is 0.53: at 0.5 he won 72 of 96, at 0.53 123 of 192, at 0.55 113.
         /// </summary>
         public static readonly Scenario TheSappers = new Scenario
         {
@@ -394,7 +398,7 @@ namespace LanesOfVietnam.Sim
             TimeOfDay = "night",
             UsDeck = new[] { "us-rifle", "us-weapons", "us-mg", "us-sniper", "us-arty", "us-smoke", "us-medevac", "us-frag" },
             VcDeck = new[] { "vc-cell", "vc-rpg", "vc-sapper", "vc-marksman", "vc-spider", "vc-frag" },
-            Us = new Means { Opening = 4, Will = 0.5 },
+            Us = new Means { Opening = 4, Will = 0.53 },
             Vc = new Means { Opening = 12, Income = 1.5, Will = 0.6 },
         };
 

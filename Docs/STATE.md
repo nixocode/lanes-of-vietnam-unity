@@ -214,3 +214,14 @@ went further than untold, 9 of 11 on two lanes).
 
 An eleventh operation: a siege at night on the firebase, the Americans' to play, six minutes to first light; no aircraft,
 no carriers, no NVA squads. 119 of 192 against a Veteran (the Americans' will 0.5). Not in the campaign.
+
+## Sneaking, flanks and lanes (PLAN §12.200)
+
+Three rules on `claude/project-thread-7afv9o`, on in the game. Hearing: each man has a front, sees that way best and hears what is
+near him; the man the player walks by himself is noticed by degrees (a man looks, one comes to see, they have him). Refuse: a squad
+turns men to an enemy on its flank. Crossing: the walked man is in the lane he stands in, and his squad comes over with him; X takes
+his man in the next lane. Balance at 192 against a Veteran with them on: the firebase US 120 / VC 142, The Wire 125, First Light 126,
+The Earth Fights 129, Rice Fields US 119 / VC 121, LZ X-Ray 123, The Creek Bed 116, Broken Arrow 125, The Crossing 125, The Dikes
+124, The Sappers 123, The Razorback US 117 / PAVN 143, Up the Steps 140. Open: the Mac to compile, test (`-testCategory Sneak`) and play
+it (`tools/browser/sneak.json`); footsteps (the game has no recording of any); the computer's squads do not yet go round a flank
+themselves.

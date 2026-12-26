@@ -11,14 +11,16 @@ namespace LanesOfVietnam.View.UI
     ///
     ///   an arc        round the crosshair, on the side of each enemy squad that has seen or heard something of him. It fills
     ///                 as they grow surer: white, amber when one of them turns to look, red when they have him
-    ///   ? and !       over the head of each man looking for him, and of the one who has found him
+    ///   ? and !       over the head of each man looking for him, and of the one who has found him; over one who is coming to
+    ///                 see, how far off he is as well
     ///   three lines   over his rounds, at the lower right: the lane he is in (and his squad's, if it is in another); from how
-    ///                 far off he is heard, by the way he is going now; and UNSEEN, THEY ARE LOOKING FOR YOU or SEEN
+    ///                 far off he is heard, by the way he is going now; and UNSEEN, THEY ARE LOOKING FOR YOU, ONE IS COMING
+    ///                 TO LOOK or SEEN
     ///   the lane      its name in the middle of the picture for a moment when he comes into it, and where his squad is
     ///   the stairs    on the map with walls between its lanes: where the nearest stair is, while he pushes at a wall
     ///
     /// With his squad round him and the enemy fighting it, there is nothing to hide: only the lane is shown. Two dull beats,
-    /// as of a heart, when a man turns to look for him, and louder when he is found. Commander adds it to itself the first
+    /// as of a heart, when a man turns to look for him or sets out to, and louder when he is found. Commander adds it to itself the first
     /// time a man is taken. It reads the simulation and never writes it.
     /// </summary>
     public sealed class SneakOverlay : MonoBehaviour
@@ -45,7 +47,7 @@ namespace LanesOfVietnam.View.UI
         private Commander _commander;
         private AudioView _audio;
         private bool _on;
-        private int _held = -1, _lane = -1, _squadLane = -1, _notice;
+        private int _held = -1, _lane = -1, _squadLane = -1, _notice, _coming;
         private float _beatAt = -10f;
         private string _laneName, _laneMore;
         private float _laneAt = -10f;
@@ -133,11 +135,11 @@ namespace LanesOfVietnam.View.UI
         private void Eyes(SimState st, Man me, bool fresh)
         {
             // (Another man taken: what they knew of the last is not news about this one.)
-            if (fresh) { _eyes.Clear(); _notice = 2; }
+            if (fresh) { _eyes.Clear(); _notice = 2; _coming = 0; }
             float dt = Time.unscaledDeltaTime, now = Time.unscaledTime;
             _order.Clear();
             _looking.Clear();
-            int notice = 0;
+            int notice = 0, coming = 0;
             for (int id = 0; id < st.Squads.Count; id++)
             {
                 var sq = st.Squads[id];
@@ -159,11 +161,12 @@ namespace LanesOfVietnam.View.UI
                 if (!found && sure >= Tune.WaryAt)
                     for (int i = 0; i < st.Men.Count; i++)
                         if (st.Men[i].Squad == id && st.Men[i].Alive && st.Men[i].LookUntil >= st.Tick) _looking.Add(i);
+                if (!found) coming += sq.Scouts;
             }
             _order.Sort((a, b) => _eyes[b].Shown.CompareTo(_eyes[a].Shown));
             if (_order.Count > ArcsMost) _order.RemoveRange(ArcsMost, _order.Count - ArcsMost);
-            if (notice > _notice) Beat(notice);
-            _notice = notice;
+            if (notice > _notice || coming > _coming) Beat(notice);
+            _notice = notice; _coming = coming;
         }
 
         /// <summary>Who of a squad to point at: the man looking for him, else the nearest; the same one while he is as near as makes no odds.</summary>
@@ -205,7 +208,8 @@ namespace LanesOfVietnam.View.UI
             double heard = Hearing.Heard(st, me, out bool masked);
             _bars = heard <= 0 ? 0 : heard <= 3 ? 1 : heard <= 6 ? 2 : heard <= 10 ? 3 : heard <= 14 ? 4 : 5;
             _heard = heard <= 0 ? "SILENT" : $"HEARD WITHIN {heard:0} m{(masked ? " · GUNFIRE COVERS YOU" : "")}";
-            _state = _notice == 2 ? "SEEN" : _notice == 1 ? "THEY ARE LOOKING FOR YOU" : "UNSEEN";
+            _state = _notice == 2 ? "SEEN" : _coming > 1 ? "TWO ARE COMING TO LOOK" : _coming == 1 ? "ONE IS COMING TO LOOK"
+                   : _notice == 1 ? "THEY ARE LOOKING FOR YOU" : "UNSEEN";
         }
 
         // --- the drawing ----------------------------------------------------------------------------------
@@ -236,7 +240,7 @@ namespace LanesOfVietnam.View.UI
             }
 
             // Over their heads.
-            foreach (int id in _looking) Over(cam, id, "?", Amber, u);
+            foreach (int id in _looking) Over(cam, id, "?", Amber, u, Hearing.Out(st.Men[id]) ? $"{Combat.Dist(st.Men[id], me):0} m" : null);
             foreach (int id in _order)
                 if (_eyes[id].Found && now - _eyes[id].FoundAt < FoundShown) Over(cam, _eyes[id].Man, "!", Red, u);
 
@@ -257,7 +261,7 @@ namespace LanesOfVietnam.View.UI
                 }
                 GUI.color = Grey;
                 Say(lx + 54f * u, ly - 24f * u, _heard, u, 15);
-                GUI.color = _notice == 2 ? Red : _notice == 1 ? Amber : Quiet;
+                GUI.color = _notice == 2 ? Red : _notice == 1 || _coming > 0 ? Amber : Quiet;
                 Say(lx, ly, _state, u, 18);
             }
 
@@ -296,13 +300,14 @@ namespace LanesOfVietnam.View.UI
             GUI.DrawTexture(new Rect(x - 8f * u, y + 2f * u, 16f * u, 12f * u), _down);
         }
 
-        private void Over(Camera cam, int man, string mark, Color ink, float u)
+        private void Over(Camera cam, int man, string mark, Color ink, float u, string far = null)
         {
             if (man < 0 || man >= _of.Men.Count || !_of.Men[man].Alive) return;
             var p = cam.WorldToScreenPoint(_commander.BodyOf(man).head + Vector3.up * 0.4f);
             if (p.z <= 0.5f) return;
             GUI.color = ink;
-            Say(p.x, Screen.height - p.y - 18f * u, mark, u, 34, true);
+            Say(p.x, Screen.height - p.y - (far == null ? 18f : 34f) * u, mark, u, 34, true);
+            if (far != null) Say(p.x, Screen.height - p.y + 6f * u, far, u, 14, true);
         }
 
         private GUIStyle _left, _middle;

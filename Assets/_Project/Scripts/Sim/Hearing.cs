@@ -274,7 +274,7 @@ namespace LanesOfVietnam.Sim
                     foreach (var o in rosters[dead.Squad])
                     {
                         double dx = dead.X - o.X, dz = dead.Z - o.Z, d = Math.Sqrt(dx * dx + dz * dz);
-                        if (d > Tune.FallSeen * Cone(st, o, dx, dz, d)) continue;
+                        if (d > Tune.FallSeen * Cone(st, o, dx, dz, d) || !Senses.Open(st, o, dead)) continue;
                         Heed(st.Squads[dead.Squad], true, Tune.FallHeed, Tune.HeedHeard, dead.X, dead.Z);
                         break;
                     }
@@ -354,13 +354,14 @@ namespace LanesOfVietnam.Sim
         /// </summary>
         private static void Notice(SimState st, Squad sa, List<Man> men, Man ours, Man lone)
         {
-            bool known = Knows(st, sa);
+            bool known = Knows(st, sa), flat = !known && lone.Posture == Posture.Prone && st.Tick - lone.FiredAt > Tune.SightFiredTicks;
             double rise = 0;
             int n = men.Count + (ours != null ? 1 : 0);
             for (int i = 0; i < n && rise < 1; i++)
             {
                 var o = i < men.Count ? men[i] : ours;
                 double dx = lone.X - o.X, dz = lone.Z - o.Z, d2 = dx * dx + dz * dz, r = Senses.Sight(st, o, lone);
+                if (flat) r *= Tune.NoticeFlat;
                 if (d2 > r * r) continue;
                 double d = Math.Sqrt(d2);
                 if (!known) r *= Cone(st, o, dx, dz, d);
@@ -405,6 +406,7 @@ namespace LanesOfVietnam.Sim
                         sa.LoneX = lone.X; sa.LoneZ = lone.Z;
                     }
                 Watch(st, sa, rosters[a], lone);
+                Send(st, sa, rosters[a], lone);
             }
         }
 
@@ -459,6 +461,112 @@ namespace LanesOfVietnam.Sim
 
         /// <summary>Has it stopped on the march to listen?</summary>
         public static bool Listening(SimState st, Squad sq) => st.Tick <= sq.ListenUntil;
+
+        // --- going to see ---------------------------------------------------------------------------
+
+        /// <summary>Is he out of his place, gone to see what his squad heard?</summary>
+        public static bool Out(Man m) => m.SentAt != Senses.Never;
+
+        /// <summary>
+        /// A squad with no fight on its hands that has heard, or half seen, a man by himself sends one of its own to see, after
+        /// a moment: he walks to where it was, looks about him, and goes back. Two go to where it had him and has lost him, and
+        /// after a man who has not come back. The rest wait for them. (Only of a man by himself, so only while the player walks
+        /// one.)
+        /// </summary>
+        private static void Send(SimState st, Squad sa, List<Man> men, Man lone)
+        {
+            bool off = lone == null || Knows(st, sa) || (sa.ThreatSeen && Senses.InContact(sa));
+            if (sa.Scouts > 0)
+            {
+                int still = 0;
+                for (int i = 0; i < men.Count; i++)
+                {
+                    var m = men[i];
+                    if (!Out(m)) continue;
+                    if (off || m.Held || m.Pin >= Tune.PinDrop || st.Tick - m.SentAt > Tune.SendMost
+                        || (m.ThereAt != Senses.Never && st.Tick - m.ThereAt > Tune.SendLook)) { m.SentAt = m.ThereAt = Senses.Never; continue; }
+                    still++;
+                    Seek(st, sa, m);
+                }
+                // (One who will not be back: they look for him where he went, once they miss him.)
+                for (int i = 0; i < st.Men.Count && still < sa.Scouts; i++)
+                {
+                    var m = st.Men[i];
+                    if (m.Alive || m.Squad != sa.Id || !Out(m)) continue;
+                    m.SentAt = m.ThereAt = Senses.Never;
+                    sa.Warned = true; sa.SendDue = st.Tick + Tune.SendMissed;
+                    sa.LoneX = m.X; sa.LoneZ = m.Z;
+                }
+                sa.Scouts = still; sa.ScoutsBack = st.Tick;
+            }
+            if (off) { sa.SendDue = Senses.Never; if (lone == null) sa.Warned = false; return; }
+            if (sa.Scouts == 0 && sa.SendDue == Senses.Never)
+            {
+                if (sa.LoneHeed < Tune.SendAt || men.Count < Tune.SendLeast || st.Tick - sa.ScoutsBack < Tune.SendEvery) return;
+                sa.SendDue = st.Tick + Tune.SendWait;
+            }
+            // (While it makes up its mind, and with a man out, it stays wary, and where it is.)
+            sa.LoneHeed = Math.Max(sa.LoneHeed, Tune.WaryAt);
+            sa.ListenUntil = Math.Max(sa.ListenUntil, st.Tick + 1);
+            if (sa.Scouts > 0 || st.Tick < sa.SendDue) return;
+            sa.SendDue = Senses.Never; sa.ScoutsBack = st.Tick;
+            int want = Math.Min(men.Count - Tune.SendLeast + 1, sa.Warned || st.Tick - sa.LoneKnownAt <= Tune.LoneMemory ? 2 : 1);
+            for (; want > 0; want--)
+            {
+                // The nearest to it: not its leader, nor the man on its gun or its scope.
+                Man best = null;
+                double bestD = double.PositiveInfinity;
+                for (int i = 0; i < men.Count; i++)
+                {
+                    var m = men[i];
+                    if (Out(m) || !Free(st, m) || m.Leader || m.High > 0 || m.Climb != 0 || m.Vault > 0 || Stays(m.Weapon)) continue;
+                    double dx = m.X - sa.LoneX, dz = m.Z - sa.LoneZ, d2 = dx * dx + dz * dz;
+                    if (d2 < bestD) { bestD = d2; best = m; }
+                }
+                if (best == null) return;
+                best.SentAt = st.Tick; best.ThereAt = Senses.Never;
+                sa.Scouts++;
+                Seek(st, sa, best);
+                st.Events.Add(new SimEvent { Kind = EventKind.GoesToSee, Tick = st.Tick, Side = sa.Side, Id = sa.Id, Target = best.Id, Rounds = sa.Scouts, X = sa.LoneX, Z = sa.LoneZ });
+            }
+        }
+
+        /// <summary>Not a man to send: he has the squad's gun, its scope or its mortar.</summary>
+        private static bool Stays(Weapon w) => w == Weapon.M60 || w == Weapon.Rpd || w == Weapon.M2 || w == Weapon.Sniper || w == Weapon.Mortar;
+
+        /// <summary>
+        /// Where a man gone to see is making for: where the noise was last, no further than SendLeash from where his squad
+        /// stands; the second of two, SendApart to one side of the first.
+        /// </summary>
+        internal static Slot Spot(SimState st, Squad sq, Man m)
+        {
+            double x = sq.LoneX, z = sq.LoneZ, dx = x - sq.AnchorX, dz = z - sq.AnchorZ, d = Math.Sqrt(dx * dx + dz * dz);
+            if (d > Tune.SendLeash) { x = sq.AnchorX + dx / d * Tune.SendLeash; z = sq.AnchorZ + dz / d * Tune.SendLeash; }
+            for (int i = 0; i < st.Men.Count; i++)
+            {
+                var o = st.Men[i];
+                if (o == m || !o.Alive || o.Squad != m.Squad || !Out(o) || o.SentAt > m.SentAt || (o.SentAt == m.SentAt && o.Id > m.Id)) continue;
+                z += o.Z > z ? -Tune.SendApart : Tune.SendApart;
+                break;
+            }
+            return new Slot { X = x, Z = z };
+        }
+
+        /// <summary>On his way his eyes are on the place; there (or as near as he can get), he looks past it, then to each side.</summary>
+        private static void Seek(SimState st, Squad sa, Man m)
+        {
+            var to = Spot(st, sa, m);
+            double dx = to.X - m.X, dz = to.Z - m.Z;
+            if (m.ThereAt == Senses.Never && (dx * dx + dz * dz <= Tune.SendNear * Tune.SendNear || (m.Rest > Tune.TickHz && st.Tick - m.SentAt > Tune.TickHz * 3))) m.ThereAt = st.Tick;
+            m.LookUntil = st.Tick;
+            if (m.ThereAt == Senses.Never) { m.LookX = sa.LoneX; m.LookZ = sa.LoneZ; return; }
+            double ax = to.X - sa.AnchorX, az = to.Z - sa.AnchorZ, l = Math.Sqrt(ax * ax + az * az);
+            if (l < 1e-6) { ax = -Combat.Advance(st, sa.Side); az = 0; l = 1; }
+            ax /= l; az /= l;
+            int third = (st.Tick - m.ThereAt) * 3 / Tune.SendLook;
+            m.LookX = m.X + (third == 0 ? ax : third == 1 ? -az : az) * 6;
+            m.LookZ = m.Z + (third == 0 ? az : third == 1 ? ax : -ax) * 6;
+        }
 
         /// <summary>
         /// Is the enemy's man by himself who the squad is dealing with (Senses.Look), before the nearest of his side's squads

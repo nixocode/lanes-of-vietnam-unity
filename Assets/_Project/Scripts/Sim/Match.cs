@@ -678,6 +678,9 @@ namespace LanesOfVietnam.Sim
                 // makes for the bank. (Going for one, he stopped a rifle's length from him, and the two stood in the water.)
                 if (swim || flee) quarry = null;
             }
+            // Hearing: a man gone to see what his squad heard makes for that, not for his place.
+            bool seeks = st.Hearing && Hearing.Out(m) && quarry == null && !swim && !flee;
+            if (seeks) slot = Hearing.Spot(st, sq, m);
             // Always the slot. Cover is reached by moving the anchor.
             double tx = slot.X, tz = slot.Z;
             // (Senses: a squad falling back to a strongpoint runs to its places in it, not twelve metres.)
@@ -690,7 +693,7 @@ namespace LanesOfVietnam.Sim
                 tx = qd > 0 ? m.X + qx / qd * reach : m.X;
                 tz = qd > 0 ? m.Z + qz / qd * reach : m.Z;
             }
-            else if (st.Fieldcraft && sq.Order != Order.Fallback && (!st.Mind || sq.Way == Way.March))
+            else if (st.Fieldcraft && !seeks && sq.Order != Order.Fallback && (!st.Mind || sq.Way == Way.March))
             {
                 // His place is a few paces behind him: the file comes up to him. (Mind: on the march; a place in cover
                 // behind him he goes back to.)
@@ -814,7 +817,7 @@ namespace LanesOfVietnam.Sim
                 double dx = tx - m.X, dz = tz - m.Z;
                 double d = JsMath.Hypot(dx, dz);
                 // Cohesion: a man left behind runs to his place.
-                if (st.Cohesion && m.Posture == Posture.Standing && quarry == null && d > Tune.RejoinBeyond) speed = Math.Max(speed, Tune.SpeedRush);
+                if (st.Cohesion && m.Posture == Posture.Standing && quarry == null && !seeks && d > Tune.RejoinBeyond) speed = Math.Max(speed, Tune.SpeedRush);
                 // (Crossing: "on me", as fast as the man he keeps with, and a little more.)
                 if (st.Crossing && with > 0 && (hushed || m.Posture == Posture.Standing && d > Tune.OnMeLag)) speed = Math.Max(speed, with * Tune.OnMePace);
                 // Water: swimming, a third of a walk.
@@ -1135,7 +1138,8 @@ namespace LanesOfVietnam.Sim
                 for (int i = 0; i < st.Men.Count; i++)
                 {
                     var m = st.Men[i];
-                    if (m.Alive && m.Side == side) lead = Math.Max(lead, m.X * dir);
+                    // (Hearing: one man who has slipped past them has taken no ground from them.)
+                    if (m.Alive && m.Side == side && !m.Lone) lead = Math.Max(lead, m.X * dir);
                 }
                 if (lead > double.NegativeInfinity) st.Front[(int)side] = lead * dir;
                 st.Cp[(int)side] += st.CpRate * st.Income[(int)side] * Tune.Dt;

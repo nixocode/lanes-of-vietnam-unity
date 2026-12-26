@@ -57,6 +57,37 @@ namespace LanesOfVietnam.View
         private static float Number(string key, float otherwise)
             => float.TryParse(Param(key), NumberStyles.Float, CultureInfo.InvariantCulture, out float v) ? v : otherwise;
 
+        /// <summary>
+        /// A man of the player's put <paramref name="by"/> metres behind an enemy squad, on its lane's own line: round their
+        /// flank, without the walk. In his own lane if he can be, else the next; the hindmost squad there with nobody that near
+        /// behind it, so nobody comes on at him from the other way. False if there is none. For `behind=` and SneakTests; the
+        /// game never does it.
+        /// </summary>
+        public static bool Behind(SimState st, int id, double by)
+        {
+            var m = st.Men[id];
+            double ahead = Combat.Advance(st, m.Side);
+            for (int k = 0; k < st.Lanes.Length; k++)
+            {
+                int lane = (Crossing.Lane(st, m) + k) % st.Lanes.Length;
+                double best = double.NegativeInfinity;
+                foreach (var sq in st.Squads)
+                {
+                    if (sq.Side == m.Side || sq.Lane != lane || !Squads.AnyAlive(st, sq.Id)) continue;
+                    double at = st.Men.Where(e => e.Alive && e.Squad == sq.Id).Max(e => e.X * ahead) + by;
+                    bool room = at <= st.HalfLength - 1 && !st.Men.Any(e => e.Alive && e.Side != m.Side && Crossing.Lane(st, e) == lane && System.Math.Abs(e.X * ahead - at) < by - 0.5);
+                    if (room) best = System.Math.Max(best, at);
+                }
+                if (double.IsInfinity(best)) continue;
+                // (Clear of a trench or a wall: into one is a climb, and a climb is heard.)
+                while (best < st.HalfLength - 1 && st.Cover.Any(c => Fieldcraft.In(best * ahead, st.Lanes[lane], c))) best += 0.5;
+                m.X = best * ahead;
+                m.Z = st.Lanes[lane];
+                return true;
+            }
+            return false;
+        }
+
         /// <summary>Switch off what <c>off=</c> names. Returns what it did, for the log.</summary>
         private static string SwitchOff(GameRoot root, string list)
         {
@@ -980,6 +1011,10 @@ namespace LanesOfVietnam.View
                     eye.TakeCut();
                     if (Param("ads") == "1") Commander.RightButtonForTest = true;
                     off += $" soldier's view over man {eye.Man}, turning {turn:F0} deg/s{(Param("ads") == "1" ? ", down the sights" : "")};";
+                    // behind=14: he is put that many metres behind the enemy in his lane, by himself, looking at their backs: what
+                    // is on the screen of being seen and heard (UI.SneakOverlay, PLAN §12.200), in the build itself.
+                    float behind = Number("behind", 0f);
+                    if (behind > 0 && Behind(root.Driver.State, eye.Man, behind)) { root.Driver.FastForward(1); yield return null; eye.Look(180f, 0f); eye.TakeCut(); off += $" {behind:F0} m behind the enemy;"; }
                 }
                 else { off += " no man for the soldier's view;"; turn = 0; }
             }

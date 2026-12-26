@@ -88,12 +88,14 @@ namespace LanesOfVietnam.Sim
                 foreach (var m in st.Men) if (m.InLane >= 0) { h = MixI(h, m.Id); h = MixI(h, m.InLane); }
             if (st.Hearing)
             {
-                foreach (var m in st.Men) { h = MixD(h, m.FaceX); h = MixD(h, m.FaceZ); h = MixD(h, m.LookX); h = MixD(h, m.LookZ); h = MixI(h, m.LookUntil); h = MixB(h, m.Lone); }
+                foreach (var m in st.Men) { h = MixD(h, m.FaceX); h = MixD(h, m.FaceZ); h = MixD(h, m.LookX); h = MixD(h, m.LookZ); h = MixI(h, m.LookUntil); h = MixB(h, m.Lone); if (m.SentAt != Senses.Never) { h = MixI(h, m.SentAt); h = MixI(h, m.ThereAt); } }
                 foreach (var s in st.Squads)
                 {
                     h = MixD(h, s.LoneHeed); h = MixD(h, s.LoneX); h = MixD(h, s.LoneZ); h = MixI(h, s.LoneKnownAt); h = MixI(h, s.LoneSawAt);
                     h = MixD(h, s.Wary); h = MixD(h, s.WaryX); h = MixD(h, s.WaryZ); h = MixI(h, s.Looker); h = MixB(h, s.Alarmed);
                     h = MixI(h, s.DeafUntil); h = MixI(h, s.ListenUntil); h = MixI(h, s.AmbushedAt);
+                    // (Only while somebody has gone to see, or not come back: nobody goes but after a man the player walks.)
+                    if (s.Scouts > 0 || s.Warned || s.SendDue != Senses.Never) { h = MixI(h, s.Id); h = MixI(h, s.Scouts); h = MixI(h, s.ScoutsBack); h = MixI(h, s.SendDue); h = MixB(h, s.Warned); }
                 }
             }
             if (st.Refuse)

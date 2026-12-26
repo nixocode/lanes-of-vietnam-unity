@@ -246,6 +246,8 @@ namespace LanesOfVietnam.Sim
         public double FaceX, FaceZ;
         public double LookX, LookZ;
         public int LookUntil = Senses.Never;
+        /// <summary>Gone to see what his squad has heard: the tick he set out, and the tick he got there; Senses.Never if he has not (<see cref="Sim.Hearing.Out"/>).</summary>
+        public int SentAt = Senses.Never, ThereAt = Senses.Never;
         /// <summary>By himself: the player walks him and none of his squad is near him, so the enemy notices him for himself (<see cref="Sim.Hearing"/>).</summary>
         public bool Lone;
         /// <summary>The tick he turned to face an enemy on his squad's flank, or Senses.Never (<see cref="Sim.Refuse"/>).</summary>
@@ -436,6 +438,10 @@ namespace LanesOfVietnam.Sim
         public bool Alarmed;
         /// <summary>Until which tick fire close by drowns a man's step; until which it has stopped on the march to listen; when it last did; when it was last fired on unawares.</summary>
         public int DeafUntil = Senses.Never, ListenUntil = Senses.Never, AmbushedAt = Senses.Never;
+        /// <summary>Men of it gone to see what that was; the tick the last of them was back; the tick it sends the next, or Senses.Never.</summary>
+        public int Scouts, ScoutsBack = Senses.Never, SendDue = Senses.Never;
+        /// <summary>One it sent has not come back: it sends two.</summary>
+        public bool Warned;
 
         // --- MatchOptions.Refuse ----------------------------------------------------------
         /// <summary>The tick it last had an enemy on its flank to answer, who he is and where he was (<see cref="Sim.Refuse"/>).</summary>
@@ -621,6 +627,9 @@ namespace LanesOfVietnam.Sim
         // Crossing (MatchOptions.Crossing): man Id, whom the player walks, is in lane Rounds now, at X, Z; Target: his squad, if
         // it has come over with him (the event is written again when it has).
         LaneCrossed,
+        // Hearing: man Target of squad Id of Side goes to see what it has heard of a man by himself, at X, Z; Rounds: how many
+        // of it are out now, him with them.
+        GoesToSee,
     }
 
     /// <summary>A carrier (MatchOptions.Armour, <see cref="Sim.Armour"/>): an M113 and the squad it carries.</summary>

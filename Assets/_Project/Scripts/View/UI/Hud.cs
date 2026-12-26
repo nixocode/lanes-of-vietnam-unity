@@ -1281,6 +1281,7 @@ namespace LanesOfVietnam.View.UI
                     case EventKind.Posted when e.Side == me: Tutor.Teach("posted"); break;
                     case EventKind.FirstContact: Tutor.Teach("concealed"); Tutor.Teach("glasses"); break;
                     case EventKind.SquadSpawned when e.Side == me: Tutor.Teach("roster"); break;
+                    case EventKind.GoesToSee when e.Side != me: Tutor.Teach("looked"); break;
                 }
                 string said = LogLine(st, e, me, out double x);
                 if (said != null) { Radio.Say(said, e.Tick, x); Tutor.Teach("radio"); }

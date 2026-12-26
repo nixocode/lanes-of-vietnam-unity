@@ -402,7 +402,7 @@ namespace LanesOfVietnam.View
                 foreach (var sq in State.Squads)
                 {
                     if (sq.Side != Root.PlayerSide || sq.Lane != lane || sq.Post >= 0 || !Squads.AnyAlive(State, sq.Id)) continue;
-                    int id = LeaderOf(sq.Id);
+                    int id = LeaderOf(sq.Id, _held);
                     double d = id >= 0 ? Math.Abs(State.Men[id].X - me.X) : double.PositiveInfinity;
                     if (d < near && Possess.CanTake(State, Root.PlayerSide, id)) { near = d; best = id; }
                 }
@@ -414,12 +414,13 @@ namespace LanesOfVietnam.View
             return false;
         }
 
-        private int LeaderOf(int squad)
+        // (Of the squad he has walked away from, its leader himself perhaps: the first of the others.)
+        private int LeaderOf(int squad, int but)
         {
             int first = -1;
             foreach (var m in State.Men)
             {
-                if (!m.Alive || m.Squad != squad) continue;
+                if (!m.Alive || m.Squad != squad || m.Id == but) continue;
                 if (m.Leader) return m.Id;
                 if (first < 0) first = m.Id;
             }

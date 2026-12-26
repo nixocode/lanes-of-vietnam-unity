@@ -1,0 +1,150 @@
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
+using LanesOfVietnam.Sim;
+using LanesOfVietnam.View;
+using LanesOfVietnam.View.UI;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.TestTools;
+
+namespace LanesOfVietnam.Tests
+{
+    /// <summary>
+    /// Sneaking and changing lanes as the player meets them (MatchOptions.Hearing and Crossing, PLAN §12.200): a man of his
+    /// round behind an enemy squad is told he is unseen, then that they are looking for him, then that he is seen; the lane he
+    /// is in is named as he comes into it; and X takes his man in the next lane. What UI.SneakOverlay paints is IMGUI, which a
+    /// batch run does not draw: its look is for the build in a browser, `node tools/browser/drive.mjs
+    /// "&lt;url&gt;/?perf=1&amp;god=1&amp;seed=12&amp;ff=200&amp;soldier=0.001&amp;behind=12" tools/browser/sneak.json &lt;folder&gt;`.
+    ///
+    /// <code>tools/unity.sh -runTests -testPlatform PlayMode -testCategory Sneak -testResults "$PWD/Logs/sneak.xml"</code>
+    /// </summary>
+    public class SneakTests
+    {
+        private static GameRoot Root => GameRoot.Instance;
+
+        private Commander _cmd;
+        private SneakOverlay _overlay;
+
+        /// <summary>A rifle squad in the near lane and a machine gun in the next, twelve seconds on; the rifle squad's leader taken, and the match stopped but for what the test steps.</summary>
+        private IEnumerator Taken()
+        {
+            Controls.Forget();
+            Controls.Reset();
+            yield return UIAuditInterfaceTests.LoadAndDeploy(Side.Us, seed: 4);
+            var st = Root.Driver.State;
+            st.Cp[(int)Side.Us] = 1000;
+            Root.Driver.Match.Issue(Command.Buy(Side.Us, "us-rifle", 0, 0));
+            Root.Driver.Match.Issue(Command.Buy(Side.Us, "us-mg", 1, 0));
+            Root.Driver.FastForward(240);
+            yield return null;
+            Root.Paused = true;
+            _cmd = Object.FindAnyObjectByType<Commander>();
+            var squad = st.Squads.First(q => q.Side == Side.Us && q.Lane == 0 && q.Card == "us-rifle" && Squads.AnyAlive(st, q.Id));
+            Assert.IsTrue(_cmd.SelectSquad(squad.Id), "the near lane's squad could not be chosen");
+            yield return Press(Controls.Act.Take);
+            Assert.IsTrue(Root.CameraRig.Soldier.Controlling, "Tab took nobody");
+            Root.Driver.FastForward(1);
+            yield return null;
+            _overlay = Object.FindAnyObjectByType<SneakOverlay>();
+            Assert.IsNotNull(_overlay, "a man is walked and nothing says who has noticed him");
+        }
+
+        // (What it says of him: the lane, how far he is heard, how he stands with them, the arcs.)
+        private string[] Said() => _overlay.Told.Split('|').Select(s => s.Trim()).ToArray();
+
+        /// <summary>Unseen, then looked for, then seen: each said in its turn, with an arc up for whoever it is.</summary>
+        [UnityTest, Category("Sneak")]
+        public IEnumerator Run_up_behind_them_and_he_is_told_they_look_for_him_and_then_that_he_is_seen()
+        {
+            try
+            {
+                yield return Taken();
+                var st = Root.Driver.State;
+                var me = st.Men[_cmd.Held];
+                Assert.IsTrue(PerfProbe.Behind(st, me.Id, 12), "no enemy squad with room behind it");
+                Root.CameraRig.Soldier.Look(180f, 0f);
+                double back = -Combat.Advance(st, Side.Us);
+                var states = new List<string>();
+                int arcs = 0;
+                string quiet = null;
+                bool heard = false;
+                for (int t = 0; t < 160 && me.Alive && !states.Contains("SEEN"); t++)
+                {
+                    // Still for a third of a second, then at a run toward their backs. (Steered from here, not by the keys: the
+                    // match goes on a tick a frame.)
+                    Root.Driver.Match.Issue(Command.Steer(Side.Us, t < 7 ? 0 : back, 0, t >= 7, Posture.Standing));
+                    Root.Driver.FastForward(1);
+                    yield return null;
+                    var said = Said();
+                    if (t == 5) quiet = said[1];
+                    heard |= said[1].StartsWith($"HEARD WITHIN {Tune.NoiseRun:0} m");
+                    if (states.Count == 0 || states[states.Count - 1] != said[2]) states.Add(said[2]);
+                    arcs = Mathf.Max(arcs, int.Parse(said[3].Replace("arcs ", "")));
+                }
+                Debug.Log($"[LOV] sneak: {string.Join(", ", states)}; still, {quiet}; running, heard {heard}; arcs {arcs}");
+                CollectionAssert.AreEqual(new[] { "UNSEEN", "THEY ARE LOOKING FOR YOU", "SEEN" }, states);
+                Assert.AreEqual("SILENT", quiet, "standing still he was heard");
+                Assert.IsTrue(heard, "running, he was not told how far off he is heard");
+                Assert.Greater(arcs, 0, "nothing round the crosshair said who had noticed him");
+            }
+            finally { Controls.PressedForTest.Clear(); Root.Paused = false; }
+        }
+
+        /// <summary>X, and X again: his man in the next lane, and back. And on foot over the bank, the lane said as he comes into it.</summary>
+        [UnityTest, Category("Sneak")]
+        public IEnumerator X_takes_his_man_in_the_next_lane_and_a_man_walked_over_the_bank_is_told_his_lane()
+        {
+            try
+            {
+                yield return Taken();
+                var st = Root.Driver.State;
+                string near = Hud.LaneName(0, st.Lanes.Length), next = Hud.LaneName(1, st.Lanes.Length);
+                int first = _cmd.Held;
+                Assert.AreEqual(near, Said()[0]);
+
+                yield return Press(Controls.Act.NextLane);
+                Root.Driver.FastForward(1);
+                yield return null;
+                Assert.AreNotEqual(first, _cmd.Held, "X left him the same man");
+                Assert.AreEqual(1, Crossing.Lane(st, st.Men[_cmd.Held]), "X took a man who is not in the next lane");
+                Assert.IsTrue(st.Men[_cmd.Held].Held && !st.Men[first].Held, "X: the man in the match is not the man on the screen");
+                Assert.AreEqual(next, Said()[0]);
+
+                yield return Press(Controls.Act.NextLane);
+                Root.Driver.FastForward(1);
+                yield return null;
+                Assert.AreEqual(0, Crossing.Lane(st, st.Men[_cmd.Held]), "X again did not go round to the near lane");
+
+                var me = st.Men[_cmd.Held];
+                int over = System.Math.Sign(st.Lanes[1] - st.Lanes[0]);
+                for (int t = 0; t < 400 && me.Alive && Crossing.Lane(st, me) == 0; t++)
+                {
+                    // (The walk is the test, not the fight.)
+                    foreach (var e in st.Men) if (e.Side == Side.Vc) e.Cooldown = 40;
+                    Root.Driver.Match.Issue(Command.Steer(Side.Us, 0, over, false, Posture.Standing));
+                    Root.Driver.FastForward(1);
+                    yield return null;
+                }
+                Assert.IsTrue(me.Alive, "he was killed on the way over");
+                Assert.AreEqual(1, Crossing.Lane(st, me), "twenty seconds' walk across and he is in the lane he left");
+                Assert.IsTrue(st.Events.Any(e => e.Kind == EventKind.LaneCrossed && e.Id == me.Id), "the match did not say he crossed");
+                Assert.AreEqual($"{next} · YOUR SQUAD: {near}", Said()[0]);
+
+                // From there X is his squad again: one of the men he left, not himself.
+                int walked = me.Id;
+                yield return Press(Controls.Act.NextLane);
+                Assert.AreNotEqual(walked, _cmd.Held, "X from the next lane took the man he was walking");
+            }
+            finally { Controls.PressedForTest.Clear(); Root.Paused = false; }
+        }
+
+        private static IEnumerator Press(Controls.Act a)
+        {
+            Controls.PressedForTest.Add(a);
+            yield return null;
+            Controls.PressedForTest.Remove(a);
+            yield return null;
+        }
+    }
+}

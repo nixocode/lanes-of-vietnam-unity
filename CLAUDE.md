@@ -239,6 +239,19 @@ and say so:
   the other three unmoved. Balance at 192: the firebase US 121 / VC 137; The Wire 120; First Light 122; The Earth Fights 138;
   Rice Fields 114 / 119; LZ X-Ray 115; The Creek Bed 128; Broken Arrow 129; The Crossing 117; The Dikes 119; The Sappers 117.
   `PossessWalkPin` `4180231529u`, `PossessFirePin` `4184551165u`. Words `belts`, `nobelts`.
+- On `claude/project-thread-7afv9o` (PLAN §12.200: the rules `Hearing` (each man has a front, sees that way best and hears what
+  is near him; the man the player walks by himself is noticed for himself, by degrees, and one of them goes to see; needs Senses),
+  `Refuse` (a squad turns men to an enemy on its flank; needs Hearing and the mind) and `Crossing` (the walked man is in the lane he
+  stands in; needs Possess), `MatchOptions.Hearing`, `.Refuse` and `.Crossing`, on in the game; every line above with them off is
+  unmoved, words `hearing refuse crossing` and `no...`): `hash 1|7 ... shootdown mind formation eyesight overwatch hearing refuse` 3562
+  `2777472465u` / 5599 `3880348596u`; `scenario hash 1`: the firebase 3001 `1104167918u`; The Wire 2328 `3378452957u`; First Light
+  8400 `3834581694u`; The Earth Fights 4579 `2904117325u`; rice-fields 2617 `1446129711u`; lz-x-ray 5623 `116860906u`; creek-bed 5279
+  `2999592045u`; broken-arrow 6000 `511509510u`; the-crossing 3992 `679027964u`; the-dikes 2870 `596336706u`; sappers 5804
+  `3300445478u`; razorback 4967 `2905172982u`; up-the-steps 7054 `4208922519u`. Balance at 192: the firebase US 120 / VC 142; The
+  Wire 125; First Light 126; The Earth Fights 129; Rice Fields 119 / 121; LZ X-Ray 123; The Creek Bed 116; Broken Arrow 125; The
+  Crossing 125; The Dikes 124; The Sappers 123; The Razorback 117 / 143; Up the Steps 140. `PossessWalkPin` `1384065020u`,
+  `PossessFirePin` `3389383467u`. `simcs sneak [id] [seeds=N] [by=us|vc] [fire|lure]` (one man coming up on a squad), `simcs flanked
+  [id] [seeds=N] [why]` (how a squad answers fire from off its front).
 - **To find out why a squad does something, use `simcs follow`, not the `turn=`/`why` sample lines.**
   `tools/simcs/run.sh follow <seed> <squad> <from> <to> <every> squad think ${=BASE} mind` prints the whole squad
   tick by tick — anchor, every man's X/Z, his place and cover, and the squad's line as the thinking view shows it.
@@ -254,7 +267,7 @@ and say so:
 - **Every Part 2 rule sits behind a `MatchOptions` flag** (Frag, SquadSmoke,
   Drill, Fieldcraft, Arms, Senses, Gunnery, Ammo, Tactics, Fortune, FireControl, Ballistics,
   Vantage, Commander, Cohesion, Bearing, Inbound, FragCard, Emplace, Satchel, Destruction, Shootdown, Water, Heights, Strike, Soldiering,
-  Flank, Shock, Airframe, Mind, Slopes, AirCav, Armour, Formation, Eyes, Overwatch, Spread, Possess, Marksman, Stride, Hulls, Belts, Night: all on in the game, Night where a scenario is at night: The Dikes and The Sappers). With a
+  Flank, Shock, Airframe, Mind, Slopes, AirCav, Armour, Formation, Eyes, Overwatch, Spread, Possess, Marksman, Stride, Hulls, Belts, Hearing, Refuse, Crossing, Night: all on in the game, Night where a scenario is at night: The Dikes and The Sappers). With a
   flag off the match is what it was to the bit: check with `simcs hash` that
   only the layers you meant to change have moved.
 - **A scenario is data** (`Sim/Scenario.cs`, on a map from `Sim/Maps.cs`), and

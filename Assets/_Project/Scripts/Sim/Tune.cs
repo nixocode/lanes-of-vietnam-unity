@@ -1101,9 +1101,10 @@ namespace LanesOfVietnam.Sim
         public const double ConeFront = 0.6, ConeSide = 0.35, ConeBack = 0.08, ConePost = 0.6;
         /// <summary>
         /// Noticing a man by himself: the ticks it takes one who sees him to be sure of him, under his nose (0.3 s) and at the end
-        /// of what he sees of him (2 s); of one who keeps still, NoticeStill of that a tick.
+        /// of what he sees of him (2 s); of one who keeps still, NoticeStill of that a tick, and flat as well, from NoticeFlat of
+        /// the distance.
         /// </summary>
-        public const double NoticeNear = 6, NoticeFar = 40, NoticeStill = 0.5;
+        public const double NoticeNear = 6, NoticeFar = 40, NoticeStill = 0.5, NoticeFlat = 0.6;
         /// <summary>
         /// How sure a squad is that somebody is there, 0 to 1: at WaryAt a man looks, at WaryMore half of it with no fight on its
         /// hands; what it hears takes it to HeedHeard and no further (he has to be seen to be found), another squad's word to
@@ -1133,6 +1134,15 @@ namespace LanesOfVietnam.Sim
         /// <summary>On the march, as sure as ListenAt, it stops for ListenTicks to listen, and not again for ListenAgain.</summary>
         public const double ListenAt = 0.5;
         public const int ListenTicks = TickHz * 2, ListenAgain = TickHz * 10;
+        /// <summary>
+        /// Going to see: as sure as SendAt of a man by himself, with no fight on its hands and SendLeast men or more, a squad
+        /// sends one SendWait after (two to where it has lost him, or after one who did not come back), SendLeash metres from
+        /// where it stands at the most. There, within SendNear of it, he looks about him for SendLook ticks and goes back, after
+        /// SendMost in any case; the next no sooner than SendEvery after. One who is killed out of its sight is missed after
+        /// SendMissed. The second of two goes SendApart metres to one side of the first.
+        /// </summary>
+        public const double SendAt = 0.5, SendLeash = 14, SendNear = 1.5, SendApart = 2.5;
+        public const int SendLeast = 3, SendWait = TickHz * 3 / 2, SendLook = TickHz * 5 / 2, SendMost = TickHz * 14, SendEvery = TickHz * 8, SendMissed = TickHz * 4;
         /// <summary>A tick's turn: nine degrees, or five lying flat (their cosines and sines, written out). A man fires at what is within 37 degrees of his front (BearCos).</summary>
         public const double TurnCos = 0.98768834059513777, TurnSin = 0.15643446504023087, TurnFlatCos = 0.99619469809174555, TurnFlatSin = 0.087155742747658166, BearCos = 0.8;
         /// <summary>
