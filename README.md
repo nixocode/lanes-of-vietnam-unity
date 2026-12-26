@@ -110,6 +110,8 @@ reference/TARGET.jpg             the specification for the look
 | Men who look after themselves | under fire a man takes the free cover by him, stays down until he can go, drops when he is pinned, and fires back at whoever is firing at him from the side (PLAN §12.202) |
 | Grenades men get away from | seen coming, or heard to land, a grenade is run from or gone flat for; the man you walk is warned of one on screen (PLAN §12.203) |
 | Men who go round a carrier | nobody walks up against a parked M113, and nobody's place is under one (PLAN §12.204) |
+| The better mark, whichever lane he is in | a man fires at the enemy he can hit, also over the bank in the next lane, and two who meet in the river fight there (PLAN §12.205) |
+| Traps you can see in time | the man you walk sees a booby trap before he is in it if he goes slowly; it is marked and catches nobody after that (PLAN §12.206) |
 | Tests | EditMode 159/159, PlayMode 59/59 (the 60th runs only under a capture), 2026-11-26 (PLAN §12.85) |
 
 The measured detail, step by step, is in PLAN §10a. What is next: PLAN §12.80, the plan to a release (seven days, performance first; the owner approved it on 2026-11-20). Its first five days are §12.81 to §12.85 (the frame time, the download, the look, the interactive HUD, Ia Drang's map); before them, §12.76 to §12.79 (Warfare 1944's mechanics and the campaign, the mind on in the game, the camera, the player's lever with the mind).

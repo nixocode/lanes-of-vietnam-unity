@@ -14471,3 +14471,205 @@ grenade: 4.5 times a minute between them all.
   corners; whether a man bent double along a trench at 1.9 m/s, and one running 2.6 m/s and going down, read as what they are;
   whether the mark stands where the grenade is drawn; and whether men lying in a shell hole beside their squad's trench look as if they belong
   to it.
+
+### 12.205 The enemy close by, whichever lane he is in: the rule `Across` (2026-12-26, the same)
+
+**What was there.** Looking for soldiers who do nothing about an enemy close by (the owner's "ai is very dumb and doesnt handle flanks at all
+sometimes"), every man was watched for as long as an enemy his squad knew of was within 25 m of him, with nothing between them and a fair shot
+(4% and better). Few did nothing for long. But for 19% of that time on the firebase, and 26% on Rice Fields, he was firing past him: up his
+own lane, at a man half as far off again or more, whom he had one chance in a hundred of hitting, with one in the next lane whom he had seven to
+ten in a hundred of hitting. That is the rule of playtest 8 (§12.24), made when men could not fire across the lanes at all and the owner asked
+for it ("AI soldiers don't shoot each other across lanes even when directly across one another"): one seen over the bank is fired at only when
+there is nobody in his own lane. There is nearly always somebody in his own lane. Nook (§12.202) had made him answer one who was firing at him
+from there; one who was not could walk past.
+
+And in the river of Rice Fields, where nobody has anything to fire (§12.56) and nobody went for anyone with his hands (§12.61), two files who met
+swam by each other an arm's length apart.
+
+**Built** (`MatchOptions.Across`, on in the game, the same for both sides; it needs FireControl, Gunnery and Senses; off, the match is what it was
+to the bit):
+
+- *The better mark* (`FireControl.Pick`). An enemy in the next lane whom he can see is the one he fires at when he is worth three times the
+  best mark in his own (`Tune.AcrossWorth`; worth is the chance of hitting him, less for each of his squad already on him, `FireControl.Worth`). He
+  turns to him first, as for any other (§12.200). A man flat behind the bank between the lanes cannot be seen from the other side of it, so it
+  is those who stand, walk and run who are fired at. One whom his squad has turned to its flank (Refuse) sees to that first, however good the
+  mark ahead.
+- *In the river* (`Water.Grips`). A man goes for an enemy within three metres of him in the water, and strikes at one within two, as on the bank. So
+  does the man the player walks.
+
+**Measured** (`near <id> seeds=12`, with `noacross` and as the game is, both at the means it has now): of the time a man has an enemy so near
+him, the part he spends firing past him into his own lane, and past one in his own lane at another further up it; and how often a minute somebody
+does nothing at all for four seconds.
+
+| operation | past one in the next lane | past one in his own | nothing for four seconds |
+|---|---|---|---|
+| the firebase | 19% → 2% | 6% → 8% | 0.08 → 0.20 |
+| The Wire | 14% → 2% | 6% → 5% | 0.20 → 0.18 |
+| First Light | 26% → 3% | 5% → 3% | 0.20 → 0.14 |
+| The Earth Fights | 12% → 4% | 10% → 11% | 0.18 → 0.10 |
+| Rice Fields | 26% → 1% | 8% → 6% | 0.11 → 0.16 |
+| LZ X-Ray | 1% → 1% | 8% → 7% | 0.05 → 0.07 |
+| The Creek Bed | 3% → 1% | 8% → 10% | 0.08 → 0.08 |
+| Broken Arrow | 2% → 0% | 6% → 6% | 0.04 → 0.06 |
+| The Crossing | 20% → 3% | 1% → 2% | 0.11 → 0.07 |
+| The Dikes | 14% → 4% | 4% → 5% | 0.08 → 0.12 |
+| The Sappers | 6% → 1% | 6% → 8% | 0.07 → 0.20 |
+| The Razorback | 6% → 2% | 6% → 10% | 0.15 → 0.07 |
+| Up the Steps | 4% → 3% | 10% → 11% | 0.15 → 0.09 |
+
+- In the river it comes seldom: in 2 of 48 matches at Rice Fields two of them were within 2.5 m of each other in the water. Without the rule ten
+  pairs went by each other, 12 seconds of it, and nobody lifted a hand; with it four pairs met, and in 2 seconds four men were dead.
+- How a flank is answered (`flanked <id> seeds=12`, all thirteen). A squad in its place, marching or going by halves that is fired on from off its
+  front fires back within 2 seconds in 44%, 4 in 61% and 10 in 74% without the rule, and in 42%, 56% and 71% with it. One on the run, rushing, going
+  in or falling back, is fired on from the side oftener (28% of all such fire, 39% with the rule), which is the point, and is not to stop for it. In
+  the first version the men a squad had turned to its flank fired ahead again whenever the mark there was better, and it was 40%, 53% and 69% for
+  one in its place: so they see to their flank first.
+
+**Tried.** A man in the next lane fired at when he is worth twice the best in his own, and five times, on the firebase and Rice Fields: twice was
+no better on the one and little better on the other (1.5% and 3.1% of the time past a near one, against 1.4% and 5.1% at three times), five times
+worse (2.5% and 7.9%).
+
+**Balance** at 192 battles against a Veteran (`scenario 192 <id> side= level=veteran`), before (§12.204) and now. It is the side that comes on
+that loses by it: walking up a lane it has the next one's rifles on it too. With the means they had, five of those who come on fell to between
+92 and 108. Nine sides were set again, each with what it was measured at in `Scenario.cs`: First Light's VC are paid 0.9 (0.94) and Up the Steps'
+PAVN 0.88 (0.9); the will lost, by the VC at The Earth Fights 0.3 (0.4) and The Crossing 0.7 (0.58), by the Americans at Rice Fields 2.8 as the
+computer's (2.4) and 0.9 as the player's (0.95), The Creek Bed 1.0 (0.86), Broken Arrow 0.8 (0.82) and The Sappers 0.53 (0.5).
+
+| operation | before | now | | operation | before | now |
+|---|---|---|---|---|---|---|
+| the firebase, US | 130 | 118 | | The Creek Bed | 122 | 128 |
+| the firebase, VC | 122 | 127 | | Broken Arrow | 123 | 128 |
+| The Wire | 126 | 133 | | The Crossing | 128 | 123 |
+| First Light | 122 | 133 | | The Dikes | 123 | 121 |
+| The Earth Fights | 122 | 120 | | The Sappers | 131 | 128 |
+| Rice Fields, US | 128 | 125 | | The Razorback, US | 129 | 114 |
+| Rice Fields, VC | 132 | 126 | | The Razorback, VC | 118 | 131 |
+| LZ X-Ray | 128 | 124 | | Up the Steps | 124 | 120 |
+
+- At 48 battles each, the other levels stand either side of the Veteran's on every one of the sixteen sides (Recruit, Elite): the firebase US 45, 21
+  and VC 40, 19; The Wire 37, 27; First Light 46, 22; The Earth Fights 48, 25; Rice Fields US 37, 29 and VC 43, 22; LZ X-Ray 38, 19; The Creek Bed
+  40, 24; Broken Arrow 33, 29; The Crossing 40, 23; The Dikes 38, 18; The Sappers 34, 27; The Razorback US 46, 13 and VC 39, 17; Up the Steps 45,
+  27.
+
+**Pins.** With the rule off every pin on file is what it was (`noacross`, the sides at the means they had). `scenario hash 1` with it is in
+CLAUDE.md's line for this branch; `PossessWalkPin`, the doctrine's and the veterans' matches and the operations' are in `SimTests.cs` with what
+each was before.
+
+**Tests** (`tools/editrun`, 272, all passed; 0 errors from `tools/viewcheck/run.sh`; `determinism` ok; `mirror 12` on the firebase, Rice Fields and
+LZ X-Ray a mirror throughout, 12 of 12 each). Two new: he fires at the better mark whichever lane that is in, not at one he cannot see, and to the
+flank first when he is turned to it; and two who meet in the river fight there. Older ones that judge by a seed or two take others where the matches
+have moved, each with a note of why, and the one on squads that cross the river no longer counts one that was wiped out in the water (the dead keep
+the way they had).
+
+- A tick of the match at Broken Arrow, the dearest, costs about a quarter of a millisecond, with the two rules or without them, in .NET.
+
+**Left for the Mac.** Nothing new to draw: men turn and fire over the bank as they did, more often; two who fight in the river stand in it to
+the chest and strike as on the bank, which has not been seen.
+
+### 12.206 Sneaking in a whole battle: a false alarm, and the rule `Pointman` (2026-12-26, the same)
+
+**What was asked.** The owner, 2026-12-25: "soldiers need to be radius aware especially of noise, so we can make sneaking a tactic". §12.200 made
+men who see their front best and hear what is near them, and measured one man coming up on one squad with nobody else about (`sneak`). Whether
+that makes it a tactic is a question for a whole battle, with traps in the lanes and everybody firing at somebody.
+
+**How it was tried** (`stalk <id> seeds=24`, new in `simcs`). The computer commands both sides, and one man of the player's goes round the
+enemy's flank again and again, as somebody who has learnt the rules would. When a squad of the enemy's stands in front of one of his and the lane
+beside it has nobody in it to be seen, he goes over the bank and lies there till they have lost him; goes up that lane, bent double while
+they are far off, flat as he comes by them or as soon as one of them grows surer of him; and four metres past them comes in to the bank behind
+them and fights, a grenade first and then his sights, for fifteen seconds or till there is nobody left to shoot at. He shoots as a person does:
+half a second and more to find each man, and a third of a degree off. Beside it, the same man at the same moments firing from his squad's place
+instead (`stay`), and nobody walked at all (`none`).
+
+**What it showed.** Two things were wrong with it, and neither was a matter of how well he crept.
+
+- *A false alarm.* A squad that loses a man beside it looks round for whoever did it (§12.200). It did so for every man it lost, also in the fight
+  it was having with the squad in front of it; and it looked for the man by himself, where he was. As long as there was fighting, which is when one
+  goes round, he was given away again and again wherever he was. A death speaks of him now only if it was his doing (`Hearing.By`). It was wrong
+  and is put right; but how often he got there, and what he did there, it did not change by anything these battles can show (the table below):
+  there are enough honest ways to be found.
+- *Booby traps.* The VC's commander lays pits, wires and spider holes in the lanes ahead of the Americans' squads, and in the empty lane
+  beside the fight nobody has sprung them. Nothing showed him one and nothing he did made any odds: they were 10 of the 21 times he
+  was killed on the firebase, and 76 of 270 on the eight operations below. This did change it: with the rule below, none.
+
+**Built** (`Sim/Pointman.cs`, `MatchOptions.Pointman`, on in the game; it needs Possess; off, or with nobody walked, the match is what it was to
+the bit). The man the player walks sees a trap before he is in it, if he is going slowly:
+
+- *Slowly*, on his belly, bent double, standing still or walking with his sights up: from four metres short of its edge (`Tune.PointSlow`). At a
+  walk: from a metre and a half (`PointWalk`), a step or two. At a run: not at all.
+- *What he has seen he has pointed out.* It catches nobody of his side from then on. **TRIPWIRE 4 m**, **PUNJI PIT** or **SPIDER HOLE** stands over it
+  in the soldier's view within 25 m of it; there is a small diamond for it on the strip and a line on the radio; and two lessons, the first time a
+  trap catches his men and the first time he sees one.
+- So walking point is worth something too: a man ahead of his squad, slowly, clears its lane. The computer's squads, and the player's own
+  without him, walk into them as they did.
+
+**Measured**, 24 battles each, before either, with the false alarm gone, and with both (`nopointman` with the look-round as it was, `nopointman` as
+it is now, and the game):
+
+| operation | behind them and not found | found as he came in | killed in each go | he was killed | battles won |
+|---|---|---|---|---|---|
+| the firebase | 19% → 18% → 25% | 42% → 37% → 47% | 3.8 → 2.9 → 3.8 | 32% → 34% → 25% | 20 → 18 → 20 |
+| The Wire | 6% → 10% → 7% | 53% → 51% → 57% | 3.1 → 3.1 → 2.7 | 43% → 49% → 52% | 8 → 8 → 10 |
+| First Light | 12% → 10% → 12% | 41% → 39% → 44% | 2.1 → 2.0 → 2.5 | 46% → 40% → 25% | 16 → 17 → 21 |
+| The Earth Fights | 17% → 23% → 23% | 47% → 46% → 46% | 2.8 → 3.7 → 3.7 | 34% → 23% → 23% | 24 → 24 → 24 |
+| LZ X-Ray | 0% → 0% → 2% | 57% → 57% → 69% | 2.2 → 2.6 → 3.0 | 52% → 51% → 42% | 10 → 10 → 11 |
+| The Creek Bed | 0% → 0% → 0% | 65% → 60% → 60% | 2.5 → 2.0 → 2.0 | 27% → 26% → 26% | 24 → 22 → 22 |
+| Broken Arrow | 1% → 0% → 0% | 46% → 48% → 60% | 1.5 → 1.6 → 1.8 | 56% → 61% → 55% | 8 → 7 → 10 |
+| The Sappers | 9% → 5% → 6% | 53% → 60% → 70% | 3.2 → 3.1 → 3.8 | 57% → 55% → 49% | 14 → 14 → 15 |
+| all eight | 8% → 7% → 8% | 49% → 49% → 58% | 2.5 → 2.5 → 2.8 | 46% → 45% → 39% | 124 → 120 → 133 of 192 |
+
+- The rest of his goes the squad had gone, or had fallen back, or he was hit as he set out. Those who were found were found 3 to 8 m from the
+  nearest of them, the middle ones: that is at the bank, about to fire. About two thirds of the way was crawled and it took 27 to 51 seconds.
+
+And against staying where he was, with both:
+
+| operation | goes a battle | killed in each, and by him a battle | he was killed | from his place: killed a battle | he was killed | battles won of 24: going round, from his place, nobody walked |
+|---|---|---|---|---|---|---|
+| the firebase | 2.2 | 3.8, 8 | 25% | 12 | 2% | 20, 23, 7 |
+| The Wire | 2.2 | 2.7, 6 | 52% | 22 | 11% | 10, 19, 7 |
+| First Light | 3.5 | 2.5, 9 | 25% | 13 | 2% | 21, 23, 11 |
+| The Earth Fights | 2.3 | 3.7, 8 | 23% | 11 | 2% | 24, 24, 23 |
+| Rice Fields | 1.3 | 3.2, 4 | 31% | 8 | 0% | 5, 9, 1 |
+| LZ X-Ray | 3.5 | 3.0, 10 | 42% | 5 | 13% | 11, 6, 3 |
+| The Creek Bed | 2.1 | 2.0, 4 | 26% | 4 | 4% | 22, 23, 21 |
+| Broken Arrow | 4.5 | 1.8, 8 | 55% | 8 | 7% | 10, 9, 8 |
+| The Crossing | 2.0 | 1.2, 2 | 33% | 7 | 4% | 24, 24, 24 |
+| The Dikes | 2.0 | 2.4, 5 | 31% | 7 | 9% | 23, 23, 19 |
+| The Sappers | 3.4 | 3.8, 13 | 49% | 31 | 5% | 15, 24, 9 |
+
+What it comes to. On these eleven operations one man going round their flank wins 185 battles of 264, the same man firing from his squad's place
+207, and nobody walked 133. Most of the difference is the two sieges of the firebase, The Wire and The Sappers, where they come at the trench in the
+open and a man in it has all he can shoot at: 43 of 48 from the trench, 25 going round. On the other nine it is 160 and 164 of 216, for 117 with
+nobody walked; and at LZ X-Ray, where there is not much to be seen from his own place, going round wins nearly twice as many as staying. It costs
+more: he is killed in 38% of his goes, for 5% of the times he fires from his place. So it is a tactic, for a squad in the way that the front cannot
+shift, and not the answer to everything. (The Razorback's two operations are not in it: he does not know what to do with a terrace.)
+
+**Tried**, and not kept, 24 battles each:
+
+- *Busy eyes:* men in a fight notice less off their front, to 0.6 and to 0.4 of what they do. On six operations it moved nothing beyond chance, for
+  he is found from close by and not from afar.
+- *A bigger shock.* A squad fired on from where it was not looking by one it did not know of puts its heads down within 8 m of the man hit, by 0.3
+  (`Tune.AmbushPin`). By 0.7 when it is the man by himself, and by all of 1 within 12 m: 133, 135 and 136 battles won of 192 on the eight, and 2.8 to
+  3.0 killed a go. A man lying flat is harder to hit, and he can still turn round and shoot.
+- *Lying still* while one of them near him looks round for him: worse than going on, flat, since they come and look.
+- *Getting down behind the bank* as soon as two of them have turned on him, and up again two and a half seconds later: worse wherever it was tried
+  (the firebase 2.3 killed a go for 3.8, First Light 1.0 for 2.6, The Sappers 1.5 for 3.8, Broken Arrow 1.0 for 1.8, and he was killed oftener).
+  Once they know where he is the seconds are theirs.
+- *When to fire.* As soon as he has the back of one who does not know of him (`back=20`), from wherever he is, instead of going on in to the
+  bank: he is behind them and not found in 34% of his goes for 8%, kills 3.0 a go for 2.8, is killed in 38% for 39%, and wins 135 of 192 for 133. No
+  rule was changed for it; a lesson says it now, the first time his sights are on one who does not know of him (`Tutor`, "unaware").
+- *A worse hand*, 0.8 of a degree off for 0.3 (`hand=0.8`), on six operations: 92 battles of 144 won going round and 115 from his place, for 99 and
+  118.
+
+**Tests.** Three new: a man who falls in the fight says nothing of a man by himself, and one he has shot does; going slowly he sees a trap in
+time, at a walk at the last moment, and at a run he does not; and one he has pointed out catches none of his side.
+
+**Left for the Mac.**
+- One more new file without its `.meta`: `Sim/Pointman.cs`.
+- A PlayMode test, `A_trap_he_comes_on_slowly_is_marked_and_catches_nobody` (category Sneak), and a script for the build, `node
+  tools/browser/drive.mjs "<url>/?perf=1&god=1&seed=12&ff=200&soldier=0.001&trap=14" tools/browser/trap.json <folder>`: he comes up a lane bent
+  double on a tripwire laid 14 m ahead of him, and through it. Both compile and neither has been run.
+- The lessons on going by himself (§12.200) were too long to read in the time they were up. Each says one thing now, in one line, and a line stays
+  up for as long as it takes to read at twenty letters a second (`Tutor.ReadPerSecond`).
+- The label over a trap, the diamond on the strip, the line on the radio and the three lessons have been compiled and not seen. To look at: whether
+  the label stands over the trap as the view draws it, and is not in the way at 25 m; whether a trap that has been seen should look different
+  itself.
