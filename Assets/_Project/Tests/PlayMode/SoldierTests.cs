@@ -201,7 +201,8 @@ namespace LanesOfVietnam.Tests
             }
             Object.Destroy(f.gameObject);
 
-            // In the match: a squad's first man has the walk with the rifle up, and nobody else in it has.
+            // In the match: a squad's first man has the walk with the rifle up, and the others once they have been on the field a
+            // few seconds, not before (ArmyView.ReadyAfter, PLAN §12.183).
             Root.Driver.FastForward(40);
             yield return null;
             yield return null;
@@ -212,7 +213,8 @@ namespace LanesOfVietnam.Tests
                 var fig = army.FigureOf(i);
                 if (fig == null) continue;
                 bool point = i == 0 || st.Men[i - 1].Squad != st.Men[i].Squad;
-                Assert.AreEqual(point, fig.Gait == fig.MarchSpeeds.Length - 1, $"man {i}: {(point ? "the point man has not his rifle up" : "a man behind the point man has")}");
+                bool ready = point || army.RifleReady(i);
+                Assert.AreEqual(ready, fig.Gait == fig.MarchSpeeds.Length - 1, $"man {i}: {(point ? "the point man has not his rifle up" : ready ? "a few seconds on the field and his rifle is not up" : "just come on, and his rifle is up")}");
                 seen++;
             }
             Assert.Greater(seen, 3);

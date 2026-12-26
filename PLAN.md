@@ -14023,6 +14023,19 @@ Left for the Mac: viewcheck; GunHold, whose tap test taps after the opening (240
 In play: the label at the start of a match in the soldier's view, gone at first contact, and a click during it firing nothing,
 then or later.
 
+### 12.194 The combined update on the Mac: its tests, and the sleeve standing (2026-12-26, `claude/project-thread-6rjy0g`)
+
+Compiled and tested at 08da4e0: `tools/editrun` 220 of 220, EditMode in Unity 239 of 239, PlayMode (all but Capture) 87 of 89. The two:
+
+- **The radio man's sleeve, standing.** 6% of the stock's points in it at the hip and 14% at the sights, the same with the fix and without:
+  the lean of §12.192 lifts his arms, and the stock's sling swivel came through the sleeve a quarter of the way down his forearm, less than
+  the capsules saw. They keep the forearm clear as far as 0.68 of the way to his hand now, not 0.6 (`SoldierFigure.ForeTo`): 0% in all seven
+  poses, his hands still on the gun. In half a minute of a fight, 12 looks of 2,307 over 2 cm in (22 in §12.191). `Docs/shots/sleeve-standing-2026-12-26.jpg`.
+- **Each man's walk.** The test wanted the rifle up for a squad's first man alone; since §12.183 every man has it up after a few seconds. The
+  test asks that now (`ArmyView.RifleReady`).
+
+GunHold and Soldiers all pass after both.
+
 ### 12.200 Sneaking, flanks and lanes: the rules `Hearing`, `Refuse` and `Crossing` (2026-12-26, a cloud session, `claude/project-thread-7afv9o`)
 
 The owner, 2026-12-25: "work on switching lanes in third person as well(ai is very dumb and doesnt handle flanks at all
