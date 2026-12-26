@@ -102,6 +102,7 @@ download, the 192-seed balance (last numbers below).
 | Eyes (seen from further), Overwatch (half covers while half goes) | §12.109 |
 | Hulls (rockets reach a carrier from further; carriers on the firebase's four) | §12.111 |
 | Hearing (a front, eyes that way, ears all round; a man by himself noticed for himself), Refuse (a squad turns men to its flank), Crossing (the walked man's lane is the one he stands in) | §12.200 |
+| Settle (nobody to and fro on the spot, no squad standing for good, nobody stopped on his own man) | §12.201 |
 
 ### Content and balance
 
@@ -220,8 +221,9 @@ no carriers, no NVA squads. 119 of 192 against a Veteran (the Americans' will 0.
 Three rules on `claude/project-thread-7afv9o`, on in the game. Hearing: each man has a front, sees that way best and hears what is
 near him; the man the player walks by himself is noticed by degrees (a man looks, one comes to see, they have him). Refuse: a squad
 turns men to an enemy on its flank. Crossing: the walked man is in the lane he stands in, and his squad comes over with him; X takes
-his man in the next lane. Balance at 192 against a Veteran with them on: the firebase US 120 / VC 142, The Wire 125, First Light 126,
-The Earth Fights 129, Rice Fields US 119 / VC 121, LZ X-Ray 123, The Creek Bed 116, Broken Arrow 125, The Crossing 125, The Dikes
-124, The Sappers 123, The Razorback US 117 / PAVN 143, Up the Steps 140. Open: the Mac to compile, test (`-testCategory Sneak`) and play
-it (`tools/browser/sneak.json`); footsteps (the game has no recording of any); the computer's squads do not yet go round a flank
-themselves.
+his man in the next lane. And Settle (§12.201): men who went to and fro on the spot and squads that stood for good short of where they meant
+to be do neither. Balance at 192 against a Veteran with them on: the firebase US 124 / VC 142, The Wire 121, First Light 116, The Earth
+Fights 131, Rice Fields US 123 / VC 129, LZ X-Ray 117, The Creek Bed 115, Broken Arrow 114, The Crossing 131, The Dikes 122, The Sappers
+121, The Razorback US 121 / PAVN 129, Up the Steps 130. Open: the Mac to compile, test (`-testCategory Sneak`) and play it
+(`tools/browser/sneak.json`); footsteps (the game has no recording of any). The computer's squads do not go round a flank: measured, the
+chance comes too seldom to be worth a rule (§12.201).

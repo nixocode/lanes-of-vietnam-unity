@@ -14126,3 +14126,113 @@ FOR YOU and SEEN as he runs up behind a squad, and X and a walk over the bank be
   next lane, bent double near the enemy, to fire from the bank, is the next piece, behind a flag of its own.
 - The game has no recording of a footstep, the player's own or the man's coming up behind him. It is the first thing this rule wants, and
   a download, so it is the owner's to allow.
+
+### 12.201 Men and squads that dithered: the rule `Settle` (2026-12-26, a cloud session, `claude/project-thread-7afv9o`)
+
+The owner, 2026-12-25: "ai is very dumb and doesnt handle flanks at all sometimes". §12.200 answered the flank. This is the rest of the
+sentence: watched for what looks stupid from three paces, which is where the soldier's view stands.
+
+**What was there.** Measured first, twelve matches of each of the thirteen operations (`muddle 1 4800 12 scenario=<id> how`), the game as
+it was after §12.200. Two things stood out, and neither was a decision anybody had made:
+
+- Men went to and fro on the spot. The men of a match turned about 28 times a minute between them on the firebase, 153 to 209 on LZ
+  X-Ray's ground and The Razorback's steps, most of it one man at the end of a trench going a pace out and a pace back for as long as
+  his squad held.
+- Squads stood where they were for good. A squad spent 6 to 14 seconds of every minute meaning to be somewhere else with none of it going
+  a metre: lying in the open short of a trench behind it, or standing at a trench's mouth behind the two men who had met in it.
+
+`simcs follow` on the worst of them showed seven causes, each of them two rules that sent a man opposite ways by turns, or one that could
+not be met from where he stood:
+
+1. A man with no place in a full trench, holding by its end, was "down where he is"; Spread (§12.104) sent him back to its lip; on his way
+   he was no longer near his place, and went on to it; near it again, he was down where he is.
+2. Near a cover, in contact, arrived, going on: each was one distance, and a man's step took his squad over the line and back.
+3. By halves, both halves pinned, each had its turn for one tick.
+4. A squad's anchor was never let behind its rear man, so a squad whose next place was behind it never went.
+5. A squad whose lead man had the third place in a trench, the first two taken, was never "there", and never held.
+6. Two men of a side who met in a trench waited for each other for good, and everyone who came after them.
+7. Behind a full trench by the river, a man's place in the file was in the water: by its edge he went in and, being in it, out.
+
+**Built** (`Sim/Settle.cs`, `MatchOptions.Settle`, on in the game, the same for both sides; it needs the mind and Spread; off, the match is
+what it was to the bit). The rule is that once a thing is so it stays so until it is plainly not:
+
+- He goes on to his place, and is given the spot along a trench nearest it, which he keeps while it is free. Near, in contact, arrived:
+  so until 1.5 to 3 m further off again. A half's turn is a second at the least. Nobody waits in the river.
+- A squad may go back: its anchor goes behind its rear man if that is the way it means to go; nobody waits for a file to come up to him
+  when the file is going back; falling back, nobody turns round for his place in it.
+- A squad is there when those of its men who have places there are in them, whichever places those are.
+- A man barred for a second in all squeezes past for two. A file going by a trench its own side is in goes beside it, not through it.
+- And nobody stops on a man of his own side: the one without a place there shifts over, as he is, on a knee or his belly, to the nearest
+  free ground: along the middle of a trench or a pace clear of it, in his lane, out of the river and of a fire.
+
+**Measured** (`muddle 1 4800 12 scenario=<id> how`, without the rule (`nosettle`) and with it, both at the means the game has now; a
+minute of the match):
+
+| operation | men turned about | a squad getting nowhere, s | stood on a friend, man-s |
+|---|---|---|---|
+| the firebase | 28.0 → 15.5 | 9.3 → 2.4 | 5.6 → 1.6 |
+| The Wire | 39.6 → 20.0 | 8.5 → 1.7 | 5.3 → 2.9 |
+| First Light | 63.5 → 16.2 | 12.7 → 2.9 | 6.9 → 8.4 |
+| The Earth Fights | 47.8 → 21.7 | 8.2 → 2.5 | 0.0 → 2.5 |
+| Rice Fields | 62.3 → 15.5 | 6.1 → 1.4 | 0.1 → 3.7 |
+| LZ X-Ray | 167.9 → 24.6 | 10.8 → 2.4 | 5.3 → 9.7 |
+| The Creek Bed | 195.2 → 26.0 | 14.0 → 2.6 | 5.0 → 9.5 |
+| Broken Arrow | 209.4 → 32.6 | 9.7 → 2.6 | 5.2 → 17.3 |
+| The Crossing | 42.6 → 11.3 | 5.6 → 0.7 | 3.7 → 4.6 |
+| The Dikes | 86.0 → 24.3 | 10.7 → 2.2 | 2.8 → 5.3 |
+| The Sappers | 46.7 → 19.9 | 14.0 → 1.7 | 9.5 → 3.7 |
+| The Razorback | 72.5 → 29.7 | 12.8 → 2.9 | 9.5 → 7.2 |
+| Up the Steps | 153.2 → 36.0 | 12.0 → 3.4 | 4.5 → 9.0 |
+
+  Of those turned about, the ones on the spot (`shuffling`) went from 1.2 to 13.2 man-seconds a minute to 0.0 to 0.4. What is left of a
+  squad getting nowhere is, two parts in three, half of it pinned: it is being shot at. The last column is men passing one another now that
+  they do: at Broken Arrow, the most crowded, 17 of some 3,000 man-seconds a minute.
+- Men who came to rest lying in one another (`overlap <id> 8`, of a thousand man-seconds): the firebase 13 → 5, Broken Arrow 70 → 66, LZ
+  X-Ray 22 → 23, Up the Steps 26 → 41, where the trenches are full and there is nowhere to shift to.
+- The firebase's commanders come into all three lanes in the first two and a half minutes in 43 matches of 48 (40 without).
+- A tick of the match at Broken Arrow, the dearest, costs 0.79 ms in .NET (0.73 without).
+
+**Balance** at 192 battles against a Veteran (`scenario 192 <id> side= level=veteran`), before (§12.200) and now. A side that goes where it
+means to go is a better side, and most of all the one that attacks. Seven sides were set again, each with what it was measured at in
+`Scenario.cs`: the firebase's American player 1.0 of the will lost (0.92), Rice Fields' 0.88 (1.1), The Razorback's 0.84 (0.9), LZ X-Ray's
+Americans 0.75 (0.7), Broken Arrow's 0.88 (0.76), The Crossing's VC 0.58 (0.54), and The Dikes' Americans paid 0.9 (0.8).
+
+| operation | before | now | | operation | before | now |
+|---|---|---|---|---|---|---|
+| the firebase, US | 120 | 124 | | Broken Arrow | 125 | 114 |
+| the firebase, VC | 142 | 142 | | The Crossing | 125 | 131 |
+| The Wire | 125 | 121 | | The Dikes | 124 | 122 |
+| First Light | 126 | 116 | | The Sappers | 123 | 121 |
+| The Earth Fights | 129 | 131 | | The Razorback, US | 117 | 121 |
+| Rice Fields, US | 119 | 123 | | The Razorback, VC | 143 | 129 |
+| Rice Fields, VC | 121 | 129 | | Up the Steps | 140 | 130 |
+| LZ X-Ray | 123 | 117 | | The Creek Bed | 116 | 115 |
+
+- At 48 battles each, the other levels stand either side of the Veteran's on every one of the sixteen sides (Recruit, Elite): the
+  firebase US 40, 27 and VC 46, 31; The Wire 35, 20; First Light 44, 19; The Earth Fights 48, 29; Rice Fields US 38, 27 and VC 40, 27; LZ
+  X-Ray 34, 20; The Creek Bed 38, 20; Broken Arrow 34, 22; The Crossing 40, 20; The Dikes 42, 18; The Sappers 36, 21; The Razorback US
+  41, 26 and VC 40, 20; Up the Steps 46, 26.
+
+**Tried and left out.** Two things the computer might do with a flank, prototyped and measured before any of it was kept:
+
+- *Going round.* A lane with no enemy in it meets one after some ten seconds, and a squad went past the enemy's line up an empty lane
+  in at most one match in forty. Two squads stand off for eight seconds or more 10 to 37 times a match; the lane beside them is empty of any
+  enemy they know of in 38% of those on the firebase, 25% at First Light, 18% on Rice Fields and 4 to 7% in the sieges. Two men sent round
+  by the bank between the lanes would be seen bent double over it (it is 0.85 m high) and take most of a minute flat behind it. What does come of
+  a lane that is empty is Flank's (§12.76): the commander sees it and raises into it.
+- *Lying in wait.* The first shot between two squads goes at 31 m, at a squad that knew of the one that fired it in six cases in ten or more. Told
+  to hold their fire to 20 m when they were not known of, squads lay low 1.5 to 34 times a match and sprang it on anyone 0.2 to 1.8 times,
+  with next to nobody hit: by then the enemy had stopped, or a friend had fired.
+
+**Pins.** With the rule off every pin on file is what it was (`nosettle`, the seven sides at the means they had). `scenario hash 1` with it
+is in CLAUDE.md's line for this branch; `PossessWalkPin`, `PossessFirePin`, the doctrine's and the veterans' matches and the
+operations' are in `SimTests.cs` with what each was before.
+
+**Tests** (`tools/editrun`, 249, all passed; 0 errors from `tools/viewcheck/run.sh`; `determinism` ok; `mirror 12` on the firebase, Rice
+Fields and LZ X-Ray a mirror throughout, 12 of 12 each). Six new: four matches turn about and get nowhere less than half as much with the
+rule as without; an anchor let behind its rear man and only when it is going back; a squad there when the places left to it are filled; a
+barred man past in a second, and not stopping on one of his own; nobody stopping on a man of his own side, nor waiting in the river; and
+off without the mind, Spread, Senses or Fieldcraft, and off the match it was.
+
+**Left for the Mac.** One more new file without its `.meta`: `Sim/Settle.cs`. Nothing in the view was changed. To look at in play: whether men
+shifting over off a friend on a knee or their belly read as that, and whether a man squeezing past another in a trench goes through him.
