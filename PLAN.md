@@ -14089,4 +14089,3 @@ real mouse and key events (`tools/browser/drive.mjs`):
 - Smoke on the default detail and on LOW: whole, no hard edge where it meets the ground.
 - The walked man goes with his rifle up and his right sleeve clean. In one picture as he stops (`Docs/shots/combined-close-2026-12-30.jpg`, top
   right) his left hand is open beside the fore-end; not looked into.
->>>>>>> 3373d7b84e94ae1a631761210be6bf44f86b193f
