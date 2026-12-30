@@ -980,7 +980,7 @@ namespace LanesOfVietnam.Tools
             var m = AssetDatabase.LoadAssetAtPath<Material>(path);
             if (m == null)
             {
-                m = new Material(Shader.Find("Universal Render Pipeline/Lit")) { name = name };
+                m = new Material(Shader.Find("LOV/Soldier")) { name = name };
                 AssetDatabase.CreateAsset(m, path);
             }
             m.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>($"{Dir}/{name}_albedo.png"));

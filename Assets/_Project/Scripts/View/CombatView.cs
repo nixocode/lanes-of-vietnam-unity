@@ -786,7 +786,7 @@ namespace LanesOfVietnam.View
                     {
                         var v = -dir * (1.2f + 2.2f * (float)Hash(s, 120 + k)) + Vector3.up * (0.8f + 1.6f * (float)Hash(s, 130 + k))
                               + new Vector3(-dir.z, 0, dir.x) * (float)((Hash(s, 140 + k) - 0.5) * 1.6);
-                        Drop(b - dir * 0.1f + v * ai + Vector3.down * (4.9f * ai * ai), 0.06f + 0.1f * ai, new Color(0.3f, 0.02f, 0.02f, 0.95f * f * Gore), H(s, 150 + k));
+                        Spatter(b - dir * 0.1f + v * ai + Vector3.down * (4.9f * ai * ai), v + Vector3.down * (9.8f * ai), 0.04f + 0.06f * ai, 0.95f * f * Gore, H(s, 150 + k));
                     }
                 }
                 return;
@@ -1007,7 +1007,7 @@ namespace LanesOfVietnam.View
             var flat = new Vector3(dir.x, 0, dir.z).normalized;
             var across = new Vector3(-flat.z, 0, flat.x);
             if (ai < 0.09f)
-                Dust(at, 0.6f + 3.6f * ai, new Color(0.30f, 0.02f, 0.02f, 0.95f * (1 - ai / 0.09f)), H(s, 60), 0.08f + 4f * ai);
+                Dust(at, 0.32f + 3.2f * ai, new Color(BloodDark.r, BloodDark.g, BloodDark.b, 0.8f * (1 - ai / 0.09f)), H(s, 60), 0.08f + 4f * ai);
             if (ai < 0.75f)
             {
                 float f = 1 - ai / 0.75f;
@@ -1018,11 +1018,11 @@ namespace LanesOfVietnam.View
                     float v0 = 3.5f + 5.5f * (float)Hash(s, 61 + k);
                     var v = flat * v0 + across * (float)((Hash(s, 70 + k) - 0.5) * 2.2) + Vector3.up * (0.6f + 2.2f * (float)Hash(s, 80 + k));
                     var p = at + flat * 0.12f + v * ai * (1f - 0.45f * ai) + Vector3.down * (4.9f * ai * ai);
-                    Drop(p, 0.07f + 0.16f * ai + 0.05f * H(s, 90 + k), new Color(0.26f, 0.02f, 0.018f, 0.9f * f), H(s, 100 + k));
+                    Spatter(p, v * (1f - 0.9f * ai) + Vector3.down * (9.8f * ai), 0.035f + 0.05f * ai + 0.035f * H(s, 90 + k), 0.9f * f, H(s, 100 + k));
                 }
                 for (int k = 0; k < 2; k++)
                     Dust(at + flat * (0.2f + 0.7f * ai) + Vector3.up * (0.08f * k - 0.25f * ai * ai),
-                         0.45f + (1.0f + 0.4f * k) * ai, new Color(0.22f, 0.025f, 0.02f, 0.55f * f * amount), H(s, 7 + k), 0.15f + 0.75f * (1 - f));
+                         0.4f + (0.9f + 0.4f * k) * ai, new Color(BloodDark.r, BloodDark.g, BloodDark.b, 0.4f * f * Mathf.Min(1.5f, amount)), H(s, 7 + k), 0.15f + 0.75f * (1 - f));
             }
         }
 
@@ -1075,7 +1075,7 @@ namespace LanesOfVietnam.View
                     var v = out_ * (2.5f + 4f * (float)Hash(i, 185 + k)) + new Vector3(Mathf.Cos(az), 0, Mathf.Sin(az)) * 2.2f + Vector3.up * (3f + 3.5f * (float)Hash(i, 200 + k));
                     var p = at + v * age + Vector3.down * (4.9f * age * age);
                     if (p.y < at.y - 0.85f) continue;       // it has come down
-                    Clod(p, 0.09f + 0.07f * H(i, 215 + k), new Color(0.24f, 0.02f, 0.018f, 0.95f * Mathf.Min(1f, f * 2.5f)), H(i, 230 + k));
+                    Clod(p, 0.09f + 0.07f * H(i, 215 + k), new Color(BloodDark.r, BloodDark.g, BloodDark.b, 0.95f * Mathf.Min(1f, f * 2.5f)), H(i, 230 + k));
                 }
             }
         }
@@ -1104,7 +1104,7 @@ namespace LanesOfVietnam.View
                 for (int d = 0; d < 4; d++)
                 {
                     float td = Mathf.Max(0f, t - 0.03f * d);
-                    Drop(stump + jet * td + Vector3.down * (4.9f * td * td), 0.06f + 0.05f * left, new Color(0.30f, 0.02f, 0.018f, 0.9f * left), H(s, 250 + d));
+                    Spatter(stump + jet * td + Vector3.down * (4.9f * td * td), jet + Vector3.down * (9.8f * td), 0.045f + 0.035f * left, 0.9f * left, H(s, 250 + d));
                 }
             }
         }
@@ -3167,6 +3167,20 @@ namespace LanesOfVietnam.View
         /// <summary>A clod of earth, or a piece of anything, thrown.</summary>
         private void Clod(Vector3 pos, float size, Color col, float seed)
             => AddPuff(Sheet.Speck, (int)(seed * 4f) % 4, pos, size, size, col, seed * 6.2832f, false, Mathf.Max(0.03f, size * 0.5f));
+
+        /// <summary>Blood in the air. The puffs are lit by the sun and the sky together, some three times over, and at 0.3 of
+        /// red it came out a bright pink (PLAN §12.211): this is what comes out dark.</summary>
+        private static readonly Color BloodDark = new Color(0.085f, 0.006f, 0.005f);
+
+        /// <summary>A drop of blood on its way: drawn out along the way it goes, the longer the faster (round and still, a
+        /// spray of them was a scatter of red spots).</summary>
+        private void Spatter(Vector3 pos, Vector3 way, float size, float alpha, float seed)
+        {
+            Drops++;
+            float x = Vector3.Dot(way, _right), y = Vector3.Dot(way, _up), fast = Mathf.Sqrt(x * x + y * y);
+            AddPuff(Sheet.Speck, 4 + (int)(seed * 2f) % 2, pos, size, size * (1f + Mathf.Min(3f, 0.6f * fast)),
+                    new Color(BloodDark.r, BloodDark.g, BloodDark.b, alpha), fast > 0.01f ? Mathf.Atan2(-x, y) : 0f, false, Mathf.Max(0.03f, size * 0.5f));
+        }
 
         /// <summary>A drop, or a soft spot of anything: blood, sand.</summary>
         private void Drop(Vector3 pos, float size, Color col, float seed)

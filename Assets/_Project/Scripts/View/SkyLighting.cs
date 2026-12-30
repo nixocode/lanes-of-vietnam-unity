@@ -56,8 +56,11 @@ namespace LanesOfVietnam.View
         /// lane: the far lane is clear), how fast it thickens (per m), the most it reaches, and how much thinner it is
         /// 30 m up. In the horizon's colour, as the fog is.
         /// </summary>
-        public float HazeFrom = 65f, HazeDensity = 0.003f;
-        [Range(0, 1)] public float HazeMost = 0.6f, HazeHigher = 0.3f;
+        public float HazeFrom = 55f, HazeDensity = 0.0045f;
+        [Range(0, 1)] public float HazeMost = 0.65f, HazeHigher = 0.3f;
+        /// <summary>How much of the sky's light catches a soldier's edge in the battle view (LOV/Soldier, PLAN §12.211).</summary>
+        public static float Edge => CaptureSettings.Active != null && CaptureSettings.Active.Edge.HasValue ? CaptureSettings.Active.Edge.Value : EdgeUsual;
+        public const float EdgeUsual = 0.35f;
         /// <summary>The post-processing volume whose colour filter carries the white balance.</summary>
         public Volume Post;
         /// <summary>
@@ -98,6 +101,8 @@ namespace LanesOfVietnam.View
         /// <summary>At night, the brightest the sky's photograph may be (radiance / k, as the sky shader reads it): its white
         /// cloud over Rice Fields' far bridge was the brightest thing on the screen (the Mac, 2026-12-08).</summary>
         public float NightSkyCap = 0.15f;
+        /// <summary>The battle view's shade at night (LiftGammaGain's w), in place of Post.asset's (PLAN §12.211).</summary>
+        public const float NightLift = -0.02f, NightGamma = 0.02f;
         /// <summary>For tools/capture.sh's refltest=1: the cube's upper half red and its lower half green, to see which way up it went.</summary>
         public static bool ReflectionTest;
         private Cubemap _reflection;
@@ -199,6 +204,13 @@ namespace LanesOfVietnam.View
                 var filter = new Color(Mathf.Pow(1f / GreyCard.r, WhiteBalance), 1f, Mathf.Pow(1f / GreyCard.b, WhiteBalance));
                 grade.colorFilter.Override(filter.gamma);    // read as gamma, like every colour
             }
+            // The day's shade is pulled down for depth; by moonlight there is nothing under it to pull, and the men went into
+            // the black with it. At night it is lifted instead (over a man's shoulder SoldierLook's own stands in for this).
+            if (Night && Post != null && Post.profile.TryGet<LiftGammaGain>(out var shade))
+            {
+                shade.lift.Override(new Vector4(1, 1, 1, NightLift));
+                shade.gamma.Override(new Vector4(1, 1, 1, NightGamma));
+            }
 
             // Fog takes the colour of the horizon it is fading toward.
             HorizonLinear = Horizon(g, info.window) * Scale * moon * tint;
@@ -207,6 +219,7 @@ namespace LanesOfVietnam.View
             RenderSettings.fogDensity = Mist ? MistDensity : _sceneFog;
             if (Mist) RenderSettings.fogColor = Color.Lerp(HorizonLinear.gamma, MistColour * Mathf.Max(0.2f, moon), MistWhite);
             Shader.SetGlobalVector("_LovHaze", new Vector4(HazeFrom, HazeDensity, HazeMost, HazeHigher));
+            Shader.SetGlobalFloat("_LovEdge", Edge);
             Shader.SetGlobalColor("_LovHazeColor", HorizonLinear);   // linear: the shader mixes in linear
 
             var win = SkyMaterial != null ? SkyMaterial.GetTexture("_Window") : null;

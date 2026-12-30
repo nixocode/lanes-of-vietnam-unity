@@ -118,7 +118,7 @@ namespace LanesOfVietnam.View
             {
                 q.Pos.Add(root + new Vector3(x, y, 0));
                 q.Uv.Add(new Vector2(u, vv));
-                q.Plant.Add(new Vector2(Mathf.Max(0, y) / top, m));
+                q.Plant.Add(new Vector2(y / top, m));
                 q.Across.Add(new Vector2(x == x0 ? 0f : 1f, s.Presses ? top : 0f));
                 q.Col.Add(c);
                 q.Card.Add(new Vector2(x, 0f));

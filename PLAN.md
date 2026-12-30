@@ -14121,3 +14121,42 @@ first, so the turn starts from it:
   `haze=55:0.0045:0.65` (the far jungle a band, not the picture), and all three: `tools/capture.sh
   "scenario=firebase,seed=3,tick=1400,ui=1,sat=-22,out=captures/grade_sat.png"` and so on; then Rice Fields and LZ X-Ray.
   What is chosen goes into `Post.asset` (or a theatre's own, if one map wants another) and `SkyLighting`'s haze.
+
+### 12.211 The look, on the Mac: the shade tuned, the shoulder view's dark, night, blood, grass, and an edge of light (2026-12-30)
+
+nico, 2026-12-30: "resume work, see what would make the game look better and also optimize it". The first half, from §12.210's list,
+on `claude/project-thread-x8o3r8` from 87d970c. On the battery throughout, so nothing here has been timed: the frame times are left for
+the mains (below). Pictures: `Docs/shots/look-shoulder-2026-12-30.jpg`, `look-battle-2026-12-30.jpg`, `look-blood-grass-2026-12-30.jpg`.
+
+- **The contact shade** compiles, lies the right way round (`ground=6` on three maps) and shows no line at its edges. 600 x 288 texels,
+  46 to 76 ms once a map in the editor, 99 ms in a browser. At 0.8 and 0.3 of the sun it could hardly be seen: now `StrengthUsual` 1 and
+  `ToSunUsual` 0.5. It shows under the bunkers' roofs, the bridges and in the trenches; a trench's floor is not too dark.
+- **The view over a man's shoulder was nearly black in the shade.** `SoldierLook`'s grade stands in for the battle view's and is not added
+  to it: its exposure of 0 took away the 0.4 stops of `Post.asset`, its contrast of 16 replaced 8, and the battle view's pulled-down
+  shade stayed under both. A browser's pictures of 2026-12-26 show the same. Now 0.4 stops, contrast 12, and a shade of its own (lift
+  -0.01, gamma 0.03). Looked at on six maps, a night one among them.
+- **The battle view's grade**: of §12.210's candidates, half way to the first two and the whole of the haze: saturation -18 (was -10),
+  lift -0.055 (was -0.04), haze 55 : 0.0045 : 0.65 (was 65 : 0.003 : 0.6; the scene holds these, not the class's defaults). The full
+  -0.07 took the men into the ground.
+- **Night** (The Dikes, The Sappers) has a shade of its own in the battle view, lift -0.02 and gamma 0.02 (`SkyLighting.NightLift`): the
+  men could hardly be found in it before, and the day's deeper shade made it worse. How far men see each other has not changed: that is
+  the rule `Night`'s.
+- **The belts** (§12.190) hold from both ends on the firebase, Rice Fields and LZ X-Ray, in both views. No grass or bush stood across the
+  lens in the twenty or so pictures over a shoulder, so the near-lens fade is as it was.
+- **Grass was cut off flat at the ground**, plain to see over a shoulder. Its card's foot is now ragged, in points three to fourteen
+  centimetres up (`FootClip` in `Foliage.shader`); `Plants` keeps the height below the root for it.
+- **Blood in the air was bright pink spots**: the puffs are lit by sun and sky together, and 0.3 of red came out three times over. Dark
+  now (`BloodDark`), and a drop is drawn out along its flight (`Spatter`).
+- **The dead** lie as men do, with their helmets and their stains. One case is wrong: a man killed at a trench's end lies out stiff with
+  his legs over the hole (LZ X-Ray, seed 3, tick 1500). That is `ArmyView.Lie`'s, left for whoever has that file.
+- **An edge of the sky's light on the soldiers** (`LOV/Soldier`, URP's Lit with a few lines more, on the six soldiers' materials):
+  (1 - N·V)^4 of the sky's light times 0.35, more on what faces up, in the battle view alone. No pass, no texture. The warm-up draws
+  every body in its own material, so its programs are built there.
+- **For the next pictures**: `tools/capture.sh` takes several in one start of Unity, a semicolon between them (35 in 83 s); new dials
+  `eye=stops:contrast:lift:gamma`, `contactsun`, `edge`, `dead=1`.
+
+Tests: EditMode 221 of 221 (`tools/editrun/run.sh`). PlayMode: the clip audit takes 197 s on the battery, over Unity's own limit of 180,
+on 87d970c as well; cut off, it left the clock at sixty frames a second and three tests of the soldier's view failed after it. It has
+480 s now and puts the clock back whatever happens, and all four pass.
+
+Left: `?perf=1&stress=1` with and without `contact=0`, before and after, on the mains; smoke's blink on LOW; nico's eye.

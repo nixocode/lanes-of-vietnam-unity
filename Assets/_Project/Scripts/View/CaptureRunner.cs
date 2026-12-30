@@ -78,11 +78,10 @@ namespace LanesOfVietnam.View
                             r.material.SetVector("_MipBias", new Vector4(b.x, cap.PlantBias, b.z, b.w));
                         }
             }
-            if (cap.Contact.HasValue)
-            {
-                ContactShade.Enabled = cap.Contact.Value > 0;
-                if (cap.Contact.Value > 0) ContactShade.Strength = cap.Contact.Value;
-            }
+            // (Set either way: the picture before this one, in the same run, may have had it off.)
+            ContactShade.Enabled = !cap.Contact.HasValue || cap.Contact.Value > 0;
+            ContactShade.Strength = cap.Contact.HasValue && cap.Contact.Value > 0 ? cap.Contact.Value : ContactShade.StrengthUsual;
+            ContactShade.ToSun = cap.ContactSun ?? ContactShade.ToSunUsual;
             if (cap.GroundDebug != 0 || cap.GroundGrad > 0)
             {
                 // Renderer.material makes a per-renderer copy: the asset is not touched.
@@ -344,7 +343,7 @@ namespace LanesOfVietnam.View
                     Debug.Log($"[LOV] capture: the glasses on gunner {g.Id} ({g.Weapon}, {g.Side}), who fired at tick {fired.Tick}");
                 }
             }
-            if (cap.Men)
+            if (cap.Men || cap.Dead)
             {
                 // The living man with the most living men within five metres of him (either side), the lowest id on a tie:
                 // the same man every run, wherever the fight has got to on the map.
@@ -353,10 +352,10 @@ namespace LanesOfVietnam.View
                 int most = -1;
                 foreach (var m in sim.Men)
                 {
-                    if (!m.Alive) continue;
+                    if (m.Alive == cap.Dead) continue;
                     int n = 0;
                     foreach (var o in sim.Men)
-                        if (o.Alive && (o.X - m.X) * (o.X - m.X) + (o.Z - m.Z) * (o.Z - m.Z) < 25.0) n++;
+                        if (o.Alive != cap.Dead && (o.X - m.X) * (o.X - m.X) + (o.Z - m.Z) * (o.Z - m.Z) < 25.0) n++;
                     if (n > most) { most = n; best = m; }
                 }
                 if (best != null)

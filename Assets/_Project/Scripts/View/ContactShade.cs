@@ -45,7 +45,8 @@ namespace LanesOfVietnam.View
         /// <summary>Over the last this many metres to the bake's edge its shade fades out, so the edge is not a line.</summary>
         public const float EdgeFade = 2f;
 
-        private static float _strength = 0.8f, _toSun = 0.3f;
+        public const float StrengthUsual = 1f, ToSunUsual = 0.5f;
+        private static float _strength = StrengthUsual, _toSun = ToSunUsual;
         /// <summary>How deep the shade is where it is deepest (1: the sky's light all gone there).</summary>
         public static float Strength
         {

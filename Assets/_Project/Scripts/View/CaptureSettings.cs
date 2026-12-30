@@ -51,6 +51,14 @@ namespace LanesOfVietnam.View
         public float Soldier = float.NaN;
         /// <summary>And turned this many degrees round him (180: his front); and the man taken (walked), as U takes him. PLAN §12.130.</summary>
         public float SoldierYaw;
+        /// <summary>The soldier's view's grade in place of SoldierLook's: eye=stops:contrast:lift:gamma (PLAN §12.211). Null: its own.</summary>
+        public float[] Eye;
+        /// <summary>How much of the contact shade the sun's light takes (contactsun=0.5); null keeps ContactShade's.</summary>
+        public float? ContactSun;
+        /// <summary>The soldiers' edge light in place of SkyLighting's (edge=0: none).</summary>
+        public float? Edge;
+        /// <summary>The glasses on the dead man with the most dead round him (dead=1), as men=1 for the living.</summary>
+        public bool Dead;
         public bool Take;
         /// <summary>near=0: the ground's near detail off (PLAN §12.127), for a before and after from one build.</summary>
         public bool NoNear;
@@ -402,6 +410,10 @@ namespace LanesOfVietnam.View
                         break;
                     }
                     case "soldier": c.Soldier = float.Parse(v, inv); break;
+                    case "eye": c.Eye = System.Array.ConvertAll(v.Split(':'), t => float.Parse(t, inv)); break;
+                    case "edge": c.Edge = float.Parse(v, inv); break;
+                    case "contactsun": c.ContactSun = float.Parse(v, inv); break;
+                    case "dead": c.Dead = v == "1" || v == "true"; break;
                     case "soldieryaw": c.SoldierYaw = float.Parse(v, inv); break;
                     case "take": c.Take = v == "1" || v == "true"; break;
                     case "near": c.NoNear = v == "0" || v == "false"; break;

@@ -199,8 +199,22 @@ Shader "LOV/Foliage"
             half fog : TEXCOORD3;
             half height : TEXCOORD4;         // 0 at the root, 1 at the top
             half across : TEXCOORD5;         // 0 at one edge of the card, 1 at the other (0 on a mesh without it)
+            float2 foot : TEXCOORD7;         // a low plant's metres above its root (1 for one that stands), and along its card
             half keep : TEXCOORD6;           // how much of it the far plants' thinning keeps (ThinKeep)
         };
+
+        // A low plant's foot, ragged. Its card went into the ground along one straight line, the clump cut off flat like a
+        // brush, and over a man's shoulder that line is a hand's breadth from the lens (PLAN §12.211). So the foot is cut
+        // in points, blade by blade, three to fourteen centimetres up from the root, and the ground shows between them.
+        void FootClip(float2 foot)
+        {
+            if (foot.x >= 0.15) return;
+            float x = foot.y * 22;
+            float cell = floor(x);
+            half tall = frac(sin(cell * 12.9898) * 43758.5453);
+            half point_ = abs(frac(x) - 0.5) * 2;
+            clip(foot.x - 0.03 - 0.11 * tall * point_);
+        }
 
         Varyings Vert(Attributes i)
         {
@@ -240,6 +254,8 @@ Shader "LOV/Foliage"
             o.tint = half4(i.color.rgb, i.plant.y);
             o.height = h;
             o.across = i.across.x;
+            // (Its height as it is, below nothing under the root, where the sway's is held at nothing.)
+            o.foot = float2(i.across.y > 0 ? i.plant.x * i.across.y : 1, i.card.x);
             o.fog = ComputeFogFactor(o.positionCS.z);
             // (Left out: its triangles drawn to a point, which draws nothing.)
             o.keep = ThinKeep(p, i.color.a);
@@ -307,6 +323,7 @@ Shader "LOV/Foliage"
                 }
                 else clip(a.a - Cutoff(i.positionCS));
                 ThinClip(i.keep, i.positionCS);
+                FootClip(i.foot);
                 LensFade(i.positionWS, i.positionCS);
                 half charred, burning;
                 LOV_Burn(i.positionWS, charred, burning);
@@ -372,6 +389,7 @@ Shader "LOV/Foliage"
                 half4 a = AlbedoAt(i.uv, MipBias(i.positionWS));
                 clip(a.a - _Cutoff);
                 ThinClip(i.keep, i.positionCS);
+                FootClip(i.foot);
                 half charred, burning;
                 LOV_Burn(i.positionWS, charred, burning);
                 BurnClip(i.uv, a.rgb, charred, i.across, i.height);
@@ -394,6 +412,7 @@ Shader "LOV/Foliage"
                 half4 a = AlbedoAt(i.uv, MipBias(i.positionWS));
                 clip(a.a - Cutoff(i.positionCS));
                 ThinClip(i.keep, i.positionCS);
+                FootClip(i.foot);
                 LensFade(i.positionWS, i.positionCS);
                 half charred, burning;
                 LOV_Burn(i.positionWS, charred, burning);
@@ -418,6 +437,7 @@ Shader "LOV/Foliage"
                 half4 a = AlbedoAt(i.uv, bias);
                 clip(a.a - Cutoff(i.positionCS));
                 ThinClip(i.keep, i.positionCS);
+                FootClip(i.foot);
                 LensFade(i.positionWS, i.positionCS);
                 half charred, burning;
                 LOV_Burn(i.positionWS, charred, burning);

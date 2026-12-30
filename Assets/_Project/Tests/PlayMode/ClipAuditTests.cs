@@ -77,7 +77,17 @@ namespace LanesOfVietnam.Tests
             return $"{m.Side} sq{m.Squad} {m.Weapon} cover {m.Cover} {q.Order}";
         }
 
-        [UnityTest, Category("Clip")]
+        // (Three maps' fights drawn frame by frame: over Unity's own three minutes on the battery, 2026-12-30. Cut off, it left
+        // the clock at sixty frames a second for whatever ran after it, and three tests of the soldier's view failed for that.)
+        [UnityTearDown]
+        public IEnumerator Clock()
+        {
+            Time.captureFramerate = 0;
+            Time.timeScale = 1f;
+            yield return null;
+        }
+
+        [UnityTest, Category("Clip"), Timeout(480000)]
         public IEnumerator Men_are_not_drawn_through_the_ground_each_other_or_cover()
         {
             yield return UIAuditInterfaceTests.LoadAndDeploy();

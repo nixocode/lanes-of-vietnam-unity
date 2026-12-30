@@ -54,6 +54,9 @@ namespace LanesOfVietnam.View
         private readonly System.Collections.Generic.List<int> _gone = new System.Collections.Generic.List<int>();
         private SkyLighting _sky;
         private Volume _volume;
+        /// <summary>The picture over a man's shoulder: its exposure in stops, its contrast, and its shade lifted (LiftGammaGain's w).</summary>
+        public const float EyeStops = 0.4f, EyeContrast = 12f, EyeLift = -0.01f, EyeGamma = 0.03f, EyeGain = 0.1f;
+        private float _stops;
         private ColorAdjustments _grade;
         private float _mouth;
         private Light _fill;
@@ -87,7 +90,7 @@ namespace LanesOfVietnam.View
         /// as a deeper green rather than paling to the sky's white.
         /// </summary>
         private static readonly Color CanopyAir = new Color(0.5f, 0.62f, 0.6f);
-        private static readonly int ScaleId = Shader.PropertyToID("_Scale");
+        private static readonly int ScaleId = Shader.PropertyToID("_Scale"), EdgeId = Shader.PropertyToID("_LovEdge");
         private static readonly int SharpId = Shader.PropertyToID("_LovSharp");
 
         private int _warmed, _progPrev;
@@ -150,10 +153,17 @@ namespace LanesOfVietnam.View
             _root = FindAnyObjectByType<GameRoot>();
             var profile = ScriptableObject.CreateInstance<VolumeProfile>();
             var grade = profile.Add<ColorAdjustments>(true);
-            grade.contrast.Override(16f);
+            // (These stand in for the battle view's own, Post.asset's, while he is looked at, and are not added to them.)
+            var dial = CaptureSettings.Active != null ? CaptureSettings.Active.Eye : null;
+            _stops = dial != null ? dial[0] : EyeStops;
+            grade.contrast.Override(dial != null ? dial[1] : EyeContrast);
             grade.saturation.Override(-2f);
-            grade.postExposure.Override(0f);
+            grade.postExposure.Override(_stops);
             _grade = grade;
+            var shade = profile.Add<LiftGammaGain>(true);
+            shade.lift.Override(new Vector4(1, 1, 1, dial != null ? dial[2] : EyeLift));
+            shade.gamma.Override(new Vector4(1, 1, 1, dial != null ? dial[3] : EyeGamma));
+            shade.gain.Override(new Vector4(1, 1, 1, EyeGain));
             var edge = profile.Add<Vignette>(true);
             edge.intensity.Override(0.3f);
             edge.smoothness.Override(0.5f);
@@ -228,6 +238,7 @@ namespace LanesOfVietnam.View
                                                        Mathf.Lerp(_sky.HazeMost, HazeMost, w), _sky.HazeHigher));
             var air = Color.Lerp(_sky.HorizonLinear, _sky.HorizonLinear * CanopyAir, w);
             Shader.SetGlobalColor(HazeColorId, air);
+            Shader.SetGlobalFloat(EdgeId, SkyLighting.Edge * (1f - w));
             if (_fogBattle < 0f || w <= 0f) _fogBattle = RenderSettings.fogDensity;
             RenderSettings.fogDensity = Mathf.Lerp(_fogBattle, _fogBattle * FogKept, w);
             RenderSettings.fogColor = air.gamma;
@@ -382,7 +393,7 @@ namespace LanesOfVietnam.View
             float want = w > 0.5f ? MouthDepth() : 0f;
             _mouth = Mathf.MoveTowards(_mouth, want, Time.unscaledDeltaTime * (want > _mouth ? 0.8f : 1.5f));
             float k = Mathf.SmoothStep(0f, 1f, _mouth);
-            if (_grade != null) _grade.postExposure.value = MouthStops * k;
+            if (_grade != null) _grade.postExposure.value = _stops + MouthStops * k;
             var cam = Rig != null ? Rig.Camera : null;
             if (k > 0.01f && cam != null)
             {

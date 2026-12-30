@@ -935,9 +935,9 @@ MonoBehaviour:
   AmbientShare: 0.55
   WhiteBalance: 0.6
   Warmth: 0.4
-  HazeFrom: 65
-  HazeDensity: 0.003
-  HazeMost: 0.6
+  HazeFrom: 55
+  HazeDensity: 0.0045
+  HazeMost: 0.65
   HazeHigher: 0.3
   Post: {fileID: 1264793857}
   ReflectSky: 1
