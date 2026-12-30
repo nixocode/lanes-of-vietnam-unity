@@ -14100,3 +14100,24 @@ was, and the sun's 0.93. `tools/viewcheck/run.sh`: 0 errors. Nothing in `Sim/` c
   ground under the watchtower and the trucks, and any line at the bake's edges.
 - The frame cost with the probe, `?perf=1&stress=1`, with and without: one texture read a ground vertex, which should not
   show.
+
+**Items 2 to 4, for the same turn on the Mac.** Each is work for the eyes, and what the code already does was looked at
+first, so the turn starts from it:
+- *The dead* (item 2). A body lying is already tilted to the ground under it and let down or lifted onto it
+  (`ArmyView.Lie`, `LieTilt` 50 degrees, §12.99 and §12.177); the helmet is the head bone's alone and was refitted on
+  2026-12-24 (§12.173, `tools/art/helmet_fit.py`); the blood is marks on the ground at its height (`CombatView.Bled`), and
+  the owner asked for more of it in playtest 9, so it is not made smaller. What the audit saw on 2026-12-06 may be gone.
+  Look first: the dead on the firebase, LZ X-Ray and The Razorback (the slopes), in the battle view and over a shoulder,
+  some seconds after a fight (`tools/capture.sh "scenario=lz-x-ray,seed=3,tick=2400,..."`), and fix what the pictures
+  show: an end pose, a helmet, the stains' colour. `SoldierFigure.cs` is the frame-rate thread's to change next (a far
+  man's mesh baked when he is posed): agree with it before touching it.
+- *An edge light on the men* (item 3). The soldiers are drawn in URP's own Lit (`Art/Soldiers3D/*.mat`), which has none.
+  It needs a shader of the project's own for the six soldier materials: Lit with a faint rim in the sky's colour,
+  about (1 - N·V)^4 x 0.25, in the battle view alone (a global that `SoldierLook` eases to 0 at the shoulder). Written
+  where it can be compiled and seen, not in the cloud. Its cost: a few operations a soldier's pixel, nothing per man.
+- *The grade and the haze* (item 4). The capture already has every dial: `sat`, `lgg` (lift:gamma:gain), `haze`
+  (from:density:most), `fog`, `fogfrom`/`fogto`, `tint`, `ev`, `sun`, `amb`, `warm`, `tone`. The firebase's frame from the
+  audit, as it is and with each of `sat=-22` (the greens less loud), `lgg=-0.07:-0.06:0.1` (the shade deeper) and
+  `haze=55:0.0045:0.65` (the far jungle a band, not the picture), and all three: `tools/capture.sh
+  "scenario=firebase,seed=3,tick=1400,ui=1,sat=-22,out=captures/grade_sat.png"` and so on; then Rice Fields and LZ X-Ray.
+  What is chosen goes into `Post.asset` (or a theatre's own, if one map wants another) and `SkyLighting`'s haze.
