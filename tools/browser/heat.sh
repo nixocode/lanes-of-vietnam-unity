@@ -44,7 +44,7 @@ sample() {   # sample <file>: one line every 2 s until killed
     local cpu=$(ps -A -o %cpu=,comm= | awk '/Chrome|Chromium/ {s+=$1} END {printf "%.0f", s}')
     local uni=$(ps -A -o %cpu=,comm= | awk '/Unity/ {s+=$1} END {printf "%.0f", s}')
     print "$(( $(date +%s) - t0 )) ${sys:-NA} ${inn:-NA} ${bat:-NA} ${tmp:-NA} ${chg:-NA} ${th:-100} $cpu $uni" >> $1
-    (( n++ ))
+    n=$(( n + 1 ))   # (not (( n++ )): under set -e its status 1 at n 0 ended the sampler)
     sleep 2
   done
 }
