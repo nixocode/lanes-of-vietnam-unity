@@ -78,6 +78,11 @@ namespace LanesOfVietnam.View
                             r.material.SetVector("_MipBias", new Vector4(b.x, cap.PlantBias, b.z, b.w));
                         }
             }
+            if (cap.Contact.HasValue)
+            {
+                ContactShade.Enabled = cap.Contact.Value > 0;
+                if (cap.Contact.Value > 0) ContactShade.Strength = cap.Contact.Value;
+            }
             if (cap.GroundDebug != 0 || cap.GroundGrad > 0)
             {
                 // Renderer.material makes a per-renderer copy: the asset is not touched.

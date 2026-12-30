@@ -320,6 +320,8 @@ namespace LanesOfVietnam.View
             // What this build made for itself, to be freed with it.
             _madeMeshes.Clear();
             foreach (var m in Resources.FindObjectsOfTypeAll<Mesh>()) if (!before.Contains(m)) _madeMeshes.Add(m);
+            // The shade where things meet the ground, baked from above once all of it stands (ContactShade, PLAN §12.210).
+            ContactShade.Request(this);
             WorldsBuilt++;
         }
 
@@ -379,6 +381,7 @@ namespace LanesOfVietnam.View
                 foreach (Transform c in view.transform) Destroy(c.gameObject);
             }
             if (Outer != null) Outer.Teardown();
+            ContactShade.Clear();
             foreach (var m in _madeMeshes) if (m != null) Destroy(m);
             _madeMeshes.Clear();
             if (CoverView != null) CoverView.Built.Clear();

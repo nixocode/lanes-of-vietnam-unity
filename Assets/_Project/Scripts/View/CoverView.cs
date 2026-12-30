@@ -140,7 +140,13 @@ namespace LanesOfVietnam.View
         private void Show(int id, bool on)
         {
             if (!_pieces.TryGetValue(id, out var r)) return;
-            for (int k = r.from; k < r.to && k < Built.Count; k++) if (Built[k] != null) Built[k].enabled = on;
+            for (int k = r.from; k < r.to && k < Built.Count; k++)
+                if (Built[k] != null)
+                {
+                    // The ground round it shaded again, as it now stands (ContactShade, PLAN §12.210).
+                    if (Built[k].enabled != on) ContactShade.Changed(Built[k].bounds);
+                    Built[k].enabled = on;
+                }
         }
 
         /// <summary>

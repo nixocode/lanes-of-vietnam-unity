@@ -140,8 +140,11 @@ namespace LanesOfVietnam.View
         public float[] Tint;
         /// <summary>Tonemapper for this capture: aces or neutral; null keeps the profile's.</summary>
         public string Tone;
-        /// <summary>The ground shader's debug view (1 albedo, 2 normal, 3 layers, 4 lit without normal map, 5 grey card); 0 off.</summary>
+        /// <summary>The ground shader's debug view (1 albedo, 2 normal, 3 layers, 4 lit without normal map, 5 grey card, 6 the
+        /// contact shade alone); 0 off.</summary>
         public int GroundDebug;
+        /// <summary>The contact shade's strength (ContactShade, PLAN §12.210): 0 without it; null keeps the game's.</summary>
+        public float? Contact;
         /// <summary>The ground shader's texture gradient scale (mip bias); 0 keeps the material's.</summary>
         public float GroundGrad;
         /// <summary>The plants' far mip bias (every map); negative keeps the material's.</summary>
@@ -285,6 +288,7 @@ namespace LanesOfVietnam.View
                     case "frames": c.Frames = int.Parse(v, inv); break;
                     case "ev": c.Ev = float.Parse(v, inv); break;
                     case "ground": c.GroundDebug = int.Parse(v, inv); break;
+                    case "contact": c.Contact = float.Parse(v, inv); break;
                     case "groundgrad": c.GroundGrad = float.Parse(v, inv); break;
                     case "plantbias": c.PlantBias = float.Parse(v, inv); break;
                     case "usplan": c.UsPlan = v; break;

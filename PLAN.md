@@ -13907,3 +13907,57 @@ browser. **Not** in `main` and not on the demo.
 
 **Left.** The 22 looks: men lying down (13), and men for a moment as they change pose, seven of them walking. A VC machine gunner lying down can show a
 little of the butt's wood at the top of his shoulder. The smoke that blinked (§12.184) has still not been looked at on LOW.
+
+### 12.210 The shade where things meet the ground (2026-12-30, a cloud session, `claude/project-thread-6r3nfo`; not yet built)
+
+**Asked.** The owner, 2026-12-30: "resume work, see what would make the game look better and also optimize it". The
+coordinator gave this thread the look. A ranked list went to the owner first, each item checked against the code (most
+of `Docs/audit/EARLY-ACCESS-AUDIT.md` is done: the framing, the empty deck group, the order marker, the pile at a
+trench's end, the smoke): 1, shade where things meet the ground; 2, the dead, still dolls on a slope with the helmet off
+the head (audit item 3, open); 3, a faint edge light on the men in the battle view; 4, the grade and the haze by eye, a
+map at a time; 5, a sky and a time of day per operation, and 6, dirt and wall textures and more men, both downloads that
+wait for the owner's yes. Within the frame-rate thread's limits (its message of 2026-12-30): nothing per man, no
+full-screen pass, under 0.5 ms each.
+
+**Seen in the code.** Nothing darkened the ground round a sandbag wall, a bunker, a truck or the foot of a berm. The
+ground darkened by its own small relief alone (`Ground.shader`, `_Cavity`, by the layers' heights) and a plant at its
+root (`Foliage.shader`, `_FieldOcclusion`); the renderer has no screen-space occlusion (`URP-Web_Renderer.asset`, no
+features). In the firebase's pictures (`wire-in-battle.jpg`, 2026-12-25) everything stands on the grass as if set down on
+a lawn.
+
+**Built.** `View/ContactShade.cs` (new): two frames after a world is built (`GameRoot.BuildWorld`, `ContactShade.Request`),
+the ground's own renderers and then what stands on it (every `MeshRenderer` under `CoverView`, `WorldDressing` and
+`RiverView`, not the plants, nothing drawn through alpha, none of the project's own effect shaders) are drawn from straight
+above into a texture of heights, 0.25 m a texel, from 30 m past either end of the map and from the ground's near edge (sim
+z 32) to sim z -40, past the far lane: 600 x 288 texels on a map 45 m each way. The shader that draws them is
+`Resources/Shaders/HeightFromAbove.shader` (new, in Resources so a build keeps it): the height in sixteen bits over red and
+green of an ordinary colour texture, which every browser can draw into and read back. Read back once, each texel's horizon
+is looked for in eight directions out to 2.5 m (`Reach`), what stands on the ground counted no higher than 1.6 m over it
+(`Tallest`: a truck's bed or a tower's platform is open to the sky from the side, which a height from above cannot know),
+a rise under about 6 degrees ignored (`Bias`), and the share of the sky the texel sees kept: the average of cos² of the
+horizon's height, which is how a level surface weighs its sky. That share goes into a texture of a byte a texel, which
+`Ground.shader` reads at each vertex (a pixel of the ground already reads fifteen textures, and WebGL 2 promises a shader
+sixteen; the vertices are 0.4 m apart over the field) and takes as the occlusion of the sky's light, with 0.3 of it on the
+sun's (`ToSun`, as URP's own occlusion takes at its defaults) and 0.8 at most (`Strength`). A position wrecked or standing
+again bakes the ground round it again (`CoverView.Show`, `ContactShade.Changed`, at most four times a second); a thread that
+builds things in a match calls `ContactShade.Changed(renderer.bounds)` when one goes up or comes down. Off with `?contact=0`;
+`?contact=0.6` draws it at that strength; in a capture `contact=0` or `contact=0.6`, and `ground=6` draws the shade alone.
+
+**Measured, in the cloud** (the horizon search ported to a script on made-up ground, the bake's own numbers): beside a
+sandbag wall 0.6 m high the ground sees 0.72 of the sky at 0.25 m from it, 0.84 at 0.5 m, 0.95 at 1 m and all of it at 2 m;
+under a truck's middle 0.04, 0.5 m beside it 0.68, 1.5 m off 0.94; a trench 1.2 m deep and a metre wide 0.5 on its floor, all
+of it on its lip; an open hillside of 20 degrees 0.986. So at the most the sky's light at a wall's foot is 0.78 of what it
+was, and the sun's 0.93. `tools/viewcheck/run.sh`: 0 errors. Nothing in `Sim/` changed: no pin moves.
+
+**Left for the Mac.**
+- Compile it (two shaders, and the new files have no `.meta`: `View/ContactShade.cs`, `Resources/Shaders/HeightFromAbove.shader`
+  and its folder, `Tests/PlayMode/ContactShadeTests.cs`).
+- `ContactShadeTests` (PlayMode, category Contact): a bake on the firebase, shade beside three quarters of its sandbag walls,
+  more than half the ground open, and the ground told to read it and not when it is off. The log's `[LOV] contact shade` line
+  gives its size and its time; the first bake on the firebase should take tens of milliseconds, once.
+- Look at it: the firebase, Rice Fields and LZ X-Ray in the battle view and over a man's shoulder, with and without
+  (`contact=0`), and `ground=6`. The things to look for: the shade lying the right way round (beside the walls, not
+  mirrored across the map), the trench floors (0.5 of the sky may be too dark with the ground's own cavity on top), the
+  ground under the watchtower and the trucks, and any line at the bake's edges.
+- The frame cost with the probe, `?perf=1&stress=1`, with and without: one texture read a ground vertex, which should not
+  show.

@@ -54,7 +54,7 @@ Shader "LOV/Ground"
         _NearDetail ("Near detail: R litter, G verge, B track, A earth (brightness over average, 0.5 = 1)", 2D) = "grey" {}
         _Near ("Near detail: full within (m), gone at (m), metres per repeat, texels across", Vector) = (9, 15, 2, 1024)
         _NearStrength ("Near detail: brightness, relief (m of height for the full range)", Vector) = (1, 0.02, 0, 0)
-        [Enum(Off,0,Albedo,1,Normal,2,Layers,3,Lit flat normal,4,Grey card,5)] _DebugView ("Debug view", Float) = 0
+        [Enum(Off,0,Albedo,1,Normal,2,Layers,3,Lit flat normal,4,Grey card,5,Contact shade,6)] _DebugView ("Debug view", Float) = 0
     }
 
     SubShader
@@ -69,6 +69,26 @@ Shader "LOV/Ground"
         TEXTURE2D(_Normal0); SAMPLER(sampler_Normal0);
         TEXTURE2D(_Normal1); TEXTURE2D(_Normal2); TEXTURE2D(_Normal3); TEXTURE2D(_Normal4);
         TEXTURE2D(_NearDetail);
+
+        // Where things meet the ground (ContactShade.cs, PLAN §12.210): the share of the sky the ground sees, baked from
+        // above when a map is built, a byte a texel over a rectangle of the world. Globals, set by ContactShade, so outside
+        // the material's buffer: x and z of the rectangle's corner and 1 / its size along each; the strength (0 with
+        // nothing baked, and so nothing done) and how much of it the sun's light takes too.
+        TEXTURE2D(_LovContact); SAMPLER(sampler_LovContact);
+        float4 _LovContactRect;
+        half4 _LovContactOn;
+
+        // Read at the ground's vertices, not its pixels. A pixel of the ground already reads fifteen textures with the
+        // sun's shadow, the clouds' cookie and the sky's reflection, and a browser promises a shader sixteen (WebGL 2's
+        // least); the vertices have sixteen of their own. Over the field they are 0.4 m apart (GroundView's first band),
+        // close enough for a shade that changes over half a metre and more, and down a trench's wall it runs from the lip
+        // to the floor as the wall does.
+        half LOV_ContactAt(float3 positionWS)
+        {
+            float2 uv = (positionWS.xz - _LovContactRect.xy) * _LovContactRect.zw;
+            half seen = SAMPLE_TEXTURE2D_LOD(_LovContact, sampler_LovContact, saturate(uv), 0).r;
+            return all(uv == saturate(uv)) ? seen : 1;
+        }
 
         CBUFFER_START(UnityPerMaterial)
             float4 _Tile;
@@ -100,6 +120,7 @@ Shader "LOV/Ground"
             float3 normalWS : TEXCOORD1;
             half4 color : TEXCOORD2;
             half fog : TEXCOORD3;
+            half contact : TEXCOORD4;   // the share of the sky seen (ContactShade), 1 where nothing is baked
         };
 
         Varyings Vert(Attributes i)
@@ -110,6 +131,7 @@ Shader "LOV/Ground"
             o.normalWS = TransformObjectToWorldNormal(i.normalOS);
             o.color = i.color;
             o.fog = ComputeFogFactor(o.positionCS.z);
+            o.contact = LOV_ContactAt(o.positionWS);
             return o;
         }
         ENDHLSL
@@ -306,10 +328,17 @@ Shader "LOV/Ground"
                 float3 nWS = normalize(T * n.x + B * n.y + N * n.z);
 
                 half occlusion = lerp(1 - _Cavity, 1, height);
+                // And the shade where things meet the ground (ContactShade): the sky's light by the share of it seen, and
+                // a little of the sun's, as URP's own screen-space occlusion takes at its defaults.
+                half contact = lerp(1, i.contact, _LovContactOn.x);
+                occlusion *= contact;
+                half3 lit = albedo * lerp(1, contact, _LovContactOn.y);
                 // Debug views, for tuning by capture (nopost=1): what the
                 // surface is, without the light.
                 if (_DebugView > 0.5)
                 {
+                    // 6: the contact shade alone.
+                    if (_DebugView > 5.5) return half4(contact.xxx, 1);
                     if (_DebugView < 1.5) return half4(albedo, 1);
                     if (_DebugView < 2.5) return half4(nWS * 0.5 + 0.5, 1);
                     if (_DebugView < 3.5) return half4(b.y + b.w + b4, b.x + b.w, b.z + b4, 1);
@@ -317,7 +346,7 @@ Shader "LOV/Ground"
                     // An 18% grey card lying on the ground: its colour is the light.
                     return LOV_Shade(i.positionWS, N, i.positionCS, 0, 0.18, 0, 1, 0);
                 }
-                return LOV_Shade(i.positionWS, nWS, i.positionCS, i.fog, albedo, smooth, occlusion, 0);
+                return LOV_Shade(i.positionWS, nWS, i.positionCS, i.fog, lit, smooth, occlusion, 0);
             }
             ENDHLSL
         }
