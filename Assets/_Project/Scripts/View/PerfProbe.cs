@@ -86,6 +86,10 @@ namespace LanesOfVietnam.View
                         camData.requiresDepthOption = CameraOverrideOption.Off;
                         break;
                     case "hdr": cam.allowHDR = false; break;
+                    // The heat bench's day 3 (PLAN §12.168b): the far men skinned with two bones as before, and every man
+                    // posed every frame (what the posing schedule saves, and whether Unity skins a man it did not pose).
+                    case "bone1": ArmyView.FarBone1 = false; break;
+                    case "schedule": if (root.ArmyView != null) root.ArmyView.StepAll = true; break;
                     // Anisotropic filtering: none at all, and each texture's own level rather than every texture's forced up.
                     case "aniso": QualitySettings.anisotropicFiltering = AnisotropicFiltering.Disable; break;
                     case "anisotex": QualitySettings.anisotropicFiltering = AnisotropicFiltering.Enable; break;

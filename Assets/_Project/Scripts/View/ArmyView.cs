@@ -233,6 +233,14 @@ namespace LanesOfVietnam.View
         /// frame just when the frames were slowest, and that made them slower.</summary>
         public const float NearPixels = 110f, BriskFrame = 1f / 75f;
         /// <summary>
+        /// A man under this many pixels tall is skinned with one bone a vertex, not two (PLAN §12.168b): the skinning is the
+        /// processor's (WebGL 2 has no GPU skinning), a fight's 4.1 ms of 17 in the owner's Chrome, and it goes with the
+        /// bones a vertex. At 45 px a joint's blend is a pixel or two. <see cref="FarBone1"/> off (the probe's off=bone1) for
+        /// the measure of it.
+        /// </summary>
+        public const float FarPixels = 45f;
+        public static bool FarBone1 = true;
+        /// <summary>
         /// Figures made in one frame, at most (PLAN §12.166). A figure is a copy of a rigged body with its animator, made the
         /// frame its man first appears; a squad raised is ten of them in one frame, and in the owner's Chrome that frame took
         /// 64 ms in the men alone. The rest are made in the frames after, one or two a frame, where they stand: a man appears
@@ -1158,7 +1166,7 @@ namespace LanesOfVietnam.View
                     bool thrifty = GameSettings.Now.Thrifty;
                     bool always = StepAll || i == eyeMan;
                     every = always ? 1 : !seen ? (thrifty ? 6 : 4) : px < NearPixels && (brisk || thrifty) ? (thrifty ? 3 : 2) : 1;
-                    f.Body.quality = px >= NearPixels || always ? SkinQuality.Bone4 : SkinQuality.Bone2;
+                    f.Body.quality = px >= NearPixels || always ? SkinQuality.Bone4 : px < FarPixels && FarBone1 ? SkinQuality.Bone1 : SkinQuality.Bone2;
                     seenClose = px >= NearPixels || always;
                 }
                 bool step = (frame + i) % every == 0 || tumbling >= 0f;

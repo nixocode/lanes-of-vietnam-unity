@@ -13943,3 +13943,35 @@ paused on a 120 Hz screen) and that the frames really come at that rate (the pro
 the main loop's timing again itself, the rate will not change and the line will say it did: then the fallback is
 Unity's own `targetFrameRate`, measured for judder. Then the heat bench: the baseline, and `FRAMES=60` and the paused and
 menu scenes against it.
+
+#### 12.168b Day 3 read from the code: where a fight's frame goes, and what to cut (2026-12-30, a cloud session; not built)
+
+The owner, 2026-12-30: "resume work, see what would make the game look better and also optimize it". The days of §12.168
+have moved with the Mac: the baseline and day 2 share one stretch once the combined update is built; day 3 after them.
+
+**Where it goes** (§12.166's stages, the firebase's big fight in the owner's Chrome, 17.4 ms): before the drawing 11.1 —
+the skinning 4.1 (`PostLateUpdate.UpdateAllSkinnedMeshes`, on the processor: WebGL 2 has no GPU skinning, and the project
+has it off), the scripts' Update 4.0 (in it the men's own 3.3, `ArmyView`, most of it each posed man's `Animator.Update`),
+the effects 1.6; the drawing 5.3. So the processor's share is two thirds, and the men are most of it, twice: posed, then
+skinned.
+
+**The cuts, most promising first; each measured alone by the bench and the probe, and a look pair:**
+1. *The far men skinned with one bone a vertex* (built: `ArmyView.FarPixels` 45 px, `FarBone1`; the probe's `off=bone1`
+   puts it back). Skinning goes with the bones a vertex; a man under 45 px tall is most of a fight's men in the battle view.
+   A joint's blend at that size is a pixel or two. Expected: up to half of the skinning stage, 1 to 2 ms.
+2. *A man skinned only when he is posed.* The posing schedule already poses a small man every second frame (every third
+   thrifty, every fourth or sixth off the screen), but if Unity skins every visible renderer every frame whether its
+   bones moved or not, the skinning saves nothing from it. Measured first: `off=schedule` (every man posed every frame)
+   against the plain probe; if the skinning stage does not move, the cut is to bake a small man's mesh when he is posed
+   (`SkinnedMeshRenderer.BakeMesh`, as his wounds already do) and draw that between, his skinned renderer off. Up to half
+   the skinning again for the small men. More code; only if the measure says so.
+3. *A coarser body far off.* Skinning costs by the vertex; a far man drawn from a body with a quarter of the vertices
+   (a second, decimated copy of the figure under a LOD group, made on the Mac) is a quarter of his skinning and of his
+   shadow's. Needs the licensed body, so on the Mac; Unity 6's Mesh LOD does not help here, as it shares the vertices.
+4. *The scripts' Update.* Beside the men, 0.7 ms in other scripts; a per-script timing in the probe would say whose. Small.
+5. *The drawing's 5.3:* MSAA 4x against SMAA in watts (HIGH, §12.159, was chosen on frames, not power), and the men's
+   shadows: a man under 45 px casting no shadow of his own body (a blob under him) is a draw a man less in the shadow map.
+   Each a picture question too: a look pair before any is kept.
+
+**For the Mac.** Compile; the plain probe with and without `off=bone1`, and with `off=schedule`; the stage lines'
+`UpdateAllSkinnedMeshes` and the watts from the heat bench. A close look at a far squad with it on and off (lookmaps).
