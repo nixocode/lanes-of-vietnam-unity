@@ -13982,3 +13982,14 @@ Compiled and tested at 08da4e0: `tools/editrun` 220 of 220, EditMode in Unity 23
   test asks that now (`ArmyView.RifleReady`).
 
 GunHold and Soldiers all pass after both.
+
+**The browser build** (2026-12-30, from a316edb; the first, of 12-26, was lost with the Mac's temporary folder). `web.data.br` 31,414,994 bytes
+(29.96 MiB, under the 30), the phone's 43.7 MiB; `tools/deploy.sh` stages it and finds nothing wrong. Not deployed. Played in headless Chrome with
+real mouse and key events (`tools/browser/drive.mjs`):
+- The Wire from its start to its end screen: no exception. A right tap keeps the sights up; five left taps, five rounds; a held trigger fires
+  every 0.4 s. The grenade went (1 to 0) and a burst was seen down the lane; how far it went was not measured here.
+- The firebase's opening: HOLD FIRE UNTIL CONTACT, grey, amber after a pull, at the hip and in the sights. Three pulls, no round, then or in the
+  half minute after. The Wire has no such opening: its attackers are seen in the first seconds and he may fire.
+- Smoke on the default detail and on LOW: whole, no hard edge where it meets the ground.
+- The walked man goes with his rifle up and his right sleeve clean. In one picture as he stops (`Docs/shots/combined-close-2026-12-30.jpg`, top
+  right) his left hand is open beside the fore-end; not looked into.
