@@ -13739,6 +13739,49 @@ at 0.8 of what it did, on every map (`GameRoot.WorldPace`; read as 20% slower).
   time. His legs are chosen for his own pace and played faster by as much. His rifle, his reloads and his men are the world's.
 - To compare: `?pace=1` in the page address is the game as it was, and any number from 0.5 to 1.5 is taken.
 
+### Flicker (2026-12-25, on the Mac, `claude/project-thread-vu6jvr`)
+
+**Asked.** The owner, playing: "lots of werid artifacts, textuters or obects that flicker", debugged from the picture as
+well as the code.
+
+**Measured, on the live build (main c861df4, its data.br the same bytes as the demo's).** Headless Chrome at 2592 x 1370,
+`?perf=1&seed=3&quality=...`, every frame the page showed for 3 to 4 s (`drive.mjs` `cast`), a pixel counted when it went
+up and back down (or down and up) by more than 14 of 255 in three frames, three or more times; the camera still. The
+battle view on the firebase, paused, at HIGH, MEDIUM and LOW: 0.06 to 0.10% of the picture, all of it plant edges in the
+wind; frame against frame at full resolution nothing but the plants moves. So nothing flickers on its own there: no
+surfaces fighting, no shadow swimming. The soldier's view held still (`soldier=0.01`): the firebase 3.5%, The Razorback
+5.7%, Rice Fields 15.9%, LZ X-Ray 2.5%. With `off=shake` Rice Fields fell to 5.5% (the firebase 3.4%): the camera had
+jumped 2 to 3 px up and down frame to frame (by phase correlation). What is left is leaf edges against the sky.
+
+**What was wrong, most likely first.**
+1. AUTO went up and down for ever. On the owner's 120 Hz screen HIGH took 13.4 ms (§12.159) against AUTO's 11 for that
+   screen, the step below it under its 9.2; a step that failed waited 30 s and was tried again, every time. Each time
+   the plants' edges (MSAA to SMAA), the shadows' reach and the far men changed in front of him.
+2. The thrifty smoke (AUTO's step 1 and down) drew the nearest 150 puffs, sorted by distance every frame: at the cut-off
+   two puffs swapped in and out from frame to frame. Left to the polish thread, which is in the smoke.
+3. The camera's shake swung at 38 a second, near one a frame: a buzz, not a jolt.
+4. Leaf edges against the sky in the soldier's view, sharp there at the owner's word (2026-12-08, Foliage's `_LovSharp`), in the wind.
+5. At AUTO's step 3 and down the far plants are thinned by depth from the camera, each on or off whole, so some pop as it
+   zooms; far men there are posed every third frame.
+
+**Built.** (1) `AutoQuality`: a step that proves too much waits 30 s the first time, 60 the second, and after three
+(`Tries`) is not tried again until the page is loaded or the quality chosen again (`WaitAfter`); test
+`Auto_quality_stops_trying_a_step_that_keeps_failing` (ShotTests). (3) `CameraRig`: the shake at 11 swings a second.
+(4) `Foliage.shader`: in the soldier's view the sway is calmed past 40 m, to a fifth at 140 m, with the far plants kept
+as sharp as before (blurring them would have stilled them too, and the owner asked for them sharp). (5) The thinning
+fades: `ThinKeep` gives each plant 1 to 0 over a band of numbers centred on the old cut, so the share left out is as it
+was, and `ThinClip` takes a plant out by the cutoff's per-pixel noise as it goes, in every pass (its shadow with it).
+Nothing more drawn and no new texture: one varying more, and a clip where a plant is in its band.
+
+**After (2026-12-25, `Builds/flk`, `Build.WebGL -lovOut Builds/flk`; data.br 31,422,547 bytes; PlayMode `Shots` 10 of 10).**
+The same casts, the soldier's view held still, the shake on: Rice Fields at HIGH 15.1% blinking before, 8.0% after; at
+LOW 14.9% and 10.5%; the firebase at HIGH 3.2% and 3.5% (no blast near the lens there: the wind's edges, as before). The
+camera on Rice Fields, frame to frame by phase correlation: before, up and down 1 to 2 px every other frame for a second
+after a blast; after, a jolt and still. AUTO's cycling is a matter of time and the owner's screen, so it is proved by its
+test, not by a cast.
+
+**Left.** The owner's eye on whether what he saw is gone; the smoke's cut-off (the polish thread).
+
 ### 12.179 The flak vest made again, and the straps (2026-12-25, on the Mac, `claude/project-thread-x8o3r8`)
 
 Seen on the live site: the Americans' shirts torn across the back, and a black hole by the arm. Not the shirt: the flak vest
@@ -13907,6 +13950,102 @@ browser. **Not** in `main` and not on the demo.
 
 **Left.** The 22 looks: men lying down (13), and men for a moment as they change pose, seven of them walking. A VC machine gunner lying down can show a
 little of the butt's wood at the top of his shoulder. The smoke that blinked (§12.184) has still not been looked at on LOW.
+
+### 12.183 Rifles up after the first seconds, a smaller grenade, no X (2026-12-25, `claude/project-thread-6rjy0g`; looked at on the Mac)
+
+The owner, 2026-12-25: "the walk is like a walk in the park, immediately after spawn ok but very soon after they should military
+walk". Built in the cloud (b2dee14, which calls it §12.176, a number `main` had given to the bamboo): about six seconds after he
+comes on, a man walks with his rifle up and stooped 11 degrees; the walked man throws up to 32 m; hand grenades are drawn at half
+their old size; the X over a man hit is off.
+
+What the Mac found and put right:
+- It did not compile (`ready` declared twice in `ArmyView`). Renamed.
+- The change of walk was a snap: his hand went 38.6 cm between two frames at 60 a second. Now eased over 0.6 s
+  (`SoldierFigure.GaitEase`), his stride with it: at most 10.0 cm a frame over the change.
+- The stoop was on his chest alone, where the aim takes it out. It is on his back now, as the lean uphill is. Hips to head, on the
+  walk: 2.9 degrees in his first 5 s, 10.3 after 10 s (9.2 before). Aiming on the move he still leans back, 5.1 degrees (6.6
+  before), over only 54 looks.
+
+Measured with a capture test that is not kept: one US squad on the firebase, 24 s at 60 frames a second. The US grenade is drawn
+7.0 x 11.4 x 6.7 cm, the stick grenade 5.5 x 31.9 x 5.2; a throw asked for at 40 m went 33.7.
+
+Tests: editrun 219; Unity EditMode 238 (before the two changes to `SoldierFigure`, which it does not test); after them, Motion 3,
+Shots 9 and GunHold 5. All passed.
+Pictures in `Docs/shots/`: `ready-walk-2026-12-25.png` (above, 3 to 4 s after coming on; below, 11 to 15 s),
+`grenade-half-size-2026-12-25.png` (old size above, new below), `hit-no-marker-2026-12-25.png` (down the sights: before the round,
+then three after it, 0.2 s apart; the log has the man felled).
+
+Left: this branch has neither `main`'s slower world (§12.178) nor the new vest (§12.179); the walk should be looked at again with both.
+
+### 12.192 The stoop kept while he aims, and sights that stay up on a tap (2026-12-25, a cloud session, `claude/project-thread-6rjy0g`)
+
+Asked (the owner, 2026-12-25): "make it so its lock on sights so trackpad users can also play without having to hold down left
+mouse"; and §12.183 left a man aiming on the move leaning back about 5 degrees.
+
+Built (view only, so no `hash` moves):
+- **The stoop while he aims** (`SoldierFigure.PostPose`): first put twice into his lower back and levelled at his shoulders;
+  measured on the Mac it left him upright, and it was changed there (below).
+- **Sights on a tap** (`Commander.AimHeld`): with AIM: HOLD (the default), a press of the right button shorter than `GlassesTap`
+  (0.3 s) leaves the sights up until the next press, the way F already did; a longer press is held as before and drops them when it
+  is let go. AIM: TOGGLE is unchanged. On a trackpad a two-finger tap raises the sights and a one-finger tap fires.
+- **A tapped trigger fires** (`Commander.TapHolds` 0.25 s): a left click shorter than a simulation tick could be let go before
+  the tick saw it. The trigger now stays pulled until a round has gone, or for 0.25 s.
+
+Looked at on the Mac the same day:
+- **The stoop.** Hips to neck, US men aiming on the move, two matches of 45 s on the firebase: 1.8 degrees back without the change,
+  0.1 back with it. Step by step: the aiming clip leans him about 6 back, the stoop brought him 8 forward, and turning onto his man
+  and bringing the barrel up took most of that away. Now his whole back keeps the stoop, nine tenths more of it while he aims
+  (`StoopAiming`), and his arms come up at his shoulders by as much instead of his chest. 8.4 degrees forward over 291 looks (6.1
+  for those aiming nearly straight ahead); some of that is other men in other places: the three pictured,
+  at the same moments, came 5 to 7 degrees forward, to 1 or 2 past upright. VC and NVA 2.2
+  forward (3.3 back), over only 51 looks. The barrel is no further off his man (7.6 degrees, 7.8 before).
+- **The sights and the trigger**, a new test, `A_tap_keeps_the_sights_up_and_a_tapped_trigger_fires_one_round` (the left button
+  through `Commander.LeftButtonForTest`), and in a WebGL build in Chrome with real mouse events: a right tap keeps the sights up, the
+  next lowers them, a held press drops them when let go; nine left taps of 0, 30 and 80 ms fired nine rounds.
+- **Not changed:** nobody fires in the opening infiltration, the walked man included, and nothing tells the player so. A tap made then
+  is kept, and goes as one round when the opening ends.
+
+Tests: viewcheck 0 errors, editrun 220, Unity EditMode 239 (before these view changes), GunHold 6, Shots 9, Motion 3, all passed.
+Picture: `Docs/shots/aim-walk-2026-12-25.png`. Not tried: a real trackpad.
+
+### 12.193 HOLD FIRE in the opening (2026-12-25, a cloud session, `claude/project-thread-6rjy0g`)
+
+Found on the Mac (§12.192): nobody fires in the opening infiltration (`Phase.Opening`, until an attacker is seen or
+`Tune.OpeningMaxSeconds`), the walked man included, and nothing told the player so. A pull made then was kept and went as one round
+when the opening ended, so the trigger looked broken and then fired by itself.
+
+Built (view only, so no `hash` moves; unverified until the Mac compiles it): in the opening `Commander.AimHeld` lets go of his
+trigger (a mouse click, a tap, the phone's FIRE), so nothing is kept for later, and notes when he pulled (`Commander.HoldFireAt`).
+`SightsOverlay` says HOLD FIRE UNTIL CONTACT under the crosshair all through the opening, grey, and larger and amber for 1.5 s after
+he pulls (`HoldFireShown`).
+
+Left for the Mac: viewcheck; GunHold, whose tap test taps after the opening (240 ticks fast-forwarded on the firebase, seed 4).
+In play: the label at the start of a match in the soldier's view, gone at first contact, and a click during it firing nothing,
+then or later.
+
+### 12.194 The combined update on the Mac: its tests, and the sleeve standing (2026-12-26, `claude/project-thread-6rjy0g`)
+
+Compiled and tested at 08da4e0: `tools/editrun` 220 of 220, EditMode in Unity 239 of 239, PlayMode (all but Capture) 87 of 89. The two:
+
+- **The radio man's sleeve, standing.** 6% of the stock's points in it at the hip and 14% at the sights, the same with the fix and without:
+  the lean of §12.192 lifts his arms, and the stock's sling swivel came through the sleeve a quarter of the way down his forearm, less than
+  the capsules saw. They keep the forearm clear as far as 0.68 of the way to his hand now, not 0.6 (`SoldierFigure.ForeTo`): 0% in all seven
+  poses, his hands still on the gun. In half a minute of a fight, 12 looks of 2,307 over 2 cm in (22 in §12.191). `Docs/shots/sleeve-standing-2026-12-26.jpg`.
+- **Each man's walk.** The test wanted the rifle up for a squad's first man alone; since §12.183 every man has it up after a few seconds. The
+  test asks that now (`ArmyView.RifleReady`).
+
+GunHold and Soldiers all pass after both.
+
+**The browser build** (2026-12-30, from a316edb; the first, of 12-26, was lost with the Mac's temporary folder). `web.data.br` 31,414,994 bytes
+(29.96 MiB, under the 30), the phone's 43.7 MiB; `tools/deploy.sh` stages it and finds nothing wrong. Not deployed. Played in headless Chrome with
+real mouse and key events (`tools/browser/drive.mjs`):
+- The Wire from its start to its end screen: no exception. A right tap keeps the sights up; five left taps, five rounds; a held trigger fires
+  every 0.4 s. The grenade went (1 to 0) and a burst was seen down the lane; how far it went was not measured here.
+- The firebase's opening: HOLD FIRE UNTIL CONTACT, grey, amber after a pull, at the hip and in the sights. Three pulls, no round, then or in the
+  half minute after. The Wire has no such opening: its attackers are seen in the first seconds and he may fire.
+- Smoke on the default detail and on LOW: whole, no hard edge where it meets the ground.
+- The walked man goes with his rifle up and his right sleeve clean. In one picture as he stops (`Docs/shots/combined-close-2026-12-30.jpg`, top
+  right) his left hand is open beside the fore-end; not looked into.
 
 ### 12.210 The shade where things meet the ground (2026-12-30, a cloud session, `claude/project-thread-6r3nfo`; not yet built)
 

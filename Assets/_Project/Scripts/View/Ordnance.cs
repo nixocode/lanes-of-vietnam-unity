@@ -25,8 +25,9 @@ namespace LanesOfVietnam.View
     {
         public enum Kind { Lemon, Stick, Round, Bomb, Satchel }
 
-        /// <summary>How much larger than life they are drawn.</summary>
-        public const float Larger = 2.2f;
+        /// <summary>How much larger than life they are drawn. A hand grenade at half that, 1.1: at 2.2 a thrown lemon read as a
+        /// melon down the sights (the owner, 2026-12-25: "lower size by half").</summary>
+        public const float Larger = 2.2f, GrenadeLarger = 1.1f;
 
         /// <summary>Seconds into a throw that the grenade leaves the hand (Mixamo's toss), and that its flight takes.</summary>
         public const float ThrowRelease = 0.45f, ThrowFlight = 1.0f;
@@ -69,7 +70,7 @@ namespace LanesOfVietnam.View
             float lo = float.MaxValue, hi = float.MinValue;
             foreach (var p in v) { lo = Mathf.Min(lo, p.y); hi = Mathf.Max(hi, p.y); }
             float mid = (lo + hi) * 0.5f;
-            for (int i = 0; i < v.Count; i++) v[i] = new Vector3(v[i].x, v[i].y - mid, v[i].z) * Larger;
+            for (int i = 0; i < v.Count; i++) v[i] = new Vector3(v[i].x, v[i].y - mid, v[i].z) * (kind == Kind.Lemon || kind == Kind.Stick ? GrenadeLarger : Larger);
             m = new Mesh { name = "ordnance " + kind };
             m.SetVertices(v); m.SetUVs(0, uv); m.SetTriangles(tris, 0);
             m.RecalculateNormals();

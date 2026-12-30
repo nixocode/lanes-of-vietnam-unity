@@ -104,6 +104,37 @@ namespace LanesOfVietnam.Tests
         }
 
         /// <summary>
+        /// AUTO does not go up and down for ever (PLAN, "Flicker", 2026-12-25): on a 120 Hz screen where the top step is too
+        /// slow and the one below it quick, it went back up every half minute and came down again, and every time the plants'
+        /// edges and the shadows changed. Now each failure doubles the wait, and after three it stays below.
+        /// </summary>
+        [Test, Category("Shots")]
+        public void Auto_quality_stops_trying_a_step_that_keeps_failing()
+        {
+            AutoQuality.ScreenHz = 120;
+            AutoQuality.Reset();
+            float t = 0f;
+            int ups = 0, last = AutoQuality.Level;
+            // 13.4 ms on the top step, 8 ms on any other: ten minutes of it.
+            for (float s = 0; s < 600f; )
+            {
+                float ms = AutoQuality.Level == AutoQuality.Top ? 13.4f : 8f;
+                s += ms / 1000f; t += ms / 1000f;
+                AutoQuality.Feed(ms, t);
+                if (AutoQuality.Level < last) ups++;
+                last = AutoQuality.Level;
+            }
+            Assert.AreEqual(AutoQuality.Tries - 1, ups, "it went back up onto a step that kept proving too much");
+            Assert.AreEqual(1, AutoQuality.Level);
+            Assert.AreEqual(30f, AutoQuality.WaitAfter(1));
+            Assert.AreEqual(60f, AutoQuality.WaitAfter(2));
+            Assert.IsTrue(float.IsPositiveInfinity(AutoQuality.WaitAfter(AutoQuality.Tries)));
+            AutoQuality.ScreenHz = 60;
+            AutoQuality.Reset();
+            GameSettings.Apply(Detail.High);
+        }
+
+        /// <summary>
         /// AUTO under a 30 Hz limit (PLAN §12.167): Chrome's Energy Saver holds a page to 30 frames a second on battery.
         /// Frames at that pace move nothing, though every one is slower than 60 Hz's 22 ms; frames too slow for 30 take it
         /// down.
