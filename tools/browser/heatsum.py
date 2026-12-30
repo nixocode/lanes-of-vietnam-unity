@@ -10,16 +10,16 @@ def num(v):
 
 def power(path):
     rows = [l.split() for l in open(path).read().splitlines()[1:] if l.strip()]
-    rows = [r for r in rows if len(r) >= 8]
+    rows = [r for r in rows if len(r) >= 9]
     if not rows: return None
     t = [num(r[0]) for r in rows]
     late = [r for r, ti in zip(rows, t) if ti is not None and ti >= 60] or rows
     def col(rs, i): return [x for x in (num(r[i]) for r in rs) if x is not None]
-    sysw = col(late, 1); temp = col(rows, 3); cpu = col(late, 6); uni = col(late, 7)
+    sysw = col(late, 1); temp = col(rows, 4); cpu = col(late, 7); uni = col(late, 8)
     return dict(n=len(rows), w=st.mean(sysw) / 1000 if sysw else None, wmax=max(sysw) / 1000 if sysw else None,
                 t0=temp[0] / 100 if temp else None, t1=temp[-1] / 100 if temp else None, tmax=max(temp) / 100 if temp else None,
                 cpu=st.mean(cpu) if cpu else None, unity=st.mean(uni) if uni else None,
-                charging=rows[-1][4], therm=rows[-1][5])
+                charging=rows[-1][5], therm=rows[-1][6])
 
 def frames(folder):
     p = os.path.join(folder, 'run', 'console.txt')
@@ -41,7 +41,7 @@ def pm(folder):
     return (f'  cpu {st.mean(c)/1000:4.1f} W gpu {st.mean(g)/1000:4.1f} W' if c and g else '') + (f' pressure {max(set(pr), key=pr.count)}' if pr else '')
 
 out = sys.argv[1]
-print(f'{"scene":24} {"W":>5} {"Wmax":>5} {"°C":>5} {"°Cend":>5} {"°Cmax":>5} {"chrome%":>7} {"unity%":>6}  {"ms":>5} {"p95":>5}  (charging, therm limit)')
+print(f'{"scene":24} {"W":>5} {"Wmax":>5} {"°C":>5} {"°Cend":>5} {"°Cmax":>5} {"chrome%":>7} {"unity%":>6}  {"ms":>5} {"p95":>5}  (on the charger, CPU speed limit %)')
 for name in sorted(os.listdir(out), key=lambda n: os.path.getmtime(os.path.join(out, n))):
     f = os.path.join(out, name)
     if not os.path.isdir(f) or not os.path.exists(os.path.join(f, 'power.txt')): continue

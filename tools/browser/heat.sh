@@ -13,8 +13,8 @@
 # fight:<scenario> (the stress match's fight, the battle view), soldier:<scenario> (the soldier's view, walked),
 # background (a fight with a blank tab in front of it). The game runs with the browser's own throttles (drive.mjs REAL=1)
 # and, in the probe's matches, AutoQuality held at the top step: the most the picture costs, and the same every run.
-# Without sudo the power is the Mac's own count (ioreg's AppleSmartBattery: SystemPowerIn, what comes in from the charger
-# or the battery, in mW) and the warmth the battery's temperature, sampled every 2 s; neither needs a password.
+# Without sudo the power is the Mac's own count (ioreg's AppleSmartBattery: SystemLoad, what the whole Mac draws, in mW)
+# and the warmth the battery's temperature, sampled every 2 and 10 s; neither needs a password.
 # Plugged into the full charger, nothing else running, Energy Saver off. heatsum.py sums a run's folder.
 set -e
 cd "${0:A:h}/../.."
@@ -28,18 +28,23 @@ mkdir -p "$OUT"
 (caffeinate -u -d -t 14400 &) 2>/dev/null || true
 
 sample() {   # sample <file>: one line every 2 s until killed
-  print "t_s system_mW battery_mW battery_cC charging therm chrome_cpu unity_cpu" > $1
-  local t0=$(date +%s)
+  # (macOS 27: AppleSmartBattery's PowerTelemetryData has SystemLoad, what the whole Mac draws in mW, on the charger or the
+  # battery; SystemPowerIn, what comes in from the charger, 0 on battery; BatteryPower, signed but printed unsigned. The
+  # battery's temperature is not in that node: "Temperature"=2989 (0.01 °C) in the whole registry, read every 10 s.)
+  print "t_s system_mW charger_mW battery_mW battery_cC charging therm chrome_cpu unity_cpu" > $1
+  local t0=$(date +%s) n=0 tmp=NA
   while true; do
     local io=$(ioreg -rw0 -c AppleSmartBattery)
-    local sys=$(print -r -- $io | grep -o '"SystemPowerIn"=[0-9]*' | head -1 | cut -d= -f2)
-    local bat=$(print -r -- $io | grep -o '"BatteryPower"=[0-9-]*' | head -1 | cut -d= -f2)
-    local tmp=$(print -r -- $io | grep -o '"Temperature" = [0-9]*' | head -1 | grep -o '[0-9]*$')
-    local chg=$(print -r -- $io | grep -o '"IsCharging" = [A-Za-z]*' | head -1 | grep -o '[A-Za-z]*$')
+    local sys=$(print -r -- $io | grep -o '"SystemLoad"=[0-9]*' | head -1 | cut -d= -f2)
+    local inn=$(print -r -- $io | grep -o '"SystemPowerIn"=[0-9]*' | head -1 | cut -d= -f2)
+    local bat=$(print -r -- $io | grep -o '"BatteryPower"=[0-9]*' | head -1 | cut -d= -f2)
+    (( n % 5 == 0 )) && tmp=$(ioreg -lw0 | grep -o '"Temperature" *= *[0-9]*' | head -1 | grep -o '[0-9]*$')
+    local chg=$(print -r -- $io | grep -o '"ExternalConnected" = [A-Za-z]*' | head -1 | grep -o '[A-Za-z]*$')
     local th=$(pmset -g therm 2>/dev/null | grep -o 'CPU_Speed_Limit[^0-9]*[0-9]*' | grep -o '[0-9]*$')
     local cpu=$(ps -A -o %cpu=,comm= | awk '/Chrome|Chromium/ {s+=$1} END {printf "%.0f", s}')
     local uni=$(ps -A -o %cpu=,comm= | awk '/Unity/ {s+=$1} END {printf "%.0f", s}')
-    print "$(( $(date +%s) - t0 )) ${sys:-NA} ${bat:-NA} ${tmp:-NA} ${chg:-NA} ${th:-NA} $cpu $uni" >> $1
+    print "$(( $(date +%s) - t0 )) ${sys:-NA} ${inn:-NA} ${bat:-NA} ${tmp:-NA} ${chg:-NA} ${th:-100} $cpu $uni" >> $1
+    (( n++ ))
     sleep 2
   done
 }
